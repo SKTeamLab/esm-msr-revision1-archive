@@ -96,6 +96,7 @@ GAMUT_REQUIRED_DATASETS: tuple[str, ...] = (
 )
 
 PGYM_WT_FULL_COUNT = 217
+PGYM_WT_40GB_COUNT = 216
 PGYM_WT_20GB_COUNT = 213
 PGYM_COMB_FULL_COUNT = 69
 
@@ -260,6 +261,14 @@ def needs_high_vram_backfill(msr_root: Path, task: EvalTask) -> bool:
     return PGYM_WT_20GB_COUNT <= n < PGYM_WT_FULL_COUNT
 
 
+def needs_ram_overflow_backfill(msr_root: Path, task: EvalTask) -> bool:
+    """True when ``pgym_wt`` already has >=216/217 assays (only BRCA2 2832aa ~49.5 GiB remains -> needs local RAM overflow, exceeds fir 3g.40gb)."""
+    if task.benchmark != "pgym_wt":
+        return False
+    n = count_pgym_csvs(msr_root / "final_pgym_wt" / task.family / f"s{task.seed}")
+    return PGYM_WT_40GB_COUNT <= n < PGYM_WT_FULL_COUNT
+
+
 # ---------------------------------------------------------------------------
 # Target capacity & eligibility probing
 # ---------------------------------------------------------------------------
@@ -400,7 +409,12 @@ def target_supports_task(target_info: dict[str, Any], task: EvalTask, msr_root: 
         bundles = target_info.get("bundles", set())
         if task.benchmark == "gamut":
             return "domainome_bundle.tar.ready" in bundles
-        if task.benchmark in ("pgym_wt", "pgym_comb"):
+        if task.benchmark == "pgym_wt":
+            # MIG H100 3g.40gb finishes 216/217 cleanly, but BRCA2 (2832aa, ~49.5 GiB) requires local RAM overflow
+            if needs_ram_overflow_backfill(msr_root, task):
+                return False
+            return "pgym_bundle.tar.ready" in bundles
+        if task.benchmark == "pgym_comb":
             return "pgym_bundle.tar.ready" in bundles
         if task.benchmark == "rocklin":
             return "rocklin_bundle.tar.ready" in bundles
@@ -508,7 +522,7 @@ def dispatch_local(msr_root: Path, task: EvalTask, dry_run: bool = False) -> dic
     abs_ckpt = str(msr_root / "final_checkpoints" / task.family / f"s{task.seed}" / "best.ckpt")
     env_block = f"""set -euo pipefail
 export PYTHONPATH={shlex.quote(str(REPO_DIR / 'src'))}
-export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export PYTORCH_CUDA_ALLOC_CONF=""
 export HF_HUB_OFFLINE=1
 export OMP_NUM_THREADS=4
 export TOKENIZERS_PARALLELISM=false

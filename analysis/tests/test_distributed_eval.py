@@ -60,9 +60,17 @@ def test_completion_detection_and_213_backfill(tmp_path: Path):
     assert de.target_supports_task(fir_info, task, tmp_path) is True
     assert de.target_supports_task(local_info, task, tmp_path) is True
 
-    # Adding the final 4 -> done
-    for i in range(213, 217):
+    # At 216/217 (only BRCA2 2832aa remaining): fir 3g.40gb is also ineligible; only local (RAM overflow) is eligible
+    for i in range(213, 216):
         _touch(pg_dir / f"ASSAY_{i:03d}.csv")
+    assert de.local_benchmark_status(tmp_path, fam, 1, "pgym_wt") == ("partial", "216/217")
+    assert de.needs_ram_overflow_backfill(tmp_path, task) is True
+    assert de.target_supports_task(subhak_info, task, tmp_path) is False
+    assert de.target_supports_task(fir_info, task, tmp_path) is False
+    assert de.target_supports_task(local_info, task, tmp_path) is True
+
+    # Adding the final assay -> done
+    _touch(pg_dir / "ASSAY_216.csv")
     assert de.local_benchmark_status(tmp_path, fam, 1, "pgym_wt") == ("done", "217/217")
 
 
