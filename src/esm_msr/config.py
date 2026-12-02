@@ -189,6 +189,13 @@ def parse_arguments(argv=None) -> argparse.Namespace:
                      help="Smooth [lo, hi] bounds (kcal/mol) for learnable mu_f (default: -2.0 1.0).")
     obj.add_argument('--tobit_sigma_f_bounds', type=float, nargs=2, default=[0.10, 2.0],
                      help="Smooth [lo, hi] bounds (kcal/mol) for learnable sigma_f (default: 0.10 2.0).")
+    obj.add_argument('--sigmoid_head', action=argparse.BooleanOptionalAction, default=False,
+                     help="Route post-calibration, pre-Tobit absolute dG predictions (dG_wt + ddG_cal) through a learnable monotonic sigmoid head mapping into --sigmoid_range "
+                          "(default (-1, 5) kcal/mol). Removing the head at inference recovers the unbounded latent dynamic range.")
+    obj.add_argument('--sigmoid_range', type=float, nargs=2, default=[-1.0, 5.0],
+                     help="Target (lo, hi) data range in kcal/mol for --sigmoid_head (default: -1.0 5.0).")
+    obj.add_argument('--sigmoid_lr_mult', type=float, default=5.0,
+                     help="Learning-rate multiplier (relative to --learning_rate) for --sigmoid_head parameters (default: 5.0, matching calibration/tobit).")
     obj.add_argument('--lambda_cond_mt', type=float, default=0.0,
                      help="Weight on the MT head's conditional legs trained directly: with masked blocks the row and column passes are the legs; each is scored as the partner single's latent "
                           "plus the calibrated leg against the double's label, with ListMLE lists of the same legs (rank weight lambda_cond_mt * lambda_rank_mt / lambda_reg_mt). Only "
