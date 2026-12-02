@@ -491,14 +491,18 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         sig_head = getattr(getattr(self, 'model', None), 'sigmoid_head', None)
         z_reg = sig_head(z_lat) if sig_head is not None else z_lat
         if getattr(self, 'reg_nll', 'tobit') == 'none':
-            # Plain squared error on ddG against the matched label: (off + z) - (off + y) = z - y exactly when no sigmoid head is active.
-            # A range-tagged item has no reading to regress on and is taken out of the set upstream (_block_ctx), so none may arrive here.
-            assert not bool((cens[mask] != 0).any()), "--reg_nll none got a range-tagged item: _block_ctx must have excluded it"
-            y = target[mask]
-            ok = torch.isfinite(y)
             if sig_head is not None:
-                L = torch.where(ok, (z_reg.float() - torch.where(ok, off + y, torch.zeros_like(y)).float()) ** 2, torch.zeros_like(y, dtype=torch.float))
+                # Sigmoid head maps latent absolute dG into (lo, hi) = (-1, 5), so '<-1' / '>5' range-tagged cells
+                # naturally target their bound asymptotes (-1 / +5) without penalizing unbounded latent values.
+                y_abs = torch.where(cens[mask] != 0, off + bound[mask], off + target[mask])
+                ok = torch.isfinite(y_abs)
+                L = torch.where(ok, (z_reg.float() - torch.where(ok, y_abs, torch.zeros_like(y_abs)).float()) ** 2, torch.zeros_like(y_abs, dtype=torch.float))
             else:
+                # Plain squared error on ddG against the matched label: (off + z) - (off + y) = z - y exactly when no sigmoid head is active.
+                # A range-tagged item has no reading to regress on and is taken out of the set upstream (_block_ctx), so none may arrive here.
+                assert not bool((cens[mask] != 0).any()), "--reg_nll none got a range-tagged item: _block_ctx must have excluded it"
+                y = target[mask]
+                ok = torch.isfinite(y)
                 L = torch.where(ok, (pred[mask].float() - torch.where(ok, y, torch.zeros_like(y)).float()) ** 2, torch.zeros_like(y, dtype=torch.float))
         else:
             tp = self._tobit_params_for_loss() if hasattr(self, '_tobit_params_for_loss') else self.tobit_params
@@ -583,8 +587,10 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         obs_reg = obs_rank & dg_ok
         if reg_exclude is not None:
             obs_reg = obs_reg & ~reg_exclude
-        # --reg_exclude_range (and --reg_nll none, which has no survival term to score them with): the assay's '<-1' / '>5' range-tagged cells leave the regression and its denominator
-        if getattr(self, 'reg_exclude_range', False) or getattr(self, 'reg_nll', 'tobit') == 'none':
+        # --reg_exclude_range (and plain --reg_nll none without a bounded sigmoid head): the assay's '<-1' / '>5' range-tagged cells leave the regression and its denominator.
+        # With --sigmoid_head + --reg_nll none, range-tagged cells remain included and regress smoothly toward their (-1 / +5) asymptotes unless --reg_exclude_range is set.
+        has_sig = getattr(getattr(self, 'model', None), 'sigmoid_head', None) is not None
+        if getattr(self, 'reg_exclude_range', False) or (getattr(self, 'reg_nll', 'tobit') == 'none' and not has_sig):
             obs_reg = obs_reg & ~((lab['cens_src'] == censoring.SRC_RANGE) & (lab['cens'] != 0))
         # An unobserved cell has no dG_wt: its input is 0 so nothing is NaN, and dg_ok / obs_* say which cells count.
         dG_wt = torch.where(dg_ok, lab['dG_wt'], torch.zeros_like(lab['dG_wt']))

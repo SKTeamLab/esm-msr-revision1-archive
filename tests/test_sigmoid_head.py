@@ -91,22 +91,33 @@ def test_obs_link_composes_sigmoid_and_tobit_and_summary():
 
 
 def test_sigmoid_head_with_mse_reg_nll_none():
-    """--sigmoid_head --reg_nll none computes MSE on sigmoid(dG_wt + pred) vs dG_wt + y and uses sigmoid as obs_link."""
+    """--sigmoid_head --reg_nll none keeps '<-1'/'>5' range-tagged cells, targeting their (-1/+5) asymptotes."""
+    from esm_msr import censoring
     mod = training.ESM3EpistasisLightningModule.__new__(training.ESM3EpistasisLightningModule)
     mod.reg_nll = 'none'
+    mod.reg_exclude_range = False
     sig = models.SigmoidRangeHead(lo=-1.0, hi=5.0)
     mod.model = types.SimpleNamespace(sigmoid_head=sig)
 
-    pred = torch.tensor([-5.0, 0.0, 4.0], dtype=torch.float32, requires_grad=True)
-    dgwt = torch.tensor([2.0, 2.0, 2.0], dtype=torch.float32)
-    target = torch.tensor([-2.5, 0.1, 2.5], dtype=torch.float32)
-    bound = torch.zeros(3, dtype=torch.float32)
-    cens = torch.zeros(3, dtype=torch.long)
-    mask = torch.ones(3, dtype=torch.bool)
+    # _block_ctx keeps SRC_RANGE items when sigmoid_head is active under reg_nll='none'
+    lab = {
+        'y': torch.tensor([-3.0, 0.1, 3.0]),
+        'dG_wt': torch.tensor([2.0, 2.0, 2.0]),
+        'bound': torch.tensor([-3.0, 0.0, 3.0]),  # off+bound = [-1.0, 2.0, +5.0]
+        'cens': torch.tensor([-1, 0, 1], dtype=torch.long),
+        'cens_src': torch.tensor([censoring.SRC_RANGE, censoring.SRC_NONE, censoring.SRC_RANGE], dtype=torch.long),
+    }
+    ctx = mod._block_ctx(lab, [])
+    assert bool(ctx.obs_reg.all())
 
-    loss_term, val, cnt = mod._reg_loss(pred, target, bound, cens, mask, 3.0, dgwt)
-    expected = ((sig(dgwt + pred) - (dgwt + target)) ** 2).mean()
+    pred = torch.tensor([-12.0, 0.0, 12.0], dtype=torch.float32, requires_grad=True)
+    loss_term, val, cnt = mod._reg_loss(pred, ctx.y_safe, ctx.bound, ctx.cens_reg, ctx.obs_reg, 3.0, ctx.dG_wt)
+    y_abs_expected = torch.tensor([-1.0, 2.1, 5.0])
+    expected = ((sig(ctx.dG_wt + pred) - y_abs_expected) ** 2).mean()
     assert torch.isclose(loss_term, expected, atol=1e-6)
+    # Deeply negative / positive predictions incur ~0 loss on <-1 / >5 asymptotes
+    assert float((sig(torch.tensor(-10.0)) - (-1.0)) ** 2) < 1e-4
+    assert float((sig(torch.tensor(14.0)) - 5.0) ** 2) < 1e-4
     loss_term.backward()
     assert pred.grad is not None and torch.isfinite(pred.grad).all()
     assert sig.raw_slope.grad is not None and sig.center.grad is not None
