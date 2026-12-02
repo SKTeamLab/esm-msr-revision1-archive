@@ -90,6 +90,32 @@ def test_obs_link_composes_sigmoid_and_tobit_and_summary():
     assert mod.obs_link_summary()['kind'] == 'tobit'
 
 
+def test_sigmoid_head_with_mse_reg_nll_none():
+    """--sigmoid_head --reg_nll none computes MSE on sigmoid(dG_wt + pred) vs dG_wt + y and uses sigmoid as obs_link."""
+    mod = training.ESM3EpistasisLightningModule.__new__(training.ESM3EpistasisLightningModule)
+    mod.reg_nll = 'none'
+    sig = models.SigmoidRangeHead(lo=-1.0, hi=5.0)
+    mod.model = types.SimpleNamespace(sigmoid_head=sig)
+
+    pred = torch.tensor([-5.0, 0.0, 4.0], dtype=torch.float32, requires_grad=True)
+    dgwt = torch.tensor([2.0, 2.0, 2.0], dtype=torch.float32)
+    target = torch.tensor([-2.5, 0.1, 2.5], dtype=torch.float32)
+    bound = torch.zeros(3, dtype=torch.float32)
+    cens = torch.zeros(3, dtype=torch.long)
+    mask = torch.ones(3, dtype=torch.bool)
+
+    loss_term, val, cnt = mod._reg_loss(pred, target, bound, cens, mask, 3.0, dgwt)
+    expected = ((sig(dgwt + pred) - (dgwt + target)) ** 2).mean()
+    assert torch.isclose(loss_term, expected, atol=1e-6)
+    loss_term.backward()
+    assert pred.grad is not None and torch.isfinite(pred.grad).all()
+    assert sig.raw_slope.grad is not None and sig.center.grad is not None
+
+    z = np.array([-6.0, 2.0, 8.0])
+    np.testing.assert_allclose(mod.obs_link(z), sig.numpy_fn()(z), atol=1e-7)
+    assert mod.obs_link_summary()['kind'] == 'sigmoid_range'
+
+
 def test_config_and_checkpoint_filter_for_sigmoid_head():
     args = config.parse_arguments(['--experiment_name', 'x', '--sigmoid_head', '--sigmoid_range', '-1.0', '5.0'])
     assert args.sigmoid_head is True
