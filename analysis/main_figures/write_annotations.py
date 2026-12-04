@@ -273,7 +273,7 @@ ANNOTATIONS: dict[str, str] = {
         "Rectified stability gain at top k = 96 single-mutant picks per Homology-Restricted MegaScale test domain "
         "(33 domains with structural/hydrophobicity features; 35,295 single mutants; single-mutant readouts: "
         "ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], ESM3-small-open Masked singles, "
-        "ESM-MSR WT-view, Mutate Everything Stage 1, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta), stratified into four quadrants "
+        "ESM-MSR σ = 0.5 WT-view, ESM-MSR WT-view, Mutate Everything Stage 1, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta), stratified into four quadrants "
         "by hydrophobicity change (delta-hydrophobicity <= 0 vs > 0) and relative solvent-accessible surface area "
         "(relative ASA <= 0.5 vs > 0.5). Rectified gain is defined as sum max(ΔΔG, 0) over every pick regardless of "
         "predicted sign. Boxes show the interquartile range with thick dark median bars; dots show individual "
@@ -287,7 +287,7 @@ ANNOTATIONS: dict[str, str] = {
         "Single-mutant screening stabilizing hit rate (fraction of top-K picks with measured ΔΔG > 0.5 kcal/mol) on the "
         "Homology-Restricted MegaScale test set excluding mutations to cysteine (33 proteins; single-mutant readouts: "
         "ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], ESM3-small-open Masked singles, "
-        "ESM-MSR WT-view, Mutate Everything Stage 1, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta), evaluated across screening "
+        "ESM-MSR σ = 0.5 WT-view, ESM-MSR WT-view, Mutate Everything Stage 1, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta), evaluated across screening "
         "budgets K from 1 to 100 variants per protein. Shaded grey band indicates the 95% bootstrap confidence interval "
         "(B = 1,000) for ESM-MSR WT-view only; dotted black and dashed red lines indicate oracle and random selection.\n"
     ),

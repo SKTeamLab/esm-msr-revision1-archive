@@ -80,6 +80,7 @@ FAM_NAME_BASE = {
     'prosst': 'ProSST',
     'pmpnn': 'ProteinMPNN',
     'esm3': 'ESM3-small-open',
+    'msr05': 'ESM-MSR σ=0.5',
     'msr': 'ESM-MSR',
     'me': 'MutateEverything',
     'tm': 'ThermoMPNN',
@@ -137,7 +138,10 @@ def build_family_specs(split: str = 'capped') -> dict:
     single_key = {f: M.BY_NAME[n].single for f, n in fam_name.items()}
     multi_key = {f: M.BY_NAME[n].multi for f, n in fam_name.items()}
     fam_style = dict(fam_name)
-    fam_color_all = {f: M.line_style(n)[:3] + (8 if n == 'ESM-MSR' else 6,) for f, n in fam_name.items()}
+    fam_color_all = {
+        f: (('#4d4d4d', '--', 2.3, 7) if n == 'ESM-MSR σ=0.5' else M.line_style(n)[:3] + (8 if n == 'ESM-MSR' else 6,))
+        for f, n in fam_name.items()
+    }
 
     if split == 'mega':
         extra = {
@@ -307,20 +311,27 @@ def run_08_screening(split: str, tau: float, frac: float, B: int, only_domainome
 # ----------------------------------------------------------------------------------------------
 # Part 2: 15_tsuboyama_single_screening (suggested hit rate, top-6 recovery, best-ddG vs K)
 # ----------------------------------------------------------------------------------------------
-def _single_columns(fr: Frame, best: str | None) -> list[dict]:
+def _single_columns(fr: Frame, best: str | None, include_sigma05: bool = False) -> list[dict]:
+    transfer = (['ESM-MSR σ=0.5'] + list(M.TRANSFER)) if include_sigma05 else list(M.TRANSFER)
     cols = []
-    for name in M.ZEROSHOT + M.TRANSFER + M.SUPERVISED:
+    for name in list(M.ZEROSHOT) + transfer + list(M.SUPERVISED):
         if name == 'GeoDDG-3D':
             if not best:
                 continue
             name = BEST_LABEL[best]
         m = M.BY_NAME[name]
+        if name == 'ProteinMPNN':
+            lbl = 'ProteinMPNN\nOne-shot'
+        elif name == 'ESM-MSR σ=0.5':
+            lbl = 'ESM-MSR σ=0.5\nWT-view'
+        else:
+            lbl = M.tick_label(name, 0) if m.two_versions else name
         cols.append(dict(
             name=name,
             cat='supervised' if m.group == 'megascale' else m.group,
             color=m.color,
             ls=m.ls,
-            label=('ProteinMPNN\nOne-shot' if name == 'ProteinMPNN' else (M.tick_label(name, 0) if m.two_versions else name)),
+            label=lbl,
             key=m.single,
             draw=True,
         ))
@@ -672,7 +683,7 @@ def run_15_single_screening(split: str, tau: float, B: int, top_n: int = 6, budg
     libs = sorted(np.unique(sp['group'].to_numpy()[single]))
     counts = make_domain_counts(libs, B=B, seed=5)
     best, _ = best_other(fr)
-    cols = _single_columns(fr, best)
+    cols = _single_columns(fr, best, include_sigma05=True)
     drawn = [c for c in cols if c.get('draw', True)]
     s_title = split_title(split)
     n_libs = len(libs)
@@ -1094,7 +1105,7 @@ def run_14_property_gain(split: str, B: int) -> pd.DataFrame | None:
     libs = sorted(np.unique(sp['group'].to_numpy()[single]))
     group = sp['group'].to_numpy()
     best, _ = best_other(fr)
-    cols = _single_columns(fr, best)
+    cols = _single_columns(fr, best, include_sigma05=True)
     s_title = split_title(split)
     counts = make_domain_counts(libs, B=B, seed=5)
 
@@ -1255,6 +1266,7 @@ def load_pg_activity_assays() -> tuple[Frame, pd.DataFrame]:
     seeds = (1, 2, 3)
     srcs = {
         'msrp0:wt': (lambda k: ROOT / 'final_pgym_wt' / 'FINAL_p0' / f's{k}', 'wt_lora_pred'),
+        'msrp0@0.5:wt': (lambda k: ROOT / 'final_pgym_wt_sigma0.5' / 'FINAL_p0' / f's{k}', 'wt_lora_pred'),
         'me1': (lambda k: RETRAINED / 'mutate_everything' / 'predictions' / 'stage1' / f'seed{k}' / 'proteingym', 'pred_combined'),
         'tmpnn': (lambda k: RETRAINED / 'thermompnn' / 'predictions' / 'single_additive' / f'seed{k}' / 'proteingym', 'pred_single_additive'),
         'spurs': (lambda k: RETRAINED / 'spurs' / 'predictions' / f'seed{k}' / 'proteingym', 'SPURS_single_additive'),
@@ -1964,7 +1976,7 @@ def _compute_asa_k96_allpicks_bundle(split: str, B: int, k: int = 96) -> dict | 
     libs = sorted(np.unique(sp['group'].to_numpy()[single]))
     group = sp['group'].to_numpy()
     best, _ = best_other(fr)
-    cols = _single_columns(fr, best)
+    cols = _single_columns(fr, best, include_sigma05=True)
     asa = feat['rel_ASA'].to_numpy()
     dh = feat['d_hydrophobicity'].to_numpy()
     pool = single & np.isfinite(asa) & np.isfinite(dh)
@@ -2083,7 +2095,7 @@ def build_supp_property_gain_k24(
             x_cur += w_seg
         ax_pref.add_patch(plt.Rectangle((x_col - slot / 2.0, 0.08), slot, 0.84, fc='none', ec='#555555', lw=0.8, zorder=4))
     ax_pref.set_xticks(xs)
-    ax_pref.set_xticklabels([mc['label'] for mc in mcols], fontsize=10.2)
+    ax_pref.set_xticklabels([mc['label'] for mc in mcols], fontsize=9.1 if len(mcols) >= 11 else 10.2)
 
     leg_a = fig.legend(
         handles=[Patch(fc=colors[c_idx], alpha=0.8, label=cat_labels[c_idx]) for c_idx in range(ncat)],
@@ -2156,7 +2168,7 @@ def build_figure4(
 
     V_orc = stats_k[mcols[0]['name']][0]
     top_val = 0.0
-    fs_txt = 7.4
+    fs_txt = 6.8 if len(mcols) >= 11 else 7.4
     for mc, x_col in zip(mcols, xs):
         m = mc['name']
         V_m = stats_k[m][0]
@@ -2210,7 +2222,7 @@ def build_figure4(
             x_cur += w_seg
         ax_pref.add_patch(plt.Rectangle((x_col - slot / 2.0, 0.08), slot, 0.84, fc='none', ec='#555555', lw=0.8, zorder=4))
     ax_pref.set_xticks(xs)
-    ax_pref.set_xticklabels([mc['label'] for mc in mcols], fontsize=10.2)
+    ax_pref.set_xticklabels([mc['label'] for mc in mcols], fontsize=9.1 if len(mcols) >= 11 else 10.2)
 
     # Panel a category legend (centered directly beneath panel a x-tick labels)
     leg_a = fig.legend(
@@ -2237,8 +2249,8 @@ def build_figure4(
     handles_bc.append(Line2D([0], [0], color='#c0392b', ls=(0, (3, 2)), lw=1.8, label='random picks'))
     fig.legend(
         handles=handles_bc, loc='upper center', bbox_to_anchor=(0.52, 0.568),
-        ncol=6, fontsize=8.8, handlelength=3.2,
-        frameon=True, facecolor='white', edgecolor='#cccccc',
+        ncol=7 if len(handles_bc) > 12 else 6, fontsize=8.1 if len(handles_bc) > 12 else 8.8, handlelength=2.8,
+        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=1.1,
     )
 
     gs_bc = fig.add_gridspec(
@@ -2308,7 +2320,7 @@ def build_figure4(
         f'a. Top {k} per {prop_bundle["s_title"]} test domain ({prop_bundle["n_domains"]} domains with the feature, {prop_bundle["n_muts"]:,} single mutants); '
         f'gain = sum of max(ΔΔG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with thick dark median bar; '
         f'dots: domains; thin darker colored bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle median.\n'
-        f'b-g. Single mutants only, scored by single-mutant readouts (ESM-MSR WT-view, ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], '
+        f'b-g. Single mutants only, scored by single-mutant readouts (ESM-MSR WT-view, ESM-MSR σ = 0.5 WT-view, ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], '
         f'ESM3-small-open Masked singles, Mutate Everything Stage 1, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta, ESM3ΔG); MegaScale excludes mutations to Cys '
         f'(b: hit rate > 0.5 kcal/mol, c: P(at least one hit)); Domainome held-out (d: hit rate > WT, e: P(at least one hit)); '
         f'ProteinGym Activity (f: all 38 held-out assays; g: 16 held-out enzymes; a variant hurts when its activity is more than half an assay standard deviation below the measured wild type; lower is better). '
@@ -2505,15 +2517,37 @@ def run(args=None) -> int:
         out_mega = results_dir('megascale_screening', 'capped', create=False)
         out_dom = results_dir('domainome_screening', create=False)
         pg_scr = results_dir('proteingym_screening', create=False)
-        tables_08 = {
-            'screening_per_protein_singles_all_models': pd.concat([
-                pd.read_csv(out_mega / 'screening_per_protein_singles_all_models.csv'),
-                pd.read_csv(out_dom / 'screening_per_protein_all_models.csv'),
-            ], ignore_index=True),
-        }
+
+        mega_p = out_mega / 'screening_per_protein_singles_all_models.csv'
+        dom_p = out_dom / 'screening_per_protein_all_models.csv'
+        mega_df = pd.read_csv(mega_p)
+        dom_df = pd.read_csv(dom_p)
+        if 'msr05' not in mega_df['family'].values:
+            tsu_05 = per_protein_curves(tsu_datasets('capped')[1], KS_CURVE, tau, B, specs, mode='singles', exclude_cys=True, fams=['msr05'])
+            mega_df = pd.concat([mega_df, tsu_05], ignore_index=True)
+            atomic_to_csv(mega_df, mega_p, index=False, float_format='%.4f')
+        if 'msr05' not in dom_df['family'].values:
+            dom_05 = per_protein_curves('domainome', KS_CURVE, TAU_DS['domainome'], B, specs, exclude_groups=excluded('domainome'), mode='default', fams=['msr05'])
+            dom_df = pd.concat([dom_df, dom_05], ignore_index=True)
+            atomic_to_csv(dom_df, dom_p, index=False, float_format='%.4f')
+
         act_tables = {
             nm: pd.read_csv(pg_scr / f'{nm}.csv')
             for nm in ('screening_all_all_models', 'screening_enzymes_all_models')
+        }
+        if any('msr05' not in df_a['family'].values for df_a in act_tables.values()):
+            fr_pg, info_pg = load_pg_activity_assays()
+            for nm, gs in (('screening_all_all_models', set(info_pg.index)), ('screening_enzymes_all_models', PG_ENZYME)):
+                if 'msr05' not in act_tables[nm]['family'].values:
+                    g_list = [d for d in info_pg.index if d in gs]
+                    lf_pg = _label_frame(fr_pg, g_list, 'z_sd', -1, 'use_wt')
+                    d05 = per_protein_curves('pg', KS_CURVE, 0.5, B, specs, mode='singles', fams=['msr05'], fr=lf_pg)
+                    d05 = d05.assign(definition='sd', n_assays=len(g_list))
+                    act_tables[nm] = pd.concat([act_tables[nm], d05], ignore_index=True)
+                    atomic_to_csv(act_tables[nm], pg_scr / f'{nm}.csv', index=False, float_format='%.4f')
+
+        tables_08 = {
+            'screening_per_protein_singles_all_models': pd.concat([mega_df, dom_df], ignore_index=True),
         }
         build_figure4(tables_08=tables_08, act_tables=act_tables, specs=specs, B=B)
         build_supp_property_gain_k24(B=B, split='capped')
