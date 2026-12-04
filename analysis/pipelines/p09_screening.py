@@ -2284,7 +2284,7 @@ def build_figure4(
             loc='left', fontsize=9.8, pad=6,
         )
 
-    # Nature-style sub-figure annotations: lowercase bold sans-serif 'a' (top) and 'b', 'c', 'd' (per column)
+    # Nature-style sub-figure annotations: lowercase bold sans-serif 'a' (top), 'b'/'c' (left/mid cols), 'd' (top-right), 'e' (bottom-right)
     fig.canvas.draw()
     y_bcd = axes_bc[0, 0].get_position().y1 + 0.036
     fig.text(0.008, 0.992, 'a', ha='left', va='top', fontsize=15, fontweight='bold')
@@ -2292,6 +2292,8 @@ def build_figure4(
         pos_c = axes_bc[0, col_i].get_position()
         x_lbl = 0.008 if col_i == 0 else pos_c.x0 - 0.047
         fig.text(x_lbl, y_bcd, letter, ha='left', va='top', fontsize=15, fontweight='bold')
+    pos_e = axes_bc[1, 2].get_position()
+    fig.text(pos_e.x0 - 0.047, pos_e.y1 + 0.036, 'e', ha='left', va='top', fontsize=15, fontweight='bold')
 
     style.save(fig, out_main / 'figure4')
     ann_dir = out_main / 'annotations'
@@ -2302,9 +2304,9 @@ def build_figure4(
         f'a. Top {k} per {prop_bundle["s_title"]} test domain ({prop_bundle["n_domains"]} domains with the feature, {prop_bundle["n_muts"]:,} single mutants); '
         f'gain = sum of max(ΔΔG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with thick dark median bar; '
         f'dots: domains; thin darker colored bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle median.\n'
-        f'b-d. Single mutants only, scored by single-mutant readouts (ESM-MSR WT-view, ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], '
+        f'b-e. Single mutants only, scored by single-mutant readouts (ESM-MSR WT-view, ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], '
         f'ESM3-small-open Masked singles, Mutate Everything Stage 1, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta, ESM3ΔG); MegaScale excludes mutations to Cys. '
-        f'ProteinGym Activity column: a variant hurts when its activity is more than half an assay standard deviation below the measured wild type; lower is better. '
+        f'ProteinGym Activity panels (d: all 38 held-out assays; e: 16 held-out enzymes): a variant hurts when its activity is more than half an assay standard deviation below the measured wild type; lower is better. '
         f'Shaded band: 95% bootstrap interval (B = {B}) of ESM-MSR only. ESM3ΔG is shown on Domainome and ProteinGym Activity (omitted on MegaScale due to 41% strong-homolog overlap with its MGnify training set).\n'
     )
     atomic_write_text(ann_dir / 'figure4.txt', note4)

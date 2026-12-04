@@ -265,7 +265,7 @@ ANNOTATIONS: dict[str, str] = {
     ),
 
     # -------------------------------------------------------------------------
-    # Main-Text Figure 4 (a, b, c, d)
+    # Main-Text Figure 4 (a, b, c, d, e)
     # -------------------------------------------------------------------------
     'figure4_panel_a.txt': (
         "Figure 4, Panel a — Per-property rectified stability gain at k = 96 (ASA x hydrophobicity)\n"
@@ -304,10 +304,9 @@ ANNOTATIONS: dict[str, str] = {
         "dashed red lines indicate oracle and random selection.\n"
     ),
     'figure4_panel_d.txt': (
-        "Figure 4, Panel d — ProteinGym Activity preservation during stability-guided screening\n"
-        "=======================================================================================\n\n"
-        "Functional-damage curves on held-out ProteinGym Activity single-mutant assays (top: all 38 held-out "
-        "Activity assays across 36 unique UniProt_IDs; bottom: 16 held-out enzyme assays across 16 unique UniProt_IDs; "
+        "Figure 4, Panel d — ProteinGym Activity preservation during stability-guided screening (all held-out assays)\n"
+        "============================================================================================================\n\n"
+        "Functional-damage curves across all 38 held-out ProteinGym Activity single-mutant assays (36 unique UniProt_IDs; "
         "single-mutant readouts including ProteinMPNN One-shot and ESM3-small-open Masked singles), evaluated across "
         "screening budgets K from 1 to 100 variants per assay. Vertical axis shows the fraction of the top-K "
         "stability-ranked picks that hurt activity (defined as measured activity more than 0.5 assay standard "
@@ -315,6 +314,17 @@ ANNOTATIONS: dict[str, str] = {
         "confidence interval (B = 1,000) for ESM-MSR WT-view only; dashed red line indicates random selection. "
         "Companion statistical tests (figure4bcd_screening_pvalues.csv) collapse assays sharing a UniProt_ID before "
         "paired UniProt x replicate bootstrapping for consistency with Figure 3b/3c.\n"
+    ),
+    'figure4_panel_e.txt': (
+        "Figure 4, Panel e — ProteinGym Activity preservation during stability-guided screening (held-out enzymes)\n"
+        "=========================================================================================================\n\n"
+        "Functional-damage curves restricted to the 16 held-out ProteinGym enzyme Activity single-mutant assays "
+        "(16 unique UniProt_IDs; single-mutant readouts including ProteinMPNN One-shot and ESM3-small-open Masked "
+        "singles), evaluated across screening budgets K from 1 to 100 variants per assay. Vertical axis shows the "
+        "fraction of the top-K stability-ranked picks that hurt activity (defined as measured activity more than 0.5 "
+        "assay standard deviations below the measured wild type; lower is better). Shaded grey band indicates the "
+        "95% bootstrap confidence interval (B = 1,000) for ESM-MSR WT-view only; dashed red line indicates random "
+        "selection.\n"
     ),
 }
 
