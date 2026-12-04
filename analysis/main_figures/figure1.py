@@ -103,18 +103,20 @@ def _draw_pair_brackets(
         if name not in p_series.index or not all(len(q) for q in r):
             continue
         hi = max(float(q.iloc[0]['hi']) for q in r)
-        y = hi + 0.225
-        if abs(y - prev_y) < 0.085:
-            y = prev_y + 0.095
+        y = hi + 0.23
+        if abs(y - prev_y) < 0.11:
+            y = prev_y + 0.115
         prev_y = y
         x0, x1 = x - 0.16, x + 0.16
         h = 0.015
         ax.plot([x0, x0, x1, x1], [y - h, y, y, y - h], color='#333333', lw=1.0, solid_capstyle='butt', clip_on=False, zorder=9)
-        ax.text(
-            (x0 + x1) / 2, y + 0.010, fmt_p(float(p_series[name]), B=B_p, prefix='p='),
-            ha='center', va='bottom', fontsize=8.0, color='#333333', zorder=9,
+        p_txt = fmt_p(float(p_series[name]), B=B_p, prefix='p=').replace('< 1.0e-04', '<1e-4').replace('<1.0e-04', '<1e-4').replace('p=<', 'p<')
+        t_p = ax.text(
+            (x0 + x1) / 2, y + 0.010, p_txt,
+            ha='center', va='bottom', fontsize=15.0, color='#333333', zorder=9,
         )
-        top = max(top, y + 0.15)
+        t_p._skip_min_text_floor = True  # compact p-value label (~4.45 pt apparent) avoids horizontal bracket collisions
+        top = max(top, y + 0.16)
     return top
 
 
@@ -134,6 +136,33 @@ def build_figure1(
     name_map = {'best other ddG': BEST_LABEL[best]} if best else {}
     cols2 = main_columns(fr, best)
     cols3 = pair_columns(fr, best)
+    # Compact, fully bracketed 2nd-line labels for Main Figure 1b/1c and 1d
+    _lbl_bc = {
+        'ProSST': 'ProSST\n(WT- & Dual-view)',
+        'ProteinMPNN': 'ProteinMPNN\n(One- & Two-shot)',
+        'ESM3-small-open': 'ESM3-small-open\n(Indep. masking)',
+        'ESM-MSR': 'ESM-MSR\n(WT- & Dual-view)',
+        'MutateEverything': 'Mutate Everything\n(Stg. 1 & Stg. 2)',
+        'ThermoMPNN': 'ThermoMPNN(-D)',
+        'SPURS': 'SPURS(-multi)',
+        'GeoDDG-3D': 'GeoDDG-3D',
+        'best other ddG': 'GeoDDG-3D',
+        'Rosetta': 'Rosetta',
+    }
+    _lbl_d = {
+        'ProSST': 'ProSST\n(WT- → Dual-view)',
+        'ProteinMPNN': 'ProteinMPNN\n(One- → Two-shot)',
+        'ESM3-small-open': 'ESM3-small-open\n(Masked → Indep.)',
+        'ESM-MSR': 'ESM-MSR\n(WT- → Dual-view)',
+        'MutateEverything': 'Mutate Everything\n(Stg. 1 → Stg. 2)',
+        'ThermoMPNN': 'ThermoMPNN\n(Single → -D)',
+        'SPURS': 'SPURS\n(Single → -multi)',
+        'GeoDDG-3D': 'GeoDDG-3D\n(Add. singles → double)',
+        'best other ddG': 'GeoDDG-3D\n(Add. singles → double)',
+        'Rosetta': 'Rosetta\n(Add. singles → double)',
+    }
+    cols2 = [dict(c, label=_lbl_bc.get(c['name'], c['label'])) for c in cols2]
+    cols3 = [dict(c, label=_lbl_d.get(c['name'], c['label'])) for c in cols3]
 
     mega_dir = results_dir('megascale', split=split, create=False)
     epi_dir = results_dir('epistasis', split=split, create=False)
@@ -166,8 +195,8 @@ def build_figure1(
 
     fig = plt.figure(figsize=(23.8, 14.6), facecolor='white')
 
-    # Left panel (a): full-height vertical architecture schematic (1020 x 1246, aspect 0.819)
-    gs_left = fig.add_gridspec(1, 1, left=0.014, right=0.498, top=0.985, bottom=0.015)
+    # Left panel (a): full-height vertical architecture schematic (1020 x 1340, Nature ~5 pt apparent text)
+    gs_left = fig.add_gridspec(1, 1, left=0.010, right=0.514, top=0.985, bottom=0.015)
     ax_a = fig.add_subplot(gs_left[0, 0])
     ax_a.imshow(img_a, interpolation='lanczos')
     ax_a.set_axis_off()
@@ -176,10 +205,10 @@ def build_figure1(
     #   b (top): Stabilizing vs destabilizing Spearman's rho (shares exact cols2 x-axis with c below)
     #   c (middle): Rectified NDCG@96, singles vs doubles (displays cols2 x-axis labels)
     #   d (bottom): Additive vs epistatic double-mutant Spearman's rho (displays cols3 x-axis labels)
-    rx0, rx1 = 0.556, 0.992
-    ax_b = fig.add_axes([rx0, 0.722, rx1 - rx0, 0.222])
-    ax_c = fig.add_axes([rx0, 0.470, rx1 - rx0, 0.222])
-    ax_d = fig.add_axes([rx0, 0.102, rx1 - rx0, 0.220])
+    rx0, rx1 = 0.568, 0.992
+    ax_b = fig.add_axes([rx0, 0.724, rx1 - rx0, 0.220])
+    ax_c = fig.add_axes([rx0, 0.472, rx1 - rx0, 0.220])
+    ax_d = fig.add_axes([rx0, 0.104, rx1 - rx0, 0.222])
 
     fig1_cats = {
         'zeroshot': 'Zero-shot',

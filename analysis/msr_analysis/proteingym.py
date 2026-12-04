@@ -1046,6 +1046,7 @@ def draw_property_sigma_panel(
     mark_leaks: bool = False,
     stats_without_leaks: bool = False,
     compact: bool = False,
+    p_stars: bool = False,
 ) -> None:
     """Draw the paired ``sigma`` sweep box/trajectory panel onto ``ax`` without mutating global rcParams."""
     from . import style
@@ -1133,11 +1134,18 @@ def draw_property_sigma_panel(
                 med = float(np.median(y[use_k]))
                 ax.plot([c - w / 2, c + w / 2], [med, med], color='#333333', lw=1.7, zorder=5)
                 if k > 0:
-                    y_off = 0.052 if (dense and k % 2 == 1) else 0.008
+                    if dense:
+                        # Alternate above IQR box (odd k: 0.25, 0.75) and below IQR box (even k: 0.5, 1.0) so adjacent medians never collide
+                        if k % 2 == 1:
+                            y_lbl, va_lbl = max(med, float(q3)) + 0.016, 'bottom'
+                        else:
+                            y_lbl, va_lbl = min(med, float(q1)) - 0.016, 'top'
+                    else:
+                        y_lbl, va_lbl = med + 0.012, 'bottom'
                     ax.text(
-                        c, med + y_off, f'{med:+.3f}', ha='center', va='bottom',
+                        c, y_lbl, f'{med:+.3f}', ha='center', va=va_lbl,
                         fontsize=f_mean, fontweight='semibold', zorder=8,
-                        bbox=dict(fc='white', ec='none', alpha=0.68, pad=0.04),
+                        bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.05),
                     )
         tr = ax.get_xaxis_transform()
         n_txt = f'{int(use.sum())}' + (f' of {len(g)}' if use.sum() < len(g) else '')
@@ -1156,16 +1164,31 @@ def draw_property_sigma_panel(
                 xlabels.append('0')
             else:
                 if sg_k in r_cat.index:
-                    p_str = fmt_p(r_cat.loc[sg_k, 'p_boot'], B=B_p, prefix='p=' if not dense else '')
-                    if dense:
-                        p_str = (
-                            p_str.replace('< 1.0e-03', '<1e-3')
-                            .replace('<1.0e-03', '<1e-3')
-                            .replace('< 0.001', '<1e-3')
-                            .replace('<0.001', '<1e-3')
-                            .replace('< 1.0e-04', '<1e-4')
-                            .replace('<1.0e-04', '<1e-4')
-                        )
+                    p_val = float(r_cat.loc[sg_k, 'p_boot'])
+                    if p_stars:
+                        if not np.isfinite(p_val):
+                            p_str = ''
+                        elif p_val < 1e-4:
+                            p_str = '****'
+                        elif p_val < 1e-3:
+                            p_str = '***'
+                        elif p_val < 1e-2:
+                            p_str = '**'
+                        elif p_val < 0.05:
+                            p_str = '*'
+                        else:
+                            p_str = 'ns'
+                    else:
+                        p_str = fmt_p(p_val, B=B_p, prefix='p=' if not dense else '')
+                        if dense:
+                            p_str = (
+                                p_str.replace('< 1.0e-03', '<1e-3')
+                                .replace('<1.0e-03', '<1e-3')
+                                .replace('< 0.001', '<1e-3')
+                                .replace('<0.001', '<1e-3')
+                                .replace('< 1.0e-04', '<1e-4')
+                                .replace('<1.0e-04', '<1e-4')
+                            )
                 else:
                     p_str = ''
                 s_lbl = f'{sg_k:.1f}' if sg_k in (0.5, 1.0) else f'{sg_k:g}'
@@ -1174,7 +1197,12 @@ def draw_property_sigma_panel(
     ax.set_xticklabels(xlabels, fontsize=f_tick)
     ax.set_xlim(-0.8, x - gap - 0.2)
     lbl_fs = 10.2 if not compact else 9.0
-    ax.set_xlabel('σ (LoRA scale; two-sided p below each σ)' if dense else 'σ (LoRA scale)', fontsize=lbl_fs)
+    ax.set_xlabel(
+        'σ (LoRA scale; * p<0.05, ** p<1e-2, *** p<1e-3, **** p<1e-4, ns p≥0.05)'
+        if p_stars
+        else ('σ (LoRA scale; two-sided p below each σ)' if dense else 'σ (LoRA scale)'),
+        fontsize=lbl_fs,
+    )
     ax.set_ylabel('Δρ versus ESM3-small-open', fontsize=lbl_fs)
     if not compact:
         ax.tick_params(axis='y', labelsize=9.2)

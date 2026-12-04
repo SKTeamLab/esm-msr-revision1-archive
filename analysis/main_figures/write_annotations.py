@@ -221,9 +221,10 @@ ANNOTATIONS: dict[str, str] = {
         "head on multi-mutant assays, WT-view on single-mutant assays). Each dot represents one assay; thin grey 'x' "
         "markers show assays homologous to the training set (plotted for completeness but excluded from boxes, medians, "
         "means, header counts, and p-values). Boxes show the interquartile range (IQR), thick horizontal lines show "
-        "medians (with numerical values), and thin horizontal lines show UniProt-grouped means. P-values below the "
-        "x-ticks are two-sided uncorrected joint (UniProt_ID, Selection Type) x replicate bootstrap tests "
-        "(B = 10,000) of H0: mean delta-rho = 0 (see figure3c_proteingym_sigma_pvalues.csv for both uncorrected and "
+        "medians (with numerical values alternating above/below IQR boxes), and thin horizontal lines show UniProt-grouped means. "
+        "Significance markers below the x-ticks indicate two-sided uncorrected joint (UniProt_ID, Selection Type) x replicate "
+        "bootstrap tests (B = 10,000) of H0: mean delta-rho = 0 (* p < 0.05, ** p < 1e-2, *** p < 1e-3, **** p < 1e-4, ns p >= 0.05; "
+        "see figure3c_proteingym_sigma_pvalues.csv for exact uncorrected and "
         "Holm-Bonferroni adjusted two-sided and one-sided p-values, plus sigma = 1.0 vs sigma = 0.5 comparisons).\n"
     ),
     'figure3_panel_d.txt': (

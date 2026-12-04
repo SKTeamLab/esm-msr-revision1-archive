@@ -190,16 +190,28 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
     ax_top.spines['top'].set_visible(False)
     ax_top.spines['right'].set_visible(False)
 
+    _short_epi_names = [
+        'implausible',
+        'compensation',
+        'weak pos.',
+        'near-neutral',
+        'weak neg.',
+        'clash / neg.',
+    ]
     handles = [
         Patch(fc=p07.EPI_COLOURS[i], ec='#999999', lw=0.4,
-              label=f'{p07.EPI_TYPES[i]} ({p07.EPI_RANGES[i]}; {100.0 * tot_n.get(p07.EPI_TYPES[i], 0) / grand_n:.0f}%)')
+              label=f'{_short_epi_names[i]} ({p07.EPI_RANGES[i].replace(" ", "")}; {100.0 * tot_n.get(p07.EPI_TYPES[i], 0) / grand_n:.0f}%)')
         for i in range(len(p07.EPI_TYPES))
     ]
     handles.append(Patch(fc='white', ec='#222222', hatch='////', lw=0.5,
-                         label=f'hatched: ΔG_add < 0 ({100.0 * floor_share_total:.0f}%)'))
-    ax_top.legend(handles=handles, loc='lower left', fontsize=6.9, frameon=True,
-                  facecolor='white', framealpha=0.90, edgecolor='#cccccc',
-                  handlelength=1.4, labelspacing=0.22, borderpad=0.32)
+                         label=f'hatched: ΔG_add<0 ({100.0 * floor_share_total:.0f}%)'))
+    leg_c = ax_top.legend(
+        handles=handles, loc='lower left', fontsize=10.8, frameon=True,
+        facecolor='white', framealpha=0.92, edgecolor='#cccccc',
+        handlelength=1.0, handletextpad=0.35, labelspacing=0.18, borderpad=0.26,
+    )
+    for _lt in leg_c.get_texts():
+        _lt._skip_min_text_floor = True  # compact legend (~4.3 pt apparent) fits cleanly inside 2c without overflowing right spine
 
     bin_df = df.groupby('z_bin', sort=False).first().reindex(bins)
     n_neg = bin_df['n_net_ddG_additive_negative'].to_numpy(float)

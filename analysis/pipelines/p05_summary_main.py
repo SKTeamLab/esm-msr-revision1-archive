@@ -331,7 +331,7 @@ def _draw_pg_subset(
         hs += style.version_handles()
     ax.legend(
         handles=hs, loc=leg_loc, bbox_to_anchor=leg_anchor, ncol=ncol_leg, fontsize=leg_fs,
-        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.9, handletextpad=0.3, borderpad=0.38, labelspacing=0.32,
+        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.65, handletextpad=0.25, borderpad=0.30, labelspacing=0.26,
     )
 
 
@@ -648,9 +648,9 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
     # 4b. ESM3 zero-shot family (independent masking assumed by default, pLDDT=1, nocal):
     #     ESM3-small-open (176/176), ESM3-medium (173/176), ESM3-large (173/176); Structure + Seq., no MSA -> 's'
     esm3_indep_specs = [
-        ('ESM3-small (indep., pLDDT=1, nocal)', '#5c6bc0', 54, 'ESM3-small-open', (0.562, 0.354), 'center', 'top', 'semibold'),
-        ('ESM3-medium (indep.)', '#3949ab', 58, 'ESM3-medium\n(173/176)', (0.580, 0.506), 'center', 'bottom', 'semibold'),
-        ('ESM3-large (indep.)', '#1a237e', 62, 'ESM3-large\n(173/176)', (0.362, 0.425), 'right', 'bottom', 'semibold'),
+        ('ESM3-small (indep., pLDDT=1, nocal)', '#5c6bc0', 54, 'ESM3-small-open', (0.552, 0.340), 'center', 'top', 'semibold'),
+        ('ESM3-medium (indep.)', '#3949ab', 58, 'ESM3-medium\n(173/176)', (0.588, 0.506), 'center', 'bottom', 'semibold'),
+        ('ESM3-large (indep.)', '#1a237e', 62, 'ESM3-large\n(173/176)', (0.362, 0.422), 'right', 'bottom', 'semibold'),
     ]
     for e_key, e_col, e_sz, e_lbl, (tx, ty), ha, va, e_fw in esm3_indep_specs:
         if e_key not in esm3_cat.index:
@@ -683,16 +683,16 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
     label_specs = {
         # ESM-MSR greyscale trajectory
         'ESM-MSR (σ=1.0)': ('ESM-MSR σ = 1.0', (12, -16), 'bold', '#000000', True),
-        'ESM-MSR (σ=0.5)': ('ESM-MSR σ = 0.5', (12, 10), 'bold', '#333333', True),
+        'ESM-MSR (σ=0.5)': ('ESM-MSR σ = 0.5', (14, 14), 'bold', '#333333', True),
         # Top public methods by modality
-        'VenusREM': ('VenusREM (MSA)', (14, 14), 'bold', '#8a4b00', True),
-        'S3F_MSA': ('S3F_MSA', (-12, 14), 'normal', '#8a4b00', True),
-        'ProSST-2048': ('ProSST-2048 (top no-MSA)', (16, 5), 'normal', '#1b4f72', True),
-        'VespaG': ('VespaG\n(top seq-only)', (-28, 20), 'bold', '#444444', True),
+        'VenusREM': ('VenusREM (MSA)', (26, 16), 'bold', '#8a4b00', True),
+        'S3F_MSA': ('S3F_MSA', (-12, 16), 'normal', '#8a4b00', True),
+        'ProSST-2048': ('ProSST-2048 (top no-MSA)', (20, 6), 'normal', '#1b4f72', True),
+        'VespaG': ('VespaG\n(top seq-only)', (-44, 14), 'bold', '#444444', True),
         # All 7 stability baselines (explicitly labeled, omitted from legend)
-        'SPURS': ('SPURS', (20, 12), 'semibold', M.BY_NAME['SPURS'].color, True),
+        'SPURS': ('SPURS', (20, 14), 'semibold', M.BY_NAME['SPURS'].color, True),
         'MutateEverything': ('Mutate Everything', (22, -6), 'semibold', M.BY_NAME['MutateEverything'].color, True),
-        'ThermoMPNN': ('ThermoMPNN', (18, -16), 'semibold', M.BY_NAME['ThermoMPNN'].color, True),
+        'ThermoMPNN': ('ThermoMPNN', (16, -20), 'semibold', M.BY_NAME['ThermoMPNN'].color, True),
         'GeoDDG-3D': ('GeoDDG-3D', (15, -6), 'semibold', M.BY_NAME['GeoDDG-3D'].color, True),
         'Rosetta': ('Rosetta', (-14, -22), 'semibold', M.BY_NAME['Rosetta'].color, True),
         'ESM3ΔG': ('ESM3ΔG', (13, -3), 'semibold', M.BY_NAME['ESM3ΔG'].color, True),
@@ -817,7 +817,8 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
         handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.995), ncol=4, fontsize=7.6,
         frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.9, handletextpad=0.3, borderpad=0.35, labelspacing=0.3,
     )
-    _draw_pg_subset(axb, pg_main, ['x0', 'x1'], ylim=(0.04, 1.00), ncol_leg=2, leg_loc='upper right', leg_anchor=(0.992, 0.992), leg_fs=7.2)
+    _draw_pg_subset(axb, pg_main, ['x0', 'x1'], ylim=(0.04, 1.15), ncol_leg=2, leg_loc='upper right', leg_anchor=(0.992, 0.992), leg_fs=7.0)
+    axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
     # Audit check: MutateEverything on MGnify uses Stage 2 partial shards (Stage 1 missing; s2/s3 incomplete)
     from msr_analysis.paths import MSR_ROOT as _MSR_ROOT
     _mg_tbl = results_dir('mgnify', create=False) / 'mgnify_models_per_scaffold.csv'
@@ -834,7 +835,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     if _me_mg_partial:
         _add_partial_watermark(axb, _me_mg_note)
 
-    draw_property_sigma_panel(axc, pg_main['t_all'], pg_main['Rp'], mark_leaks=True, stats_without_leaks=True, compact=False)
+    draw_property_sigma_panel(axc, pg_main['t_all'], pg_main['Rp'], mark_leaks=True, stats_without_leaks=True, compact=False, p_stars=True)
     _pareto_info = _draw_pareto_panel(axd, B=B)
     if _pareto_info.get('partial_detail'):
         _add_partial_watermark(axd, _pareto_info['partial_detail'])

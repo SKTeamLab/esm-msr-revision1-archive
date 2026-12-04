@@ -317,24 +317,9 @@ def _draw_vram_panel(ax_vram, fits: list[dict]) -> None:
     ax_vram.axvline(2048, color='#aaaaaa', ls=':', lw=0.9, zorder=1)
     ax_vram.text(2048 * 1.15, 11.2, 'tiled\nextensions', fontsize=7.2, color='#777777', va='center', ha='left')
 
-    tbl_lines = ['Est. max L          16G   24G   32G   40G']
-    tbl_lines.append('─' * 41)
-    for f in sorted(fits, key=lambda x: x['tier_L'][32]):
-        tl = f['tier_L']
-        tbl_lines.append(
-            f"{f['fam']['short']:<18s}{_fmt_L(tl[16]):>5s} {_fmt_L(tl[24]):>5s} {_fmt_L(tl[32]):>5s} {_fmt_L(tl[40]):>5s}"
-        )
-    ax_vram.text(
-        0.012, 0.985, '\n'.join(tbl_lines),
-        transform=ax_vram.transAxes, va='top', ha='left',
-        fontsize=6.5, family='monospace', color='#222222',
-        bbox=dict(boxstyle='round,pad=0.22', facecolor='white', edgecolor='#cccccc', alpha=0.94, lw=0.8),
-        zorder=10,
-    )
-
     ax_vram.set_xscale('log')
     ax_vram.set_xlim(24, max_L_vram * 1.30)
-    ax_vram.set_ylim(0, 49.0)
+    ax_vram.set_ylim(0, 44.5)
     ax_vram.set_xticks(xt_vram)
     ax_vram.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_vram], fontsize=7.8, rotation=30, ha='right')
     ax_vram.xaxis.set_minor_formatter(mticker.NullFormatter())

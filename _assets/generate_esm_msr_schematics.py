@@ -525,6 +525,8 @@ class PublicationSVG:
         fill: str,
         stroke: str,
         hdr_bg: Optional[str] = None,
+        hdr_h: float = 34.0,
+        title_size: float = 15.0,
     ) -> None:
         """Emit background on 'bg' layer and opaque header bar + title on 'hdr' layer,
         allowing 'under' wires to pass cleanly behind the whole header panel!
@@ -534,12 +536,15 @@ class PublicationSVG:
         hb = hdr_bg or PAL["hdr_bg"]
         self.rect(x, y, w, h, rx=r, fill=fill, stroke=stroke, sw=1.4, layer="bg")
         self.add(
-            f'<path d="M {x:.1f},{y+34:.1f} L {x:.1f},{y+r:.1f} Q {x:.1f},{y:.1f} {x+r:.1f},{y:.1f} '
-            f'L {x+w-r:.1f},{y:.1f} Q {x+w:.1f},{y:.1f} {x+w:.1f},{y+r:.1f} L {x+w:.1f},{y+34:.1f} Z" '
+            f'<path d="M {x:.1f},{y+hdr_h:.1f} L {x:.1f},{y+r:.1f} Q {x:.1f},{y:.1f} {x+r:.1f},{y:.1f} '
+            f'L {x+w-r:.1f},{y:.1f} Q {x+w:.1f},{y:.1f} {x+w:.1f},{y+r:.1f} L {x+w:.1f},{y+hdr_h:.1f} Z" '
             f'fill="{hb}"/>',
             layer="hdr",
         )
-        self.text(x + w / 2, y + 23.0, title, size=15.0, fill=PAL["hdr_fg"], bold=True, max_w=w - 28, layer="hdr")
+        self.text(
+            x + w / 2, y + hdr_h * 0.5 + title_size * 0.35, title,
+            size=title_size, fill=PAL["hdr_fg"], bold=True, max_w=w - 22, layer="hdr",
+        )
 
     def draw_h_columns(
         self,
@@ -714,6 +719,7 @@ class PublicationSVG:
         ink: Optional[str] = None,
         sw: float = 1.8,
         size: float = 14.0,
+        sub_size: float = 11.5,
     ) -> None:
         col = ink or PAL["ink"]
         tip = min(14.0, h * 0.36)
@@ -726,8 +732,8 @@ class PublicationSVG:
         self.add(f'<polygon points="{pstr}" fill="{fill}" stroke="{stroke}" stroke-width="{sw:.2f}" stroke-linejoin="round"/>')
         avail = w - 2 * tip + 10
         if sublabel:
-            self.text(cx, cy - 2.0, label, size=size, fill=col, bold=True, max_w=avail)
-            self.text(cx, cy + 14.5, sublabel, size=11.5, fill=PAL["ink_mid"], max_w=avail + 6)
+            self.text(cx, cy - sub_size * 0.22, label, size=size, fill=col, bold=True, max_w=avail)
+            self.text(cx, cy + sub_size * 1.00, sublabel, size=sub_size, fill=PAL["ink_mid"], max_w=avail + 8)
         else:
             self.text(cx, cy + size * 0.35, label, size=size, fill=col, bold=True, max_w=avail)
 
@@ -742,16 +748,16 @@ class PublicationSVG:
         self.add(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="{fill}" stroke="{stroke or PAL["ink"]}" stroke-width="1.6"/>')
         self.text(cx, cy + size * 0.35, label, size=size, bold=True)
 
-    def stop_grad(self, cx: float, cy: float, *, stroke: Optional[str] = None) -> None:
-        self.rect(cx - 17, cy - 11, 34, 22, rx=5, fill="#FFFFFF", stroke=stroke or PAL["wt_mid"], sw=1.5)
-        self.text(cx, cy + 4.2, "sg", size=12.0, fill=PAL["wt_ink"] if stroke else PAL["ink"], bold=True)
+    def stop_grad(self, cx: float, cy: float, *, stroke: Optional[str] = None, w: float = 34.0, h: float = 22.0, size: float = 12.0) -> None:
+        self.rect(cx - w / 2, cy - h / 2, w, h, rx=5, fill="#FFFFFF", stroke=stroke or PAL["wt_mid"], sw=1.5)
+        self.text(cx, cy + size * 0.34, "sg", size=size, fill=PAL["wt_ink"] if stroke else PAL["ink"], bold=True)
 
-    def floating_portal_box(self, cx: float, cy: float, w: float = 34.0, h: float = 46.0, label: str = "TF") -> None:
+    def floating_portal_box(self, cx: float, cy: float, w: float = 34.0, h: float = 46.0, label: str = "TF", *, size: float = 12.0) -> None:
         x, y = cx - w / 2, cy - h / 2
         self.rect(x + 2.8, y + 2.8, w, h, rx=7, fill="#D6D3D1", stroke=None)
         self.rect(x, y, w, h, rx=7, fill="#FFFFFF", stroke=PAL["ink"], sw=1.6)
         self.rect(x + 3.0, y + 3.0, w - 6.0, h - 6.0, rx=4.5, fill="#FAF9F6", stroke=PAL["p1_bdr"], sw=1.0, dash="2.5,2")
-        self.text(cx, cy + 4.5, f"<b>{label}</b>", size=12.0, fill=PAL["ink"], max_w=w - 6)
+        self.text(cx, cy + size * 0.35, f"<b>{label}</b>", size=size, fill=PAL["ink"], max_w=w - 4)
 
     def icon_snowflake(self, cx: float, cy: float, r: float = 7.2) -> None:
         cmds = []
@@ -808,9 +814,13 @@ class PublicationSVG:
         *,
         is_mt: bool,
         stacked: int = 0,
+        large: bool = False,
     ) -> Tuple[float, float, float]:
-        cw, ch = 26.0, 28.0
-        tag_w, gap = 34.0, 6.0
+        cw, ch = (30.0, 32.0) if large else (26.0, 28.0)
+        tag_w, gap = (42.0, 6.0) if large else (34.0, 6.0)
+        sz_tag = 19.0 if large else 13.5
+        sz_aa = 19.0 if large else 13.0
+        sz_pos = 18.0 if large else 11.5
         total_w = tag_w + gap + len(residues) * cw
         x0 = cx - total_w / 2
 
@@ -823,7 +833,7 @@ class PublicationSVG:
             )
 
         self.rect(x0, y, tag_w, ch, rx=5, fill="#FFFFFF", stroke=PAL["mt_dark"] if is_mt else PAL["wt_mid"], sw=1.5)
-        self.text(x0 + tag_w / 2, y + 19.0, tag, size=13.5, fill=PAL["mt_ink"] if is_mt else PAL["wt_ink"], bold=True)
+        self.text(x0 + tag_w / 2, y + ch * 0.5 + sz_tag * 0.35, tag, size=sz_tag, fill=PAL["mt_ink"] if is_mt else PAL["wt_ink"], bold=True)
 
         sx = x0 + tag_w + gap
         for idx, aa in enumerate(residues):
@@ -836,12 +846,12 @@ class PublicationSVG:
             else:
                 fc, sc, tc = PAL["seq_bg"], PAL["seq_bdr"], PAL["ink"]
             self.rect(rx_i, y, cw, ch, rx=2.5, fill=fc, stroke=sc, sw=1.6 if mut_site else 1.0)
-            self.text(rx_i + cw / 2, y + 19.0, aa, size=13.0, fill=tc, bold=mut_site, family=FONT_MONO, pil_family="mono")
+            self.text(rx_i + cw / 2, y + ch * 0.5 + sz_aa * 0.34, aa, size=sz_aa, fill=tc, bold=mut_site, family=FONT_MONO, pil_family="mono")
             if mut_site:
                 pos_lbl = "3" if idx == 2 else "5"
-                self.text(rx_i + cw / 2, y + ch + 13.5, pos_lbl, size=11.5, fill=PAL["ink_muted"], bold=True)
+                self.text(rx_i + cw / 2, y + ch + (17.0 if large else 13.5), pos_lbl, size=sz_pos, fill=PAL["ink_muted"], bold=True)
 
-        return x0, x0 + total_w, y + ch + 17.0
+        return x0, x0 + total_w, y + ch + (20.0 if large else 17.0)
 
     def draw_logit_matrix_and_diffs(
         self,
@@ -850,79 +860,144 @@ class PublicationSVG:
         *,
         stacked: int = 0,
         cached_side: bool = False,
+        large: bool = False,
     ) -> Tuple[float, float, float]:
         """Draw [Logits (Lx20)] -> [D-E / G-S] -> orthogonal collector -> Sigma starting at mx, my.
         Returns (matrix_cx, sigma_cx, cy_mid).
         """
-        mw, mh = 104.0, 74.0
-        cy_mid = my + mh / 2
+        if not large:
+            mw, mh = 104.0, 74.0
+            cy_mid = my + mh / 2
+            if cached_side:
+                bw, bh = 68.0, 26.0
+                bx, by = mx - bw - 8.0, cy_mid - bh / 2
+                self.add(f'<line x1="{bx+bw:.1f}" y1="{cy_mid:.1f}" x2="{mx:.1f}" y2="{cy_mid:.1f}" stroke="{PAL["wt_mid"]}" stroke-width="1.6"/>')
+                self.rect(bx, by, bw, bh, rx=13, fill=PAL["wt_soft"], stroke=PAL["wt_mid"], sw=1.3)
+                self.text(bx + bw / 2, by + 17.5, "Cached", size=12.0, fill=PAL["wt_ink"], bold=True, max_w=bw - 8)
+            for k in range(stacked, 0, -1):
+                self.rect(mx + k * 4.0, my - k * 4.0, mw, mh, rx=5, fill=PAL["mt_soft"], stroke=PAL["mt_mid"], sw=1.0, opacity=0.78)
+            self.rect(mx, my, mw, mh, rx=5, fill="#FFFFFF", stroke=PAL["ink_mid"], sw=1.4)
+            self.text(mx + mw / 2, my + mh + 16.5, "Logits (<i>L</i>×20)", size=12.2, fill=PAL["ink"], bold=True)
+            cols, rows = 5, 4
+            gx, gy = mx + 23, my + 18
+            cw, ch = (mw - 27) / cols, (mh - 22) / rows
+            self.text(mx + 11.5, my + mh / 2 + 6, "20", size=11.5, fill=PAL["ink_muted"], bold=True)
+            for c_i, clbl in enumerate(["1", "3", "4", "5", "…"]):
+                is_m = c_i in (1, 3)
+                self.text(gx + (c_i + 0.5) * cw, my + 13.5, clbl, size=11.5, fill=PAL["mt_dark"] if is_m else PAL["ink_muted"], bold=is_m)
+            for r_i in range(rows):
+                for c_i in range(cols):
+                    rx_c, ry_c = gx + c_i * cw, gy + r_i * ch
+                    cell_lbl = None
+                    if c_i == 1 and r_i == 0:
+                        fc, sc, tc, cell_lbl = PAL["mt_pred"], PAL["mt_dark"], PAL["mt_ink"], "D"
+                    elif c_i == 3 and r_i == 1:
+                        fc, sc, tc, cell_lbl = PAL["mt_pred"], PAL["mt_dark"], PAL["mt_ink"], "G"
+                    elif c_i == 1 and r_i == 2:
+                        fc, sc, tc, cell_lbl = PAL["wt_soft"], PAL["wt_mid"], PAL["wt_ink"], "E"
+                    elif c_i == 3 and r_i == 3:
+                        fc, sc, tc, cell_lbl = PAL["wt_soft"], PAL["wt_mid"], PAL["wt_ink"], "S"
+                    else:
+                        fc, sc, tc = "#FAF9F6", "#CBD5E1", PAL["ink"]
+                    self.add(f'<rect x="{rx_c:.1f}" y="{ry_c:.1f}" width="{cw-1.2:.1f}" height="{ch-1.2:.1f}" fill="{fc}" stroke="{sc}" stroke-width="0.8"/>')
+                    if cell_lbl:
+                        self.text(rx_c + (cw - 1.2) / 2, ry_c + ch - 1.8, cell_lbl, size=11.5, fill=tc, bold=True, family=FONT_MONO, pil_family="mono")
+            dx = mx + mw + 16
+            r1_y, r2_y = cy_mid - 28, cy_mid + 4
+            r1_cy, r2_cy = r1_y + 12, r2_y + 12
+            self.arrow([(mx + mw, r1_cy), (dx - 2, r1_cy)], sw=1.8)
+            self.arrow([(mx + mw, r2_cy), (dx - 2, r2_cy)], sw=1.8)
+            for ry, m_aa, w_aa in [(r1_y, "D", "E"), (r2_y, "G", "S")]:
+                self.rect(dx, ry, 24, 24, rx=4, fill=PAL["mt_pred"], stroke=PAL["mt_dark"], sw=1.4)
+                self.text(dx + 12, ry + 17.0, m_aa, size=12.5, fill=PAL["mt_ink"], bold=True, family=FONT_MONO, pil_family="mono")
+                self.text(dx + 33, ry + 17.2, "−", size=14.0, bold=True)
+                self.rect(dx + 42, ry, 24, 24, rx=4, fill=PAL["wt_soft"], stroke=PAL["wt_mid"], sw=1.4)
+                self.text(dx + 54, ry + 17.0, w_aa, size=12.5, fill=PAL["wt_ink"], bold=True, family=FONT_MONO, pil_family="mono")
+            col_x = dx + 66 + 10
+            sig_cx = col_x + 28
+            self.arrow([(dx + 66, r1_cy), (col_x, r1_cy), (col_x, r2_cy), (dx + 66, r2_cy)], sw=1.8, radius=5.0, arrow_end=False)
+            self.dot(col_x, cy_mid)
+            self.arrow([(col_x, cy_mid), (sig_cx - 15.5, cy_mid)], sw=1.9)
+            self.circle_op(sig_cx, cy_mid, 14.5, "∑", fill="#FFFFFF", size=14.0)
+            return mx + mw / 2, sig_cx, cy_mid
 
+        # Nature 5 pt large-text layout (vertical Figure 1a)
+        mw, mh = 114.0, 90.0
+        cy_mid = my + mh / 2
         if cached_side:
-            # Side badge on the left of the WT Logits (Lx20) matrix!
-            bw, bh = 68.0, 26.0
-            bx, by = mx - bw - 8.0, cy_mid - bh / 2
-            self.add(f'<line x1="{bx+bw:.1f}" y1="{cy_mid:.1f}" x2="{mx:.1f}" y2="{cy_mid:.1f}" stroke="{PAL["wt_mid"]}" stroke-width="1.6"/>')
-            self.rect(bx, by, bw, bh, rx=13, fill=PAL["wt_soft"], stroke=PAL["wt_mid"], sw=1.3)
-            self.text(bx + bw / 2, by + 17.5, "Cached", size=12.0, fill=PAL["wt_ink"], bold=True, max_w=bw - 8)
+            # Place 'Cached' pill cleanly ABOVE-LEFT or directly below-left so it fits at 19 px
+            bw, bh = 88.0, 28.0
+            bx, by = mx + mw / 2 - bw / 2, my - bh - 7.0
+            self.rect(bx, by, bw, bh, rx=14, fill=PAL["wt_soft"], stroke=PAL["wt_mid"], sw=1.3)
+            self.text(bx + bw / 2, by + 20.5, "Cached", size=18.5, fill=PAL["wt_ink"], bold=True, max_w=bw - 4)
 
         for k in range(stacked, 0, -1):
             self.rect(mx + k * 4.0, my - k * 4.0, mw, mh, rx=5, fill=PAL["mt_soft"], stroke=PAL["mt_mid"], sw=1.0, opacity=0.78)
-
         self.rect(mx, my, mw, mh, rx=5, fill="#FFFFFF", stroke=PAL["ink_mid"], sw=1.4)
-        self.text(mx + mw / 2, my + mh + 16.5, "Logits (<i>L</i>×20)", size=12.2, fill=PAL["ink"], bold=True)
+        self.text(mx + mw / 2, my + mh + 22.0, "Logits (<i>L</i>×20)", size=19.0, fill=PAL["ink"], bold=True)
 
-        cols, rows = 5, 4
-        gx, gy = mx + 23, my + 18
-        cw, ch = (mw - 27) / cols, (mh - 22) / rows
-        self.text(mx + 11.5, my + mh / 2 + 6, "20", size=11.5, fill=PAL["ink_muted"], bold=True)
-        for c_i, clbl in enumerate(["1", "3", "4", "5", "…"]):
-            is_m = c_i in (1, 3)
-            self.text(gx + (c_i + 0.5) * cw, my + 13.5, clbl, size=11.5, fill=PAL["mt_dark"] if is_m else PAL["ink_muted"], bold=is_m)
-
+        cols, rows = 4, 4
+        gx, gy = mx + 6, my + 6
+        cw, ch = (mw - 12) / cols, (mh - 12) / rows
         for r_i in range(rows):
             for c_i in range(cols):
                 rx_c, ry_c = gx + c_i * cw, gy + r_i * ch
                 cell_lbl = None
                 if c_i == 1 and r_i == 0:
                     fc, sc, tc, cell_lbl = PAL["mt_pred"], PAL["mt_dark"], PAL["mt_ink"], "D"
-                elif c_i == 3 and r_i == 1:
+                elif c_i == 2 and r_i == 1:
                     fc, sc, tc, cell_lbl = PAL["mt_pred"], PAL["mt_dark"], PAL["mt_ink"], "G"
                 elif c_i == 1 and r_i == 2:
                     fc, sc, tc, cell_lbl = PAL["wt_soft"], PAL["wt_mid"], PAL["wt_ink"], "E"
-                elif c_i == 3 and r_i == 3:
+                elif c_i == 2 and r_i == 3:
                     fc, sc, tc, cell_lbl = PAL["wt_soft"], PAL["wt_mid"], PAL["wt_ink"], "S"
                 else:
                     fc, sc, tc = "#FAF9F6", "#CBD5E1", PAL["ink"]
-                self.add(f'<rect x="{rx_c:.1f}" y="{ry_c:.1f}" width="{cw-1.2:.1f}" height="{ch-1.2:.1f}" fill="{fc}" stroke="{sc}" stroke-width="0.8"/>')
+                self.add(f'<rect x="{rx_c:.1f}" y="{ry_c:.1f}" width="{cw-1.4:.1f}" height="{ch-1.4:.1f}" fill="{fc}" stroke="{sc}" stroke-width="0.9"/>')
                 if cell_lbl:
-                    self.text(rx_c + (cw - 1.2) / 2, ry_c + ch - 1.8, cell_lbl, size=11.5, fill=tc, bold=True, family=FONT_MONO, pil_family="mono")
+                    self.text(rx_c + (cw - 1.4) / 2, ry_c + ch * 0.78, cell_lbl, size=18.0, fill=tc, bold=True, family=FONT_MONO, pil_family="mono")
 
-        # Site log-odds [D - E] and [G - S] with 100% orthogonal arrows!
-        dx = mx + mw + 16
-        r1_y, r2_y = cy_mid - 28, cy_mid + 4
-        r1_cy, r2_cy = r1_y + 12, r2_y + 12
-        self.arrow([(mx + mw, r1_cy), (dx - 2, r1_cy)], sw=1.8)
-        self.arrow([(mx + mw, r2_cy), (dx - 2, r2_cy)], sw=1.8)
-
+        dx = mx + mw + 15
+        r1_y, r2_y = cy_mid - 33, cy_mid + 5
+        r1_cy, r2_cy = r1_y + 14, r2_y + 14
+        self.arrow([(mx + mw, r1_cy), (dx - 2, r1_cy)], sw=1.9)
+        self.arrow([(mx + mw, r2_cy), (dx - 2, r2_cy)], sw=1.9)
         for ry, m_aa, w_aa in [(r1_y, "D", "E"), (r2_y, "G", "S")]:
-            self.rect(dx, ry, 24, 24, rx=4, fill=PAL["mt_pred"], stroke=PAL["mt_dark"], sw=1.4)
-            self.text(dx + 12, ry + 17.0, m_aa, size=12.5, fill=PAL["mt_ink"], bold=True, family=FONT_MONO, pil_family="mono")
-            self.text(dx + 33, ry + 17.2, "−", size=14.0, bold=True)
-            self.rect(dx + 42, ry, 24, 24, rx=4, fill=PAL["wt_soft"], stroke=PAL["wt_mid"], sw=1.4)
-            self.text(dx + 54, ry + 17.0, w_aa, size=12.5, fill=PAL["wt_ink"], bold=True, family=FONT_MONO, pil_family="mono")
+            self.rect(dx, ry, 28, 28, rx=4, fill=PAL["mt_pred"], stroke=PAL["mt_dark"], sw=1.4)
+            self.text(dx + 14, ry + 20.5, m_aa, size=19.0, fill=PAL["mt_ink"], bold=True, family=FONT_MONO, pil_family="mono")
+            self.text(dx + 37.5, ry + 20.5, "−", size=20.0, bold=True)
+            self.rect(dx + 47, ry, 28, 28, rx=4, fill=PAL["wt_soft"], stroke=PAL["wt_mid"], sw=1.4)
+            self.text(dx + 61, ry + 20.5, w_aa, size=19.0, fill=PAL["wt_ink"], bold=True, family=FONT_MONO, pil_family="mono")
 
-        # 90-degree rounded collector into Sigma (zero diagonal segments!)
-        col_x = dx + 66 + 10
+        col_x = dx + 75 + 10
         sig_cx = col_x + 28
-        self.arrow([(dx + 66, r1_cy), (col_x, r1_cy), (col_x, r2_cy), (dx + 66, r2_cy)], sw=1.8, radius=5.0, arrow_end=False)
+        self.arrow([(dx + 75, r1_cy), (col_x, r1_cy), (col_x, r2_cy), (dx + 75, r2_cy)], sw=1.9, radius=5.0, arrow_end=False)
         self.dot(col_x, cy_mid)
-        self.arrow([(col_x, cy_mid), (sig_cx - 15.5, cy_mid)], sw=1.9)
-        self.circle_op(sig_cx, cy_mid, 14.5, "∑", fill="#FFFFFF", size=14.0)
+        self.arrow([(col_x, cy_mid), (sig_cx - 18.0, cy_mid)], sw=2.0)
+        self.circle_op(sig_cx, cy_mid, 17.5, "∑", fill="#FFFFFF", size=20.0)
         return mx + mw / 2, sig_cx, cy_mid
 
-    def draw_outside_legend(self, y: float) -> None:
+    def draw_outside_legend(self, y: float, *, two_row_large: bool = False) -> None:
         self.legend_ys.append(y)
         cx = self.width / 2
+        if two_row_large:
+            r1y, r2y = y, y + 36.0
+            self.legend_ys.append(r2y)
+            c1, c2, c3 = 88.0, 354.0, 694.0
+            self.icon_snowflake(c1, r1y - 6, r=8.2)
+            self.text(c1 + 16, r1y, "Frozen ESM3", size=19.0, anchor="start", bold=True)
+            self.icon_trainable(c2, r1y - 6, scale=0.92, on_dark=False)
+            self.text(c2 + 16, r1y, "Trainable LoRA / Calib", size=19.0, anchor="start", bold=True)
+            self.hexagon(c3 + 42, r1y - 6, 86, 30, "ΔΔ<i>Ĝ</i>", fill="url(#pred-tri-grad)", stroke="url(#pred-tri-stroke)", sw=1.8, size=18.5)
+            self.text(c3 + 94, r1y, "Prediction", size=19.0, anchor="start", bold=True)
+
+            self.hexagon(c1 + 42, r2y - 6, 86, 30, "ΔΔ<i>G</i>", fill=PAL["gt_bg"], stroke=PAL["gt_bdr"], sw=1.7, size=18.5)
+            self.text(c1 + 94, r2y, "Label / TF", size=19.0, anchor="start")
+            self.stop_grad(c2 + 18, r2y - 6, w=40, h=26, size=18.5)
+            self.text(c2 + 46, r2y, "Stop-grad", size=19.0, anchor="start")
+            self.gradient_arrow([(c3, r2y - 6), (c3 + 48, r2y - 6)], large=False)
+            self.text(c3 + 58, r2y, "Gradient update", size=19.0, anchor="start", bold=True)
+            return
         xs = [cx - 438, cx - 308, cx - 140, cx + 14, cx + 166, cx + 312]
 
         self.icon_snowflake(xs[0], y - 4, r=6.8)
@@ -966,7 +1041,7 @@ class PublicationSVG:
 
 
 # ===========================================================================
-# 1. VERTICAL UNIFIED SCHEMATIC (1020 x 1246)
+# 1. VERTICAL UNIFIED SCHEMATIC (1020 x 1340, Nature >= 5 pt apparent text)
 # ===========================================================================
 def build_vertical_svg(include_label: bool = False) -> str:
     title = (
@@ -974,264 +1049,270 @@ def build_vertical_svg(include_label: bool = False) -> str:
         if include_label
         else "ESM-MSR Architecture (Vertical Unified Schematic)"
     )
-    s = PublicationSVG(1020, 1246, title)
+    s = PublicationSVG(1020, 1340, title)
 
     if include_label:
-        # Nature-style bold lowercase subplot label 'a' in upper-left margin
-        s.nature_subplot_label(28.0, 38.0, "a")
+        s.nature_subplot_label(22.0, 38.0, "a")
 
-    px, pw = 60.0, 900.0
-    wx, cx, mx = 224.0, 510.0, 796.0
-    grad_l, grad_r = 28.0, 992.0
+    px, pw = 48.0, 924.0
+    wx, cx, mx = 204.0, 510.0, 816.0
+    grad_l, grad_r = 22.0, 998.0
 
-    # --- PANEL 1: SEQUENCE & WT STRUCTURE INPUTS (y = 16..208) ---
-    p1_y, p1_h = 16.0, 192.0
-    s.panel(px, p1_y, pw, p1_h, "1. SEQUENCE & WT STRUCTURE INPUTS", fill=PAL["p1_bg"], stroke=PAL["p1_bdr"])
+    # --- PANEL 1: SEQUENCE & WT STRUCTURE INPUTS (y = 14..234) ---
+    p1_y, p1_h = 14.0, 220.0
+    s.panel(
+        px, p1_y, pw, p1_h,
+        "1. SEQUENCE & WT STRUCTURE INPUTS",
+        fill=PAL["p1_bg"], stroke=PAL["p1_bdr"], hdr_h=40.0, title_size=20.0,
+    )
 
-    s.rect(wx - 86, p1_y + 44, 172, 24, rx=12, fill=PAL["wt_soft"], stroke=PAL["wt_mid"], sw=1.3)
-    s.text(wx, p1_y + 60.5, "1 pass / protein", size=12.2, fill=PAL["wt_ink"], bold=True, max_w=156)
+    s.rect(wx - 108, p1_y + 49, 216, 30, rx=15, fill=PAL["wt_soft"], stroke=PAL["wt_mid"], sw=1.4)
+    s.text(wx, p1_y + 70.5, "1 pass / protein", size=19.0, fill=PAL["wt_ink"], bold=True, max_w=204)
 
-    s.rect(mx - 86, p1_y + 44, 172, 24, rx=12, fill=PAL["mt_soft"], stroke=PAL["mt_dark"], sw=1.3)
-    s.text(mx, p1_y + 60.5, "1 pass / variant", size=12.2, fill=PAL["mt_ink"], bold=True, max_w=156)
+    s.rect(mx - 108, p1_y + 49, 216, 30, rx=15, fill=PAL["mt_soft"], stroke=PAL["mt_dark"], sw=1.4)
+    s.text(mx, p1_y + 70.5, "1 pass / variant", size=19.0, fill=PAL["mt_ink"], bold=True, max_w=204)
 
-    _, _, wt_seq_bot = s.draw_seq_strip(wx, p1_y + 78, "ab", ["M", "N", "E", "F", "S", "…"], is_mt=False, stacked=0)
-    _, _, mt_seq_bot = s.draw_seq_strip(mx, p1_y + 78, "AB", ["M", "N", "D", "F", "G", "…"], is_mt=True, stacked=2)
+    _, _, wt_seq_bot = s.draw_seq_strip(wx, p1_y + 92, "ab", ["M", "N", "E", "F", "S", "…"], is_mt=False, stacked=0, large=True)
+    _, _, mt_seq_bot = s.draw_seq_strip(mx, p1_y + 92, "AB", ["M", "N", "D", "F", "G", "…"], is_mt=True, stacked=2, large=True)
 
-    tok_y = p1_y + 142
+    tok_y = p1_y + 168
     for col_x, seq_bot in [(wx, wt_seq_bot), (mx, mt_seq_bot)]:
-        s.arrow([(col_x, seq_bot + 2), (col_x, tok_y - 2)], sw=2.1)
-        s.rect(col_x - 80, tok_y, 160, 34, rx=6, fill=PAL["frozen_bg"], stroke=PAL["frozen_bdr"], sw=1.3)
-        s.text(col_x, tok_y + 22.0, "Seq Tokenizer", size=13.0, bold=True, max_w=146)
+        s.arrow([(col_x, seq_bot + 1), (col_x, tok_y - 2)], sw=2.1)
+        s.rect(col_x - 98, tok_y, 196, 38, rx=7, fill=PAL["frozen_bg"], stroke=PAL["frozen_bdr"], sw=1.4)
+        s.text(col_x, tok_y + 25.5, "Seq Tokenizer", size=19.0, bold=True, max_w=186)
 
     # Center: Real 3D GB1 PDB Domain Render + 'WT BB Coords' + 'ESM3 VQ-VAE'
-    bb_cx = cx - 64.0
-    s.draw_gb1_domain(bb_cx, p1_y + 92, scale=3.35)
-    s.rect(bb_cx - 66, tok_y, 132, 34, rx=6, fill="#FFFFFF", stroke=PAL["frozen_bdr"], sw=1.3)
-    s.text(bb_cx, tok_y + 22.0, "WT BB Coords", size=12.6, bold=True, max_w=122)
+    bb_cx = cx - 80.0
+    s.draw_gb1_domain(bb_cx, p1_y + 104, scale=3.65)
+    s.rect(bb_cx - 82, tok_y, 164, 38, rx=7, fill="#FFFFFF", stroke=PAL["frozen_bdr"], sw=1.4)
+    s.text(bb_cx, tok_y + 25.5, "WT BB Coords", size=19.0, bold=True, max_w=156)
 
-    vq_x, vq_y, vq_w, vq_h = cx + 18, p1_y + 66, 126, 110
-    s.arrow([(bb_cx + 46, p1_y + 100), (vq_x - 2, p1_y + 100)], sw=2.1)
-    s.rect(vq_x, vq_y, vq_w, vq_h, rx=7, fill=PAL["frozen_bg"], stroke=PAL["frozen_bdr"], sw=1.4)
-    s.icon_snowflake(vq_x + vq_w - 15, vq_y + 15, r=6.8)
-    s.text(vq_x + vq_w / 2, vq_y + 44, "<b>ESM3</b>", size=14.0)
-    s.text(vq_x + vq_w / 2, vq_y + 64, "<b>VQ-VAE</b>", size=14.0)
-    s.text(vq_x + vq_w / 2, vq_y + 89, "Struct Tokens", size=11.8, fill=PAL["ink_mid"], max_w=114)
+    vq_x, vq_y, vq_w, vq_h = cx + 10, p1_y + 74, 166, 132
+    s.arrow([(bb_cx + 48, p1_y + 114), (vq_x - 2, p1_y + 114)], sw=2.1)
+    s.rect(vq_x, vq_y, vq_w, vq_h, rx=8, fill=PAL["frozen_bg"], stroke=PAL["frozen_bdr"], sw=1.4)
+    s.icon_snowflake(vq_x + vq_w - 17, vq_y + 17, r=7.5)
+    s.text(vq_x + vq_w / 2, vq_y + 49, "<b>ESM3</b>", size=20.5)
+    s.text(vq_x + vq_w / 2, vq_y + 77, "<b>VQ-VAE</b>", size=20.5)
+    s.text(vq_x + vq_w / 2, vq_y + 112, "Struct Tokens", size=18.5, fill=PAL["ink_mid"], max_w=156)
 
-    # --- PANEL 2: SHARED ESM3 BACKBONE & ASYMMETRIC LoRA ADAPTERS (y = 222..382) ---
-    p2_y, p2_h = 222.0, 160.0
-    s.panel(px, p2_y, pw, p2_h, "2. SHARED ESM3 BACKBONE & ASYMMETRIC LoRA ADAPTERS", fill=PAL["p2_bg"], stroke=PAL["p2_bdr"])
+    # --- PANEL 2: SHARED ESM3 BACKBONE & ASYMMETRIC LoRA ADAPTERS (y = 248..424) ---
+    p2_y, p2_h = 248.0, 176.0
+    s.panel(
+        px, p2_y, pw, p2_h,
+        "2. SHARED ESM3 BACKBONE & ASYMMETRIC LoRA",
+        fill=PAL["p2_bg"], stroke=PAL["p2_bdr"], hdr_h=40.0, title_size=20.0,
+    )
 
-    lora_y, bw, bh = p2_y + 52, 224.0, 92.0
-    ew = 232.0
+    lora_y, bw, bh = p2_y + 56, 274.0, 104.0
+    ew = 278.0
 
-    s.rect(wx + bw / 2 - 4, lora_y + 26, (cx - ew / 2) - (wx + bw / 2) + 8, 16, rx=0, fill=PAL["frozen_bg"], stroke=PAL["frozen_bdr"], sw=1.2)
-    s.rect(wx + bw / 2 - 4, lora_y + 48, (cx - ew / 2) - (wx + bw / 2) + 8, 16, rx=0, fill=PAL["wt_dark"], stroke=PAL["wt_dark"], sw=1.2)
+    s.rect(wx + bw / 2 - 4, lora_y + 28, (cx - ew / 2) - (wx + bw / 2) + 8, 18, rx=0, fill=PAL["frozen_bg"], stroke=PAL["frozen_bdr"], sw=1.2)
+    s.rect(wx + bw / 2 - 4, lora_y + 54, (cx - ew / 2) - (wx + bw / 2) + 8, 18, rx=0, fill=PAL["wt_dark"], stroke=PAL["wt_dark"], sw=1.2)
 
-    s.rect(cx + ew / 2 - 4, lora_y + 26, (mx - bw / 2) - (cx + ew / 2) + 8, 16, rx=0, fill=PAL["frozen_bg"], stroke=PAL["frozen_bdr"], sw=1.2)
-    s.rect(cx + ew / 2 - 4, lora_y + 48, (mx - bw / 2) - (cx + ew / 2) + 8, 16, rx=0, fill=PAL["mt_lora"], stroke=PAL["mt_lora"], sw=1.2)
+    s.rect(cx + ew / 2 - 4, lora_y + 28, (mx - bw / 2) - (cx + ew / 2) + 8, 18, rx=0, fill=PAL["frozen_bg"], stroke=PAL["frozen_bdr"], sw=1.2)
+    s.rect(cx + ew / 2 - 4, lora_y + 54, (mx - bw / 2) - (cx + ew / 2) + 8, 18, rx=0, fill=PAL["mt_lora"], stroke=PAL["mt_lora"], sw=1.2)
 
     # Left: ESM-MSR WT LoRA
     s.rect(wx - bw / 2, lora_y, bw, bh, rx=12, fill=PAL["wt_dark"], stroke=PAL["ink"], sw=1.6)
-    s.icon_trainable(wx + bw / 2 - 18, lora_y + 19, scale=0.84, on_dark=True)
-    s.text(wx, lora_y + 32, "<b>ESM-MSR WT LoRA</b>", size=14.5, fill="#FFFFFF", max_w=bw - 34)
-    s.rect(wx - 82, lora_y + 47, 164, 24, rx=12, fill=PAL["wt_soft"], stroke=None)
-    s.text(wx, lora_y + 63.5, "rank <i>r</i> = 2 · QKV/FFN", size=12.0, fill=PAL["wt_ink"], bold=True, max_w=154)
+    s.icon_trainable(wx + bw / 2 - 19, lora_y + 20, scale=0.88, on_dark=True)
+    s.text(wx - 6, lora_y + 38, "<b>ESM-MSR WT LoRA</b>", size=20.0, fill="#FFFFFF", max_w=bw - 32)
+    s.rect(wx - 114, lora_y + 56, 228, 32, rx=16, fill=PAL["wt_soft"], stroke=None)
+    s.text(wx, lora_y + 78.5, "<i>r</i> = 2 · QKV/FFN", size=19.0, fill=PAL["wt_ink"], bold=True, max_w=216)
 
     # Center: Frozen ESM3 Transformer
     s.rect(cx - ew / 2, lora_y, ew, bh, rx=9, fill=PAL["frozen_bg"], stroke=PAL["frozen_bdr"], sw=1.5)
-    s.icon_snowflake(cx + ew / 2 - 16, lora_y + 16, r=7.0)
-    s.text(cx, lora_y + 32, "<b>ESM3 Transformer</b>", size=14.5, max_w=ew - 28)
-    s.text(cx, lora_y + 54, "1.4B shared backbone", size=12.5, fill=PAL["ink_mid"], bold=True, max_w=ew - 18)
-    s.text(cx, lora_y + 75, "Geom. + Token Attention", size=11.8, fill=PAL["ink_muted"], max_w=ew - 16)
+    s.icon_snowflake(cx + ew / 2 - 17, lora_y + 17, r=7.5)
+    s.text(cx - 4, lora_y + 34, "<b>ESM3 Transformer</b>", size=20.0, max_w=ew - 28)
+    s.text(cx, lora_y + 62, "1.4B shared backbone", size=18.8, fill=PAL["ink_mid"], bold=True, max_w=ew - 14)
+    s.text(cx, lora_y + 89, "Geom. + Token Attn", size=18.5, fill=PAL["ink_muted"], max_w=ew - 14)
 
     # Right: ESM-MSR MT LoRA
     for k in (2, 1):
         s.rect(mx - bw / 2 + k * 4.5, lora_y - k * 4.5, bw, bh, rx=12, fill=PAL["mt_soft"], stroke=PAL["mt_mid"], sw=1.0)
     s.rect(mx - bw / 2, lora_y, bw, bh, rx=12, fill=PAL["mt_lora"], stroke=PAL["ink"], sw=1.6)
-    s.icon_trainable(mx + bw / 2 - 18, lora_y + 19, scale=0.84, on_dark=True)
-    s.text(mx, lora_y + 32, "<b>ESM-MSR MT LoRA</b>", size=14.5, fill="#FFFFFF", max_w=bw - 34)
-    s.rect(mx - 82, lora_y + 47, 164, 24, rx=12, fill=PAL["mt_soft"], stroke=None)
-    s.text(mx, lora_y + 63.5, "rank <i>r</i> = 16 · QKV/FFN", size=12.0, fill=PAL["mt_ink"], bold=True, max_w=154)
+    s.icon_trainable(mx + bw / 2 - 19, lora_y + 20, scale=0.88, on_dark=True)
+    s.text(mx - 6, lora_y + 38, "<b>ESM-MSR MT LoRA</b>", size=20.0, fill="#FFFFFF", max_w=bw - 32)
+    s.rect(mx - 114, lora_y + 56, 228, 32, rx=16, fill=PAL["mt_soft"], stroke=None)
+    s.text(mx, lora_y + 78.5, "<i>r</i> = 16 · QKV/FFN", size=19.0, fill=PAL["mt_ink"], bold=True, max_w=216)
 
-    # Panel 1 -> Panel 2 arrows pass BEHIND Panel 2's dark header bar (under_header=True)!
-    s.arrow([(wx, tok_y + 34), (wx, lora_y - 2)], color=PAL["wt_mid"], marker="arr-wt", sw=2.3, under_header=True)
-    s.arrow([(bb_cx, tok_y + 34), (bb_cx, lora_y - 2)], sw=2.1, under_header=True)
+    # Panel 1 -> Panel 2 arrows pass BEHIND Panel 2's dark header bar
+    s.arrow([(wx, tok_y + 38), (wx, lora_y - 2)], color=PAL["wt_mid"], marker="arr-wt", sw=2.3, under_header=True)
+    s.arrow([(bb_cx, tok_y + 38), (bb_cx, lora_y - 2)], sw=2.1, under_header=True)
     s.arrow([(vq_x + vq_w / 2, vq_y + vq_h), (vq_x + vq_w / 2, lora_y - 2)], sw=2.1, under_header=True)
-    s.arrow([(mx, tok_y + 34), (mx, lora_y - 10)], color=PAL["mt_dark"], marker="arr-mt", sw=2.3, under_header=True)
+    s.arrow([(mx, tok_y + 38), (mx, lora_y - 10)], color=PAL["mt_dark"], marker="arr-mt", sw=2.3, under_header=True)
 
-    # --- PANEL 3: SITE LOG-ODDS EXTRACTION & PER-MUTATION CALIBRATION (y = 396..706) ---
-    p3_y, p3_h = 396.0, 310.0
-    s.panel(px, p3_y, pw, p3_h, "3. SITE LOG-ODDS EXTRACTION & PER-MUTATION CALIBRATION", fill=PAL["p3_bg"], stroke=PAL["p3_bdr"])
+    # --- PANEL 3: SITE LOG-ODDS & PER-MUTATION CALIBRATION (y = 438..786) ---
+    p3_y, p3_h = 438.0, 348.0
+    s.panel(
+        px, p3_y, pw, p3_h,
+        "3. SITE LOG-ODDS & PER-MUTATION CALIBRATION",
+        fill=PAL["p3_bg"], stroke=PAL["p3_bdr"], hdr_h=40.0, title_size=20.0,
+    )
 
-    mat_y = p3_y + 66
-    # Position WT matrix at mx=150 so 'Cached' badge fits cleanly on its LEFT side (x=74..142)!
-    wt_mcx, wt_sig_x, wt_mcy = s.draw_logit_matrix_and_diffs(150.0, mat_y, stacked=0, cached_side=True)
-    mt_mcx, mt_sig_x, mt_mcy = s.draw_logit_matrix_and_diffs(686.0, mat_y, stacked=2, cached_side=False)
+    mat_y = p3_y + 84
+    wt_mcx, wt_sig_x, wt_mcy = s.draw_logit_matrix_and_diffs(72.0, mat_y, stacked=0, cached_side=True, large=True)
+    mt_mcx, mt_sig_x, mt_mcy = s.draw_logit_matrix_and_diffs(686.0, mat_y, stacked=2, cached_side=False, large=True)
 
-    # Redrawn 90-degree orthogonal LoRA emission lines passing behind Panel 3 header bar!
-    bend_y3 = p3_y + 47
-    s.arrow([(wx, lora_y + bh), (wx, bend_y3), (wt_mcx, bend_y3), (wt_mcx, mat_y - 2)], color=PAL["wt_mid"], marker="arr-wt", sw=2.2, radius=6.5, under_header=True)
+    bend_y3 = p3_y + 54
+    s.arrow([(wx, lora_y + bh), (wx, bend_y3), (wt_mcx, bend_y3), (wt_mcx, mat_y - 36)], color=PAL["wt_mid"], marker="arr-wt", sw=2.2, radius=6.5, under_header=True)
     s.arrow([(mx, lora_y + bh), (mx, bend_y3), (mt_mcx, bend_y3), (mt_mcx, mat_y - 10)], color=PAL["mt_dark"], marker="arr-mt", sw=2.2, radius=6.5, under_header=True)
 
-    # Center Site Log-Odds Sum annotation card (x = 406..644, cleanly centered in gap [375..686]!)
-    card_cx = 528.0
-    s.rect(card_cx - 120, mat_y - 2, 240, 92, rx=8, fill="#FFFFFF", stroke=PAL["p3_bdr"], sw=1.4)
-    s.text(card_cx, mat_y + 22, "<b>Site Log-Odds Sum</b>", size=13.5, fill=PAL["ink"])
-    s.text(card_cx, mat_y + 49, "<i>x</i> = ∑<sub><i>i</i>∈mut</sub> [ℓ<sub><i>i</i></sub>(mut) − ℓ<sub><i>i</i></sub>(wt)]", size=12.5, fill=PAL["ink_mid"], max_w=228)
-    s.text(card_cx, mat_y + 75, "<i>n</i> = # mutated sites", size=12.0, fill=PAL["ink_muted"], bold=True)
+    # Center Site Log-Odds Sum card (x = 368..668, w = 300)
+    card_cx = 516.0
+    s.rect(card_cx - 148, mat_y - 14, 296, 114, rx=8, fill="#FFFFFF", stroke=PAL["p3_bdr"], sw=1.4)
+    s.text(card_cx, mat_y + 15, "<b>Site Log-Odds Sum</b>", size=19.5, fill=PAL["ink"], max_w=284)
+    s.text(card_cx, mat_y + 52, "<i>x</i> = ∑<sub><i>i</i></sub> [ℓ<sub><i>i</i></sub>(mut) − ℓ<sub><i>i</i></sub>(wt)]", size=19.0, fill=PAL["ink_mid"], max_w=286)
+    s.text(card_cx, mat_y + 86, "<i>n</i> = # mutated sites", size=18.8, fill=PAL["ink_muted"], bold=True, max_w=280)
 
-    # Calibration boxes (90-degree orthogonal from Sigma!)
-    cal_y, cal_w, cal_h = p3_y + 176, 232.0, 52.0
+    # Calibration boxes
+    cal_y, cal_w, cal_h = p3_y + 208, 304.0, 62.0
     for col_x, sig_x, cal_sub, acc_c in [
-        (wx, wt_sig_x, "WT calibration (exact add.)", PAL["wt_mid"]),
-        (mx, mt_sig_x, "MT calibration (<i>s</i> &gt; 0)", PAL["mt_dark"]),
+        (wx, wt_sig_x, "WT calib. (exact add.)", PAL["wt_mid"]),
+        (mx, mt_sig_x, "MT calib. (<i>s</i> &gt; 0)", PAL["mt_dark"]),
     ]:
-        s.arrow([(sig_x, wt_mcy + 14.5), (sig_x, cal_y - 11), (col_x, cal_y - 11), (col_x, cal_y - 2)], sw=2.0, radius=6.5)
+        s.arrow([(sig_x, wt_mcy + 17.5), (sig_x, cal_y - 12), (col_x, cal_y - 12), (col_x, cal_y - 2)], sw=2.0, radius=6.5)
         s.rect(col_x - cal_w / 2, cal_y, cal_w, cal_h, rx=9, fill="#FFFFFF", stroke=acc_c, sw=1.8)
-        s.icon_trainable(col_x + cal_w / 2 - 17, cal_y + 17, scale=0.72, on_dark=False)
-        s.text(col_x - 4, cal_y + 22, "<b><i>s</i>·<i>x</i> + <i>n</i>·<i>b</i></b>", size=14.2, fill=PAL["ink"], max_w=cal_w - 38)
-        s.text(col_x, cal_y + 41, cal_sub, size=12.0, fill=PAL["ink_mid"], max_w=cal_w - 16)
+        s.icon_trainable(col_x + cal_w / 2 - 18, cal_y + 19, scale=0.80, on_dark=False)
+        s.text(col_x - 6, cal_y + 26, "<b><i>s</i>·<i>x</i> + <i>n</i>·<i>b</i></b>", size=20.5, fill=PAL["ink"], max_w=cal_w - 38)
+        s.text(col_x, cal_y + 51, cal_sub, size=18.8, fill=PAL["ink_mid"], max_w=cal_w - 14)
 
-    pred_y = p3_y + 270
-    s.arrow([(wx, cal_y + cal_h), (wx, pred_y - 22)], color=PAL["wt_mid"], marker="arr-wt", sw=2.3)
-    s.arrow([(mx, cal_y + cal_h), (mx, pred_y - 22)], color=PAL["mt_dark"], marker="arr-mt", sw=2.3)
-    s.hexagon(wx, pred_y, 148, 42, "ΔΔ<i>Ĝ</i><sub>WT</sub>", fill=PAL["wt_soft"], stroke=PAL["wt_mid"], ink=PAL["wt_ink"], size=14.5)
-    s.hexagon(mx, pred_y, 148, 42, "ΔΔ<i>Ĝ</i><sub>MT</sub>", fill=PAL["mt_pred"], stroke=PAL["mt_dark"], ink=PAL["mt_ink"], size=14.5)
+    pred_y = p3_y + 310
+    s.arrow([(wx, cal_y + cal_h), (wx, pred_y - 25)], color=PAL["wt_mid"], marker="arr-wt", sw=2.3)
+    s.arrow([(mx, cal_y + cal_h), (mx, pred_y - 25)], color=PAL["mt_dark"], marker="arr-mt", sw=2.3)
+    s.hexagon(wx, pred_y, 178, 48, "ΔΔ<i>Ĝ</i><sub>WT</sub>", fill=PAL["wt_soft"], stroke=PAL["wt_mid"], ink=PAL["wt_ink"], size=20.5)
+    s.hexagon(mx, pred_y, 178, 48, "ΔΔ<i>Ĝ</i><sub>MT</sub>", fill=PAL["mt_pred"], stroke=PAL["mt_dark"], ink=PAL["mt_ink"], size=20.5)
 
-    # --- PANEL 4: UNIFIED OUTPUTS (INFERENCE) & SUPERVISION (TRAINING) (y = 720..1174) ---
-    p4_y, p4_h = 720.0, 454.0
-    s.panel(px, p4_y, pw, p4_h, "4. UNIFIED OUTPUTS (INFERENCE) & SUPERVISION (TRAINING)", fill=PAL["p4_bg"], stroke=PAL["p4_bdr"])
+    # --- PANEL 4: UNIFIED OUTPUTS (INFERENCE) & SUPERVISION (TRAINING) (y = 800..1262) ---
+    p4_y, p4_h = 800.0, 462.0
+    s.panel(
+        px, p4_y, pw, p4_h,
+        "4. UNIFIED OUTPUTS (INFERENCE) & SUPERVISION",
+        fill=PAL["p4_bg"], stroke=PAL["p4_bdr"], hdr_h=40.0, title_size=20.0,
+    )
 
-    # Panel 3 -> Panel 4 stems pass BEHIND Panel 4's dark header bar!
-    y_bus = p4_y + 46
-    s.arrow([(wx, pred_y + 21), (wx, y_bus)], color=PAL["wt_mid"], sw=2.3, arrow_end=False, under_header=True)
-    s.arrow([(mx, pred_y + 21), (mx, y_bus)], color=PAL["mt_dark"], sw=2.3, arrow_end=False, under_header=True)
+    y_bus = p4_y + 50
+    s.arrow([(wx, pred_y + 24), (wx, y_bus)], color=PAL["wt_mid"], sw=2.3, arrow_end=False, under_header=True)
+    s.arrow([(mx, pred_y + 24), (mx, y_bus)], color=PAL["mt_dark"], sw=2.3, arrow_end=False, under_header=True)
 
-    # Center Inference Card (x = 334..686, w = 352, centered at cx = 510)
-    inf_x, inf_y, inf_w, inf_h = 334.0, p4_y + 54, 352.0, 384.0
+    # Center Inference Card (x = 316..704, w = 388, centered at cx = 510)
+    inf_x, inf_y, inf_w, inf_h = 316.0, p4_y + 58, 388.0, 392.0
     s.rect(inf_x, inf_y, inf_w, inf_h, rx=10, fill="#FFFFFF", stroke=PAL["ink_muted"], sw=1.5)
-    s.text(cx, inf_y + 22, "<b>INFERENCE OUTPUTS</b>", size=14.5, fill=PAL["ink"])
+    s.text(cx, inf_y + 26, "<b>INFERENCE OUTPUTS</b>", size=19.8, fill=PAL["ink"])
 
-    s_card_x, s_card_y, s_card_w, s_card_h = inf_x + 12, inf_y + 48, 158.0, 184.0
+    s_card_x, s_card_y, s_card_w, s_card_h = inf_x + 10, inf_y + 50, 178.0, 188.0
     s.rect(s_card_x, s_card_y, s_card_w, s_card_h, rx=8, fill=PAL["wt_card"], stroke=PAL["wt_card_bdr"], sw=1.3)
-    s.text(s_card_x + s_card_w / 2, s_card_y + 20, "<b>Singles (WT-only)</b>", size=12.5, fill=PAL["wt_ink"], max_w=148)
-    s.text(s_card_x + s_card_w / 2, s_card_y + 38, "1 pass / protein", size=11.5, fill=PAL["ink_mid"], max_w=148)
+    s.text(s_card_x + s_card_w / 2, s_card_y + 24, "<b>Singles (WT)</b>", size=19.0, fill=PAL["wt_ink"], max_w=170)
+    s.text(s_card_x + s_card_w / 2, s_card_y + 48, "1 pass / prot.", size=18.2, fill=PAL["ink_mid"], max_w=170)
 
-    m_card_x, m_card_y, m_card_w, m_card_h = inf_x + 182, inf_y + 48, 158.0, 184.0
+    m_card_x, m_card_y, m_card_w, m_card_h = inf_x + 200, inf_y + 50, 178.0, 188.0
     s.rect(m_card_x, m_card_y, m_card_w, m_card_h, rx=8, fill=PAL["mt_card"], stroke=PAL["mt_card_bdr"], sw=1.3)
-    s.text(m_card_x + m_card_w / 2, m_card_y + 20, "<b>Multimutants</b>", size=12.5, fill=PAL["mt_ink"], max_w=148)
-    s.text(m_card_x + m_card_w / 2, m_card_y + 38, "Ensemble (WT + MT)", size=11.5, fill=PAL["ink_mid"], max_w=148)
+    s.text(m_card_x + m_card_w / 2, m_card_y + 24, "<b>Multimutants</b>", size=19.0, fill=PAL["mt_ink"], max_w=170)
+    s.text(m_card_x + m_card_w / 2, m_card_y + 48, "½(WT + MT)", size=18.2, fill=PAL["ink_mid"], max_w=170)
 
-    ga_cx, ga_cy = s_card_x + 73, s_card_y + 84
-    gb_cx, gb_cy = s_card_x + 73, s_card_y + 144
-    s.hexagon(ga_cx, ga_cy, 108, 40, "ΔΔ<i>Ĝ</i><sub><i>A</i></sub>", fill=PAL["wt_soft"], stroke=PAL["wt_mid"], ink=PAL["wt_ink"], size=14.0)
-    s.hexagon(gb_cx, gb_cy, 108, 40, "ΔΔ<i>Ĝ</i><sub><i>B</i></sub>", fill=PAL["wt_soft"], stroke=PAL["wt_mid"], ink=PAL["wt_ink"], size=14.0)
+    ga_cx, ga_cy = s_card_x + 80, s_card_y + 92
+    gb_cx, gb_cy = s_card_x + 80, s_card_y + 152
+    s.hexagon(ga_cx, ga_cy, 128, 44, "ΔΔ<i>Ĝ</i><sub><i>A</i></sub>", fill=PAL["wt_soft"], stroke=PAL["wt_mid"], ink=PAL["wt_ink"], size=19.5)
+    s.hexagon(gb_cx, gb_cy, 128, 44, "ΔΔ<i>Ĝ</i><sub><i>B</i></sub>", fill=PAL["wt_soft"], stroke=PAL["wt_mid"], ink=PAL["wt_ink"], size=19.5)
 
     ens_cx = m_card_x + m_card_w / 2
-    op_ens_y = m_card_y + 78
-    comb_cy = m_card_y + 144
-    s.circle_op(ens_cx, op_ens_y, 15.5, "½+", size=13.0)
-    s.arrow([(ens_cx, op_ens_y + 15.5), (ens_cx, comb_cy - 22)], sw=2.1)
-    s.hexagon(ens_cx, comb_cy, 138, 42, "ΔΔ<i>Ĝ</i><sub><i>AB</i></sub>", sublabel="½(WT + MT)", fill=PAL["mt_pred"], stroke=PAL["mt_dark"], ink=PAL["mt_ink"], size=14.0)
+    op_ens_y = m_card_y + 84
+    comb_cy = m_card_y + 152
+    s.circle_op(ens_cx, op_ens_y, 18.0, "½+", size=18.5)
+    s.arrow([(ens_cx, op_ens_y + 18.0), (ens_cx, comb_cy - 24)], sw=2.1)
+    s.hexagon(ens_cx, comb_cy, 152, 46, "ΔΔ<i>Ĝ</i><sub><i>AB</i></sub>", fill=PAL["mt_pred"], stroke=PAL["mt_dark"], ink=PAL["mt_ink"], size=19.5)
 
-    sub_cx, sub_cy = cx, inf_y + 270
-    epi_cy = inf_y + 342
-    s.arrow([(ens_cx, comb_cy + 21), (ens_cx, inf_y + 246), (sub_cx, inf_y + 246), (sub_cx, sub_cy - 17)], sw=2.1)
-    col_ab_x = ga_cx + 64
-    s.arrow([(ga_cx + 54, ga_cy), (col_ab_x, ga_cy), (col_ab_x, sub_cy), (sub_cx - 17, sub_cy)], color=PAL["wt_mid"], marker="arr-wt", sw=2.0)
+    sub_cx, sub_cy = cx, inf_y + 274
+    epi_cy = inf_y + 346
+    s.arrow([(ens_cx, comb_cy + 23), (ens_cx, inf_y + 248), (sub_cx, inf_y + 248), (sub_cx, sub_cy - 18)], sw=2.1)
+    col_ab_x = ga_cx + 76
+    s.arrow([(ga_cx + 64, ga_cy), (col_ab_x, ga_cy), (col_ab_x, sub_cy), (sub_cx - 18, sub_cy)], color=PAL["wt_mid"], marker="arr-wt", sw=2.0)
     s.dot(col_ab_x, gb_cy, fill=PAL["wt_mid"])
-    s.arrow([(ga_cx + 54, gb_cy), (col_ab_x, gb_cy)], color=PAL["wt_mid"], sw=2.0, arrow_end=False)
+    s.arrow([(ga_cx + 64, gb_cy), (col_ab_x, gb_cy)], color=PAL["wt_mid"], sw=2.0, arrow_end=False)
 
-    s.circle_op(sub_cx, sub_cy, 15.5, "−", size=14.5)
-    s.arrow([(sub_cx, sub_cy + 15.5), (sub_cx, epi_cy - 24)], color=PAL["epi_bdr"], marker="arr-epi", sw=2.2)
-    s.hexagon(sub_cx, epi_cy, 168, 46, "δΔΔ<i>Ĝ</i><sub><i>AB</i></sub>", sublabel="epistasis", fill=PAL["epi_pred"], stroke=PAL["epi_bdr"], ink=PAL["epi_ink"], size=14.2)
+    s.circle_op(sub_cx, sub_cy, 17.5, "−", size=20.0)
+    s.arrow([(sub_cx, sub_cy + 17.5), (sub_cx, epi_cy - 28)], color=PAL["epi_bdr"], marker="arr-epi", sw=2.2)
+    s.hexagon(sub_cx, epi_cy, 214, 56, "δΔΔ<i>Ĝ</i><sub><i>AB</i></sub>", sublabel="epistasis", fill=PAL["epi_pred"], stroke=PAL["epi_bdr"], ink=PAL["epi_ink"], size=20.0, sub_size=18.5)
 
     # Wire Stage 3 Predictions into Inference
     s.dot(wx, y_bus, fill=PAL["wt_mid"])
     s.dot(mx, y_bus, fill=PAL["mt_dark"])
 
-    s.arrow([(wx, y_bus), (322, y_bus), (322, gb_cy), (ga_cx - 55, gb_cy)], color=PAL["wt_mid"], marker="arr-wt", sw=2.1)
-    s.dot(322, ga_cy, fill=PAL["wt_mid"])
-    s.arrow([(322, ga_cy), (ga_cx - 55, ga_cy)], color=PAL["wt_mid"], marker="arr-wt", sw=2.1)
-    s.dot(322, inf_y + 36, fill=PAL["wt_mid"])
-    s.arrow([(322, inf_y + 36), (510, inf_y + 36), (510, op_ens_y), (ens_cx - 16.5, op_ens_y)], color=PAL["wt_mid"], marker="arr-wt", sw=2.0)
+    s.arrow([(wx, y_bus), (308, y_bus), (308, gb_cy), (ga_cx - 65, gb_cy)], color=PAL["wt_mid"], marker="arr-wt", sw=2.1)
+    s.dot(308, ga_cy, fill=PAL["wt_mid"])
+    s.arrow([(308, ga_cy), (ga_cx - 65, ga_cy)], color=PAL["wt_mid"], marker="arr-wt", sw=2.1)
+    s.dot(308, inf_y + 39, fill=PAL["wt_mid"])
+    s.arrow([(308, inf_y + 39), (510, inf_y + 39), (510, op_ens_y), (ens_cx - 19.0, op_ens_y)], color=PAL["wt_mid"], marker="arr-wt", sw=2.0)
+    s.arrow([(mx, y_bus), (712, y_bus), (712, op_ens_y), (ens_cx + 19.0, op_ens_y)], color=PAL["mt_dark"], marker="arr-mt", sw=2.1)
 
-    s.arrow([(mx, y_bus), (698, y_bus), (698, op_ens_y), (ens_cx + 16.5, op_ens_y)], color=PAL["mt_dark"], marker="arr-mt", sw=2.1)
+    # --- LEFT WING (x = 60..302) ---
+    port_wt_cy = p4_y + 196
+    port_wt_top = port_wt_cy - 12
+    port_wt_bot = port_wt_cy + 12
+    port_wt_cx = 284.0
 
-    # --- LEFT WING (x = 74..314): ΔΔG_A & ΔΔG_B STRADDLING (+) WITH SYMMETRIC 90° BENDS! ---
-    port_wt_cy = p4_y + 194
-    port_wt_top = port_wt_cy - 11   # p4_y + 183
-    port_wt_bot = port_wt_cy + 11   # p4_y + 205
-    port_wt_cx = 296.0
-
-    # 1. Green-dashed WT arrow (via sg at x = 256) with 90° bend into top port of WT [TF]!
-    sg_x = 256.0
+    sg_x = 244.0
     s.dot(sg_x, y_bus, fill=PAL["wt_mid"])
-    s.arrow([(sg_x, y_bus), (sg_x, port_wt_top), (port_wt_cx - 18, port_wt_top)], color=PAL["wt_mid"], marker="arr-wt", sw=2.1, dash="5,3.5", radius=7.0)
-    s.stop_grad(sg_x, p4_y + 112, stroke=PAL["wt_mid"])
+    s.arrow([(sg_x, y_bus), (sg_x, port_wt_top), (port_wt_cx - 20, port_wt_top)], color=PAL["wt_mid"], marker="arr-wt", sw=2.1, dash="5,3.5", radius=7.0)
+    s.stop_grad(sg_x, p4_y + 112, stroke=PAL["wt_mid"], w=40, h=26, size=18.5)
 
-    # 2. ΔΔG_A (above +) and ΔΔG_B (below +) straddling (+) at y = port_wt_bot (±47 px mirror symmetry!)
-    lab_cx = 154.0
-    add_op_cx = 222.0
-    la_cy = port_wt_bot - 47   # p4_y + 158
-    lb_cy = port_wt_bot + 47   # p4_y + 252
-    s.text(lab_cx, la_cy - 31, "true singles", size=12.0, fill=PAL["ink_mid"], bold=True)
-    s.hexagon(lab_cx, la_cy, 92, 38, "ΔΔ<i>G</i><sub><i>A</i></sub>", fill=PAL["gt_bg"], stroke=PAL["gt_bdr"], size=13.5)
-    s.hexagon(lab_cx, lb_cy, 92, 38, "ΔΔ<i>G</i><sub><i>B</i></sub>", fill=PAL["gt_bg"], stroke=PAL["gt_bdr"], size=13.5)
+    lab_cx = 142.0
+    add_op_cx = 216.0
+    la_cy = port_wt_bot - 48
+    lb_cy = port_wt_bot + 48
+    s.text(lab_cx, la_cy - 34, "true singles", size=18.5, fill=PAL["ink_mid"], bold=True)
+    s.hexagon(lab_cx, la_cy, 114, 42, "ΔΔ<i>G</i><sub><i>A</i></sub>", fill=PAL["gt_bg"], stroke=PAL["gt_bdr"], size=19.5)
+    s.hexagon(lab_cx, lb_cy, 114, 42, "ΔΔ<i>G</i><sub><i>B</i></sub>", fill=PAL["gt_bg"], stroke=PAL["gt_bdr"], size=19.5)
 
-    # Mirror-symmetric 90°-bended emissions from ΔΔG_A (above) and ΔΔG_B (below) into (+) -> [TF]!
-    s.arrow([(lab_cx + 46, la_cy), (add_op_cx, la_cy), (add_op_cx, port_wt_bot - 14)], sw=1.9, dash="4,3", radius=7.5)
-    s.arrow([(lab_cx + 46, lb_cy), (add_op_cx, lb_cy), (add_op_cx, port_wt_bot + 14)], sw=1.9, dash="4,3", radius=7.5)
-    s.circle_op(add_op_cx, port_wt_bot, 12.5, "+", size=13.0)
-    s.arrow([(add_op_cx + 12.5, port_wt_bot), (port_wt_cx - 18, port_wt_bot)], sw=1.9, dash="4,3")
+    s.arrow([(lab_cx + 57, la_cy), (add_op_cx, la_cy), (add_op_cx, port_wt_bot - 16)], sw=1.9, dash="4,3", radius=7.0)
+    s.arrow([(lab_cx + 57, lb_cy), (add_op_cx, lb_cy), (add_op_cx, port_wt_bot + 16)], sw=1.9, dash="4,3", radius=7.0)
+    s.circle_op(add_op_cx, port_wt_bot, 15.0, "+", size=19.5)
+    s.arrow([(add_op_cx + 15.0, port_wt_bot), (port_wt_cx - 20, port_wt_bot)], sw=1.9, dash="4,3")
+    s.floating_portal_box(port_wt_cx, port_wt_cy, w=38, h=50, label="TF", size=18.5)
 
-    s.floating_portal_box(port_wt_cx, port_wt_cy, w=34, h=46, label="TF")
-
-    # Downward 90°-bended emission from ΔΔG_A & ΔΔG_B into Singles-Only Loss!
-    loss_wt_x, loss_wt_y, loss_w, loss_h = 78.0, p4_y + 316, 228.0, 122.0
-    s.arrow([(wx, y_bus), (84, y_bus), (84, loss_wt_y - 2)], color=PAL["loss_bdr"], marker="arr-loss", sw=2.1, dash="5,3", radius=8.0)
-    s.arrow([(lab_cx - 46, la_cy), (100, la_cy), (100, loss_wt_y - 2)], sw=1.9, dash="4,3", radius=6.0)
-    s.arrow([(lab_cx, lb_cy + 19), (lab_cx, loss_wt_y - 2)], sw=1.9, dash="4,3")
+    loss_wt_x, loss_wt_y, loss_w, loss_h = 62.0, p4_y + 320, 240.0, 128.0
+    s.arrow([(wx, y_bus), (70, y_bus), (70, loss_wt_y - 2)], color=PAL["loss_bdr"], marker="arr-loss", sw=2.1, dash="5,3", radius=8.0)
+    s.arrow([(lab_cx - 57, la_cy), (80, la_cy), (80, loss_wt_y - 2)], sw=1.9, dash="4,3", radius=5.0)
+    s.arrow([(lab_cx, lb_cy + 21), (lab_cx, loss_wt_y - 2)], sw=1.9, dash="4,3")
     s.rect(loss_wt_x, loss_wt_y, loss_w, loss_h, rx=9, fill=PAL["loss_bg"], stroke=PAL["loss_bdr"], sw=1.7, dash="6,3")
-    s.text(loss_wt_x + loss_w / 2, loss_wt_y + 32, "<b>Singles-Only Loss</b>", size=14.0, fill=PAL["loss_ink"], max_w=212)
-    s.text(loss_wt_x + loss_w / 2, loss_wt_y + 64, "<b>Tobit NLL + ListMLE</b>", size=13.2, fill=PAL["loss_ink"], max_w=212)
-    s.text(loss_wt_x + loss_w / 2, loss_wt_y + 96, "assay-floor aware (trains WT)", size=11.8, fill=PAL["wt_ink"], bold=True, max_w=214)
+    s.text(loss_wt_x + loss_w / 2, loss_wt_y + 34, "<b>Singles-Only Loss</b>", size=19.5, fill=PAL["loss_ink"], max_w=230)
+    s.text(loss_wt_x + loss_w / 2, loss_wt_y + 70, "<b>Tobit NLL + ListMLE</b>", size=19.0, fill=PAL["loss_ink"], max_w=230)
+    s.text(loss_wt_x + loss_w / 2, loss_wt_y + 105, "floor-aware (WT)", size=18.8, fill=PAL["wt_ink"], bold=True, max_w=230)
 
-    # --- RIGHT WING (x = 706..946): POSTERIOR TF SHIFTED UP FOR BALANCED WHITESPACE ---
-    port_mt_cx = 724.0
-    port_mt_cy = p4_y + 138
-    port_mt_top = port_mt_cy - 11
-    port_mt_bot = port_mt_cy + 11
-    s.floating_portal_box(port_mt_cx, port_mt_cy, w=34, h=46, label="TF")
+    # --- RIGHT WING (x = 716..958) ---
+    port_mt_cx = 736.0
+    port_mt_cy = p4_y + 144
+    port_mt_top = port_mt_cy - 12
+    port_mt_bot = port_mt_cy + 12
+    s.floating_portal_box(port_mt_cx, port_mt_cy, w=38, h=50, label="TF", size=18.5)
 
-    tf_cx, tf_cy, tf_w, tf_h = 858.0, port_mt_cy, 158.0, 50.0
-    s.text(tf_cx - 12, tf_cy - 36, "<b>Posterior Teacher Forcing</b>", size=12.8, fill=PAL["ink"], max_w=216)
-    tf_in_x = (tf_cx - tf_w / 2) + s.hex_edge_offset(tf_h, 11.0) - 1.5
-    s.arrow([(port_mt_cx + 17, port_mt_top), (tf_in_x, port_mt_top)], color=PAL["wt_mid"], marker="arr-wt", sw=2.1, dash="5,3.5")
-    s.arrow([(port_mt_cx + 17, port_mt_bot), (tf_in_x, port_mt_bot)], sw=1.9, dash="4,3")
-    s.hexagon(tf_cx, tf_cy, tf_w, tf_h, "ΔΔ<i>G̃</i><sub>add</sub><sup>TF</sup>", sublabel="ΔΔG<sub>add</sub> + sg(WT)", fill=PAL["gt_bg"], stroke=PAL["gt_bdr"], size=14.0)
+    tf_cx, tf_cy, tf_w, tf_h = 868.0, port_mt_cy, 178.0, 58.0
+    s.text(840.0, tf_cy - 40, "<b>Posterior TF</b>", size=19.5, fill=PAL["ink"], max_w=228)
+    tf_in_x = (tf_cx - tf_w / 2) + s.hex_edge_offset(tf_h, 12.0) - 1.5
+    s.arrow([(port_mt_cx + 19, port_mt_top), (tf_in_x, port_mt_top)], color=PAL["wt_mid"], marker="arr-wt", sw=2.1, dash="5,3.5")
+    s.arrow([(port_mt_cx + 19, port_mt_bot), (tf_in_x, port_mt_bot)], sw=1.9, dash="4,3")
+    s.hexagon(tf_cx, tf_cy, tf_w, tf_h, "ΔΔ<i>G̃</i><sub>add</sub><sup>TF</sup>", sublabel="ΔΔG + sg(WT)", fill=PAL["gt_bg"], stroke=PAL["gt_bdr"], size=19.5, sub_size=18.0)
 
-    op_tf_cx, op_tf_cy = 830.0, p4_y + 236
-    s.arrow([(tf_cx, tf_cy + 25), (tf_cx, p4_y + 194), (op_tf_cx, p4_y + 194), (op_tf_cx, op_tf_cy - 17)], sw=2.0, dash="4,3", radius=7.0)
-    s.arrow([(mx, y_bus), (944, y_bus), (944, op_tf_cy), (op_tf_cx + 17, op_tf_cy)], color=PAL["mt_dark"], marker="arr-mt", sw=2.1, dash="5,3", radius=8.0)
-    s.circle_op(op_tf_cx, op_tf_cy, 15.5, "½+", size=13.0)
+    op_tf_cx, op_tf_cy = 838.0, p4_y + 244
+    s.arrow([(tf_cx, tf_cy + 29), (tf_cx, p4_y + 202), (op_tf_cx, p4_y + 202), (op_tf_cx, op_tf_cy - 19)], sw=2.0, dash="4,3", radius=7.0)
+    s.arrow([(mx, y_bus), (956, y_bus), (956, op_tf_cy), (op_tf_cx + 19, op_tf_cy)], color=PAL["mt_dark"], marker="arr-mt", sw=2.1, dash="5,3", radius=8.0)
+    s.circle_op(op_tf_cx, op_tf_cy, 18.0, "½+", size=18.5)
 
-    loss_mt_x, loss_mt_y = 714.0, p4_y + 316
-    s.arrow([(op_tf_cx, op_tf_cy + 15.5), (op_tf_cx, loss_mt_y - 2)], color=PAL["loss_bdr"], marker="arr-loss", sw=2.2, dash="5,3")
+    loss_mt_x, loss_mt_y = 718.0, p4_y + 320
+    s.arrow([(op_tf_cx, op_tf_cy + 18.0), (op_tf_cx, loss_mt_y - 2)], color=PAL["loss_bdr"], marker="arr-loss", sw=2.2, dash="5,3")
     s.rect(loss_mt_x, loss_mt_y, loss_w, loss_h, rx=9, fill=PAL["loss_bg"], stroke=PAL["loss_bdr"], sw=1.7, dash="6,3")
-    s.hexagon(loss_mt_x + loss_w / 2, loss_mt_y + 32, 138, 36, "ΔΔ<i>G</i><sub><i>AB</i></sub>", fill="#FFFFFF", stroke=PAL["gt_bdr"], size=13.8)
-    s.text(loss_mt_x + loss_w / 2, loss_mt_y + 74, "<b>Tobit NLL + ListMLE</b>", size=13.2, fill=PAL["loss_ink"], max_w=212)
-    s.text(loss_mt_x + loss_w / 2, loss_mt_y + 102, "multi-mutant loss (trains MT)", size=11.8, fill=PAL["mt_ink"], bold=True, max_w=214)
+    s.hexagon(loss_mt_x + loss_w / 2, loss_mt_y + 32, 152, 42, "ΔΔ<i>G</i><sub><i>AB</i></sub>", fill="#FFFFFF", stroke=PAL["gt_bdr"], size=19.5)
+    s.text(loss_mt_x + loss_w / 2, loss_mt_y + 76, "<b>Tobit NLL + ListMLE</b>", size=19.0, fill=PAL["loss_ink"], max_w=230)
+    s.text(loss_mt_x + loss_w / 2, loss_mt_y + 108, "multi-mut (trains MT)", size=18.8, fill=PAL["mt_ink"], bold=True, max_w=230)
 
-    # --- LARGE PROMINENT GRADIENT UPDATE ARROWS IN WIDE OUTER MARGINS ---
-    s.gradient_arrow([(loss_wt_x, loss_wt_y + 62), (grad_l, loss_wt_y + 62), (grad_l, lora_y + bh / 2), (wx - bw / 2 - 3, lora_y + bh / 2)], large=True)
+    # --- LARGE PROMINENT GRADIENT UPDATE ARROWS IN OUTER MARGINS ---
+    s.gradient_arrow([(loss_wt_x, loss_wt_y + 64), (grad_l, loss_wt_y + 64), (grad_l, lora_y + bh / 2), (wx - bw / 2 - 3, lora_y + bh / 2)], large=True)
     s.gradient_arrow([(grad_l, cal_y + cal_h / 2), (wx - cal_w / 2 - 3, cal_y + cal_h / 2)], large=True, t_junction=True)
 
-    s.gradient_arrow([(loss_mt_x + loss_w, loss_mt_y + 62), (grad_r, loss_mt_y + 62), (grad_r, lora_y + bh / 2), (mx + bw / 2 + 3, lora_y + bh / 2)], large=True)
+    s.gradient_arrow([(loss_mt_x + loss_w, loss_mt_y + 64), (grad_r, loss_mt_y + 64), (grad_r, lora_y + bh / 2), (mx + bw / 2 + 3, lora_y + bh / 2)], large=True)
     s.gradient_arrow([(grad_r, cal_y + cal_h / 2), (mx + cal_w / 2 + 3, cal_y + cal_h / 2)], large=True, t_junction=True)
 
-    # --- OUTSIDE LEGEND ON PURE #FFFFFF (y = 1214) ---
-    s.draw_outside_legend(1214)
+    # --- TWO-ROW LARGE OUTSIDE LEGEND ON PURE #FFFFFF (y = 1288 & 1324) ---
+    s.draw_outside_legend(1288, two_row_large=True)
     return s.to_svg()
 
 
