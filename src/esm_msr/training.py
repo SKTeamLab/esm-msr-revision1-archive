@@ -160,8 +160,13 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         self.save_hyperparameters(ignore=['val_dataloader_names'])
         hp = self.hparams
 
+        mlp_head = bool(hp.get('mlp_head', False))
+        mlp_hidden_dim = int(hp.get('mlp_hidden_dim', 512))
+        shared_adapter = bool(hp.get('shared_adapter', False))
+        adapter_mode = 'fused' if shared_adapter else 'dual'
         lora = lambda side: {**LORA_CONSTANTS, "lora_rank": hp[f'lora_rank_{side}'], "lora_alpha": hp[f'lora_alpha_{side}'], "lora_dropout": hp[f'lora_dropout_{side}'],
-                             "target_mode": hp.get(f'target_mode_{side}', config.LORA_TARGET_MODE), "last_n_layers": int(hp.get(f'last_n_layers_{side}', 0) or 0), "seed": hp.seed, "incl_sequence_head": bool(hp[f'incl_sequence_head_{side}'])}
+                             "target_mode": hp.get(f'target_mode_{side}', config.LORA_TARGET_MODE), "last_n_layers": int(hp.get(f'last_n_layers_{side}', 0) or 0), "seed": hp.seed,
+                             "incl_sequence_head": False if mlp_head else bool(hp[f'incl_sequence_head_{side}'])}
         lora_config = {'wt_config': lora('wt'), 'mt_config': lora('mt'), 'seed': hp.seed}
 
         disable_cal = bool(hp.get('disable_calibration', False))
@@ -171,9 +176,16 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             shared_bias_init=None if disable_cal else SHARED_BIAS_INIT,
             plddt_mode=plddt_mode_from_hparams(hp),
             sequence_only=bool(hp.get('sequence_only', False)),
+            adapter_mode=adapter_mode,
             disable_calibration=disable_cal,
+            mlp_head=mlp_head,
+            mlp_hidden_dim=mlp_hidden_dim,
             model_dtype=torch.float32,
         )
+        if shared_adapter:
+            logging.info("Shared single-adapter ablation (--shared_adapter): using one fused LoRA adapter and calibration head for both WT and MT passes.")
+        if mlp_head:
+            logging.info(f"MLP regression probe ablation (--mlp_head, hidden_dim={mlp_hidden_dim}): bypassing pretrained sequence_head.")
         if disable_cal:
             logging.info("Calibration heads disabled (--disable_calibration): raw logit differences fed directly to loss and validation.")
 
@@ -238,21 +250,21 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         transformer-block Linears are cast; embeddings, layernorms, LoRA params,
         and the output heads stay fp32.
         """
-        peft_wt = self.model.peft_wt
+        peft_root = self.model.peft_fused if getattr(self.model, 'adapter_mode', 'dual') == 'fused' else self.model.peft_wt
         try:
             if 'bf16' not in str(self.trainer.precision):       # the CPU smoke runs in fp32 (ESM_MSR_PRECISION=32); production is bf16-mixed
                 return
         except RuntimeError:
             pass
         n = 0
-        for name, m in peft_wt.named_modules():
+        for name, m in peft_root.named_modules():
             if 'transformer.blocks.' not in name or 'lora_' in name:
                 continue
             if isinstance(m, torch.nn.Linear) and m.weight is not None \
                     and m.weight.dtype == torch.float32 and not m.weight.requires_grad:
                 m.weight.data = m.weight.data.to(torch.bfloat16)
                 n += 1
-        logging.info(f"[bf16] cast {n} frozen transformer Linear weights to bf16 in peft_wt")
+        logging.info(f"[bf16] cast {n} frozen transformer Linear weights to bf16 in {'peft_fused' if getattr(self.model, 'adapter_mode', 'dual') == 'fused' else 'peft_wt'}")
 
     def _reshare_base_params_on_device(self):
         """
@@ -268,10 +280,12 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         every re-shared parameter is frozen (requires_grad=False, no optimizer
         updates ever write to it).
         """
-        peft_wt, peft_mt = self.model.peft_wt, self.model.peft_mt
-        # Cast the frozen WT transformer Linears to bf16 first so the re-share
+        # Cast the frozen transformer Linears to bf16 first so the re-share
         # below points MT at the same bf16 storage (no extra copy).
         self._cast_frozen_linears_bf16()
+        if getattr(self.model, 'adapter_mode', 'dual') != 'dual':
+            return
+        peft_wt, peft_mt = self.model.peft_wt, self.model.peft_mt
 
         def _clean(n: str) -> str:
             return n.replace("base_model.model.", "").replace(".base_layer.", ".").replace(".original_module.", ".")
@@ -413,14 +427,16 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
     def _block_cal(self, side):
         if getattr(self.model, 'disable_calibration', False):
             return self._identity_cal
-        head = getattr(self.model, f'calibration_head_{side}', None)
+        attr = 'calibration_head_fused' if getattr(self.model, 'adapter_mode', 'dual') == 'fused' else f'calibration_head_{side}'
+        head = getattr(self.model, attr, None)
         return head if head is not None else self._identity_cal
 
     def _block_cal_sg(self, side, raw, n):
         """The calibrated prediction with the calibration head's scale and bias held constant (stop-gradient), as the audit's ListMLE scores it."""
         if getattr(self.model, 'disable_calibration', False):
             return raw
-        head = getattr(self.model, f'calibration_head_{side}', None)
+        attr = 'calibration_head_fused' if getattr(self.model, 'adapter_mode', 'dual') == 'fused' else f'calibration_head_{side}'
+        head = getattr(self.model, attr, None)
         if head is None:
             return raw
         s = head.scale.detach() if head.use_scale else 1.0
@@ -430,7 +446,8 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
     def _block_s_wt(self):
         if getattr(self.model, 'disable_calibration', False):
             return 1.0
-        head = getattr(self.model, 'calibration_head_wt', None)
+        attr = 'calibration_head_fused' if getattr(self.model, 'adapter_mode', 'dual') == 'fused' else 'calibration_head_wt'
+        head = getattr(self.model, attr, None)
         if head is None:
             return 1.0
         return head.scale.detach() if head.use_scale else 1.0
@@ -537,6 +554,8 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         """The WT half of the combined prediction: tf_mix of the label where one is usable, else the WT head (detached: the MT head's loss never trains the WT head)."""
         tf_mix = float(self.hparams.tf_mix)
         base = wt_cal.detach()
+        if tf_mix <= 0.0:
+            return base
         return torch.where(has_label, tf_mix * label_lat + (1.0 - tf_mix) * base, base)
 
     def _block_step(self, b):
@@ -744,7 +763,8 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
                 self.log(f"lr/{name}", float(g["lr"]), on_step=True, on_epoch=False, prog_bar=False, logger=True, sync_dist=True)
 
     def log_calibration_head(self, on_step=True, on_epoch=False, prog_bar=False, logger=True):
-        for suffix in ("wt", "mt"):
+        suffixes = ("fused",) if getattr(self.model, 'adapter_mode', 'dual') == 'fused' else ("wt", "mt")
+        for suffix in suffixes:
             head = getattr(self.model, f"calibration_head_{suffix}", None)
             if head is None:
                 continue
@@ -957,7 +977,8 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             self._score_regime(prefix, avg_metrics)
 
         if not self.trainer.sanity_checking and self.global_step > 0:
-            self._convergence_step('wt', avg_metrics)
+            if getattr(self.model, 'adapter_mode', 'dual') != 'fused':
+                self._convergence_step('wt', avg_metrics)
             self._convergence_step('mt', avg_metrics)
             self._stop_if_nothing_is_training()
 
@@ -969,9 +990,10 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         """True once ``head`` ('wt' or 'mt') has started and finished its post-convergence cosine decay (all its optimizer groups at lr <= 0)."""
         if getattr(self, '_trainer', None) is None or not getattr(self.trainer, 'optimizers', None):
             return False
-        if getattr(self, '_decay_start_step', {}).get(head) is None:
+        eff_head = 'mt' if getattr(self.model, 'adapter_mode', 'dual') == 'fused' else head
+        if getattr(self, '_decay_start_step', {}).get(eff_head) is None:
             return False
-        names = (f'lora_{head}', f'calib_{head}')
+        names = (f'lora_{eff_head}', f'calib_{eff_head}', f'mlp_{eff_head}')
         groups = [g for opt in self.trainer.optimizers for g in getattr(opt, 'optimizer', opt).param_groups if g.get('name') in names]
         return bool(groups) and all(float(g.get('lr', 0.0)) <= 0.0 for g in groups)
 
@@ -1220,7 +1242,8 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         base_lr = float(self.hparams.learning_rate)
         wd = 0.0                      # no weight decay, ever
 
-        lora_wt_params, lora_mt_params, other_params, calib_wt_params, calib_mt_params = [], [], [], [], []
+        lora_wt_params, lora_mt_params, mlp_wt_params, mlp_mt_params, other_params, calib_wt_params, calib_mt_params = [], [], [], [], [], [], []
+        is_fused = getattr(self.model, 'adapter_mode', 'dual') == 'fused'
 
         # Grab the robust strings injected by PEFT
         wt_name = getattr(self.model, 'wt_adapter_name', 'wt_adapter').lower()
@@ -1237,16 +1260,22 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             lname = name.lower()
 
             if "calibration" in lname:
-                if "mt" in lname: calib_mt_params.append(p)
+                if is_fused or "mt" in lname: calib_mt_params.append(p)
                 else: calib_wt_params.append(p)
+            elif "mlp_head" in lname:
+                if is_fused or "mt" in lname: mlp_mt_params.append(p)
+                else: mlp_wt_params.append(p)
             elif mt_name in lname: lora_mt_params.append(p)
-            elif wt_name in lname or "default" in lname: lora_wt_params.append(p)
+            elif wt_name in lname or "default" in lname:
+                (lora_mt_params if is_fused else lora_wt_params).append(p)
             else: other_params.append(p)
 
         calib_mult = config.CALIB_LR_MULT
         main_groups = []
         if lora_wt_params: main_groups.append({"params": lora_wt_params, "lr": base_lr, "weight_decay": wd, "name": "lora_wt"})
         if lora_mt_params: main_groups.append({"params": lora_mt_params, "lr": base_lr, "weight_decay": wd, "name": "lora_mt"})
+        if mlp_wt_params: main_groups.append({"params": mlp_wt_params, "lr": base_lr, "weight_decay": wd, "name": "mlp_wt"})
+        if mlp_mt_params: main_groups.append({"params": mlp_mt_params, "lr": base_lr, "weight_decay": wd, "name": "mlp_mt"})
         if calib_wt_params: main_groups.append({"params": calib_wt_params, "lr": base_lr * calib_mult, "weight_decay": 0.0, "name": "calib_wt"})
         if calib_mt_params: main_groups.append({"params": calib_mt_params, "lr": base_lr * calib_mult, "weight_decay": 0.0, "name": "calib_mt"})
         if other_params: main_groups.append({"params": other_params, "lr": base_lr, "weight_decay": wd, "name": "other"})
@@ -1314,7 +1343,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
 
         filtered_state_dict = {
             k: v for k, v in state_dict.items()
-            if 'lora' in k.lower() or 'calibration' in k.lower()
+            if 'lora' in k.lower() or 'calibration' in k.lower() or 'mlp_head' in k.lower()
         }
 
         if not filtered_state_dict:

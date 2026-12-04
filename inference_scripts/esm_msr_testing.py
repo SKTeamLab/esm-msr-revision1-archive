@@ -585,6 +585,8 @@ def main_(args):
         ckpt_plddt_mode = parsed_config.get('plddt_mode', 'one' if parsed_config.get('default_plddt_one', False) else 'zero')
         ckpt_sequence_only = bool(parsed_config.get('sequence_only', False))
         ckpt_disable_calibration = bool(parsed_config.get('disable_calibration', False))
+        ckpt_mlp_head = bool(parsed_config.get('mlp_head', False))
+        ckpt_mlp_hidden_dim = int(parsed_config.get('mlp_hidden_dim', 512))
         if args.sigma != 1:
             parsed_config['wt_config']['lora_alpha'] *= args.sigma
             parsed_config['mt_config']['lora_alpha'] *= args.sigma
@@ -617,6 +619,8 @@ def main_(args):
         ckpt_plddt_mode = 'zero'
         ckpt_sequence_only = False
         ckpt_disable_calibration = False
+        ckpt_mlp_head = False
+        ckpt_mlp_hidden_dim = 512
         lora_config = {'wt_config': wt_lora_config, 'mt_config': mt_lora_config, 'seed': args.seed}        
 
     if args.plddt_mode is not None:
@@ -629,7 +633,7 @@ def main_(args):
     eff_disable_calibration = bool(args.disable_calibration) or ckpt_disable_calibration
     model_dtype = torch.bfloat16 if args.dtype == 'bf16' else torch.float32
     eff_sigma = 0.0 if CHECKPOINT_STR == 'zeroshot' else float(args.sigma)
-    print(f"[MODEL] inference dtype = {args.dtype} ({model_dtype}), plddt_mode = {eff_plddt_mode}, sequence_only = {eff_sequence_only}, disable_calibration = {eff_disable_calibration}")
+    print(f"[MODEL] inference dtype = {args.dtype} ({model_dtype}), adapter_mode = {adapter_mode}, plddt_mode = {eff_plddt_mode}, sequence_only = {eff_sequence_only}, disable_calibration = {eff_disable_calibration}, mlp_head = {ckpt_mlp_head}")
     for _wmsg in inference.warn_sigma_zero_settings(
         sigma=eff_sigma,
         disable_calibration=eff_disable_calibration,
@@ -669,6 +673,8 @@ def main_(args):
         fused_antisymmetric=fused_antisymmetric,
         epistasis_weight=args.epistasis_weight,
         disable_calibration=eff_disable_calibration,
+        mlp_head=ckpt_mlp_head,
+        mlp_hidden_dim=ckpt_mlp_hidden_dim,
     ).to(target_device)
 
     # ---------------------------------------------------------

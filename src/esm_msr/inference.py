@@ -134,7 +134,7 @@ def parse_hparams_to_lora_config(hparams_path: str, sigma: float = 1.0) -> dict:
     return {
         'wt_config': wt_config,
         'mt_config': mt_config,
-        'adapter_mode': hparams.get('adapter_mode', 'dual'),
+        'adapter_mode': 'fused' if bool(hparams.get('shared_adapter', False)) else hparams.get('adapter_mode', 'dual'),
         'lora_mode': hparams.get('lora_mode', 'ensemble'),
         'calibration': calibration_from_hparams(hparams),
         'mask_strategy': ckpt_mask_strategy,
@@ -145,6 +145,8 @@ def parse_hparams_to_lora_config(hparams_path: str, sigma: float = 1.0) -> dict:
         'default_plddt_one': plddt_mode_from_hparams(hparams) == 'one',
         'sequence_only': bool(hparams.get('sequence_only', False)),
         'disable_calibration': bool(hparams.get('disable_calibration', False)),
+        'mlp_head': bool(hparams.get('mlp_head', False)),
+        'mlp_hidden_dim': int(hparams.get('mlp_hidden_dim', 512)),
     }
 
 
@@ -360,7 +362,7 @@ def infer_mutants(model, df: pd.DataFrame, batch_size: int = 16, device=None, ba
 
         cached_wt_esm3 = {
             'seq': seq_toks,
-            'logits': model._process_logits(out.sequence_logits.float()),
+            'logits': model._logits_from_esm3_output(out, 'wt'),
             'embeddings': getattr(out, 'embeddings', None)
         }
 
