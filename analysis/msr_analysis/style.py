@@ -430,11 +430,11 @@ def raincloud(
     annotate: bool = True,
     fs: float = 8.2,
 ) -> None:
-    """Draw IQR box, jittered domain dots, darkened median line, dark mean line, AND ``[lo, hi]`` 95% CI whisker.
+    """Draw IQR box, jittered domain dots, thick dark median bar, darker-hued mean bar, AND ``[lo, hi]`` 95% CI whisker.
 
-    Fixes the ``14_property_category_gain`` bug where ``(lo, hi)`` were passed and never drawn:
-    - Thick dark horizontal bar (``#333333``) = **mean**, with vertical 95% CI whisker ``[lo, hi]`` when supplied.
-    - Thin darker-hued horizontal bar (``darken(color)``) = **median**.
+    Matches Figure 3c's median/mean visual convention:
+    - Thick dark horizontal bar (``#333333``) = **median**.
+    - Thin darker-hued horizontal bar (``darken(color)``) = **mean**, with matching vertical 95% CI whisker ``[lo, hi]`` when supplied.
     """
     tr = (lambda v: np.asarray(v, dtype=float)) if transform is None else transform
     rng = np.random.default_rng(0) if rng is None else rng
@@ -444,22 +444,23 @@ def raincloud(
     box_w = width * 0.88
     q1, med, q3 = np.mean(np.nanquantile(tr(V2), [0.25, 0.5, 0.75], axis=1), axis=1)
     y_mean = float(tr(mean))
+    mean_col = darken(color)
 
     ax.add_patch(plt.Rectangle((x0 - box_w / 2, q1), box_w, q3 - q1, fc=color, alpha=0.22, ec='none', zorder=1))
-    ax.plot([x0 - box_w / 2, x0 + box_w / 2], [med, med], color=darken(color), lw=1.1, zorder=4, solid_capstyle='butt')
+    ax.plot([x0 - box_w / 2, x0 + box_w / 2], [y_mean, y_mean], color=mean_col, lw=1.1, zorder=4, solid_capstyle='butt')
     jit = (rng.random(len(t_dom)) - 0.5) * (box_w * 0.70) + x0
     ax.plot(jit, t_dom, 'o', ms=2.2, color=color, alpha=0.8, mew=0, zorder=3)
-    ax.plot([x0 - box_w / 2, x0 + box_w / 2], [y_mean, y_mean], color='#333333', lw=1.8, zorder=5)
+    ax.plot([x0 - box_w / 2, x0 + box_w / 2], [med, med], color='#333333', lw=1.8, zorder=5)
 
     if lo is not None and hi is not None and np.isfinite(lo) and np.isfinite(hi):
         y_lo, y_hi = float(tr(lo)), float(tr(hi))
         ax.errorbar(
             x0, y_mean,
             yerr=[[max(y_mean - y_lo, 0.0)], [max(y_hi - y_mean, 0.0)]],
-            fmt='none', ecolor='#222222', elinewidth=1.1, capsize=2.4, capthick=0.9, zorder=6,
+            fmt='none', ecolor=mean_col, elinewidth=1.1, capsize=2.4, capthick=0.9, zorder=6,
         )
     if annotate and np.isfinite(mean):
-        top_anchor = max(y_mean, float(tr(hi)) if (hi is not None and np.isfinite(hi)) else y_mean)
+        top_anchor = max(y_mean, float(med), float(tr(hi)) if (hi is not None and np.isfinite(hi)) else y_mean)
         ax.text(
             x0, top_anchor + 0.035,
             f'{mean:.2f}' if abs(mean) < 100 else f'{mean:.0f}',

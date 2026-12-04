@@ -940,7 +940,7 @@ def _distribution_figure(path: Path, dcols: list[dict], stats_k: dict, total: tu
     fs_txt = 8.3 if ncat >= 4 else 9.2
     for r, (what, ylab_m) in enumerate(row_specs):
         idx = 0 if what == 'gain' else 1
-        omean, _, _ = _boot_mean_ci(stats_k[mcols[0]['name']][idx], counts)
+        V_orc = stats_k[mcols[0]['name']][idx]
         tmean, tlo, thi = _boot_mean_ci(total[idx], counts)
         top = 0.0
         V_tot = total[idx]
@@ -955,7 +955,7 @@ def _distribution_figure(path: Path, dcols: list[dict], stats_k: dict, total: tu
             mean, lo, hi = _boot_mean_ci(V_m, counts)
             for c_idx in range(ncat):
                 x0 = x_col + (c_idx - (ncat - 1) / 2) * cw
-                # BUG FIX: style.raincloud renders BOTH the dark mean bar + [lo, hi] 95% CI whisker AND the darker-hued median bar!
+                # style.raincloud renders thick dark median bar AND thin darker-hued mean bar + [lo, hi] 95% CI whisker (matching Fig. 3c).
                 style.raincloud(
                     ax_m, x0, V_m[:, :, c_idx], colors[c_idx],
                     mean=float(mean[c_idx]), lo=float(lo[c_idx]), hi=float(hi[c_idx]),
@@ -971,7 +971,7 @@ def _distribution_figure(path: Path, dcols: list[dict], stats_k: dict, total: tu
         ax_m.set_yticklabels(tl, fontsize=12.5)
         ax_m.set_ylim(-0.18, top + 0.16)
         ax_m.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
-        y_orc = [float(_symlog_tr(omean[c_idx])) for c_idx in range(ncat)]
+        y_orc = [float(np.mean(np.nanquantile(_symlog_tr(V_orc[:, :, c_idx]), 0.5, axis=1))) for c_idx in range(ncat)]
         for c_idx in range(ncat):
             near_prev = any(abs(y_orc[c_idx] - y_orc[j]) < 0.025 for j in range(c_idx))
             ls = (4.0, (4.0, 4.0)) if near_prev else (0.0, (4.0, 4.0))
@@ -1144,7 +1144,7 @@ def run_14_property_gain(split: str, B: int) -> pd.DataFrame | None:
                 note = (
                     f'Top {k} per {s_title} test domain ({len(dom)} domains with the feature, {int(s["pool"].sum()):,} single mutants); '
                     f'gain = sum of max(ddG, 0) over {rule};\n'
-                    f'boxes: interquartile range with darker colored median line; dots: domains; dark bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle mean.'
+                    f'boxes: interquartile range with thick dark median bar; dots: domains; thin darker colored bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle median.'
                 )
                 t = _distribution_figure(out / f'gain_{s["name"]}_k{k}{suffix}', dcols, st, tot, cnt, s['labels'], k, note=note, include_picks=True)
                 atomic_to_csv(t, out / f'gain_{s["name"]}_k{k}{suffix}.csv', index=False, float_format='%.4f')
@@ -2026,7 +2026,7 @@ def build_supp_property_gain_k24(
     ax_gain = fig.add_subplot(gs_a[0, 0])
     ax_pref = fig.add_subplot(gs_a[1, 0])
 
-    omean, _, _ = _boot_mean_ci(stats_k[mcols[0]['name']][0], counts)
+    V_orc = stats_k[mcols[0]['name']][0]
     top_val = 0.0
     fs_txt = 7.6
     for mc, x_col in zip(mcols, xs):
@@ -2048,7 +2048,7 @@ def build_supp_property_gain_k24(
     ax_gain.set_yticklabels(tl, fontsize=10.8)
     ax_gain.set_ylim(-0.18, top_val + 0.16)
     ax_gain.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
-    y_orc = [float(_symlog_tr(omean[c_idx])) for c_idx in range(ncat)]
+    y_orc = [float(np.mean(np.nanquantile(_symlog_tr(V_orc[:, :, c_idx]), 0.5, axis=1))) for c_idx in range(ncat)]
     for c_idx in range(ncat):
         near_prev = any(abs(y_orc[c_idx] - y_orc[j]) < 0.025 for j in range(c_idx))
         ls = (4.0, (4.0, 4.0)) if near_prev else (0.0, (4.0, 4.0))
@@ -2094,8 +2094,8 @@ def build_supp_property_gain_k24(
 
     note = (
         f'Top {k} per {prop_bundle["s_title"]} test domain ({prop_bundle["n_domains"]} domains with the feature, {prop_bundle["n_muts"]:,} single mutants); '
-        f'gain = sum of max(ddG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with darker colored median line; '
-        f'dots: domains; dark bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle mean.\n'
+        f'gain = sum of max(ddG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with thick dark median bar; '
+        f'dots: domains; thin darker colored bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle median.\n'
     )
     ann_dir = out_supp / 'annotations'
     ann_dir.mkdir(parents=True, exist_ok=True)
@@ -2154,7 +2154,7 @@ def build_figure4(
     ax_gain = fig.add_subplot(gs_a[0, 0])
     ax_pref = fig.add_subplot(gs_a[1, 0])
 
-    omean, _, _ = _boot_mean_ci(stats_k[mcols[0]['name']][0], counts)
+    V_orc = stats_k[mcols[0]['name']][0]
     top_val = 0.0
     fs_txt = 7.4
     for mc, x_col in zip(mcols, xs):
@@ -2176,7 +2176,7 @@ def build_figure4(
     ax_gain.set_yticklabels(tl, fontsize=10.8)
     ax_gain.set_ylim(-0.18, top_val + 0.16)
     ax_gain.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
-    y_orc = [float(_symlog_tr(omean[c_idx])) for c_idx in range(ncat)]
+    y_orc = [float(np.mean(np.nanquantile(_symlog_tr(V_orc[:, :, c_idx]), 0.5, axis=1))) for c_idx in range(ncat)]
     for c_idx in range(ncat):
         near_prev = any(abs(y_orc[c_idx] - y_orc[j]) < 0.025 for j in range(c_idx))
         ls = (4.0, (4.0, 4.0)) if near_prev else (0.0, (4.0, 4.0))
@@ -2300,8 +2300,8 @@ def build_figure4(
         f'Figure 4 — Per-property rectified stability gain and single-mutant virtual screening\n'
         f'====================================================================================\n\n'
         f'a. Top {k} per {prop_bundle["s_title"]} test domain ({prop_bundle["n_domains"]} domains with the feature, {prop_bundle["n_muts"]:,} single mutants); '
-        f'gain = sum of max(ΔΔG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with darker colored median line; '
-        f'dots: domains; dark bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle mean.\n'
+        f'gain = sum of max(ΔΔG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with thick dark median bar; '
+        f'dots: domains; thin darker colored bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle median.\n'
         f'b-d. Single mutants only, scored by single-mutant readouts (ESM-MSR WT-view, ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], '
         f'ESM3-small-open Masked singles, Mutate Everything Stage 1, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta, ESM3ΔG); MegaScale excludes mutations to Cys. '
         f'ProteinGym Activity column: a variant hurts when its activity is more than half an assay standard deviation below the measured wild type; lower is better. '

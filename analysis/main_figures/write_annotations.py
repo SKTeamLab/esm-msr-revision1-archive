@@ -276,9 +276,9 @@ ANNOTATIONS: dict[str, str] = {
         "ESM-MSR WT-view, Mutate Everything Stage 1, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta), stratified into four quadrants "
         "by hydrophobicity change (delta-hydrophobicity <= 0 vs > 0) and relative solvent-accessible surface area "
         "(relative ASA <= 0.5 vs > 0.5). Rectified gain is defined as sum max(ΔΔG, 0) over every pick regardless of "
-        "predicted sign. Boxes show the interquartile range with darker colored median lines; dots show individual "
-        "domains; black horizontal bars with vertical 95% bootstrap CI whiskers (B = 1,000) and numerical labels "
-        "show means over domains; dashed horizontal lines mark oracle means. The bottom strip ('Picks (%)') shows "
+        "predicted sign. Boxes show the interquartile range with thick dark median bars; dots show individual "
+        "domains; thin darker colored horizontal bars with matching vertical 95% bootstrap CI whiskers (B = 1,000) and "
+        "numerical labels show means over domains; dashed horizontal lines mark oracle medians. The bottom strip ('Picks (%)') shows "
         "the percentage of each model's top-96 picks falling into each biophysical quadrant.\n"
     ),
     'figure4_panel_b.txt': (
