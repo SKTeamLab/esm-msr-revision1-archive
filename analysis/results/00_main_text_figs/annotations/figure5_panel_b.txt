@@ -1,0 +1,8 @@
+Figure 5, Panel b: Minimum peak allocated GPU VRAM at batch size B = 1 versus protein length L
+
+Description:
+  Measured on a fixed-slot NVIDIA RTX A4500 (20 GB) across shared ProteinGym / truncated structures (L = 32..16,384)
+  plus single next-step / half-step B = 1 probes at 95% card allowance on RTX 5090 (32 GB). Dashed continuations
+  show non-negative quadratic fits V(L) = a + b*L + c*L^2 to the final three empirical points up to 40 GB.
+  Horizontal reference lines mark common GPU VRAM tiers (16, 24, 32, 40 GB); shaded region (L > 2,048) indicates
+  tiled extensions. Inset table reports estimated maximum protein length L_max at each VRAM tier.

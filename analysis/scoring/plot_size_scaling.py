@@ -16,6 +16,8 @@ from pathlib import Path
 
 import matplotlib
 matplotlib.use('Agg')
+import matplotlib.image as mpimg
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 from matplotlib.lines import Line2D
@@ -39,6 +41,8 @@ C_ESM_BLACK = '#111111'
 C_ESM_DARK = '#4d4d4d'
 C_ESM_MID = '#6e6e6e'
 C_ESM_LIGHT = '#8c8c8c'
+# Visually distinct crimson-magenta for the secondary-axis per-variant double-mutant cost curve
+C_PER_VAR = '#c2185b'
 
 SPECS = [
     dict(key='esm_msr_wt', label='ESM-MSR (WT-view)', color=C_ESM_BLACK, marker='D', hollow=True, ls='--', lw=2.2),
@@ -234,20 +238,41 @@ def compute_vram_fits(df: pd.DataFrame, df_ext: pd.DataFrame) -> list[dict]:
     return out
 
 
-def plot_scaling(
-    df: pd.DataFrame,
-    df_ext: pd.DataFrame,
-    out_dir: Path,
-    main_text_dir: Path | None = None,
-    rosetta_pdb: pd.DataFrame | None = None,
-    rosetta_bin: pd.DataFrame | None = None,
-) -> tuple[Path, Path | None, list[dict]]:
-    fig, axes = plt.subplots(1, 3, figsize=(17.2, 5.7))
-    ax_vram, ax_1m, ax_2m = axes
+def compute_dual_per_variant_ms(df: pd.DataFrame) -> pd.DataFrame:
+    """Compute per-variant double-mutant inference cost (ms / variant = s / 1,000 variants)
+    for ESM-MSR (Dual-view) across protein lengths L on RTX A4500 20 GB.
 
-    fits = compute_vram_fits(df, df_ext)
+    At L = 32..256, `double_rate_vps` was timed directly on double mutants.
+    At L = 512, 1024, exhaustive double-mutant screening exceeded the 24 h cap, so the
+    identical single-forward-pass-per-variant MT throughput (`single_rate_vps`, which agrees
+    with `double_rate_vps` to within <=0.4% across L = 32..256) gives the per-variant cost.
+    """
+    sub = df[(df['model'] == 'esm_msr_dual') & (df['status'] == 'ok')].sort_values('seq_len').copy()
+    rows = []
+    for _, r in sub.iterrows():
+        L = float(r['seq_len'])
+        dr = r.get('double_rate_vps', np.nan)
+        sr = r.get('single_rate_vps', np.nan)
+        if pd.notna(dr) and float(dr) > 0:
+            rate = float(dr)
+            source = 'double_rate_vps'
+        elif pd.notna(sr) and float(sr) > 0:
+            rate = float(sr)
+            source = 'single_rate_vps'
+        else:
+            continue
+        rows.append(dict(
+            seq_len=L,
+            rate_vps=rate,
+            ms_per_var=1000.0 / rate,
+            s_per_1k=1000.0 / rate,
+            source=source,
+        ))
+    return pd.DataFrame(rows)
 
-    # ---- Panel A: Minimum VRAM (B=1) vs Protein Length L (clean solid curves + final-3 quadratic fit to 40 GB) ----
+
+def _draw_vram_panel(ax_vram, fits: list[dict]) -> None:
+    """Draw Minimum VRAM (B=1) vs Protein Length L panel."""
     max_L_vram = 65536.0
     xt_vram = [32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536]
     for f in fits:
@@ -260,7 +285,6 @@ def plot_scaling(
             mfc=fam['color'], mec=fam['color'], mew=0.7,
             label=fam['label'], zorder=z,
         )
-        # Clean dashed quadratic continuation from last measured point up to 44 GB (no extra circles)
         L_start = float(f['L_all'][-1])
         V_start = float(f['V_all'][-1])
         L_end = solve_L_for_vram(f['a'], f['b'], f['c'], 44.0)
@@ -270,7 +294,6 @@ def plot_scaling(
             V_grid = V_grid + (V_start - V_grid[0]) * np.exp(-3.0 * (L_grid - L_start) / max(1.0, L_end - L_start))
             ax_vram.plot(L_grid, V_grid, color=fam['color'], ls='--', lw=1.4, alpha=0.62, zorder=z - 1)
 
-    # Horizontal common GPU VRAM card-size reference lines: 16, 24, 32, 40 GB
     lbl_bg = dict(facecolor='white', edgecolor='none', alpha=0.85, pad=0.8)
     for tv, col, lstyle, x_pos, ha_s in [
         (16.0, '#777777', ':',  28,           'left'),
@@ -280,15 +303,14 @@ def plot_scaling(
     ]:
         ax_vram.axhline(tv, color=col, ls=lstyle, lw=1.0, alpha=0.82, zorder=2)
         ax_vram.text(
-            x_pos, tv + 0.45, f'{int(tv)} GB', fontsize=7.3, color=col,
+            x_pos, tv + 0.45, f'{int(tv)} GB', fontsize=7.5, color=col,
             fontweight='bold', ha=ha_s, va='bottom', bbox=lbl_bg, zorder=9,
         )
 
     ax_vram.axvspan(2048, max_L_vram * 1.30, color='#f2f2f2', zorder=0)
     ax_vram.axvline(2048, color='#aaaaaa', ls=':', lw=0.9, zorder=1)
-    ax_vram.text(2048 * 1.15, 11.2, 'tiled\nextensions', fontsize=6.9, color='#777777', va='center', ha='left')
+    ax_vram.text(2048 * 1.15, 11.2, 'tiled\nextensions', fontsize=7.2, color='#777777', va='center', ha='left')
 
-    # Compact upper-left inset table of estimated L_max at 16 / 24 / 32 / 40 GB
     tbl_lines = ['Est. max L         16G   24G   32G   40G']
     tbl_lines.append('─' * 40)
     for f in sorted(fits, key=lambda x: x['tier_L'][32]):
@@ -299,7 +321,7 @@ def plot_scaling(
     ax_vram.text(
         0.022, 0.978, '\n'.join(tbl_lines),
         transform=ax_vram.transAxes, va='top', ha='left',
-        fontsize=6.2, family='monospace', color='#222222',
+        fontsize=6.5, family='monospace', color='#222222',
         bbox=dict(boxstyle='round,pad=0.32', facecolor='white', edgecolor='#cccccc', alpha=0.94, lw=0.8),
         zorder=10,
     )
@@ -308,13 +330,20 @@ def plot_scaling(
     ax_vram.set_xlim(24, max_L_vram * 1.30)
     ax_vram.set_ylim(0, 45.5)
     ax_vram.set_xticks(xt_vram)
-    ax_vram.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_vram], fontsize=7.6, rotation=32, ha='right')
+    ax_vram.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_vram], fontsize=7.8, rotation=30, ha='right')
     ax_vram.xaxis.set_minor_formatter(mticker.NullFormatter())
     ax_vram.set_xlabel('Protein length $L$ (residues, log scale)')
     ax_vram.set_ylabel('Minimum peak allocated VRAM at $B=1$ (GB)')
     ax_vram.grid(True, color=style.GRID, lw=0.6, zorder=0)
 
-    # ---- Panel B: Full single-mutant screen time (19L variants: RTX A4500 20 GB + 6-core CPU ESM-MSR WT + Rosetta) ----
+
+def _draw_singles_panel(
+    ax_1m,
+    df: pd.DataFrame,
+    rosetta_pdb: pd.DataFrame | None = None,
+    rosetta_bin: pd.DataFrame | None = None,
+) -> None:
+    """Draw full single-mutant screen time (19L variants) vs Protein Length L."""
     max_L_scr = 32768.0
     xt_scr = [32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
     for s in SINGLE_SPECS:
@@ -340,7 +369,7 @@ def plot_scaling(
     ax_1m.axvline(2048, color='#aaaaaa', ls=':', lw=0.9, zorder=1)
     for yref, txt in [(0.1, '0.1 s'), (1.0, '1 s'), (60.0, '1 min'), (3600.0, '1 h'), (86400.0, '1 d'), (86400.0 * 30, '1 mo')]:
         ax_1m.axhline(yref, color='#888888', ls=':', lw=0.75, zorder=1)
-        ax_1m.text(max_L_scr * 1.18, yref * 1.18, txt, fontsize=7.2, color='#666666', ha='right')
+        ax_1m.text(max_L_scr * 1.15, yref * 1.18, txt, fontsize=7.3, color='#666666', ha='right')
     ax_1m.set_xscale('log')
     ax_1m.set_yscale('log')
     ax_1m.set_xlim(24, max_L_scr * 1.30)
@@ -352,8 +381,19 @@ def plot_scaling(
     ax_1m.set_ylabel('Full single-mutant screen ($19L$ variants) time (s)')
     ax_1m.grid(True, color=style.GRID, lw=0.6, zorder=0)
 
-    # ---- Panel C: Full double-mutant screen time (361 * L*(L-1)/2, RTX A4500 20 GB + Rosetta, 24 h cap) ----
+
+def _draw_doubles_panel(
+    ax_2m,
+    df: pd.DataFrame,
+    rosetta_bin: pd.DataFrame | None = None,
+    show_per_var: bool = True,
+):
+    """Draw full double-mutant screen time (left y-axis) plus per-variant ESM-MSR Dual-view cost (right y-axis)."""
+    max_L_scr = 32768.0
+    xt_scr = [32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
     CAP_24H = 86400.0
+    c_ros = BY_NAME['Rosetta'].color
+
     for s in DOUBLE_SPECS:
         sub = df[(df['model'] == s['key']) & (df['status'] == 'ok')].sort_values('seq_len')
         ok = sub[sub['double_screen_s'].notna() & (sub['double_screen_s'] > 0)]
@@ -367,7 +407,6 @@ def plot_scaling(
         else:
             _plot_curve(ax_2m, ok['seq_len'], ok['double_screen_s'], s, zorder=s['z'])
     if rosetta_bin is not None and not rosetta_bin.empty:
-        # Smallest empirical bin is already >>24 h cap: plot that first capped point with Rosetta's own marker
         r0 = rosetta_bin.iloc[0]
         ax_2m.plot(
             [float(r0['L'])], [float(r0['double_6cpu_s'])],
@@ -377,13 +416,14 @@ def plot_scaling(
     if len(wt_ok):
         wt_spec = next(s for s in SINGLE_SPECS if s['key'] == 'esm_msr_wt')
         _plot_curve(ax_2m, wt_ok['seq_len'], wt_ok['single_screen_s'], wt_spec, zorder=5, alpha=0.90, label='ESM-MSR WT-view (additive only)')
+
     ax_2m.axvspan(2048, max_L_scr * 1.30, color='#f2f2f2', zorder=0)
     ax_2m.axvline(2048, color='#aaaaaa', ls=':', lw=0.9, zorder=1)
     ax_2m.axhline(CAP_24H, color=style.RING, ls='--', lw=1.3, zorder=7)
     ax_2m.axhspan(CAP_24H, 2e7, color=style.RING, alpha=0.07, zorder=0)
     ax_2m.text(
-        0.97, 0.96, '24 h cap (larger proteins impractical)',
-        transform=ax_2m.transAxes, fontsize=7.6, color=style.RING, fontweight='bold',
+        0.97, 0.96, '24 h cap (exhaustive impractical)',
+        transform=ax_2m.transAxes, fontsize=7.5, color=style.RING, fontweight='bold',
         va='top', ha='right',
         bbox=dict(boxstyle='round,pad=0.22', facecolor='#fdf2f2', edgecolor=style.RING, alpha=0.92, lw=0.6),
         zorder=10,
@@ -391,7 +431,7 @@ def plot_scaling(
     for yref, txt in [(1.0, '1 s'), (60.0, '1 min'), (3600.0, '1 h'), (86400.0, '24 h'), (86400.0 * 30, '1 mo')]:
         if yref != CAP_24H:
             ax_2m.axhline(yref, color='#888888', ls=':', lw=0.75, zorder=1)
-        ax_2m.text(max_L_scr * 1.18, yref * 1.18, txt, fontsize=7.2, color=style.RING if yref == CAP_24H else '#666666', ha='right')
+        ax_2m.text(max_L_scr * 1.12, yref * 1.18, txt, fontsize=7.1, color=style.RING if yref == CAP_24H else '#666666', ha='right')
     ax_2m.set_xscale('log')
     ax_2m.set_yscale('log')
     ax_2m.set_xlim(24, max_L_scr * 1.30)
@@ -403,44 +443,269 @@ def plot_scaling(
     ax_2m.set_ylabel('Full double-mutant screen ($361\\binom{L}{2}$ variants) time (s)')
     ax_2m.grid(True, color=style.GRID, lw=0.6, zorder=0)
 
-    # Reserve bottom band for unified legend and top margin for Nature-style bold a/b/c labels
-    fig.tight_layout(rect=(0.005, 0.145, 0.995, 0.945), w_pad=2.4)
+    ax_r = None
+    if show_per_var:
+        pv = compute_dual_per_variant_ms(df)
+        if not pv.empty:
+            ax_r = ax_2m.twinx()
+            ax_r.set_yscale('log')
+            ax_r.set_ylim(0.3, 3.0e3)
+            ax_r.set_yticks([1.0, 10.0, 100.0, 1000.0])
+            ax_r.set_yticklabels(['1', '10', '100', '1,000'], fontsize=8.0, color=C_PER_VAR)
+            ax_r.yaxis.set_minor_locator(mticker.LogLocator(base=10.0, subs=np.arange(2, 10) * 0.1, numticks=12))
+            ax_r.yaxis.set_minor_formatter(mticker.NullFormatter())
+            ax_r.spines['right'].set_visible(True)
+            ax_r.spines['right'].set_color(C_PER_VAR)
+            ax_r.spines['right'].set_linewidth(1.1)
+            ax_r.spines['top'].set_visible(False)
+            ax_r.spines['left'].set_visible(False)
+            ax_r.spines['bottom'].set_visible(False)
+            ax_r.tick_params(axis='y', colors=C_PER_VAR, which='both', labelsize=8.0)
+            ax_r.set_ylabel(
+                'ESM-MSR Dual-view cost (ms/var; = s / $10^3$ doubles)',
+                color=C_PER_VAR, fontsize=8.8, fontweight='semibold', labelpad=5,
+            )
 
-    # Nature-style lowercase bold panel labels aligned horizontally at top-left outside each panel
+            # Distinct crimson-magenta curve with white halo casing + clean circle markers
+            halo = [pe.Stroke(linewidth=4.8, foreground='white', alpha=0.92), pe.Normal()]
+            ax_r.plot(
+                pv['seq_len'], pv['ms_per_var'],
+                color=C_PER_VAR, ls='-', lw=2.6, alpha=0.98,
+                marker='o', ms=6.2, mfc=C_PER_VAR, mec='white', mew=1.1,
+                path_effects=halo, zorder=12,
+                label='ESM-MSR Dual-view per-variant cost (right axis)',
+            )
+            # Clean endpoint callouts for instant quantitative readability
+            r_lo = pv.iloc[0]
+            r_hi = pv.iloc[-1]
+            call_bg = dict(boxstyle='round,pad=0.18', facecolor='white', edgecolor=C_PER_VAR, alpha=0.92, lw=0.65)
+            ax_r.annotate(
+                f"{r_lo['ms_per_var']:.1f} ms/var",
+                xy=(float(r_lo['seq_len']), float(r_lo['ms_per_var'])),
+                xytext=(28, float(r_lo['ms_per_var']) * 0.36),
+                fontsize=7.2, fontweight='bold', color=C_PER_VAR,
+                ha='left', va='top', bbox=call_bg,
+                arrowprops=dict(arrowstyle='->', color=C_PER_VAR, lw=0.9, shrinkA=0, shrinkB=4),
+                zorder=13,
+            )
+            ax_r.annotate(
+                f"{r_hi['ms_per_var']:.0f} ms/var\n(3.4 min / $10^3$)",
+                xy=(float(r_hi['seq_len']), float(r_hi['ms_per_var'])),
+                xytext=(float(r_hi['seq_len']) * 2.55, float(r_hi['ms_per_var']) * 0.88),
+                fontsize=7.2, fontweight='bold', color=C_PER_VAR,
+                ha='left', va='center', bbox=call_bg,
+                arrowprops=dict(arrowstyle='->', color=C_PER_VAR, lw=0.9, shrinkA=0, shrinkB=4),
+                zorder=13,
+            )
+    return ax_r
+
+
+def _build_legend_handles(panel_mode: str = 'fig5') -> list[Line2D]:
+    """Return unified legend handles with panel cross-references for either fig5 (b-d) or 3-panel (a-c)."""
+    p_vram, p_1m, p_2m = ('b', 'c', 'd') if panel_mode == 'fig5' else ('a', 'b', 'c')
+    return [
+        Line2D([0], [0], color=C_ESM_BLACK, marker='D', ms=5.6, mfc=C_ESM_BLACK, mec=C_ESM_BLACK, ls='-', lw=2.4, label=f'ESM-MSR (Dual-view; {p_vram}: all variants)'),
+        Line2D([0], [0], color=C_ESM_DARK, marker='s', ms=5.5, mfc=C_ESM_DARK, mec=C_ESM_DARK, ls='-', lw=2.1, label=f'ESM-MSR (Indep. masking; {p_1m}: +Marginal)'),
+        Line2D([0], [0], color=C_ESM_LIGHT, marker='^', ms=5.5, mfc=C_ESM_LIGHT, mec=C_ESM_LIGHT, ls='-', lw=2.1, label=f'ESM-MSR (Masked marginal, {p_2m})'),
+        Line2D([0], [0], color=C_ESM_BLACK, marker='D', ms=5.5, mfc='white', mec=C_ESM_BLACK, mew=1.5, ls='--', lw=2.2, label=f'ESM-MSR (WT-view, GPU; {p_2m}: additive only)'),
+        Line2D([0], [0], color=C_ESM_MID, marker='o', ms=5.5, mfc='white', mec=C_ESM_MID, mew=1.5, ls=':', lw=2.1, label=f'ESM-MSR (WT-view, 6-core CPU, {p_1m})'),
+        Line2D([0], [0], color=C_PER_VAR, marker='o', ms=6.0, mfc=C_PER_VAR, mec='white', mew=1.0, ls='-', lw=2.5, label=f'ESM-MSR Dual-view per-variant ({p_2m}, right axis)'),
+        Line2D([0], [0], color=BY_NAME['SPURS'].color, marker='s', ms=5.2, mfc=BY_NAME['SPURS'].color, mec=BY_NAME['SPURS'].color, ls='-', lw=2.0, label=f'SPURS-multi (hollow: single, {p_1m})'),
+        Line2D([0], [0], color=BY_NAME['ThermoMPNN'].color, marker='p', ms=5.4, mfc=BY_NAME['ThermoMPNN'].color, mec=BY_NAME['ThermoMPNN'].color, ls='-', lw=2.0, label='ThermoMPNN-D (hollow: single SSM)'),
+        Line2D([0], [0], color=BY_NAME['ProteinMPNN'].color, marker='d', ms=5.2, mfc=BY_NAME['ProteinMPNN'].color, mec=BY_NAME['ProteinMPNN'].color, ls='-.', lw=2.0, label='ProteinMPNN (zero-shot)'),
+        Line2D([0], [0], color=BY_NAME['MutateEverything'].color, marker='h', ms=5.4, mfc=BY_NAME['MutateEverything'].color, mec=BY_NAME['MutateEverything'].color, ls='-', lw=2.0, label=f'Mutate Everything (St2; {p_vram}–{p_1m}: St1/St2)'),
+        Line2D([0], [0], color=BY_NAME['ProSST'].color, marker='X', ms=5.4, mfc=BY_NAME['ProSST'].color, mec=BY_NAME['ProSST'].color, ls=':', lw=2.0, label='ProSST-2048 (zero-shot)'),
+        Line2D([0], [0], color=BY_NAME['GeoDDG-3D'].color, marker='v', ms=5.4, mfc=BY_NAME['GeoDDG-3D'].color, mec=BY_NAME['GeoDDG-3D'].color, ls='--', lw=2.1, label=f'GeoDDG-3D (FASPR, {p_1m}–{p_2m})'),
+        Line2D([0], [0], color=BY_NAME['Rosetta'].color, marker='P', ms=5.6, mfc=BY_NAME['Rosetta'].color, mec=BY_NAME['Rosetta'].color, ls='--', lw=2.1, label=f'Rosetta (6-CPU est., {p_1m}–{p_2m})'),
+        Line2D([0], [0], color='#555555', ls='--', lw=1.4, label=f'Panel {p_vram}: final-3-point quadratic fit to 40 GB'),
+    ]
+
+
+def plot_scaling(
+    df: pd.DataFrame,
+    df_ext: pd.DataFrame,
+    out_dir: Path,
+    rosetta_pdb: pd.DataFrame | None = None,
+    rosetta_bin: pd.DataFrame | None = None,
+) -> tuple[Path, list[dict]]:
+    """Generate the standalone 1x3 resource-scaling figure under 10_inference_resources/."""
+    fig, axes = plt.subplots(1, 3, figsize=(17.8, 5.8))
+    ax_vram, ax_1m, ax_2m = axes
+    fits = compute_vram_fits(df, df_ext)
+
+    _draw_vram_panel(ax_vram, fits)
+    _draw_singles_panel(ax_1m, df, rosetta_pdb=rosetta_pdb, rosetta_bin=rosetta_bin)
+    _draw_doubles_panel(ax_2m, df, rosetta_bin=rosetta_bin, show_per_var=True)
+
+    fig.tight_layout(rect=(0.005, 0.155, 0.992, 0.945), w_pad=2.8)
     fig.canvas.draw()
     y_lbl = max(ax.get_position().y1 for ax in axes) + 0.042
     for ax_p, letter in zip(axes, ('a', 'b', 'c')):
         pos = ax_p.get_position()
-        x_lbl = max(0.005, pos.x0 - 0.045)
+        x_lbl = max(0.005, pos.x0 - 0.042)
         fig.text(x_lbl, y_lbl, letter, ha='left', va='top', fontsize=15, fontweight='bold')
 
-    # Unified legend below the three panels
-    legend_handles = [
-        Line2D([0], [0], color=C_ESM_BLACK, marker='D', ms=5.6, mfc=C_ESM_BLACK, mec=C_ESM_BLACK, ls='-', lw=2.4, label='ESM-MSR (Dual-view; a: all variants)'),
-        Line2D([0], [0], color=C_ESM_DARK, marker='s', ms=5.5, mfc=C_ESM_DARK, mec=C_ESM_DARK, ls='-', lw=2.1, label='ESM-MSR (Indep. masking; b: +Marginal)'),
-        Line2D([0], [0], color=C_ESM_LIGHT, marker='^', ms=5.5, mfc=C_ESM_LIGHT, mec=C_ESM_LIGHT, ls='-', lw=2.1, label='ESM-MSR (Masked marginal, c)'),
-        Line2D([0], [0], color=C_ESM_BLACK, marker='D', ms=5.5, mfc='white', mec=C_ESM_BLACK, mew=1.5, ls='--', lw=2.2, label='ESM-MSR (WT-view, GPU; c: additive only)'),
-        Line2D([0], [0], color=C_ESM_MID, marker='o', ms=5.5, mfc='white', mec=C_ESM_MID, mew=1.5, ls=':', lw=2.1, label='ESM-MSR (WT-view, 6-core CPU, b)'),
-        Line2D([0], [0], color=BY_NAME['SPURS'].color, marker='s', ms=5.2, mfc=BY_NAME['SPURS'].color, mec=BY_NAME['SPURS'].color, ls='-', lw=2.0, label='SPURS-multi (hollow: single, b)'),
-        Line2D([0], [0], color=BY_NAME['ThermoMPNN'].color, marker='p', ms=5.4, mfc=BY_NAME['ThermoMPNN'].color, mec=BY_NAME['ThermoMPNN'].color, ls='-', lw=2.0, label='ThermoMPNN-D (hollow: single SSM)'),
-        Line2D([0], [0], color=BY_NAME['ProteinMPNN'].color, marker='d', ms=5.2, mfc=BY_NAME['ProteinMPNN'].color, mec=BY_NAME['ProteinMPNN'].color, ls='-.', lw=2.0, label='ProteinMPNN (zero-shot)'),
-        Line2D([0], [0], color=BY_NAME['MutateEverything'].color, marker='h', ms=5.4, mfc=BY_NAME['MutateEverything'].color, mec=BY_NAME['MutateEverything'].color, ls='-', lw=2.0, label='Mutate Everything (St2; a–b: St1/St2)'),
-        Line2D([0], [0], color=BY_NAME['ProSST'].color, marker='X', ms=5.4, mfc=BY_NAME['ProSST'].color, mec=BY_NAME['ProSST'].color, ls=':', lw=2.0, label='ProSST-2048 (zero-shot)'),
-        Line2D([0], [0], color=BY_NAME['GeoDDG-3D'].color, marker='v', ms=5.4, mfc=BY_NAME['GeoDDG-3D'].color, mec=BY_NAME['GeoDDG-3D'].color, ls='--', lw=2.1, label='GeoDDG-3D (FASPR, b–c)'),
-        Line2D([0], [0], color=BY_NAME['Rosetta'].color, marker='P', ms=5.6, mfc=BY_NAME['Rosetta'].color, mec=BY_NAME['Rosetta'].color, ls='--', lw=2.1, label='Rosetta (6-CPU est., b–c)'),
-        Line2D([0], [0], color='#555555', ls='--', lw=1.4, label='Panel a: final-3-point quadratic fit to 40 GB'),
-    ]
     fig.legend(
-        handles=legend_handles, loc='upper center', bbox_to_anchor=(0.5, 0.138),
-        ncol=5, fontsize=7.5, frameon=False, columnspacing=1.0,
+        handles=_build_legend_handles(panel_mode='3panel'),
+        loc='upper center', bbox_to_anchor=(0.5, 0.148),
+        ncol=5, fontsize=7.4, frameon=False, columnspacing=1.0,
     )
 
     stem = out_dir / '03_size_scaling_vram_and_screening_a4500'
-    main_stem = (main_text_dir / 'resource_scaling') if main_text_dir is not None else None
-    style.save(fig, stem, close=(main_stem is None))
-    if main_stem is not None:
-        style.save(fig, main_stem, close=True)
-    return stem, main_stem, fits
+    style.save(fig, stem, close=True)
+    return stem, fits
+
+
+def plot_figure5(
+    df: pd.DataFrame,
+    df_ext: pd.DataFrame,
+    main_text_dir: Path,
+    panel_a_img: Path,
+    rosetta_pdb: pd.DataFrame | None = None,
+    rosetta_bin: pd.DataFrame | None = None,
+) -> tuple[Path, list[dict]]:
+    """Generate Main Figure 5 (2x2):
+      a: ChimeraX-ESM-MSR post-screening visualization of Ubiquitin (1UBQ, WT-only single-mutant screen)
+      b: Minimum peak allocated VRAM at B=1 vs protein length L
+      c: Full single-mutant screen (19L variants) time vs protein length L
+      d: Full double-mutant screen time (left axis) + ESM-MSR Dual-view per-variant cost (right axis)
+    """
+    fig, axes = plt.subplots(2, 2, figsize=(14.6, 10.6))
+    ax_a, ax_vram = axes[0, 0], axes[0, 1]
+    ax_1m, ax_2m = axes[1, 0], axes[1, 1]
+    fits = compute_vram_fits(df, df_ext)
+
+    # ---- Panel a: ChimeraX-ESM-MSR post-screening 3D visual (clean borderless canvas) ----
+    if not panel_a_img.exists():
+        raise FileNotFoundError(f'Missing Panel a screenshot: {panel_a_img}')
+    img = mpimg.imread(str(panel_a_img))
+    ax_a.imshow(img, interpolation='lanczos')
+    ax_a.set_xticks([])
+    ax_a.set_yticks([])
+    for sp in ax_a.spines.values():
+        sp.set_visible(False)
+    ax_a.set_facecolor('white')
+
+    # ---- Panels b, c, d: Resource scaling ----
+    _draw_vram_panel(ax_vram, fits)
+    _draw_singles_panel(ax_1m, df, rosetta_pdb=rosetta_pdb, rosetta_bin=rosetta_bin)
+    _draw_doubles_panel(ax_2m, df, rosetta_bin=rosetta_bin, show_per_var=True)
+
+    # Clean spacing reserving bottom band for unified legend and right margin for d's secondary y-axis
+    fig.subplots_adjust(left=0.062, right=0.935, top=0.958, bottom=0.145, wspace=0.22, hspace=0.31)
+    fig.canvas.draw()
+
+    # Let Panel a expand cleanly across the full top-left slot while preserving native image aspect
+    pos_b = ax_vram.get_position()
+    pos_c = ax_1m.get_position()
+    ax_a.set_position([pos_c.x0 - 0.025, pos_b.y0 - 0.028, pos_c.width + 0.045, pos_b.height + 0.042])
+    ax_a.set_aspect('equal', adjustable='box')
+    fig.canvas.draw()
+
+    # Nature-style lowercase bold panel letters aligned cleanly above top-left of each row/column
+    pos_a = ax_a.get_position()
+    pos_b = ax_vram.get_position()
+    pos_c = ax_1m.get_position()
+    pos_d = ax_2m.get_position()
+
+    y_row0 = max(pos_a.y1, pos_b.y1) + 0.028
+    y_row1 = max(pos_c.y1, pos_d.y1) + 0.028
+    x_col0 = max(0.010, pos_c.x0 - 0.048)
+    x_col1 = max(0.010, pos_b.x0 - 0.048)
+    for x_l, y_l, letter in [
+        (x_col0, y_row0, 'a'),
+        (x_col1, y_row0, 'b'),
+        (x_col0, y_row1, 'c'),
+        (x_col1, y_row1, 'd'),
+    ]:
+        fig.text(x_l, y_l, letter, ha='left', va='top', fontsize=15, fontweight='bold')
+
+    fig.legend(
+        handles=_build_legend_handles(panel_mode='fig5'),
+        loc='upper center', bbox_to_anchor=(0.50, 0.088),
+        ncol=5, fontsize=7.6, frameon=False, columnspacing=1.05, handlelength=2.2,
+    )
+
+    main_stem = main_text_dir / 'figure5'
+    style.save(fig, main_stem, close=True)
+    return main_stem, fits
+
+
+def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[dict]) -> None:
+    """Write companion plain-text annotations for Main Figure 5 and panels a-d."""
+    ann_dir = main_text_dir / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    pv = compute_dual_per_variant_ms(df)
+    pv_str = ', '.join(
+        f'L={int(r.seq_len)}: {r.ms_per_var:.2f} ms/var ({r.ms_per_var:.1f} s / 1,000 doubles)'
+        for r in pv.itertuples()
+    )
+
+    (ann_dir / 'figure5_panel_a.txt').write_text(
+        'Figure 5, Panel a: ChimeraX-ESM-MSR interactive post-screening visualization of human ubiquitin (1UBQ, 76 aa)\n'
+        '\n'
+        'Description:\n'
+        '  Screenshot rendered in UCSF ChimeraX 1.11.1 via the ChimeraX-ESM-MSR plugin GUI (v0.5.0) after running a\n'
+        '  WT-only single-mutant site-saturation screen (1,444 variants; LoRA_models/esm-msr-small/lora_seed1.safetensors,\n'
+        '  --skip_reverse, float32 on CPU) directly through the plugin Execution/IO tab. The Visualization tab displays a\n'
+        '  clean neutral backbone cartoon with the top 5 non-Cys/Pro stabilizing single-mutant candidates passing\n'
+        '  predicted ddG >= +0.415 kcal/mol: E24A (+0.81), P38I (+0.66), Q31F (+0.58), N25S (+0.52), and H68Y (+0.42 kcal/mol).\n'
+        '  Mutant sidechains are generated with ChimeraX swapaa and colored by predicted ddG on the colorblind-safe\n'
+        '  Purple-White-Green (PRGn) palette (range [-0.9, +0.9] kcal/mol; non-carbon heteroatoms colored by element).\n'
+    )
+
+    (ann_dir / 'figure5_panel_b.txt').write_text(
+        'Figure 5, Panel b: Minimum peak allocated GPU VRAM at batch size B = 1 versus protein length L\n'
+        '\n'
+        'Description:\n'
+        '  Measured on a fixed-slot NVIDIA RTX A4500 (20 GB) across shared ProteinGym / truncated structures (L = 32..16,384)\n'
+        '  plus single next-step / half-step B = 1 probes at 95% card allowance on RTX 5090 (32 GB). Dashed continuations\n'
+        '  show non-negative quadratic fits V(L) = a + b*L + c*L^2 to the final three empirical points up to 40 GB.\n'
+        '  Horizontal reference lines mark common GPU VRAM tiers (16, 24, 32, 40 GB); shaded region (L > 2,048) indicates\n'
+        '  tiled extensions. Inset table reports estimated maximum protein length L_max at each VRAM tier.\n'
+    )
+
+    (ann_dir / 'figure5_panel_c.txt').write_text(
+        'Figure 5, Panel c: Full single-mutant site-saturation screen (19L variants) wall-clock time versus protein length L\n'
+        '\n'
+        'Description:\n'
+        '  Total wall-clock time (log scale, seconds) to score all 19L single mutants on an NVIDIA RTX A4500 (20 GB)\n'
+        '  at each model\'s optimal VRAM-safe batch size, plus ESM-MSR (WT-view) on 6 CPU cores and empirical Rosetta\n'
+        '  Cartesian ddG (3-iteration) estimates scaled to 6 CPU cores across 317 PDB structures (individual PDBs shown\n'
+        '  as faint plus markers, length-binned medians as dashed curve). Horizontal dotted lines mark 0.1 s, 1 s,\n'
+        '  1 min, 1 h, 1 d, and 1 mo.\n'
+    )
+
+    (ann_dir / 'figure5_panel_d.txt').write_text(
+        'Figure 5, Panel d: Full double-mutant screen time (left axis) and ESM-MSR Dual-view per-variant cost (right axis)\n'
+        '\n'
+        'Description:\n'
+        '  Left y-axis (log scale, seconds): total wall-clock time to exhaustively score all 361 * L*(L-1)/2 double mutants\n'
+        '  on an NVIDIA RTX A4500 (20 GB), truncated at the first length exceeding the 24 h practicality cap (shaded red).\n'
+        '  ESM-MSR (WT-view, hollow black diamonds) shows the sub-second additive-only baseline.\n'
+        '  Right y-axis (crimson-magenta, log scale, ms / variant = s / 1,000 targeted doubles): per-variant inference cost\n'
+        '  of ESM-MSR (Dual-view) across L = 32..1,024:\n'
+        f'    {pv_str}.\n'
+        '  At L = 32..256, rates are directly timed on batched double mutants (`double_rate_vps`); at L = 512 and L = 1,024,\n'
+        '  exhaustive screening exceeds 24 h and per-variant cost uses the identical single-MT-pass throughput (`single_rate_vps`,\n'
+        '  which matches `double_rate_vps` within <=0.4% across L = 32..256). This illustrates that while exhaustive O(L^2)\n'
+        '  dual-view screening crosses 24 h near L ~ 200, targeted two-stage rescoring of top-1,000 additive candidates takes\n'
+        '  only 2.9 s (L = 32) to 3.4 min (L = 1,024).\n'
+    )
+
+    (ann_dir / 'figure5.txt').write_text(
+        'Main Figure 5: Interactive screening visualization and computational resource scaling of ESM-MSR\n'
+        '\n'
+        'Panels:\n'
+        '  a: Post-screening 3D visualization of human ubiquitin (1UBQ, 76 aa) in ChimeraX-ESM-MSR after a WT-only\n'
+        '     single-mutant screen through the plugin GUI (top 5 non-Cys/Pro stabilizing candidates >= +0.415 kcal/mol).\n'
+        '  b: Minimum peak allocated GPU VRAM at B = 1 vs protein length L with final-3-point quadratic fits to 40 GB.\n'
+        '  c: Full single-mutant screen (19L variants) wall-clock time vs protein length L (RTX A4500 20 GB + 6-CPU baselines).\n'
+        '  d: Full double-mutant screen (361*L*(L-1)/2 variants) time vs L (left axis, 24 h cap) overlaid with\n'
+        '     ESM-MSR Dual-view per-variant double-mutant cost in ms/variant (= s / 1,000 doubles) on the right y-axis.\n'
+        '\n'
+        'Generated by: analysis/scoring/plot_size_scaling.py & analysis/scoring/render_fig5a_chimerax.py\n'
+    )
 
 
 def write_summary_md(df: pd.DataFrame, fits: list[dict], out_dir: Path) -> None:
@@ -509,6 +774,11 @@ def main() -> None:
     ap.add_argument('--rosetta_csv', default=str(MSR_ROOT / 'rosetta_empirical_runtimes.csv'))
     ap.add_argument('--out_dir', default=str(INFERENCE_RESOURCES_DIR))
     ap.add_argument('--main_text_dir', default=str(MAIN_TEXT_FIGS_DIR))
+    ap.add_argument(
+        '--panel_a_img',
+        default=str(INFERENCE_RESOURCES_DIR / 'fig5a_1ubq_wt_screen.png'),
+        help='Post-screening 3D screenshot for Main Figure 5 Panel a',
+    )
     args = ap.parse_args()
 
     in_dir = Path(args.in_dir)
@@ -516,6 +786,7 @@ def main() -> None:
     ros_csv = Path(args.rosetta_csv) if args.rosetta_csv else None
     out_dir = Path(args.out_dir)
     main_text_dir = Path(args.main_text_dir) if args.main_text_dir else None
+    panel_a_img = Path(args.panel_a_img) if args.panel_a_img else None
     out_dir.mkdir(parents=True, exist_ok=True)
     if main_text_dir is not None:
         main_text_dir.mkdir(parents=True, exist_ok=True)
@@ -526,14 +797,19 @@ def main() -> None:
     df_ext = load_vram_ext(ext_dir)
     ros_pdb, ros_bin = load_rosetta_empirical(ros_csv)
     df.to_csv(out_dir / 'size_scaling_a4500_all.csv', index=False)
-    stem, main_stem, fits = plot_scaling(
-        df, df_ext, out_dir, main_text_dir=main_text_dir,
+    stem, fits = plot_scaling(
+        df, df_ext, out_dir,
         rosetta_pdb=ros_pdb, rosetta_bin=ros_bin,
     )
-    write_summary_md(df, fits, out_dir)
     print(f'Wrote: {stem}.png')
-    if main_stem is not None:
-        print(f'Wrote: {main_stem}.png')
+    if main_text_dir is not None and panel_a_img is not None and panel_a_img.exists():
+        fig5_stem, _ = plot_figure5(
+            df, df_ext, main_text_dir, panel_a_img=panel_a_img,
+            rosetta_pdb=ros_pdb, rosetta_bin=ros_bin,
+        )
+        write_figure5_annotations(main_text_dir, df, fits)
+        print(f'Wrote: {fig5_stem}.png')
+    write_summary_md(df, fits, out_dir)
 
 
 if __name__ == '__main__':
