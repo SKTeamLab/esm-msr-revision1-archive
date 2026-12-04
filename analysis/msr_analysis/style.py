@@ -9,6 +9,8 @@ Enforces one visual standard across the entire codebase:
 from __future__ import annotations
 
 import colorsys
+from dataclasses import dataclass
+import os
 from pathlib import Path
 
 import matplotlib
@@ -16,6 +18,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.colors as mcolors  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.text import Text as MplText  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.colors import Normalize  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
@@ -77,10 +80,328 @@ def vivid(hex_color: str, s_min: float = 0.86, v_max: float = 0.86) -> str:
     return mcolors.to_hex(colorsys.hsv_to_rgb(h, max(s, s_min), min(v, v_max)))
 
 
-def save(fig: plt.Figure, path: str | Path, close: bool = True) -> None:
-    """Save ``<path>.png`` and ``<path>.pdf`` side by side."""
+# ----------------------------------------------------------------------------------------------
+# Main-figure display-dependent global minimum apparent text size policy
+# ----------------------------------------------------------------------------------------------
+# Display box presets: (max_width_mm, max_height_mm | None).
+# Default is Nature double-column full-page print display (180 mm wide x 247 mm max height).
+DISPLAY_PRESETS: dict[str, tuple[float, float | None]] = {
+    'nature_2col': (180.0, 247.0),
+    'nature_1.5col': (120.0, 247.0),
+    'nature_1col': (89.0, 247.0),
+    'letter_full': (177.8, 241.3),   # 7.0 x 9.5 in
+    'slide_16x9': (317.5, 172.7),    # 12.5 x 6.8 in
+}
+
+
+@dataclass
+class MainFigTextPolicy:
+    """Adjustable policy governing minimum apparent (displayed) text size on main figures.
+
+    When a Matplotlib figure of canvas size ``(W_fig, H_fig)`` inches is displayed inside a
+    target display box ``(display_width_mm, display_height_mm)``, its uniform display scale is:
+
+        s_disp = min((display_width_mm / 25.4) / W_fig, (display_height_mm / 25.4) / H_fig)
+
+    so every canvas font size ``f_canvas`` appears at ``f_apparent = f_canvas * s_disp`` pt.
+    Enforcing ``f_apparent >= min_apparent_pt`` therefore requires:
+
+        f_canvas >= min_apparent_pt / s_disp
+
+    To preserve typography hierarchy (annotations/ticks < axis labels < titles < panel letters),
+    regular texts are lifted monotonically above the floor with slope ``hierarchy_slope``,
+    while single-character bold panel letters (``a``–``g``) stay at least
+    ``panel_letter_min_mult * min_canvas_pt``.
+    """
+
+    min_apparent_pt: float = 5.0
+    display_width_mm: float = 180.0
+    display_height_mm: float | None = 247.0
+    hierarchy_slope: float = 0.40
+    panel_letter_min_mult: float = 1.32
+    enabled: bool = True
+
+
+# Mutable global policy & optional per-figure display box overrides (e.g. {'figure5': (180.0, 247.0)})
+MAIN_FIG_TEXT_POLICY = MainFigTextPolicy()
+MAIN_FIG_DISPLAY_OVERRIDES: dict[str, tuple[float, float | None]] = {}
+
+
+def set_main_fig_text_policy(
+    *,
+    min_apparent_pt: float | None = None,
+    display_preset: str | None = None,
+    display_width_mm: float | None = None,
+    display_height_mm: float | None = None,
+    hierarchy_slope: float | None = None,
+    panel_letter_min_mult: float | None = None,
+    enabled: bool | None = None,
+) -> MainFigTextPolicy:
+    """Adjust the global main-figure minimum apparent text size and/or display geometry."""
+    p = MAIN_FIG_TEXT_POLICY
+    if display_preset is not None:
+        if display_preset not in DISPLAY_PRESETS:
+            raise ValueError(f'Unknown display preset {display_preset!r}; choose from {sorted(DISPLAY_PRESETS)}')
+        p.display_width_mm, p.display_height_mm = DISPLAY_PRESETS[display_preset]
+    if display_width_mm is not None:
+        p.display_width_mm = float(display_width_mm)
+    if display_height_mm is not None:
+        p.display_height_mm = float(display_height_mm)
+    if min_apparent_pt is not None:
+        p.min_apparent_pt = float(min_apparent_pt)
+    if hierarchy_slope is not None:
+        p.hierarchy_slope = float(hierarchy_slope)
+    if panel_letter_min_mult is not None:
+        p.panel_letter_min_mult = float(panel_letter_min_mult)
+    if enabled is not None:
+        p.enabled = bool(enabled)
+    return p
+
+
+def resolve_main_fig_text_policy(fig_name: str | None = None) -> MainFigTextPolicy:
+    """Resolve effective policy combining defaults, per-figure overrides, and ``MSR_MAIN_*`` env vars."""
+    base = MAIN_FIG_TEXT_POLICY
+    w_mm, h_mm = base.display_width_mm, base.display_height_mm
+    if fig_name and fig_name in MAIN_FIG_DISPLAY_OVERRIDES:
+        w_mm, h_mm = MAIN_FIG_DISPLAY_OVERRIDES[fig_name]
+
+    env_preset = os.environ.get('MSR_MAIN_DISPLAY_PRESET', '').strip()
+    if env_preset:
+        if env_preset not in DISPLAY_PRESETS:
+            raise ValueError(f'Unknown MSR_MAIN_DISPLAY_PRESET={env_preset!r}; choose from {sorted(DISPLAY_PRESETS)}')
+        w_mm, h_mm = DISPLAY_PRESETS[env_preset]
+
+    env_w = os.environ.get('MSR_MAIN_DISPLAY_WIDTH_MM', '').strip()
+    if env_w:
+        w_mm = float(env_w)
+    env_h = os.environ.get('MSR_MAIN_DISPLAY_HEIGHT_MM', '').strip()
+    if env_h:
+        h_mm = None if env_h.lower() in ('none', 'inf', '0') else float(env_h)
+
+    env_pt = os.environ.get('MSR_MAIN_MIN_APPARENT_PT', '').strip()
+    min_pt = float(env_pt) if env_pt else base.min_apparent_pt
+
+    env_slope = os.environ.get('MSR_MAIN_HIERARCHY_SLOPE', '').strip()
+    slope = float(env_slope) if env_slope else base.hierarchy_slope
+
+    env_en = os.environ.get('MSR_MAIN_MIN_TEXT_ENABLED', '').strip().lower()
+    enabled = (env_en not in ('0', 'false', 'no', 'off')) if env_en else base.enabled
+
+    return MainFigTextPolicy(
+        min_apparent_pt=min_pt,
+        display_width_mm=w_mm,
+        display_height_mm=h_mm,
+        hierarchy_slope=slope,
+        panel_letter_min_mult=base.panel_letter_min_mult,
+        enabled=enabled,
+    )
+
+
+def compute_display_scale(
+    fig: plt.Figure,
+    *,
+    display_width_mm: float = 180.0,
+    display_height_mm: float | None = 247.0,
+    use_tight_bbox: bool = True,
+) -> tuple[float, float, float]:
+    """Return ``(display_scale, eff_width_in, eff_height_in)`` for ``fig`` at the target display box."""
+    w_in, h_in = map(float, fig.get_size_inches())
+    if use_tight_bbox:
+        try:
+            fig.canvas.draw()
+            renderer = fig.canvas.get_renderer()
+            tb = fig.get_tightbbox(renderer)
+            if tb is not None and tb.width > 0 and tb.height > 0:
+                w_in = max(w_in, float(tb.width))
+                h_in = max(h_in, float(tb.height))
+        except Exception:
+            pass
+    s_w = (display_width_mm / 25.4) / max(w_in, 1e-6)
+    s_h = (display_height_mm / 25.4) / max(h_in, 1e-6) if display_height_mm is not None else float('inf')
+    return float(min(s_w, s_h)), w_in, h_in
+
+
+def _iter_visible_texts(fig: plt.Figure) -> list[MplText]:
+    """Collect every unique visible, non-empty Matplotlib ``Text`` artist in ``fig``."""
+    seen: set[int] = set()
+    out: list[MplText] = []
+
+    def _visit(artist) -> None:
+        if artist is None or not artist.get_visible():
+            return
+        if isinstance(artist, MplText):
+            aid = id(artist)
+            if aid not in seen:
+                seen.add(aid)
+                if artist.get_text().strip() and not getattr(artist, '_skip_min_text_floor', False):
+                    out.append(artist)
+            return
+        get_children = getattr(artist, 'get_children', None)
+        if callable(get_children):
+            for ch in get_children():
+                _visit(ch)
+
+    _visit(fig)
+    return out
+
+
+def _is_panel_letter(txt: MplText, fig_texts_ids: set[int]) -> bool:
+    s = txt.get_text().strip()
+    return (
+        id(txt) in fig_texts_ids
+        and len(s) == 1
+        and s.isalpha()
+        and s.islower()
+        and str(txt.get_fontweight()) in ('bold', '700', '800', '900', 'heavy', 'semibold', '600')
+    )
+
+
+def enforce_min_apparent_text_size(
+    fig: plt.Figure,
+    *,
+    policy: MainFigTextPolicy | None = None,
+    fig_name: str | None = None,
+) -> dict[str, float | int | bool | str]:
+    """Scale visible text sizes in ``fig`` so apparent size at display is ``>= policy.min_apparent_pt``.
+
+    Preserves typography hierarchy via monotonic lifting above the canvas floor and synchronizes
+    axis tick parameters so subsequent ``savefig`` passes cannot shrink tick labels back down.
+    """
+    pol = policy if policy is not None else resolve_main_fig_text_policy(fig_name)
+    s_disp, w_in, h_in = compute_display_scale(
+        fig,
+        display_width_mm=pol.display_width_mm,
+        display_height_mm=pol.display_height_mm,
+        use_tight_bbox=True,
+    )
+    if (not pol.enabled) or pol.min_apparent_pt <= 0.0:
+        return dict(applied=False, display_scale=s_disp, min_apparent_pt=pol.min_apparent_pt)
+
+    min_canvas_pt = pol.min_apparent_pt / s_disp
+    texts = _iter_visible_texts(fig)
+    if not texts:
+        return dict(applied=False, display_scale=s_disp, min_canvas_pt=min_canvas_pt, n_texts=0)
+
+    fig_text_ids = {id(t) for t in fig.texts}
+    panel_ids = {id(t) for t in texts if _is_panel_letter(t, fig_text_ids)}
+    watermark_ids = {id(t) for t in texts if 'PARTIAL DATA' in t.get_text()}
+    regular_sizes = [float(t.get_fontsize()) for t in texts if id(t) not in panel_ids and id(t) not in watermark_ids]
+    f_lo_before = min(regular_sizes) if regular_sizes else min(float(t.get_fontsize()) for t in texts)
+
+    n_lifted = 0
+    slope = float(pol.hierarchy_slope)
+    s_cur = s_disp
+    for _pass in range(2):
+        min_canvas_pt = pol.min_apparent_pt / s_cur
+        texts = _iter_visible_texts(fig)
+        if not texts:
+            break
+        fig_text_ids = {id(t) for t in fig.texts}
+        panel_ids = {id(t) for t in texts if _is_panel_letter(t, fig_text_ids)}
+        watermark_ids = {id(t) for t in texts if 'PARTIAL DATA' in t.get_text()}
+        cur_sizes = [float(t.get_fontsize()) for t in texts]
+        if _pass == 0:
+            regular_sizes = [float(t.get_fontsize()) for t in texts if id(t) not in panel_ids and id(t) not in watermark_ids]
+            f_lo_before = min(regular_sizes) if regular_sizes else min(cur_sizes)
+            f_ref = f_lo_before
+        else:
+            f_ref = min(cur_sizes)
+
+        if f_ref >= min_canvas_pt - 1e-3:
+            break
+
+        for t in texts:
+            orig = float(t.get_fontsize())
+            tid = id(t)
+            if tid in panel_ids:
+                new_fs = max(orig, min_canvas_pt * pol.panel_letter_min_mult)
+            elif tid in watermark_ids:
+                new_fs = max(orig, min_canvas_pt * 1.10)
+            elif _pass == 0:
+                new_fs = max(orig, min_canvas_pt + slope * max(0.0, orig - f_ref))
+            else:
+                new_fs = max(orig, min_canvas_pt)
+            if new_fs > orig + 1e-6:
+                t.set_fontsize(new_fs)
+                n_lifted += 1
+
+        # Synchronize tick_params labelsize on every axis (both major & minor) so savefig cannot revert them
+        for ax in fig.axes:
+            for axis_name, ax_obj in (('x', ax.xaxis), ('y', ax.yaxis)):
+                lbls = [
+                    lbl
+                    for t_obj in (*ax_obj.get_major_ticks(), *ax_obj.get_minor_ticks())
+                    for lbl in (t_obj.label1, t_obj.label2)
+                    if lbl.get_visible() and lbl.get_text().strip()
+                ]
+                if lbls:
+                    tick_target = max(min(float(lbl.get_fontsize()) for lbl in lbls), min_canvas_pt)
+                    ax.tick_params(axis=axis_name, which='both', labelsize=tick_target)
+                    for lbl in lbls:
+                        if float(lbl.get_fontsize()) < tick_target - 1e-6:
+                            lbl.set_fontsize(tick_target)
+
+        s_cur, w_after, h_after = compute_display_scale(
+            fig,
+            display_width_mm=pol.display_width_mm,
+            display_height_mm=pol.display_height_mm,
+            use_tight_bbox=True,
+        )
+
+    # Final measurement after convergence
+    s_after, w_after, h_after = compute_display_scale(
+        fig,
+        display_width_mm=pol.display_width_mm,
+        display_height_mm=pol.display_height_mm,
+        use_tight_bbox=True,
+    )
+    texts_after = _iter_visible_texts(fig)
+    min_canvas_after = min((float(t.get_fontsize()) for t in texts_after), default=min_canvas_pt)
+    info = dict(
+        applied=True,
+        fig_name=fig_name or '',
+        display_width_mm=pol.display_width_mm,
+        display_height_mm=pol.display_height_mm if pol.display_height_mm is not None else -1.0,
+        canvas_w_in=w_after,
+        canvas_h_in=h_after,
+        display_scale=s_after,
+        target_min_apparent_pt=pol.min_apparent_pt,
+        min_canvas_pt_before=f_lo_before,
+        min_canvas_pt_after=min_canvas_after,
+        min_apparent_pt_before=f_lo_before * s_disp,
+        min_apparent_pt_after=min_canvas_after * s_after,
+        n_texts=len(texts_after),
+        n_texts_lifted=n_lifted,
+    )
+    if os.environ.get('MSR_MAIN_TEXT_VERBOSE', '').strip() in ('1', 'true', 'yes'):
+        print(
+            f"[style:main_text] {info['fig_name'] or 'fig'}: "
+            f"canvas={w_after:.2f}x{h_after:.2f}in @ {pol.display_width_mm:.0f}x{pol.display_height_mm or 0:.0f}mm "
+            f"(scale={s_after:.4f}) | min apparent pt: {info['min_apparent_pt_before']:.2f} -> "
+            f"{info['min_apparent_pt_after']:.2f} (canvas {f_lo_before:.1f} -> {min_canvas_after:.1f} pt, "
+            f"lifted {n_lifted}/{len(texts_after)})",
+            flush=True,
+        )
+    return info
+
+
+def _is_main_figure_path(path: str | Path) -> bool:
+    p = Path(path)
+    return '00_main_text_figs' in p.parts and p.stem.startswith('figure')
+
+
+def save(fig: plt.Figure, path: str | Path, close: bool = True, *, enforce_main_text: bool | None = None) -> None:
+    """Save ``<path>.png`` and ``<path>.pdf`` side by side.
+
+    For main-text figures (``00_main_text_figs/figure*``), automatically enforces the global
+    display-dependent minimum apparent text size policy (configurable via ``set_main_fig_text_policy``
+    or ``MSR_MAIN_MIN_APPARENT_PT`` / ``MSR_MAIN_DISPLAY_*`` environment variables).
+    """
     stem = str(path)
     Path(stem).parent.mkdir(parents=True, exist_ok=True)
+    do_enforce = _is_main_figure_path(path) if enforce_main_text is None else bool(enforce_main_text)
+    if do_enforce:
+        enforce_min_apparent_text_size(fig, fig_name=Path(path).stem)
     fig.savefig(stem + '.png')
     fig.savefig(stem + '.pdf')
     if close:
@@ -429,6 +750,7 @@ def raincloud(
     transform=None,
     annotate: bool = True,
     fs: float = 8.2,
+    label_rotation: float = 0.0,
 ) -> None:
     """Draw IQR box, jittered domain dots, thick dark median bar, darker-hued mean bar, AND ``[lo, hi]`` 95% CI whisker.
 
@@ -464,7 +786,7 @@ def raincloud(
         ax.text(
             x0, top_anchor + 0.035,
             f'{mean:.2f}' if abs(mean) < 100 else f'{mean:.0f}',
-            ha='center', va='bottom', fontsize=fs, fontweight='semibold', zorder=8,
+            ha='center', va='bottom', fontsize=fs, fontweight='semibold', rotation=label_rotation, zorder=8,
             bbox=dict(fc='white', ec='none', alpha=0.68, pad=0.10),
         )
 

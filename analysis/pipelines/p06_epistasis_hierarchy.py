@@ -123,7 +123,7 @@ LEVELS_CELL_COMPARE = [
     ('cell_mag_pooled', 'mutant interaction ρ (pooled)\n(double-centered r)'),
     ('cell_mag_gt0', 'mutant interaction ρ (ΔG_add > 0)\n(unsaturated doubles)'),
 ]
-SHORT_CATS = {'zeroshot': 'Zero-shot', 'transfer': 'Retrained', 'supervised': 'Supervised'}
+SHORT_CATS = {'zeroshot': 'Zero-shot', 'transfer': 'Retrained', 'supervised': 'Sup.'}
 
 FOOT_HIER = [
     'Epistasis = double-mutant prediction minus additive singles: ESM-MSR = 1/2(MT_AB+WT_AB) − WT_A − WT_B (no linking); Mutate Everything Stage 2, ThermoMPNN-D, SPURS-multi minus',
@@ -961,7 +961,7 @@ def _draw_hierarchy_axes(axes, T: pd.DataFrame, model_entries: list[tuple[str, s
     sub_T = T[T['metric'].isin(metric_names) & T['model'].isin([c['name'] for c in cols])]
     lo_ = float(np.nanmin(sub_T[['lo', 'value']].to_numpy()))
     hi_ = float(np.nanmax(sub_T[['hi', 'value']].to_numpy()))
-    ylim = (min(-0.12, lo_ - 0.04), max(0.52 if len(levels) == 4 else 0.90, hi_ + 0.14))
+    ylim = (min(-0.12, lo_ - 0.04), max(0.52 if len(levels) == 4 else 0.90, hi_ + 0.25))
     top = 0.016 * (ylim[1] - ylim[0])
     dash_hw = 0.45
     fs_val = 7.4 if compact_fonts else 8.3

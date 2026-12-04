@@ -207,6 +207,7 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
     ax_bot.bar(xs - 0.19, n_neg, width=0.36, color='#888888', label="singles' ΣΔΔG < 0")
     ax_bot.bar(xs + 0.19, n_pos, width=0.36, color='#222222', label="singles' ΣΔΔG > 0")
     ax_bot.set_yscale('log')
+    ax_bot.set_ylim(1.0, max(float(np.nanmax(n_neg)), float(np.nanmax(n_pos))) * 4.5)
     ax_bot.set_ylabel('n', fontsize=9.0)
     ax_bot.set_xlabel('additive ΔG = ΔG_wt + ΔΔG_A + ΔΔG_B (kcal/mol)', fontsize=9.2)
     ax_bot.set_xticks(xs)
@@ -214,7 +215,7 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
     ax_bot.tick_params(axis='y', labelsize=7.6)
     ax_bot.spines['top'].set_visible(False)
     ax_bot.spines['right'].set_visible(False)
-    ax_bot.legend(loc='upper right', fontsize=6.8, frameon=False, handlelength=1.2, labelspacing=0.2)
+    ax_bot.legend(loc='upper left', fontsize=6.8, frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', handlelength=1.2, labelspacing=0.18, borderpad=0.2)
     return floor_share_total
 
 
@@ -238,13 +239,13 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     ax_a.set_axis_off()
 
     gs_b = fig.add_gridspec(1, 2, width_ratios=[1.0, 0.055], wspace=0.06,
-                            left=0.376, right=0.635, top=0.970, bottom=0.750)
+                            left=0.376, right=0.630, top=0.970, bottom=0.758)
     ax_b = fig.add_subplot(gs_b[0, 0])
     cax_b = fig.add_subplot(gs_b[0, 1])
     n_epi = _draw_panel_b_scatter(ax_b, cax_b, split=split)
 
     gs_c = fig.add_gridspec(2, 1, height_ratios=[3.6, 1.0], hspace=0.08,
-                            left=0.728, right=0.986, top=0.970, bottom=0.750)
+                            left=0.742, right=0.986, top=0.970, bottom=0.758)
     ax_c_top = fig.add_subplot(gs_c[0, 0])
     ax_c_bot = fig.add_subplot(gs_c[1, 0], sharex=ax_c_top)
     floor_share = _draw_panel_c_types(ax_c_top, ax_c_bot, split=split)

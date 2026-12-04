@@ -2147,12 +2147,12 @@ def build_figure4(
     ncat = len(cat_labels)
 
     mcols = _with_oracle_col(dcols, k)
-    cat_gap = 0.28
-    xpad_dist = (0.58, 0.58)
+    cat_gap = 0.22
+    xpad_dist = (0.54, 0.54)
     xs, spans = style.layout_grouped_columns(mcols, gap=cat_gap)
     rng = np.random.default_rng(3)
     colors = PALETTE_CAT[:ncat]
-    slot = 0.85
+    slot = 0.90
     cw = slot / ncat
     cats_hdr = {'oracle': 'Oracle', **style.GROUP_TITLE}
 
@@ -2160,8 +2160,8 @@ def build_figure4(
 
     # --- Top section: Panel a (per-property gain box plots + Picks % strip) ---
     gs_a = fig.add_gridspec(
-        2, 1, height_ratios=[1.0, 0.105], hspace=0.025,
-        left=0.055, right=0.988, top=0.945, bottom=0.675,
+        2, 1, height_ratios=[1.0, 0.145], hspace=0.025,
+        left=0.048, right=0.992, top=0.945, bottom=0.675,
     )
     ax_gain = fig.add_subplot(gs_a[0, 0])
     ax_pref = fig.add_subplot(gs_a[1, 0])
@@ -2179,6 +2179,7 @@ def build_figure4(
                 ax_gain, x0, V_m[:, :, c_idx], colors[c_idx],
                 mean=float(mean[c_idx]), lo=float(lo[c_idx]), hi=float(hi[c_idx]),
                 width=cw * 0.96, rng=rng, transform=_symlog_tr, annotate=True, fs=fs_txt,
+                label_rotation=90.0,
             )
             top_val = max(top_val, float(_symlog_tr(hi[c_idx])), float(_symlog_tr(V_m[:, :, c_idx]).max()))
     _draw_cat_spans(ax_gain, xs, spans, headers=True, cats=cats_hdr, xpad=xpad_dist, gap=cat_gap, header_fs=11.8)
@@ -2186,7 +2187,7 @@ def build_figure4(
     tk, tl = _symlog_ticks(10 ** (top_val - 1) if top_val > 1 else 1)
     ax_gain.set_yticks(tk)
     ax_gain.set_yticklabels(tl, fontsize=10.8)
-    ax_gain.set_ylim(-0.18, top_val + 0.16)
+    ax_gain.set_ylim(-0.18, top_val + 0.34)
     ax_gain.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
     y_orc = [float(np.mean(np.nanquantile(_symlog_tr(V_orc[:, :, c_idx]), 0.5, axis=1))) for c_idx in range(ncat)]
     for c_idx in range(ncat):
@@ -2209,18 +2210,24 @@ def build_figure4(
         p_sum = float(p_mean.sum())
         pcts = (100.0 * p_mean / p_sum) if p_sum > 0 else np.zeros(ncat)
         x_cur = x_col - slot / 2.0
+        prev_narrow = False
         for c_idx in range(ncat):
             w_seg = slot * (pcts[c_idx] / 100.0)
             if w_seg <= 0:
                 continue
-            ax_pref.add_patch(plt.Rectangle((x_cur, 0.08), w_seg, 0.84, fc=colors[c_idx], alpha=0.55, ec='white', lw=1.0, zorder=3))
+            ax_pref.add_patch(plt.Rectangle((x_cur, 0.06), w_seg, 0.88, fc=colors[c_idx], alpha=0.55, ec='white', lw=1.0, zorder=3))
             if pcts[c_idx] >= 5.0:
+                is_narrow = pcts[c_idx] < 21.5
+                y_pct = (0.72 if (is_narrow and prev_narrow) else (0.28 if is_narrow and c_idx + 1 < ncat and pcts[c_idx + 1] < 21.5 else 0.50))
                 ax_pref.text(
-                    x_cur + w_seg / 2.0, 0.50, f'{pcts[c_idx]:.0f}', ha='center', va='center',
+                    x_cur + w_seg / 2.0, y_pct, f'{pcts[c_idx]:.0f}', ha='center', va='center',
                     fontsize=8.2 if pcts[c_idx] >= 12.0 else 7.2, fontweight='bold', color='#1a1a1a', zorder=5,
                 )
+                prev_narrow = is_narrow
+            else:
+                prev_narrow = False
             x_cur += w_seg
-        ax_pref.add_patch(plt.Rectangle((x_col - slot / 2.0, 0.08), slot, 0.84, fc='none', ec='#555555', lw=0.8, zorder=4))
+        ax_pref.add_patch(plt.Rectangle((x_col - slot / 2.0, 0.06), slot, 0.88, fc='none', ec='#555555', lw=0.8, zorder=4))
     ax_pref.set_xticks(xs)
     ax_pref.set_xticklabels([mc['label'] for mc in mcols], fontsize=9.1 if len(mcols) >= 11 else 10.2)
 
@@ -2254,8 +2261,8 @@ def build_figure4(
     )
 
     gs_bc = fig.add_gridspec(
-        2, 3, left=0.055, right=0.988, top=0.486, bottom=0.082,
-        hspace=0.34, wspace=0.20,
+        2, 3, left=0.055, right=0.988, top=0.482, bottom=0.082,
+        hspace=0.35, wspace=0.25,
     )
     axes_bc = np.array([[fig.add_subplot(gs_bc[r, c]) for c in range(3)] for r in range(2)])
     ax_titles: list[tuple[plt.Axes, str]] = []
@@ -2272,19 +2279,19 @@ def build_figure4(
         )
         n_prot = int(d.n_proteins.iloc[0])
         if ds == 'domainome':
-            ax_titles.append((axes_bc[0, c], f'Domainome (held-out): hit rate ({n_prot} proteins)'))
-            ax_titles.append((axes_bc[1, c], f'Domainome (held-out): hit recovery ({n_prot} proteins)'))
+            ax_titles.append((axes_bc[0, c], f'Domainome: hit rate (n={n_prot})'))
+            ax_titles.append((axes_bc[1, c], f'Domainome: hit recovery (n={n_prot})'))
         else:
-            ax_titles.append((axes_bc[0, c], f'MegaScale test [excl. Cys]: hit rate ({n_prot} proteins)'))
-            ax_titles.append((axes_bc[1, c], f'MegaScale test [excl. Cys]: hit recovery ({n_prot} proteins)'))
+            ax_titles.append((axes_bc[0, c], f'MegaScale [no Cys]: hit rate (n={n_prot})'))
+            ax_titles.append((axes_bc[1, c], f'MegaScale [no Cys]: hit recovery (n={n_prot})'))
         axes_bc[1, c].set_xlabel('variants screened per protein (K)')
 
-    for r_i, (A_cur, nm) in enumerate(((A_all, 'all held-out'), (A_enz, 'held-out enzymes'))):
+    for r_i, (A_cur, nm) in enumerate(((A_all, 'all held-out'), (A_enz, 'enzymes'))):
         _draw_curve_panel(
             axes_bc[r_i, 2], A_cur, fams, flab, specs, False, 'hit_rate', 'rand_hit', None,
             'fraction of the K picks\nthat hurt (lower is better)',
         )
-        ax_titles.append((axes_bc[r_i, 2], f'ProteinGym Activity: {nm} ({int(A_cur.n_assays.iloc[0])} assays)'))
+        ax_titles.append((axes_bc[r_i, 2], f'PGym Activity: {nm} (n={int(A_cur.n_assays.iloc[0])})'))
         axes_bc[r_i, 2].set_ylim(0, None)
     axes_bc[1, 2].set_xlabel('variants screened per assay (K)')
 
@@ -2301,13 +2308,13 @@ def build_figure4(
 
     # Nature-style sub-figure annotations: 'a' (top), then column-major 'b'/'c' (MegaScale), 'd'/'e' (Domainome), 'f'/'g' (ProteinGym Activity)
     fig.canvas.draw()
-    y_row0 = axes_bc[0, 0].get_position().y1 + 0.025
-    y_row1 = axes_bc[1, 0].get_position().y1 + 0.025
+    y_row0 = axes_bc[0, 0].get_position().y1 + 0.032
+    y_row1 = axes_bc[1, 0].get_position().y1 + 0.032
     fig.text(0.008, 0.992, 'a', ha='left', va='top', fontsize=15, fontweight='bold')
     col_letters = (('b', 'c'), ('d', 'e'), ('f', 'g'))
     for col_i, (top_ltr, bot_ltr) in enumerate(col_letters):
         pos_c = axes_bc[0, col_i].get_position()
-        x_lbl = 0.008 if col_i == 0 else pos_c.x0 - 0.047
+        x_lbl = 0.008 if col_i == 0 else pos_c.x0 - 0.052
         fig.text(x_lbl, y_row0, top_ltr, ha='left', va='top', fontsize=15, fontweight='bold')
         fig.text(x_lbl, y_row1, bot_ltr, ha='left', va='top', fontsize=15, fontweight='bold')
 

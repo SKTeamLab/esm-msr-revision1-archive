@@ -96,21 +96,25 @@ def _draw_pair_brackets(
     drawn = [c for c in cols if c.get('draw', True)]
     xs, _ = style.layout_grouped_columns(drawn, gap=0.7)
     top = 0.0
-    for c, x in zip(drawn, xs):
+    prev_y = -1e9
+    for idx_c, (c, x) in enumerate(zip(drawn, xs)):
         r = [T[(T['column'] == c['name']) & (T['subset'] == sub)] for sub in subsets]
         name = nm.get(c['name'], c['name'])
         if name not in p_series.index or not all(len(q) for q in r):
             continue
         hi = max(float(q.iloc[0]['hi']) for q in r)
-        y = hi + 0.155
+        y = hi + 0.225
+        if abs(y - prev_y) < 0.085:
+            y = prev_y + 0.095
+        prev_y = y
         x0, x1 = x - 0.16, x + 0.16
         h = 0.015
         ax.plot([x0, x0, x1, x1], [y - h, y, y, y - h], color='#333333', lw=1.0, solid_capstyle='butt', clip_on=False, zorder=9)
         ax.text(
-            (x0 + x1) / 2, y + 0.009, fmt_p(float(p_series[name]), B=B_p, prefix='p = '),
+            (x0 + x1) / 2, y + 0.010, fmt_p(float(p_series[name]), B=B_p, prefix='p='),
             ha='center', va='bottom', fontsize=8.0, color='#333333', zorder=9,
         )
-        top = max(top, y + 0.085)
+        top = max(top, y + 0.15)
     return top
 
 
@@ -172,48 +176,58 @@ def build_figure1(
     #   b (top): Stabilizing vs destabilizing Spearman's rho (shares exact cols2 x-axis with c below)
     #   c (middle): Rectified NDCG@96, singles vs doubles (displays cols2 x-axis labels)
     #   d (bottom): Additive vs epistatic double-mutant Spearman's rho (displays cols3 x-axis labels)
-    rx0, rx1 = 0.546, 0.992
-    ax_b = fig.add_axes([rx0, 0.700, rx1 - rx0, 0.250])
-    ax_c = fig.add_axes([rx0, 0.422, rx1 - rx0, 0.246])
-    ax_d = fig.add_axes([rx0, 0.084, rx1 - rx0, 0.246])
+    rx0, rx1 = 0.556, 0.992
+    ax_b = fig.add_axes([rx0, 0.722, rx1 - rx0, 0.222])
+    ax_c = fig.add_axes([rx0, 0.470, rx1 - rx0, 0.222])
+    ax_d = fig.add_axes([rx0, 0.102, rx1 - rx0, 0.220])
 
+    fig1_cats = {
+        'zeroshot': 'Zero-shot',
+        'transfer': 'Retrained on Homology-\nRestricted MegaScale',
+        'supervised': 'Supervised, not trained\non MegaScale',
+    }
+    n_stab = int(T2_st[T2_st['subset'] == 'stabilizing']['n_variants'].max())
+    n_dest = int(T2_st[T2_st['subset'] == 'destabilizing']['n_variants'].max())
+    n_sng = int(T1_nd[T1_nd['subset'] == 'singles']['n_variants'].max())
+    n_dbl = int(T1_nd[T1_nd['subset'] == 'doubles']['n_variants'].max())
+    n_dbl3 = int(t3['n_variants'].max())
     style.bar_panel(
         ax_b, cols2, T2_st, ('stabilizing', 'destabilizing'),
-        (
-            count_text(T2_st, 'stabilizing', 'stabilizing, ΔΔG > 0'),
-            count_text(T2_st, 'destabilizing', 'destabilizing, ΔΔG < 0'),
-        ),
-        "Spearman's ρ\n(mean over test domains)", (-0.2, 1.15),
-        overall_df=ov2_st, overall_label=f'overall (n = {int(ov2_st.n_variants.max()):,})',
-        headers=True, zero_line=True, tick_fs=8.4,
+        (f'stabilizing, ΔΔG>0 (n={n_stab:,})', f'destabilizing, ΔΔG<0 (n={n_dest:,})'),
+        "Spearman's ρ\n(mean over test domains)", (-0.2, 1.48),
+        overall_df=ov2_st, overall_label=f'overall (n={int(ov2_st.n_variants.max()):,})',
+        headers=True, zero_line=True, tick_fs=8.4, cats=fig1_cats,
     )
     ax_b.set_xticklabels([])
+    if ax_b.get_legend() is not None:
+        leg_b = ax_b.get_legend()
+        ax_b.legend(handles=list(leg_b.legend_handles), labels=[t.get_text() for t in leg_b.get_texts()], ncol=2, loc='upper right', fontsize=8.0, framealpha=0.92, borderpad=0.3, columnspacing=0.9, handlelength=1.4)
 
     style.bar_panel(
         ax_c, cols2, T1_nd, ('singles', 'doubles'),
-        (
-            count_text(T1_nd, 'singles', 'singles'),
-            count_text(T1_nd, 'doubles', 'doubles'),
-        ),
-        f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.16),
+        (f'singles (n={n_sng:,})', f'doubles (n={n_dbl:,})'),
+        f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.32),
         overall_df=ov1_nd if draw_ov1 else None,
-        overall_label=f'overall (n = {int(ov1_nd.n_variants.max()):,})',
+        overall_label=f'overall (n={int(ov1_nd.n_variants.max()):,})',
         headers=False, tick_fs=8.4,
     )
+    if ax_c.get_legend() is not None:
+        leg_c = ax_c.get_legend()
+        ax_c.legend(handles=list(leg_c.legend_handles), labels=[t.get_text() for t in leg_c.get_texts()], ncol=3, loc='upper right', fontsize=8.0, framealpha=0.92, borderpad=0.3, columnspacing=0.8, handlelength=1.4)
 
     style.bar_panel(
         ax_d, cols3, t3, ('additive', 'epistatic'),
-        (
-            count_text(t3, 'additive', 'additive: singles model summed'),
-            count_text(t3, 'epistatic', 'epistatic: model scores the double'),
-        ),
-        "Spearman's ρ,\ndouble mutants", (0.0, 1.18),
+        (f'additive (n={n_dbl3:,})', f'epistatic (n={n_dbl3:,})'),
+        "Spearman's ρ,\ndouble mutants", (0.0, 1.42),
         headers=False, tick_fs=8.4,
     )
     if p_spearman_ser is not None:
         top_y = _draw_pair_brackets(ax_d, cols3, t3, p_spearman_ser, p_name_map=name_map, B_p=B_p)
-        if top_y > 1.18:
-            ax_d.set_ylim(0.0, top_y)
+        if top_y > 1.42:
+            ax_d.set_ylim(0.0, top_y + 0.08)
+    if ax_d.get_legend() is not None:
+        leg_d = ax_d.get_legend()
+        ax_d.legend(handles=list(leg_d.legend_handles), labels=[t.get_text() for t in leg_d.get_texts()], ncol=2, loc='upper right', fontsize=8.0, framealpha=0.92, borderpad=0.3, columnspacing=0.9, handlelength=1.4)
 
     for ax_s in (ax_b, ax_c, ax_d):
         for txt in ax_s.texts:
@@ -226,11 +240,11 @@ def build_figure1(
     pb = ax_b.get_position()
     pc = ax_c.get_position()
     pd_ = ax_d.get_position()
-    y_top_lbl = max(pa.y1, pb.y1 + 0.028)
+    y_top_lbl = max(pa.y1, pb.y1 + 0.032)
     fig.text(0.008, y_top_lbl, 'a', ha='left', va='top', fontsize=16, fontweight='bold')
-    fig.text(pb.x0 - 0.044, y_top_lbl, 'b', ha='left', va='top', fontsize=16, fontweight='bold')
-    fig.text(pc.x0 - 0.044, pc.y1 + 0.018, 'c', ha='left', va='top', fontsize=16, fontweight='bold')
-    fig.text(pd_.x0 - 0.044, pd_.y1 + 0.018, 'd', ha='left', va='top', fontsize=16, fontweight='bold')
+    fig.text(pb.x0 - 0.056, y_top_lbl, 'b', ha='left', va='top', fontsize=16, fontweight='bold')
+    fig.text(pc.x0 - 0.056, pc.y1 + 0.022, 'c', ha='left', va='top', fontsize=16, fontweight='bold')
+    fig.text(pd_.x0 - 0.056, pd_.y1 + 0.022, 'd', ha='left', va='top', fontsize=16, fontweight='bold')
 
     out_path = results_dir('main_text_figs') / 'figure1'
     style.save(fig, out_path)

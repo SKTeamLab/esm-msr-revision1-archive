@@ -325,16 +325,16 @@ def _draw_vram_panel(ax_vram, fits: list[dict]) -> None:
             f"{f['fam']['short']:<18s}{_fmt_L(tl[16]):>5s} {_fmt_L(tl[24]):>5s} {_fmt_L(tl[32]):>5s} {_fmt_L(tl[40]):>5s}"
         )
     ax_vram.text(
-        0.022, 0.978, '\n'.join(tbl_lines),
+        0.012, 0.985, '\n'.join(tbl_lines),
         transform=ax_vram.transAxes, va='top', ha='left',
         fontsize=6.5, family='monospace', color='#222222',
-        bbox=dict(boxstyle='round,pad=0.32', facecolor='white', edgecolor='#cccccc', alpha=0.94, lw=0.8),
+        bbox=dict(boxstyle='round,pad=0.22', facecolor='white', edgecolor='#cccccc', alpha=0.94, lw=0.8),
         zorder=10,
     )
 
     ax_vram.set_xscale('log')
     ax_vram.set_xlim(24, max_L_vram * 1.30)
-    ax_vram.set_ylim(0, 45.5)
+    ax_vram.set_ylim(0, 49.0)
     ax_vram.set_xticks(xt_vram)
     ax_vram.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_vram], fontsize=7.8, rotation=30, ha='right')
     ax_vram.xaxis.set_minor_formatter(mticker.NullFormatter())
@@ -384,7 +384,7 @@ def _draw_singles_panel(
     ax_1m.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_scr], fontsize=7.8, rotation=30, ha='right')
     ax_1m.xaxis.set_minor_formatter(mticker.NullFormatter())
     ax_1m.set_xlabel('Protein length $L$ (residues, log scale)')
-    ax_1m.set_ylabel('Full single-mutant screen ($19L$ variants) time (s)')
+    ax_1m.set_ylabel('Single-mutant screen ($19L$) time (s)')
     ax_1m.grid(True, color=style.GRID, lw=0.6, zorder=0)
 
 
@@ -428,7 +428,7 @@ def _draw_doubles_panel(
     ax_2m.axhline(CAP_24H, color=style.RING, ls='--', lw=1.3, zorder=7)
     ax_2m.axhspan(CAP_24H, 2e7, color=style.RING, alpha=0.07, zorder=0)
     ax_2m.text(
-        0.97, 0.96, '24 h cap (exhaustive impractical)',
+        0.84, 0.962, '24 h cap (exhaustive impractical)',
         transform=ax_2m.transAxes, fontsize=7.5, color=style.RING, fontweight='bold',
         va='top', ha='right',
         bbox=dict(boxstyle='round,pad=0.22', facecolor='#fdf2f2', edgecolor=style.RING, alpha=0.92, lw=0.6),
@@ -446,7 +446,7 @@ def _draw_doubles_panel(
     ax_2m.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_scr], fontsize=7.8, rotation=30, ha='right')
     ax_2m.xaxis.set_minor_formatter(mticker.NullFormatter())
     ax_2m.set_xlabel('Protein length $L$ (residues, log scale)')
-    ax_2m.set_ylabel('Full double-mutant screen ($361\\binom{L}{2}$ variants) time (s)')
+    ax_2m.set_ylabel('Double-mutant screen ($361\\binom{L}{2}$) time (s)')
     ax_2m.grid(True, color=style.GRID, lw=0.6, zorder=0)
 
     ax_r = None
@@ -600,7 +600,7 @@ def plot_figure5(
     _draw_doubles_panel(ax_2m, df, rosetta_bin=rosetta_bin, show_per_var=True)
 
     # Clean spacing reserving bottom band for unified legend and right margin for d's secondary y-axis
-    fig.subplots_adjust(left=0.058, right=0.938, top=0.962, bottom=0.135, wspace=0.20, hspace=0.27)
+    fig.subplots_adjust(left=0.064, right=0.934, top=0.962, bottom=0.168, wspace=0.24, hspace=0.28)
     fig.canvas.draw()
 
     # ---- Panel a: Zoomed 3D Ubiquitin (left) + crisp Visualization GUI panel (right) ----
@@ -688,10 +688,10 @@ def plot_figure5(
     pos_c = ax_1m.get_position()
     pos_d = ax_2m.get_position()
 
-    y_row0 = max(slot_y1, pos_b.y1) + 0.018
-    y_row1 = max(pos_c.y1, pos_d.y1) + 0.024
+    y_row0 = max(slot_y1, pos_b.y1) + 0.020
+    y_row1 = max(pos_c.y1, pos_d.y1) + 0.030
     x_col0 = 0.008
-    x_col1 = max(0.010, pos_b.x0 - 0.044)
+    x_col1 = max(0.010, pos_b.x0 - 0.058)
     for x_l, y_l, letter in [
         (x_col0, y_row0, 'a'),
         (x_col1, y_row0, 'b'),
@@ -702,8 +702,8 @@ def plot_figure5(
 
     fig.legend(
         handles=_build_legend_handles(panel_mode='fig5'),
-        loc='upper center', bbox_to_anchor=(0.50, 0.082),
-        ncol=5, fontsize=7.6, frameon=False, columnspacing=1.05, handlelength=2.2,
+        loc='upper center', bbox_to_anchor=(0.50, 0.106),
+        ncol=4, fontsize=7.6, frameon=False, columnspacing=0.95, handlelength=2.0,
     )
 
     main_stem = main_text_dir / 'figure5'

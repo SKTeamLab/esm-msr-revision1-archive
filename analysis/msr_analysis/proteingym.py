@@ -1062,7 +1062,7 @@ def draw_property_sigma_panel(
         f_tick = 4.8 if dense else 6.0
         ms = 2.0 if dense else 2.5
     else:
-        gap = 1.0 if dense else 0.9
+        gap = 0.72 if dense else 0.78
         w = 0.76 if dense else 0.82
         f_mean = 7.2 if dense else 8.0
         f_head = 10.5
@@ -1133,7 +1133,7 @@ def draw_property_sigma_panel(
                 med = float(np.median(y[use_k]))
                 ax.plot([c - w / 2, c + w / 2], [med, med], color='#333333', lw=1.7, zorder=5)
                 if k > 0:
-                    y_off = 0.012 if (not dense or k % 2 == 1) else 0.026
+                    y_off = 0.052 if (dense and k % 2 == 1) else 0.008
                     ax.text(
                         c, med + y_off, f'{med:+.3f}', ha='center', va='bottom',
                         fontsize=f_mean, fontweight='semibold', zorder=8,
@@ -1161,6 +1161,8 @@ def draw_property_sigma_panel(
                         p_str = (
                             p_str.replace('< 1.0e-03', '<1e-3')
                             .replace('<1.0e-03', '<1e-3')
+                            .replace('< 0.001', '<1e-3')
+                            .replace('<0.001', '<1e-3')
                             .replace('< 1.0e-04', '<1e-4')
                             .replace('<1.0e-04', '<1e-4')
                         )

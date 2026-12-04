@@ -315,10 +315,7 @@ def _draw_pg_subset(
         lbl = ov_labels.get((g, m))
         if lbl:
             lo_ci, hi_ci = sub_cis.get((g, m), (y_pt, y_pt))
-            if g == 'x0':
-                y_txt, va_txt = (hi_ci if np.isfinite(hi_ci) else y_pt) + 0.030, 'bottom'
-            else:
-                y_txt, va_txt = (lo_ci if np.isfinite(lo_ci) else y_pt) - 0.030, 'top'
+            y_txt, va_txt = (lo_ci if np.isfinite(lo_ci) else y_pt) - 0.036, 'top'
             ax.text(
                 x_pt, y_txt, lbl, ha='center', va=va_txt,
                 fontsize=6.8, fontweight='semibold', color=style.RING, zorder=8,
@@ -652,8 +649,8 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
     #     ESM3-small-open (176/176), ESM3-medium (173/176), ESM3-large (173/176); Structure + Seq., no MSA -> 's'
     esm3_indep_specs = [
         ('ESM3-small (indep., pLDDT=1, nocal)', '#5c6bc0', 54, 'ESM3-small-open', (0.562, 0.354), 'center', 'top', 'semibold'),
-        ('ESM3-medium (indep.)', '#3949ab', 58, 'ESM3-medium\n(173/176)', (0.560, 0.500), 'center', 'bottom', 'semibold'),
-        ('ESM3-large (indep.)', '#1a237e', 62, 'ESM3-large\n(173/176)', (0.405, 0.448), 'right', 'bottom', 'semibold'),
+        ('ESM3-medium (indep.)', '#3949ab', 58, 'ESM3-medium\n(173/176)', (0.580, 0.506), 'center', 'bottom', 'semibold'),
+        ('ESM3-large (indep.)', '#1a237e', 62, 'ESM3-large\n(173/176)', (0.362, 0.425), 'right', 'bottom', 'semibold'),
     ]
     for e_key, e_col, e_sz, e_lbl, (tx, ty), ha, va, e_fw in esm3_indep_specs:
         if e_key not in esm3_cat.index:
@@ -689,9 +686,9 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
         'ESM-MSR (σ=0.5)': ('ESM-MSR σ = 0.5', (12, 10), 'bold', '#333333', True),
         # Top public methods by modality
         'VenusREM': ('VenusREM (MSA)', (14, 14), 'bold', '#8a4b00', True),
-        'S3F_MSA': ('S3F_MSA', (-16, 10), 'normal', '#8a4b00', True),
+        'S3F_MSA': ('S3F_MSA', (-12, 14), 'normal', '#8a4b00', True),
         'ProSST-2048': ('ProSST-2048 (top no-MSA)', (16, 5), 'normal', '#1b4f72', True),
-        'VespaG': ('VespaG\n(top seq-only)', (-32, 24), 'bold', '#444444', True),
+        'VespaG': ('VespaG\n(top seq-only)', (-28, 20), 'bold', '#444444', True),
         # All 7 stability baselines (explicitly labeled, omitted from legend)
         'SPURS': ('SPURS', (20, 12), 'semibold', M.BY_NAME['SPURS'].color, True),
         'MutateEverything': ('Mutate Everything', (22, -6), 'semibold', M.BY_NAME['MutateEverything'].color, True),
@@ -845,11 +842,11 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
 
     fig3.canvas.draw()
     for ax_x, lt, dx, dy in (
-        (axa, 'a', -0.038, 0.018),
-        (axb, 'b', -0.042, 0.018),
-        (axc, 'c', -0.038, 0.036),
-        (axd, 'd', -0.038, 0.018),
-        (axe, 'e', -0.042, 0.018),
+        (axa, 'a', -0.042, 0.020),
+        (axb, 'b', -0.046, 0.020),
+        (axc, 'c', -0.042, 0.038),
+        (axd, 'd', -0.046, 0.022),
+        (axe, 'e', -0.052, 0.022),
     ):
         pos = ax_x.get_position()
         fig3.text(pos.x0 + dx, pos.y1 + dy, lt, ha='left', va='top', fontsize=15, fontweight='bold')
