@@ -795,6 +795,127 @@ def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[
     )
 
 
+def write_figure5_sourcedata(
+    main_text_dir: Path,
+    df: pd.DataFrame,
+    fits: list[dict],
+    rosetta_pdb: pd.DataFrame | None,
+    rosetta_bin: pd.DataFrame | None,
+    ubq_csv: Path | None,
+) -> None:
+    """Write Nature-standard Source Data CSVs for Main Figure 5 panels a-d (reproduces every plotted curve/table)."""
+    src_dir = main_text_dir / 'source_data'
+    src_dir.mkdir(parents=True, exist_ok=True)
+
+    # Panel a: per-position best non-Cys/Pro single-mutant ddG for Ubiquitin (1UBQ, 76 aa) + top-5 displayed flag
+    if ubq_csv is not None and ubq_csv.exists():
+        u = pd.read_csv(ubq_csv)
+        u['wt_aa'] = u['mut_type_pdb'].str[0]
+        u['pos'] = u['mut_type_pdb'].str[1:-1].astype(int)
+        u['mut_aa'] = u['mut_type_pdb'].str[-1]
+        u_clean = u[~u['mut_aa'].isin(['C', 'P'])].copy()
+        best = (
+            u_clean.sort_values('wt_lora_pred', ascending=False)
+            .drop_duplicates('pos')
+            .sort_values('pos')
+            [['pos', 'wt_aa', 'mut_aa', 'mut_type_pdb', 'wt_lora_pred']]
+            .rename(columns={'wt_lora_pred': 'pred_ddg_wt_lora'})
+        )
+        best['displayed_in_fig5a'] = best['pred_ddg_wt_lora'] >= 0.415
+        best.to_csv(src_dir / 'figure5_panel_a_1ubq_top_mutants_sourcedata.csv', index=False, float_format='%.6f')
+
+    # Panel b: empirical B=1 VRAM / CPU RAM points + quadratic fit L_max table
+    b_rows = []
+    for f in fits:
+        fam = f['fam']
+        mem_type = 'CPU_RAM_RSS_GB' if fam.get('mem_col') == 'ram_rss_peak_gb' else 'GPU_VRAM_alloc_GB'
+        tl = f['tier_L']
+        for L_v, V_v in zip(f['L_all'], f['V_all']):
+            b_rows.append(dict(
+                model_family=fam['label'],
+                short_name=fam['short'],
+                memory_metric=mem_type,
+                seq_len=int(L_v),
+                peak_memory_gb=float(V_v),
+                fit_a=f['a'], fit_b=f['b'], fit_c=f['c'],
+                est_Lmax_16GB=float(tl[16]),
+                est_Lmax_24GB=float(tl[24]),
+                est_Lmax_32GB=float(tl[32]),
+                est_Lmax_40GB=float(tl[40]),
+            ))
+    pd.DataFrame(b_rows).to_csv(src_dir / 'figure5_panel_b_vram_ram_sourcedata.csv', index=False, float_format='%.6f')
+
+    # Panel c: full single-mutant screen time (19L variants) + Rosetta binned & per-PDB medians
+    c_rows = []
+    for s in SINGLE_SPECS:
+        sub = df[(df['model'] == s['key']) & (df['status'] == 'ok')].sort_values('seq_len')
+        ok = sub[sub['single_screen_s'].notna() & (sub['single_screen_s'] > 0)]
+        for r in ok.itertuples():
+            c_rows.append(dict(
+                model=s['label'], model_key=s['key'], series_type='curve',
+                seq_len=int(r.seq_len), n_variants=int(19 * r.seq_len),
+                single_screen_s=float(r.single_screen_s),
+            ))
+    if rosetta_bin is not None and not rosetta_bin.empty:
+        for r in rosetta_bin.itertuples():
+            c_rows.append(dict(
+                model='Rosetta (Cartesian ddG, 6-CPU est.)', model_key='rosetta_binned', series_type='binned_median',
+                seq_len=int(round(r.L)), n_variants=int(round(19 * r.L)),
+                single_screen_s=float(r.single_6cpu_s),
+            ))
+    if rosetta_pdb is not None and not rosetta_pdb.empty:
+        for r in rosetta_pdb.itertuples():
+            c_rows.append(dict(
+                model='Rosetta (Cartesian ddG, 6-CPU est.)', model_key='rosetta_per_pdb', series_type='per_pdb_scatter',
+                seq_len=int(r.L), n_variants=int(19 * r.L),
+                single_screen_s=float(r.single_6cpu_s),
+            ))
+    pd.DataFrame(c_rows).to_csv(src_dir / 'figure5_panel_c_singles_scaling_sourcedata.csv', index=False, float_format='%.6f')
+
+    # Panel d: full double-mutant screen time (left axis) + ESM-MSR Dual-view per-variant cost in ms (right axis)
+    CAP_24H = 86400.0
+    d_rows = []
+    for s in DOUBLE_SPECS:
+        sub = df[(df['model'] == s['key']) & (df['status'] == 'ok')].sort_values('seq_len')
+        ok = sub[sub['double_screen_s'].notna() & (sub['double_screen_s'] > 0)]
+        if ok.empty:
+            continue
+        above = ok[ok['double_screen_s'] >= CAP_24H]
+        ok_plot = ok[ok['seq_len'] <= float(above['seq_len'].iloc[0])] if len(above) else ok
+        for r in ok_plot.itertuples():
+            L_i = int(r.seq_len)
+            d_rows.append(dict(
+                model=s['label'], model_key=s['key'], axis='left_full_double_screen_s',
+                seq_len=L_i, n_variants=int(361 * L_i * (L_i - 1) // 2),
+                value=float(r.double_screen_s), unit='s',
+                capped_gt_24h=bool(float(r.double_screen_s) >= CAP_24H),
+            ))
+    wt_ok = df[(df['model'] == 'esm_msr_wt') & (df['status'] == 'ok')].sort_values('seq_len')
+    for r in wt_ok.itertuples():
+        L_i = int(r.seq_len)
+        d_rows.append(dict(
+            model='ESM-MSR (WT-view, GPU; additive only)', model_key='esm_msr_wt', axis='left_full_double_screen_s',
+            seq_len=L_i, n_variants=int(361 * L_i * (L_i - 1) // 2),
+            value=float(r.single_screen_s), unit='s', capped_gt_24h=False,
+        ))
+    if rosetta_bin is not None and not rosetta_bin.empty:
+        r0 = rosetta_bin.iloc[0]
+        L_i = int(round(r0['L']))
+        d_rows.append(dict(
+            model='Rosetta (6-CPU est.)', model_key='rosetta_binned', axis='left_full_double_screen_s',
+            seq_len=L_i, n_variants=int(361 * L_i * (L_i - 1) // 2),
+            value=float(r0['double_6cpu_s']), unit='s', capped_gt_24h=True,
+        ))
+    pv = compute_dual_per_variant_ms(df)
+    for r in pv.itertuples():
+        d_rows.append(dict(
+            model='ESM-MSR Dual-view per-variant cost', model_key='esm_msr_dual_per_var',
+            axis='right_per_variant_ms', seq_len=int(r.seq_len), n_variants=1,
+            value=float(r.ms_per_var), unit='ms', capped_gt_24h=False,
+        ))
+    pd.DataFrame(d_rows).to_csv(src_dir / 'figure5_panel_d_doubles_scaling_sourcedata.csv', index=False, float_format='%.6f')
+
+
 def write_summary_md(df: pd.DataFrame, fits: list[dict], out_dir: Path) -> None:
     lines = [
         '# Controlled Size-Scaling Benchmark Summary (RTX A4500 20 GB + 95%-Cap Half-Step Probes & 40 GB Quadratic Fit)',
@@ -902,6 +1023,11 @@ def main() -> None:
             rosetta_pdb=ros_pdb, rosetta_bin=ros_bin,
         )
         write_figure5_annotations(main_text_dir, df, fits)
+        write_figure5_sourcedata(
+            main_text_dir, df, fits,
+            rosetta_pdb=ros_pdb, rosetta_bin=ros_bin,
+            ubq_csv=out_dir / 'fig5a_1ubq_wt_singles.csv',
+        )
         print(f'Wrote: {fig5_stem}.png')
     write_summary_md(df, fits, out_dir)
 

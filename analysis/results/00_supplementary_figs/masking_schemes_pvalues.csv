@@ -1,7 +1,7 @@
 model,subset,scheme_a,scheme_b,delta,lo,hi,n_domains,p_two,p_one_a_beats_b,B
-ESM3-small-open,doubles,unm,mar,0.0014534,-0.023596,0.020503,13,0.872,0.436,1000
-ESM3-small-open,doubles,ind,mar,0.0076633,-0.011679,0.032754,13,0.568,0.284,1000
-ESM3-small-open,doubles,unm,ind,-0.0062099,-0.029239,0.013477,13,0.586,0.707,1000
-ESM-MSR,doubles,unm,mar,0.055779,0.024174,0.093181,13,0.000999,0.000999,1000
-ESM-MSR,doubles,ind,mar,0.025733,-0.0044097,0.054925,13,0.092,0.046,1000
-ESM-MSR,doubles,unm,ind,0.030046,0.0055057,0.06531,13,0.016,0.008,1000
+ESM3-small-open,doubles,unm,mar,0.0014534,-0.021817,0.020363,13,0.8142,0.4071,10000
+ESM3-small-open,doubles,ind,mar,0.0076633,-0.011999,0.033168,13,0.529,0.2645,10000
+ESM3-small-open,doubles,unm,ind,-0.0062099,-0.02816,0.013575,13,0.5906,0.7047,10000
+ESM-MSR,doubles,unm,mar,0.055779,0.025168,0.091591,13,0.0008,0.0004,10000
+ESM-MSR,doubles,ind,mar,0.025733,-0.0055715,0.055033,13,0.109,0.0545,10000
+ESM-MSR,doubles,unm,ind,0.030046,0.0043847,0.061952,13,0.0186,0.0093,10000

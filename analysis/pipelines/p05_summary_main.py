@@ -727,7 +727,29 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
         frameon=True, facecolor='white', edgecolor='#cccccc',
         borderpad=0.45, labelspacing=0.35, handletextpad=0.45,
     )
-    return dict(n_models=len(tab), pareto_models=list(pf.index))
+    partial_notes = []
+    for e_key, e_short in (('ESM3-medium (indep.)', 'ESM3-med'), ('ESM3-large (indep.)', 'ESM3-lg')):
+        if e_key in esm3_cat.index:
+            ns_e = int(esm3_cat.loc[e_key, 'n_scored'])
+            if ns_e < 176:
+                partial_notes.append(f'{e_short} {ns_e}/176')
+    return dict(n_models=len(tab), pareto_models=list(pf.index), partial_detail=', '.join(partial_notes))
+
+
+def _add_partial_watermark(ax, detail: str = '') -> None:
+    """Place a light, non-intrusive diagonal watermark on any sub-figure with partial/missing data."""
+    txt = f'PARTIAL DATA\n{detail}' if detail else 'PARTIAL DATA'
+    ax.text(
+        0.50, 0.50, txt,
+        transform=ax.transAxes,
+        ha='center', va='center',
+        rotation=22,
+        fontsize=13.5, fontweight='bold',
+        color='#7a1c1c', alpha=0.14,
+        linespacing=1.18,
+        zorder=25,
+        clip_on=True,
+    )
 
 
 def run_summary_and_figure3(B: int) -> pd.DataFrame:
@@ -799,8 +821,26 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
         frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.9, handletextpad=0.3, borderpad=0.35, labelspacing=0.3,
     )
     _draw_pg_subset(axb, pg_main, ['x0', 'x1'], ylim=(0.04, 1.00), ncol_leg=2, leg_loc='upper right', leg_anchor=(0.992, 0.992), leg_fs=7.2)
+    # Audit check: MutateEverything on MGnify uses Stage 2 partial shards (Stage 1 missing; s2/s3 incomplete)
+    from msr_analysis.paths import MSR_ROOT as _MSR_ROOT
+    _mg_tbl = results_dir('mgnify', create=False) / 'mgnify_models_per_scaffold.csv'
+    _me_mg_partial = True
+    _me_mg_note = 'ME MGnify St2 partial'
+    if _mg_tbl.exists():
+        _mdf = pd.read_csv(_mg_tbl)
+        _me_r = _mdf[(_mdf['dataset'] == 'MGnify') & (_mdf['model'] == 'MutateEverything')]
+        if not _me_r.empty:
+            _cov = float(_me_r['coverage'].iloc[0])
+            _ro = str(_me_r['readout'].iloc[0])
+            _me_mg_partial = (_cov < 0.999) or ('partial' in _ro.lower()) or ('stage 2' in _ro.lower())
+            _me_mg_note = f'ME MGnify St2 ({_cov * 100:.1f}% WTs)'
+    if _me_mg_partial:
+        _add_partial_watermark(axb, _me_mg_note)
+
     draw_property_sigma_panel(axc, pg_main['t_all'], pg_main['Rp'], mark_leaks=True, stats_without_leaks=True, compact=False)
-    _draw_pareto_panel(axd, B=B)
+    _pareto_info = _draw_pareto_panel(axd, B=B)
+    if _pareto_info.get('partial_detail'):
+        _add_partial_watermark(axd, _pareto_info['partial_detail'])
     _draw_pg_subset(axe, pg_main, ['PG avg', 'Domainome'], ylim=(0.25, 0.85), ncol_leg=3, leg_loc='upper center', leg_anchor=(0.5, 0.992), leg_fs=7.2)
 
     fig3.canvas.draw()

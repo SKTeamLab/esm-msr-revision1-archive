@@ -160,8 +160,9 @@ def test_figure3_audit_checks() -> None:
 def test_figure4_audit_checks() -> None:
     df4a = pd.read_csv(PVAL_DIR / 'figure4a_property_gain_pvalues.csv')
     assert not df4a['comparator'].astype(str).str.startswith('Top ').any(), 'Oracle must be excluded from figure4a'
-    pw4a = df4a[df4a['test_type'] == 'pairwise']
+    pw4a = df4a[(df4a['test_type'] == 'pairwise') & (~df4a['internal_control_or_variant'])]
     assert (pw4a['fwer_m'].astype(int) == 8).all()
+    assert (df4a['comparator'].astype(str).str.contains('σ=0.5|σ = 0.5')).any(), 'Expected ESM-MSR σ=0.5 internal variant in figure4a'
     assert (df4a['test_type'] == 'iut_beats_all_clean').sum() == 5
 
     df4bcd = pd.read_csv(PVAL_DIR / 'figure4bcd_screening_pvalues.csv')

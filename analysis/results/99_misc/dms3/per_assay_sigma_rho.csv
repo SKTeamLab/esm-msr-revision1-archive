@@ -1,4 +1,4 @@
-assay,source,uniprot,category,n,train_overlap,leaked,dropped_large,fallback,has_multi,n_seeds,rho_0.0,rho_dep_0.0,dep_head_0.0,rho_0.5,rho_dep_0.5,dep_head_0.5,rho_1.0,rho_dep_1.0,dep_head_1.0,d_0.5,d_1.0
-DLG4_HUMAN_Faure_2021_binding_domain,DMS benchmark,DLG4_HUMAN,DMS benchmark,8251,False,False,False,,False,3,0.7711,0.7711,wt,0.8068,0.8068,wt,0.7628,0.7628,wt,0.0357,-0.0083
-GRB2_HUMAN_Faure_2021_binding_domain,DMS benchmark,GRB2_HUMAN,DMS benchmark,33441,False,False,False,,False,3,0.7400,0.7400,wt,0.7249,0.7249,wt,0.6605,0.6605,wt,-0.0151,-0.0796
-MYO_HUMAN_Kung_2025_display,DMS benchmark,MYO_HUMAN,DMS benchmark,5905,False,False,False,,False,3,0.5396,0.5396,wt,0.6200,0.6200,wt,0.6408,0.6408,wt,0.0804,0.1012
+assay,source,uniprot,category,n,train_overlap,leaked,dropped_large,fallback,has_multi,n_seeds,rho_0.0,rho_dep_0.0,dep_head_0.0,rho_0.25,rho_dep_0.25,dep_head_0.25,rho_0.5,rho_dep_0.5,dep_head_0.5,rho_0.75,rho_dep_0.75,dep_head_0.75,rho_1.0,rho_dep_1.0,dep_head_1.0,d_0.25,d_0.5,d_0.75,d_1.0
+DLG4_HUMAN_Faure_2021_binding_domain,DMS benchmark,DLG4_HUMAN,DMS benchmark,8251,False,False,False,,False,3,0.7711,0.7711,wt,,,missing,0.8068,0.8068,wt,,,missing,0.7628,0.7628,wt,,0.0357,,-0.0083
+GRB2_HUMAN_Faure_2021_binding_domain,DMS benchmark,GRB2_HUMAN,DMS benchmark,33441,False,False,False,,False,3,0.7400,0.7400,wt,,,missing,0.7249,0.7249,wt,,,missing,0.6605,0.6605,wt,,-0.0151,,-0.0796
+MYO_HUMAN_Kung_2025_display,DMS benchmark,MYO_HUMAN,DMS benchmark,5905,False,False,False,,False,3,0.5396,0.5396,wt,,,missing,0.6200,0.6200,wt,,,missing,0.6408,0.6408,wt,,0.0804,,0.1012

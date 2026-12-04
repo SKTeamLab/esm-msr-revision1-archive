@@ -637,6 +637,16 @@ def _read_me_rocklin(seed: int, ids: np.ndarray) -> np.ndarray | None:
     return s[~s.index.duplicated()].reindex(ids).to_numpy(float)
 
 
+def _read_me_mgnify(seed: int, ids: np.ndarray) -> tuple[np.ndarray | None, int]:
+    """Load MutateEverything Stage 2 partial MGnify shard predictions (`results_mgnify_*.csv`)."""
+    fs = sorted(glob.glob(str(BASE_DIR / f'me_st2_s{seed}' / 'results_mgnify_*.csv')))
+    if not fs:
+        return None, 0
+    d = pd.concat([pd.read_csv(f, usecols=['pdb_id', 'mut_info', 'scores']) for f in fs], ignore_index=True)
+    s = pd.Series(d['scores'].to_numpy(float), index=(d['pdb_id'].astype(str) + '_' + d['mut_info'].astype(str)).to_numpy())
+    return s[~s.index.duplicated()].reindex(ids).to_numpy(float), len(fs)
+
+
 ROSETTA_SCALE = 1.0 / 2.94
 
 
@@ -755,6 +765,17 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
         ros = _read_rosetta_rocklin(ids)
         if ros is not None and any(np.isfinite(p).any() for p in ros):
             preds['Rosetta'] = ('Cartesian ddG (3 iter., 1/2.94)', ros, [linked(p, dg_wt, **TOBIT) for p in ros])
+    elif cfg['src'] == 'mgnify':
+        me_pairs = [_read_me_mgnify(k, ids) for k in (1, 2, 3)]
+        me = [x[0] for x in me_pairs]
+        n_sh = [x[1] for x in me_pairs]
+        if all(x is not None and np.isfinite(x).any() for x in me):
+            sh_tag = '/'.join(str(n) for n in n_sh)
+            preds['MutateEverything'] = (
+                f'stage 2 partial ({sh_tag} shards)',
+                me,
+                [linked(p, dg_wt, **TOBIT) for p in me],
+            )
     for mn, md in HARNESS_CFG.items():
         h = _read_harness(md, ids)
         if h is not None and np.isfinite(h).any():

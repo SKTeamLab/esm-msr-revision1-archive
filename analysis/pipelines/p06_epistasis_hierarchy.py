@@ -1064,6 +1064,83 @@ def _slice_paired_tests(T_df: pd.DataFrame, reps: np.ndarray, models_list: list[
 _FAST_EPI_STATE: dict = {}
 
 
+def _rank1d_fast(x: np.ndarray) -> np.ndarray:
+    """Exact 1D average-tie rankdata (0-based; shift cancels on mean-centering) for finite float64 arrays."""
+    n = x.shape[0]
+    order = np.argsort(x, kind='quicksort')
+    sx = x[order]
+    r = np.empty(n, dtype=np.float64)
+    if n <= 1 or not np.any(sx[1:] == sx[:-1]):
+        r[order] = np.arange(n, dtype=np.float64)
+        return r
+    neq = np.empty(n + 1, dtype=bool)
+    neq[0] = True
+    neq[n] = True
+    neq[1:n] = sx[1:] != sx[:-1]
+    idx = np.flatnonzero(neq)
+    avg = 0.5 * (idx[:-1] + idx[1:] - 1.0)
+    r[order] = np.repeat(avg, np.diff(idx))
+    return r
+
+
+def _weighted_rank1d_fast(x: np.ndarray, w: np.ndarray) -> np.ndarray:
+    """Exact average-tie ranks of ``np.repeat(x, w)`` evaluated once per unique element of ``x`` (finite, ``w > 0``)."""
+    n = x.shape[0]
+    order = np.argsort(x, kind='quicksort')
+    sx = x[order]
+    sw = w[order]
+    cs = np.cumsum(sw)
+    if n <= 1 or not np.any(sx[1:] == sx[:-1]):
+        avg_s = cs - 0.5 * (sw - 1.0)
+    else:
+        neq = np.empty(n + 1, dtype=bool)
+        neq[0] = True
+        neq[n] = True
+        neq[1:n] = sx[1:] != sx[:-1]
+        idx = np.flatnonzero(neq)
+        g_end = cs[idx[1:] - 1]
+        g_start = np.empty_like(g_end)
+        g_start[0] = 0.0
+        g_start[1:] = g_end[:-1]
+        g_avg = 0.5 * (g_start + g_end + 1.0)
+        avg_s = np.repeat(g_avg, np.diff(idx))
+    r = np.empty(n, dtype=np.float64)
+    r[order] = avg_s
+    return r
+
+
+def _presort_spec(x: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
+    """Precompute sort order and tie-group boundaries (None if strictly unique) for zero-sort weighted ranking."""
+    order = np.argsort(x, kind='quicksort')
+    sx = x[order]
+    n = sx.shape[0]
+    if n <= 1 or not np.any(sx[1:] == sx[:-1]):
+        return order, None
+    neq = np.empty(n + 1, dtype=bool)
+    neq[0] = True
+    neq[n] = True
+    neq[1:n] = sx[1:] != sx[:-1]
+    return order, np.flatnonzero(neq)
+
+
+def _weighted_rank_presorted(order: np.ndarray, tie_idx: np.ndarray | None, w: np.ndarray) -> np.ndarray:
+    """Zero-sort exact average-tie weighted ranks using precomputed ``(order, tie_idx)`` (zeros allowed in ``w``)."""
+    sw = w[order]
+    cs = np.cumsum(sw)
+    if tie_idx is None:
+        avg_s = cs - 0.5 * (sw - 1.0)
+    else:
+        g_end = cs[tie_idx[1:] - 1]
+        g_start = np.empty_like(g_end)
+        g_start[0] = 0.0
+        g_start[1:] = g_end[:-1]
+        g_avg = 0.5 * (g_start + g_end + 1.0)
+        avg_s = np.repeat(g_avg, np.diff(tie_idx))
+    r = np.empty(order.shape[0], dtype=np.float64)
+    r[order] = avg_s
+    return r
+
+
 def _fast_rho(a, b, min_n: int = 3) -> float:
     a, b = np.asarray(a, float), np.asarray(b, float)
     ok = np.isfinite(a) & np.isfinite(b)
@@ -1075,12 +1152,59 @@ def _fast_rho(a, b, min_n: int = 3) -> float:
         return E.NAN
     if np.std(ao) < E.FLAT:
         return 0.0
-    ra = rankdata(ao)
-    rb = rankdata(bo)
+    ra = _rank1d_fast(ao)
+    rb = _rank1d_fast(bo)
     ra -= ra.mean()
     rb -= rb.mean()
     den = float(np.sqrt(np.dot(ra, ra) * np.dot(rb, rb)))
     return float(np.dot(ra, rb) / den) if den > 0.0 else E.NAN
+
+
+def _fast_rho_finite_with_cached_b(a: np.ndarray, rb_c: np.ndarray, rb_norm: float) -> float:
+    """Fast exact Spearman's rho for finite 1D ``a`` against pre-centered, pre-normed rank vector ``rb_c``."""
+    if rb_norm <= 0.0:
+        return E.NAN
+    if float(np.std(a)) < E.FLAT:
+        return 0.0
+    ra = _rank1d_fast(a)
+    ra -= ra.mean()
+    ra_norm = float(np.sqrt(np.dot(ra, ra)))
+    if ra_norm <= 0.0:
+        return E.NAN
+    return float(np.dot(ra, rb_c) / (ra_norm * rb_norm))
+
+
+def _weighted_rho_fast(a: np.ndarray, b: np.ndarray, w: np.ndarray, min_n: int = 3, *, rb_pre: tuple[np.ndarray, float] | None = None) -> float:
+    """Exact Spearman's rho of ``np.repeat(a, w)`` vs ``np.repeat(b, w)`` for integer weights ``w >= 0``."""
+    ok = (w > 0) & np.isfinite(a) & np.isfinite(b)
+    if not ok.any():
+        return E.NAN
+    wo = w[ok].astype(np.float64, copy=False)
+    w_tot = float(wo.sum())
+    if w_tot < min_n:
+        return E.NAN
+    ao = a[ok]
+    bo = b[ok]
+    if float(bo.max() - bo.min()) < 1e-12:
+        return E.NAN
+    mu_a = float(np.dot(wo, ao) / w_tot)
+    var_a = float(np.dot(wo, (ao - mu_a) ** 2) / w_tot)
+    if var_a < E.FLAT * E.FLAT:
+        return 0.0
+    mean_r = 0.5 * (w_tot + 1.0)
+    ra = _weighted_rank1d_fast(ao, wo) - mean_r
+    w_ra = wo * ra
+    ra_ss = float(np.dot(w_ra, ra))
+    if ra_ss <= 0.0:
+        return E.NAN
+    if rb_pre is not None and ok.all():
+        rb, rb_ss = rb_pre
+    else:
+        rb = _weighted_rank1d_fast(bo, wo) - mean_r
+        rb_ss = float(np.dot(wo * rb, rb))
+    if rb_ss <= 0.0:
+        return E.NAN
+    return float(np.dot(w_ra, rb) / np.sqrt(ra_ss * rb_ss))
 
 
 def _smooth_eval_at(x_fit: np.ndarray, v_fit: np.ndarray, x_eval: np.ndarray, nbins: int = E.SMOOTH_BINS) -> np.ndarray:
@@ -1112,11 +1236,59 @@ def _smooth_eval_at(x_fit: np.ndarray, v_fit: np.ndarray, x_eval: np.ndarray, nb
 
 
 def _dc_pruned(X: np.ndarray, mask: np.ndarray, n_iter: int = 8) -> np.ndarray:
-    Y = np.where(mask, X, np.nan)
+    mask_f = mask.astype(np.float64)
+    r_cnt = mask_f.sum(axis=1, keepdims=True)
+    c_cnt = mask_f.sum(axis=0, keepdims=True)
+    inv_r = np.where(r_cnt > 0.0, 1.0 / np.maximum(r_cnt, 1.0), 0.0)
+    inv_c = np.where(c_cnt > 0.0, 1.0 / np.maximum(c_cnt, 1.0), 0.0)
+    Y = np.where(mask, X, 0.0)
     for _ in range(n_iter):
-        Y = Y - np.nanmean(Y, axis=1, keepdims=True)
-        Y = Y - np.nanmean(Y, axis=0, keepdims=True)
+        Y -= (Y.sum(axis=1, keepdims=True) * inv_r) * mask_f
+        Y -= (Y.sum(axis=0, keepdims=True) * inv_c) * mask_f
     return Y[mask]
+
+
+def _pack_dc_batch(items: list[tuple[int, np.ndarray, np.ndarray]]) -> dict | None:
+    """Pack per-matrix ``(li, sub_M, sub_mask)`` specs into one contiguous ``(M, R_max, C_max)`` tensor."""
+    if not items:
+        return None
+    m = len(items)
+    r_max = max(sm.shape[0] for _, _, sm in items)
+    c_max = max(sm.shape[1] for _, _, sm in items)
+    sub_M = np.zeros((m, r_max, c_max), dtype=np.int32)
+    mask = np.zeros((m, r_max, c_max), dtype=bool)
+    libs = np.empty(m, dtype=np.int32)
+    ks = np.empty(m, dtype=np.int32)
+    for i, (li, sM, sm) in enumerate(items):
+        r, c = sm.shape
+        sub_M[i, :r, :c] = sM
+        mask[i, :r, :c] = sm
+        libs[i] = li
+        ks[i] = int(sm.sum())
+    mask_f = mask.astype(np.float64)
+    r_cnt = mask_f.sum(axis=2, keepdims=True)
+    c_cnt = mask_f.sum(axis=1, keepdims=True)
+    inv_r = np.where(r_cnt > 0.0, 1.0 / np.maximum(r_cnt, 1.0), 0.0)
+    inv_c = np.where(c_cnt > 0.0, 1.0 / np.maximum(c_cnt, 1.0), 0.0)
+    return dict(sub_M=sub_M, mask=mask, mask_f=mask_f, inv_r=inv_r, inv_c=inv_c, libs=libs, ks=ks)
+
+
+def _dc_batch_eval(batch: dict, arr: np.ndarray, active: np.ndarray, n_iter: int = 8) -> tuple[np.ndarray, np.ndarray]:
+    """Double-center all active matrices in one vectorized L2-cache pass; returns ``(flat_vals, splits)``."""
+    sub_M = batch['sub_M'][active]
+    mask = batch['mask'][active]
+    mask_f = batch['mask_f'][active]
+    inv_r = batch['inv_r'][active]
+    inv_c = batch['inv_c'][active]
+    Y = np.where(mask, arr[sub_M], 0.0)
+    for _ in range(n_iter):
+        Y -= (Y.sum(axis=2, keepdims=True) * inv_r) * mask_f
+        Y -= (Y.sum(axis=1, keepdims=True) * inv_c) * mask_f
+    ks = batch['ks'][active]
+    offsets = np.empty(len(ks) + 1, dtype=np.int32)
+    offsets[0] = 0
+    np.cumsum(ks, out=offsets[1:])
+    return Y[mask], offsets
 
 
 def _precompute_model_regime(t_reg: E.Table, head: str, libs: np.ndarray, lib_to_i: dict[int, int], with_gt0: bool) -> dict:
@@ -1131,10 +1303,25 @@ def _precompute_model_regime(t_reg: E.Table, head: str, libs: np.ndarray, lib_to
 
     d_lat, xh = E.predicted_dddg(t_reg, head)
     fin_row = np.isfinite(t_reg.dddG) & np.isfinite(t_reg.x) & np.isfinite(d_lat) & np.isfinite(xh)
+    lib_idx_row = np.array([lib_to_i[int(v)] for v in t_reg.lib], dtype=np.int32)
+
+    # Zero-sort precomputed structure for naive_rho (d_obs vs dddG never changes across bootstrap draws)
+    ok_naive = np.isfinite(d_obs) & np.isfinite(t_reg.dddG)
+    if int(ok_naive.sum()) >= 3:
+        na_a = d_obs[ok_naive]
+        na_b = t_reg.dddG[ok_naive]
+        na_libs = lib_idx_row[ok_naive]
+        na_ord_a, na_tie_a = _presort_spec(na_a)
+        na_ord_b, na_tie_b = _presort_spec(na_b)
+        naive_spec = (na_a, na_b, na_libs, na_ord_a, na_tie_a, na_ord_b, na_tie_b)
+    else:
+        naive_spec = None
 
     mats = t_reg.matrices()
     cr_libs, cr_vals = [], []
     mat_specs = []
+    cell_items: list[tuple[int, np.ndarray, np.ndarray]] = []
+    gt0_items: list[tuple[int, np.ndarray, np.ndarray]] = []
     for M_mat in mats:
         li = lib_to_i[int(t_reg.lib[M_mat[M_mat >= 0][0]])]
         # Rank level (cell_rank)
@@ -1161,15 +1348,13 @@ def _precompute_model_regime(t_reg: E.Table, head: str, libs: np.ndarray, lib_to
         c_keep = c_cnt >= E.MIN_LINE
         r_keep = r_cnt >= E.MIN_LINE
         mask_all = EPI._dc_nan_mask(ok_sub, min_line=3)
-        cell_spec = None
         if int(mask_all.sum()) >= 9:
             r_nz_a = mask_all.sum(1) > 0
             c_nz_a = mask_all.sum(0) > 0
             sub_mask_a = mask_all[np.ix_(r_nz_a, c_nz_a)]
             sub_M_a = np.where(sub_mask_a, M_mat[np.ix_(r_nz_a, c_nz_a)], 0)
-            cell_spec = (sub_M_a, sub_mask_a)
+            cell_items.append((li, sub_M_a, sub_mask_a))
 
-        gt0_spec = None
         if with_gt0:
             X_mat = E._lay(M_mat, t_reg.x)
             mask_u = EPI._dc_nan_mask(ok_sub & (X_mat > 0.0), min_line=3)
@@ -1178,18 +1363,148 @@ def _precompute_model_regime(t_reg: E.Table, head: str, libs: np.ndarray, lib_to
                 c_nz = mask_u.sum(0) > 0
                 sub_mask = mask_u[np.ix_(r_nz, c_nz)]
                 sub_M = np.where(sub_mask, M_mat[np.ix_(r_nz, c_nz)], 0)
-                gt0_spec = (sub_M, sub_mask)
+                gt0_items.append((li, sub_M, sub_mask))
 
-        mat_specs.append((li, M_safe, ok_sub, n_ok, c_cnt[c_keep], c_keep, r_cnt[r_keep], r_keep, cell_spec, gt0_spec))
+        mat_specs.append((li, M_safe, ok_sub, n_ok, c_cnt[c_keep].astype(np.float64), c_keep, r_cnt[r_keep].astype(np.float64), r_keep))
 
     return dict(
         d_obs=d_obs,
         d_lat=d_lat,
         xh=xh,
+        fin_sig=fin_row.tobytes(),
+        lib_idx_row=lib_idx_row,
+        naive_spec=naive_spec,
         cr_libs=np.asarray(cr_libs, dtype=int),
         cr_vals=np.asarray(cr_vals, dtype=float),
         mats=mat_specs,
+        cell_batch=_pack_dc_batch(cell_items),
+        gt0_batch=_pack_dc_batch(gt0_items) if with_gt0 else None,
     )
+
+
+def _eval_naive_presorted(naive_spec: tuple | None, counts: np.ndarray) -> float:
+    if naive_spec is None:
+        return E.NAN
+    na_a, na_b, na_libs, ord_a, tie_a, ord_b, tie_b = naive_spec
+    w = counts[na_libs].astype(np.float64)
+    w_tot = float(w.sum())
+    if w_tot < 3.0:
+        return E.NAN
+    nz = w > 0.0
+    bo = na_b[nz]
+    if float(bo.max() - bo.min()) < 1e-12:
+        return E.NAN
+    ao = na_a[nz]
+    wo = w[nz]
+    mu_a = float(np.dot(wo, ao) / w_tot)
+    if float(np.dot(wo, (ao - mu_a) ** 2) / w_tot) < E.FLAT * E.FLAT:
+        return 0.0
+    mean_r = 0.5 * (w_tot + 1.0)
+    ra = _weighted_rank_presorted(ord_a, tie_a, w) - mean_r
+    rb = _weighted_rank_presorted(ord_b, tie_b, w) - mean_r
+    w_ra = w * ra
+    ra_ss = float(np.dot(w_ra, ra))
+    rb_ss = float(np.dot(w * rb, rb))
+    den = float(np.sqrt(ra_ss * rb_ss))
+    return float(np.dot(w_ra, rb) / den) if den > 0.0 else E.NAN
+
+
+def _get_or_build_rm_draw_cache(
+    rm_cache: dict,
+    reg_name: str,
+    spec: dict,
+    counts: np.ndarray,
+    rm_reg: np.ndarray,
+    with_gt0: bool,
+) -> dict:
+    """Compute measured-residual decompositions once per (draw, regime, finite-row mask) and share across all model-seeds."""
+    ck = (reg_name, spec['fin_sig'])
+    hit = rm_cache.get(ck)
+    if hit is not None:
+        return hit
+
+    pm_vals, pm_w = [], []
+    lm_chunks, lm_w_chunks = [], []
+    for li, M_safe, ok_sub, n_ok, c_cnt_k, c_keep, r_cnt_k, r_keep in spec['mats']:
+        c = int(counts[li])
+        if c <= 0:
+            continue
+        Rm_z = np.where(ok_sub, rm_reg[M_safe], 0.0)
+        mm = float(Rm_z.sum() / n_ok)
+        pm_vals.append(mm)
+        pm_w.append(c)
+        if c_keep.any():
+            lm0 = Rm_z.sum(axis=0)[c_keep] / c_cnt_k - mm
+        else:
+            lm0 = None
+        if r_keep.any():
+            lm1 = Rm_z.sum(axis=1)[r_keep] / r_cnt_k - mm
+        else:
+            lm1 = None
+        if lm0 is not None and lm1 is not None:
+            lm_one = np.concatenate([lm0, lm1])
+        elif lm0 is not None:
+            lm_one = lm0
+        elif lm1 is not None:
+            lm_one = lm1
+        else:
+            lm_one = None
+        if lm_one is not None and len(lm_one):
+            lm_chunks.append(lm_one)
+            lm_w_chunks.append(np.full(len(lm_one), c, dtype=np.float64))
+
+    pm_arr = np.asarray(pm_vals, dtype=np.float64)
+    pm_w_arr = np.asarray(pm_w, dtype=np.float64)
+    lm_arr = np.concatenate(lm_chunks) if lm_chunks else None
+    lm_w_arr = np.concatenate(lm_w_chunks) if lm_w_chunks else None
+
+    cell_rm = None
+    cb = spec['cell_batch']
+    if cb is not None:
+        active_c = counts[cb['libs']] > 0
+        if active_c.any():
+            dc_flat, offs = _dc_batch_eval(cb, rm_reg, active_c)
+            c_libs_act = counts[cb['libs'][active_c]]
+            rb_list = []
+            for j in range(len(c_libs_act)):
+                sl = dc_flat[offs[j]:offs[j + 1]]
+                if float(sl.max() - sl.min()) < 1e-12:
+                    rb_list.append((None, 0.0))
+                else:
+                    rb = _rank1d_fast(sl)
+                    rb -= rb.mean()
+                    rb_list.append((rb, float(np.sqrt(np.dot(rb, rb)))))
+            w_flat = np.repeat(c_libs_act.astype(np.float64), np.diff(offs))
+            cell_rm = (active_c, dc_flat, offs, c_libs_act, rb_list, w_flat)
+
+    gt0_rm = None
+    gb = spec['gt0_batch']
+    if with_gt0 and gb is not None:
+        active_g = counts[gb['libs']] > 0
+        if active_g.any():
+            dc_flat_g, offs_g = _dc_batch_eval(gb, rm_reg, active_g)
+            g_libs_act = counts[gb['libs'][active_g]]
+            rb_list_g = []
+            for j in range(len(g_libs_act)):
+                sl = dc_flat_g[offs_g[j]:offs_g[j + 1]]
+                if float(sl.max() - sl.min()) < 1e-12:
+                    rb_list_g.append((None, 0.0))
+                else:
+                    rb = _rank1d_fast(sl)
+                    rb -= rb.mean()
+                    rb_list_g.append((rb, float(np.sqrt(np.dot(rb, rb)))))
+            gt0_rm = (active_g, offs_g, g_libs_act, rb_list_g)
+
+    entry = dict(
+        pm_arr=pm_arr,
+        pm_w_arr=pm_w_arr,
+        lm_arr=lm_arr,
+        lm_w_arr=lm_w_arr,
+        cell_rm=cell_rm,
+        gt0_rm=gt0_rm,
+    )
+    rm_cache[ck] = entry
+    return entry
 
 
 def _eval_model_regime_draw(
@@ -1200,13 +1515,16 @@ def _eval_model_regime_draw(
     dddG_reg: np.ndarray,
     rm_reg: np.ndarray,
     with_gt0: bool,
+    *,
+    reg_name: str = 'all',
+    rm_cache: dict | None = None,
 ) -> dict[str, float]:
     if len(idx_reg) == 0:
         keys = ('naive_rho', 'beyond_rho', 'pair_rho', 'line_rho', 'cell_rank', 'cell_mag', 'cell_mag_pooled') + (('cell_mag_gt0',) if with_gt0 else ())
         return {k: E.NAN for k in keys}
 
-    d_obs, d_lat, xh = spec['d_obs'], spec['d_lat'], spec['xh']
-    n_rho = _fast_rho(d_obs[idx_reg], dddG_reg[idx_reg])
+    d_lat, xh = spec['d_lat'], spec['xh']
+    n_rho = _eval_naive_presorted(spec['naive_spec'], counts)
 
     d_cloned = d_lat[idx_reg]
     fin_d = np.isfinite(d_cloned)
@@ -1215,7 +1533,8 @@ def _eval_model_regime_draw(
     else:
         rp_reg = d_lat - _smooth_eval_at(xh[idx_reg], d_cloned, xh)
 
-    b_rho = _fast_rho(rp_reg[idx_reg], rm_reg[idx_reg])
+    w_row = counts[spec['lib_idx_row']]
+    b_rho = _weighted_rho_fast(rp_reg, rm_reg, w_row)
 
     # cell_rank weighted over cloned domains
     cr_libs, cr_vals = spec['cr_libs'], spec['cr_vals']
@@ -1226,80 +1545,86 @@ def _eval_model_regime_draw(
     else:
         c_rank = E.NAN
 
-    pm, pp, lm, lp, blk_m, blk_p = [], [], [], [], [], []
-    cm_num, cm_den = 0.0, 0
-    gt0_num, gt0_den = 0.0, 0
     both_ok = np.isfinite(rm_reg).any() and np.isfinite(rp_reg).any()
+    p_rho = l_rho = c_mag = c_mag_pool = E.NAN
+    gt0_val = E.NAN
 
     if both_ok:
-        for li, M_safe, ok_sub, n_ok, c_cnt_k, c_keep, r_cnt_k, r_keep, cell_spec, gt0_spec in spec['mats']:
+        if rm_cache is None:
+            rm_cache = {}
+        rm_d = _get_or_build_rm_draw_cache(rm_cache, reg_name, spec, counts, rm_reg, with_gt0)
+
+        pp_vals = []
+        lp_chunks = []
+        for li, M_safe, ok_sub, n_ok, c_cnt_k, c_keep, r_cnt_k, r_keep in spec['mats']:
             c = int(counts[li])
             if c <= 0:
                 continue
-            Rm_z = np.where(ok_sub, rm_reg[M_safe], 0.0)
             Rp_z = np.where(ok_sub, rp_reg[M_safe], 0.0)
-            mm = float(Rm_z.sum() / n_ok)
             mp = float(Rp_z.sum() / n_ok)
-            pm.extend([mm] * c)
-            pp.extend([mp] * c)
-
+            pp_vals.append(mp)
             if c_keep.any():
-                lm0 = Rm_z.sum(axis=0)[c_keep] / c_cnt_k - mm
                 lp0 = Rp_z.sum(axis=0)[c_keep] / c_cnt_k - mp
             else:
-                lm0 = lp0 = None
+                lp0 = None
             if r_keep.any():
-                lm1 = Rm_z.sum(axis=1)[r_keep] / r_cnt_k - mm
                 lp1 = Rp_z.sum(axis=1)[r_keep] / r_cnt_k - mp
             else:
-                lm1 = lp1 = None
-            if lm0 is not None and lm1 is not None:
-                lm_one = np.concatenate([lm0, lm1])
+                lp1 = None
+            if lp0 is not None and lp1 is not None:
                 lp_one = np.concatenate([lp0, lp1])
-            elif lm0 is not None:
-                lm_one, lp_one = lm0, lp0
-            elif lm1 is not None:
-                lm_one, lp_one = lm1, lp1
+            elif lp0 is not None:
+                lp_one = lp0
+            elif lp1 is not None:
+                lp_one = lp1
             else:
-                lm_one = lp_one = None
-            if lm_one is not None and len(lm_one):
-                lm.append(np.tile(lm_one, c))
-                lp.append(np.tile(lp_one, c))
+                lp_one = None
+            if lp_one is not None and len(lp_one):
+                lp_chunks.append(lp_one)
 
-            if cell_spec is not None:
-                sub_M_a, sub_mask_a = cell_spec
-                dc_rm = _dc_pruned(rm_reg[sub_M_a], sub_mask_a)
-                dc_rp = _dc_pruned(rp_reg[sub_M_a], sub_mask_a)
-                rv_c = _fast_rho(dc_rp, dc_rm)
+        if pp_vals:
+            pm_arr = rm_d['pm_arr']
+            pm_w_arr = rm_d['pm_w_arr']
+            if float(pm_w_arr.sum()) >= E.MIN_PAIRS:
+                p_rho = _weighted_rho_fast(np.asarray(pp_vals, dtype=np.float64), pm_arr, pm_w_arr, min_n=E.MIN_PAIRS)
+        if lp_chunks and rm_d['lm_arr'] is not None:
+            lm_w_arr = rm_d['lm_w_arr']
+            if float(lm_w_arr.sum()) >= 2 * E.MIN_PAIRS:
+                l_rho = _weighted_rho_fast(np.concatenate(lp_chunks), rm_d['lm_arr'], lm_w_arr, min_n=2 * E.MIN_PAIRS)
+
+        cell_rm = rm_d['cell_rm']
+        if cell_rm is not None:
+            active_c, dc_rm_flat, offs_c, c_libs_act, rb_list_c, w_flat_c = cell_rm
+            dc_rp_flat, _ = _dc_batch_eval(spec['cell_batch'], rp_reg, active_c)
+            cm_num, cm_den = 0.0, 0
+            for j, c_val in enumerate(c_libs_act):
+                rb_c, rb_n = rb_list_c[j]
+                if rb_c is None:
+                    continue
+                rv_c = _fast_rho_finite_with_cached_b(dc_rp_flat[offs_c[j]:offs_c[j + 1]], rb_c, rb_n)
                 if np.isfinite(rv_c):
-                    cm_num += c * rv_c
-                    cm_den += c
-                blk_m.append(np.tile(dc_rm, c))
-                blk_p.append(np.tile(dc_rp, c))
+                    cm_num += int(c_val) * rv_c
+                    cm_den += int(c_val)
+            if cm_den > 0:
+                c_mag = cm_num / cm_den
+            if float(w_flat_c.sum()) >= 9.0:
+                c_mag_pool = _weighted_rho_fast(dc_rp_flat, dc_rm_flat, w_flat_c, min_n=9)
 
-            if with_gt0 and gt0_spec is not None:
-                sub_M, sub_mask = gt0_spec
-                cm_u = _dc_pruned(rm_reg[sub_M], sub_mask)
-                cp_u = _dc_pruned(rp_reg[sub_M], sub_mask)
-                rv_u = _fast_rho(cp_u, cm_u)
+        gt0_rm = rm_d['gt0_rm']
+        if with_gt0 and gt0_rm is not None:
+            active_g, offs_g, g_libs_act, rb_list_g = gt0_rm
+            dc_rp_g, _ = _dc_batch_eval(spec['gt0_batch'], rp_reg, active_g)
+            gt0_num, gt0_den = 0.0, 0
+            for j, c_val in enumerate(g_libs_act):
+                rb_g, rb_ng = rb_list_g[j]
+                if rb_g is None:
+                    continue
+                rv_u = _fast_rho_finite_with_cached_b(dc_rp_g[offs_g[j]:offs_g[j + 1]], rb_g, rb_ng)
                 if np.isfinite(rv_u):
-                    gt0_num += c * rv_u
-                    gt0_den += c
-
-    p_rho = _fast_rho(pp, pm) if len(pm) >= E.MIN_PAIRS else E.NAN
-    if lm:
-        lm_all = np.concatenate(lm)
-        lp_all = np.concatenate(lp)
-        l_rho = _fast_rho(lp_all, lm_all) if len(lm_all) >= 2 * E.MIN_PAIRS else E.NAN
-    else:
-        l_rho = E.NAN
-    c_mag = (cm_num / cm_den) if cm_den > 0 else E.NAN
-    if blk_m:
-        bm_all = np.concatenate(blk_m)
-        bp_all = np.concatenate(blk_p)
-        c_mag_pool = _fast_rho(bp_all, bm_all) if len(bm_all) >= 9 else E.NAN
-    else:
-        c_mag_pool = E.NAN
+                    gt0_num += int(c_val) * rv_u
+                    gt0_den += int(c_val)
+            if gt0_den > 0:
+                gt0_val = gt0_num / gt0_den
 
     res = dict(
         naive_rho=n_rho,
@@ -1311,7 +1636,7 @@ def _eval_model_regime_draw(
         cell_mag_pooled=c_mag_pool,
     )
     if with_gt0:
-        res['cell_mag_gt0'] = (gt0_num / gt0_den) if gt0_den > 0 else E.NAN
+        res['cell_mag_gt0'] = gt0_val
     return res
 
 
@@ -1332,6 +1657,7 @@ def _fast_epi_worker_draw(task) -> np.ndarray:
         rm_reg = (dddG_reg - _smooth_eval_at(x_reg[idx_reg], dddG_reg[idx_reg], x_reg)) if len(idx_reg) >= 2 else np.full(len(x_reg), np.nan)
         draw_reg[reg_name] = (idx_reg, x_reg, dddG_reg, rm_reg)
 
+    rm_cache: dict = {}
     eval_cache: dict[tuple[str, int, str], list[float]] = {}
     out_row = np.full((len(models), len(metric_names)), np.nan, dtype=float)
     for mi, (_disp, key, head) in enumerate(models):
@@ -1344,9 +1670,9 @@ def _fast_epi_worker_draw(task) -> np.ndarray:
                 continue
             ck = (key, s, head)
             if ck not in eval_cache:
-                r_all = _eval_model_regime_draw(prep[(ck, 'all')], counts, *draw_reg['all'], with_gt0=True)
-                r_gt1 = _eval_model_regime_draw(prep[(ck, 'gt1')], counts, *draw_reg['gt1'], with_gt0=False)
-                r_sub0 = _eval_model_regime_draw(prep[(ck, 'sub0')], counts, *draw_reg['sub0'], with_gt0=False)
+                r_all = _eval_model_regime_draw(prep[(ck, 'all')], counts, *draw_reg['all'], with_gt0=True, reg_name='all', rm_cache=rm_cache)
+                r_gt1 = _eval_model_regime_draw(prep[(ck, 'gt1')], counts, *draw_reg['gt1'], with_gt0=False, reg_name='gt1', rm_cache=rm_cache)
+                r_sub0 = _eval_model_regime_draw(prep[(ck, 'sub0')], counts, *draw_reg['sub0'], with_gt0=False, reg_name='sub0', rm_cache=rm_cache)
                 md = dict(r_all)
                 for m_k, v_k in r_gt1.items():
                     md[f'{m_k}_gt1'] = v_k
@@ -1527,7 +1853,14 @@ def _fast_boot_epistasis_models(
     return pd.DataFrame(rows), reps, metric_names
 
 
-def run_hierarchy_and_composite(B: int, split: str = 'capped', procs: int = 6, T3_df: pd.DataFrame | None = None, p_spearman_ser: pd.Series | None = None) -> None:
+def run_hierarchy_and_composite(
+    B: int,
+    split: str = 'capped',
+    procs: int = 6,
+    T3_df: pd.DataFrame | None = None,
+    p_spearman_ser: pd.Series | None = None,
+    splits: tuple[str, ...] = ('val', 'test'),
+) -> None:
     out_epi = out_dir('epistasis', split=split)
     mega = (split == 'mega')
     tsu_pair = tsu_datasets(split)
@@ -1548,7 +1881,7 @@ def run_hierarchy_and_composite(B: int, split: str = 'capped', procs: int = 6, T
         _hier_entry('ESM3ΔG', 'ESM3ΔG'),
     ]
 
-    for sp_key in ('val', 'test'):
+    for sp_key in splits:
         fr = load_frame(ds_map[sp_key])
         sp, p = fr.spine, fr.preds
         ids = sp['id'].to_numpy(dtype=object)
@@ -1651,6 +1984,7 @@ def run_hierarchy_and_composite(B: int, split: str = 'capped', procs: int = 6, T
         T_p0['model'] = T_p0['model'].map(lambda x: p0_rename.get(x, x))
         reps_p0 = reps_all[:, p0_idx, :]
         atomic_to_csv(T_p0, out_supp / 'fig5_epistasis_levels_p0_bootstrap_test.csv', index=False, float_format='%.5f')
+        atomic_to_csv(T_p0, out_supp / 'fig5_epistasis_levels_dual_minus_single_bootstrap_test.csv', index=False, float_format='%.5f')
         np.savez(out_supp / 'fig5_epistasis_levels_p0_reps_test.npz', reps=reps_p0, models=np.array(p0_disp), metrics=np.array(metric_names), B=B)
         atomic_to_csv(_slice_paired_tests(T_p0, reps_p0, p0_disp, metric_names, P0_EPI_NAME), out_supp / 'fig5_epistasis_levels_p0_paired_test.csv', index=False, float_format='%.5f')
 

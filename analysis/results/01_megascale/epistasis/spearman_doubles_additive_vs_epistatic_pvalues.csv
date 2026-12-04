@@ -1,34 +1,34 @@
 comparison,model_a,model_b,value_a,value_b,delta,lo,hi,p,n_libraries,bootstrap,statistic,p_bonf
-additive,ESM-MSR,ProSST,0.7231,0.4204,0.3027,0.2283,0.3702,0.000999,13,domains,mean over domains,0.007992
-additive,ESM-MSR,ProteinMPNN,0.7231,0.3468,0.3763,0.2854,0.4616,0.000999,13,domains,mean over domains,0.007992
-additive,ESM-MSR,ESM3-small-open,0.7231,0.4211,0.302,0.2472,0.3519,0.000999,13,domains,mean over domains,0.007992
-additive,ESM-MSR,MutateEverything,0.7231,0.6171,0.106,0.03661,0.1771,0.000999,13,domains,mean over domains,0.007992
-additive,ESM-MSR,ThermoMPNN,0.7231,0.6726,0.05048,-0.03,0.1269,0.19,13,domains,mean over domains,1
-additive,ESM-MSR,SPURS,0.7231,0.6937,0.02945,-0.01176,0.06909,0.14,13,domains,mean over domains,1
-additive,ESM-MSR,GeoDDG-3D,0.7231,0.4562,0.2669,0.1288,0.4174,0.000999,13,domains,mean over domains,0.007992
-additive,ESM-MSR,Rosetta,0.7231,0.473,0.2501,0.1627,0.3484,0.000999,13,domains,mean over domains,0.007992
-epistatic,ESM-MSR,ProSST,0.7772,0.423,0.3542,0.2774,0.4354,0.000999,13,domains,mean over domains,0.007992
-epistatic,ESM-MSR,ProteinMPNN,0.7772,0.3287,0.4485,0.3407,0.5487,0.000999,13,domains,mean over domains,0.007992
-epistatic,ESM-MSR,ESM3-small-open,0.7772,0.414,0.3633,0.2989,0.4302,0.000999,13,domains,mean over domains,0.007992
-epistatic,ESM-MSR,MutateEverything,0.7772,0.6521,0.1251,0.05081,0.2123,0.000999,13,domains,mean over domains,0.007992
-epistatic,ESM-MSR,ThermoMPNN,0.7772,0.6678,0.1094,0.03452,0.1787,0.006,13,domains,mean over domains,0.048
-epistatic,ESM-MSR,SPURS,0.7772,0.7031,0.07414,0.01318,0.1406,0.024,13,domains,mean over domains,0.192
-epistatic,ESM-MSR,GeoDDG-3D,0.7772,0.456,0.3212,0.1926,0.4557,0.000999,13,domains,mean over domains,0.007992
-epistatic,ESM-MSR,Rosetta,0.7772,0.4966,0.2806,0.206,0.3616,0.000999,13,domains,mean over domains,0.007992
-gain (epistatic - additive),ESM-MSR,ProSST,0.0541,0.002674,0.05142,-0.0004318,0.1019,0.052,13,domains,mean over domains,0.416
-gain (epistatic - additive),ESM-MSR,ProteinMPNN,0.0541,-0.01804,0.07214,0.02376,0.1196,0.002,13,domains,mean over domains,0.016
-gain (epistatic - additive),ESM-MSR,ESM3-small-open,0.0541,-0.007128,0.06123,0.02671,0.09969,0.000999,13,domains,mean over domains,0.007992
-gain (epistatic - additive),ESM-MSR,MutateEverything,0.0541,0.03496,0.01914,-0.03317,0.06718,0.458,13,domains,mean over domains,1
-gain (epistatic - additive),ESM-MSR,ThermoMPNN,0.0541,-0.004803,0.0589,0.01488,0.1184,0.006,13,domains,mean over domains,0.048
-gain (epistatic - additive),ESM-MSR,SPURS,0.0541,0.009404,0.04469,-0.009926,0.09416,0.084,13,domains,mean over domains,0.672
-gain (epistatic - additive),ESM-MSR,GeoDDG-3D,0.0541,-0.0001989,0.0543,0.002353,0.104,0.044,13,domains,mean over domains,0.352
-gain (epistatic - additive),ESM-MSR,Rosetta,0.0541,0.02358,0.03052,-0.007706,0.07575,0.128,13,domains,mean over domains,1
-own gain,ProSST (epistatic),ProSST (additive),0.423,0.4204,0.002674,-0.05696,0.06092,0.908,13,domains,mean over domains,0.908
-own gain,ProteinMPNN (epistatic),ProteinMPNN (additive),0.3287,0.3468,-0.01804,-0.05243,0.01658,0.334,13,domains,mean over domains,0.334
-own gain,ESM3-small-open (epistatic),ESM3-small-open (additive),0.414,0.4211,-0.007128,-0.03562,0.02064,0.646,13,domains,mean over domains,0.646
-own gain,ESM-MSR (epistatic),ESM-MSR (additive),0.7772,0.7231,0.0541,0.0271,0.07896,0.000999,13,domains,mean over domains,0.000999
-own gain,MutateEverything (epistatic),MutateEverything (additive),0.6521,0.6171,0.03496,-0.01239,0.08599,0.15,13,domains,mean over domains,0.15
-own gain,ThermoMPNN (epistatic),ThermoMPNN (additive),0.6678,0.6726,-0.004803,-0.06414,0.03955,0.946,13,domains,mean over domains,0.946
-own gain,SPURS (epistatic),SPURS (additive),0.7031,0.6937,0.009404,-0.05426,0.06466,0.734,13,domains,mean over domains,0.734
-own gain,GeoDDG-3D (epistatic),GeoDDG-3D (additive),0.456,0.4562,-0.0001989,-0.03114,0.02947,0.998,13,domains,mean over domains,0.998
-own gain,Rosetta (epistatic),Rosetta (additive),0.4966,0.473,0.02358,-0.006574,0.05327,0.106,13,domains,mean over domains,0.106
+additive,ESM-MSR,ProSST,0.7231,0.4204,0.3027,0.2281,0.37,9.999e-05,13,domains,mean over domains,0.0007999
+additive,ESM-MSR,ProteinMPNN,0.7231,0.3468,0.3763,0.2883,0.4609,9.999e-05,13,domains,mean over domains,0.0007999
+additive,ESM-MSR,ESM3-small-open,0.7231,0.4211,0.302,0.2467,0.356,9.999e-05,13,domains,mean over domains,0.0007999
+additive,ESM-MSR,MutateEverything,0.7231,0.6171,0.106,0.03679,0.1771,0.002,13,domains,mean over domains,0.016
+additive,ESM-MSR,ThermoMPNN,0.7231,0.6726,0.05048,-0.02535,0.1229,0.1794,13,domains,mean over domains,1
+additive,ESM-MSR,SPURS,0.7231,0.6937,0.02945,-0.01219,0.06789,0.1546,13,domains,mean over domains,1
+additive,ESM-MSR,GeoDDG-3D,0.7231,0.4562,0.2669,0.1305,0.4076,0.0004,13,domains,mean over domains,0.0032
+additive,ESM-MSR,Rosetta,0.7231,0.473,0.2501,0.1646,0.3436,9.999e-05,13,domains,mean over domains,0.0007999
+epistatic,ESM-MSR,ProSST,0.7772,0.423,0.3542,0.2798,0.4308,9.999e-05,13,domains,mean over domains,0.0007999
+epistatic,ESM-MSR,ProteinMPNN,0.7772,0.3287,0.4485,0.3453,0.5478,9.999e-05,13,domains,mean over domains,0.0007999
+epistatic,ESM-MSR,ESM3-small-open,0.7772,0.414,0.3633,0.2981,0.4323,9.999e-05,13,domains,mean over domains,0.0007999
+epistatic,ESM-MSR,MutateEverything,0.7772,0.6521,0.1251,0.05362,0.2069,9.999e-05,13,domains,mean over domains,0.0007999
+epistatic,ESM-MSR,ThermoMPNN,0.7772,0.6678,0.1094,0.0389,0.1818,0.0038,13,domains,mean over domains,0.0304
+epistatic,ESM-MSR,SPURS,0.7772,0.7031,0.07414,0.01412,0.1361,0.02,13,domains,mean over domains,0.16
+epistatic,ESM-MSR,GeoDDG-3D,0.7772,0.456,0.3212,0.1936,0.4486,0.0002,13,domains,mean over domains,0.0016
+epistatic,ESM-MSR,Rosetta,0.7772,0.4966,0.2806,0.2104,0.3579,9.999e-05,13,domains,mean over domains,0.0007999
+gain (epistatic - additive),ESM-MSR,ProSST,0.0541,0.002674,0.05142,-0.0006329,0.1014,0.0534,13,domains,mean over domains,0.4272
+gain (epistatic - additive),ESM-MSR,ProteinMPNN,0.0541,-0.01804,0.07214,0.02602,0.1222,0.0018,13,domains,mean over domains,0.0144
+gain (epistatic - additive),ESM-MSR,ESM3-small-open,0.0541,-0.007128,0.06123,0.02623,0.09829,0.0002,13,domains,mean over domains,0.0016
+gain (epistatic - additive),ESM-MSR,MutateEverything,0.0541,0.03496,0.01914,-0.02942,0.06773,0.422,13,domains,mean over domains,1
+gain (epistatic - additive),ESM-MSR,ThermoMPNN,0.0541,-0.004803,0.0589,0.01676,0.1102,0.0074,13,domains,mean over domains,0.0592
+gain (epistatic - additive),ESM-MSR,SPURS,0.0541,0.009404,0.04469,-0.006582,0.09359,0.0784,13,domains,mean over domains,0.6272
+gain (epistatic - additive),ESM-MSR,GeoDDG-3D,0.0541,-0.0001989,0.0543,0.003085,0.1036,0.039,13,domains,mean over domains,0.312
+gain (epistatic - additive),ESM-MSR,Rosetta,0.0541,0.02358,0.03052,-0.007941,0.07418,0.1316,13,domains,mean over domains,1
+own gain,ProSST (epistatic),ProSST (additive),0.423,0.4204,0.002674,-0.05484,0.06094,0.9248,13,domains,mean over domains,0.9248
+own gain,ProteinMPNN (epistatic),ProteinMPNN (additive),0.3287,0.3468,-0.01804,-0.05467,0.01734,0.3298,13,domains,mean over domains,0.3298
+own gain,ESM3-small-open (epistatic),ESM3-small-open (additive),0.414,0.4211,-0.007128,-0.03511,0.02123,0.6156,13,domains,mean over domains,0.6156
+own gain,ESM-MSR (epistatic),ESM-MSR (additive),0.7772,0.7231,0.0541,0.02936,0.07867,9.999e-05,13,domains,mean over domains,9.999e-05
+own gain,MutateEverything (epistatic),MutateEverything (additive),0.6521,0.6171,0.03496,-0.01076,0.0846,0.1432,13,domains,mean over domains,0.1432
+own gain,ThermoMPNN (epistatic),ThermoMPNN (additive),0.6678,0.6726,-0.004803,-0.06067,0.03763,0.8738,13,domains,mean over domains,0.8738
+own gain,SPURS (epistatic),SPURS (additive),0.7031,0.6937,0.009404,-0.05085,0.06493,0.7358,13,domains,mean over domains,0.7358
+own gain,GeoDDG-3D (epistatic),GeoDDG-3D (additive),0.456,0.4562,-0.0001989,-0.03164,0.03147,0.9848,13,domains,mean over domains,0.9848
+own gain,Rosetta (epistatic),Rosetta (additive),0.4966,0.473,0.02358,-0.005637,0.05414,0.109,13,domains,mean over domains,0.109

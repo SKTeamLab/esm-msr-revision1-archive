@@ -96,7 +96,7 @@ ANNOTATIONS: dict[str, str] = {
         "ProteinMPNN One-shot & Two-shot, ESM3-small-open independent masking, ESM-MSR WT-view & Dual-view, "
         "Mutate Everything Stage 1 & Stage 2, ThermoMPNN & ThermoMPNN-D, SPURS & SPURS-multi, GeoDDG-3D, Rosetta). "
         "Retrained transfer models average 3 training seeds (and ProteinMPNN averages 3 stochastic decoding-order "
-        "replicate seeds); error bars show 95% paired domain x seed bootstrap confidence intervals (B = 1,000).\n"
+        "replicate seeds); error bars show 95% paired domain x seed bootstrap confidence intervals (B = 10,000).\n"
     ),
     'figure1_panel_d.txt': (
         "Figure 1, Panel d — Homology-Restricted MegaScale double mutants: additive vs epistatic scoring\n"
@@ -110,7 +110,7 @@ ANNOTATIONS: dict[str, str] = {
         "SPURS -> SPURS-multi, and GeoDDG-3D / Rosetta additive singles -> simulated double. "
         "Retrained models average 3 training seeds; error bars show 95% domain x seed "
         "bootstrap confidence intervals. Brackets report paired one-sided domain x seed bootstrap p-values "
-        "(B = 1,000) testing H1: rho_epistatic > rho_additive.\n"
+        "(B = 10,000) testing H1: rho_epistatic > rho_additive.\n"
     ),
 
     # -------------------------------------------------------------------------
@@ -155,7 +155,7 @@ ANNOTATIONS: dict[str, str] = {
         "Figure 2, Panel e — Five-level pooled epistasis residual hierarchy benchmarks\n"
         "=============================================================================\n\n"
         "Pooled Spearman's rho across all five epistasis residual hierarchy levels on the Homology-Restricted "
-        "MegaScale test set (n = 12,455 doubles across 13 domains; B = 1,000 joint domain x replicate bootstrap; "
+        "MegaScale test set (n = 12,455 doubles across 13 domains; B = 10,000 joint domain x replicate bootstrap; "
         "3 replicates averaged for retrained models, 3-iter Rosetta, and ProteinMPNN's 3 stochastic decoding-order "
         "replicate seeds) under the deployed two-model / cross-view epistasis definition: "
         "Dual_AB - WT_add for ProSST and ESM-MSR; Two-shot_AB - One-shot_add for ProteinMPNN (N decoding orders for N mutations); "
@@ -202,9 +202,11 @@ ANNOTATIONS: dict[str, str] = {
         "3-iteration Rosetta Cartesian ΔΔG (Rocklin Designs; not run on MGnify), and ProteinMPNN's 3 stochastic "
         "decoding-order replicate seeds (N decoding orders for N mutations). Multi-mutant versions are evaluated "
         "(ESM-MSR Dual-view combined head at sigma = 0.5 and sigma = 1.0, SPURS-multi, ThermoMPNN-D, Mutate Everything "
-        "Stage 2 on Rocklin Designs, ProSST Dual-view on Rocklin Designs and WT-view on MGnify, ESM3-small-open "
+        "Stage 2 on Rocklin Designs and partial Stage 2 predictions on MGnify [91/88/90 shards across seeds 1-3, "
+        "covering 98.9% of held-out MGnify WTs; panel carries a light PARTIAL DATA watermark], ProSST Dual-view on "
+        "Rocklin Designs and WT-view on MGnify, ESM3-small-open independent-masked true zero-shot scoring with "
         "independent-masked true zero-shot scoring with per_res_plddt = 1.0 and calibration disabled). Whiskers show "
-        "95% joint scaffold x replicate bootstrap intervals (B = 1,000); because per-WT Spearman's rho is invariant to "
+        "95% joint scaffold x replicate bootstrap intervals (B = 10,000); because per-WT Spearman's rho is invariant to "
         "monotonic observation links, no Tobit link is required (see supplementary figure _mgnify_rocklin_tobit_all_models "
         "for cross-scaffold pooled comparisons with and without the Tobit link). Red open rings indicate training "
         "overlap (ESM3ΔG was fine-tuned on MGnify stability data; 'train src').\n"
@@ -221,7 +223,7 @@ ANNOTATIONS: dict[str, str] = {
         "means, header counts, and p-values). Boxes show the interquartile range (IQR), thick horizontal lines show "
         "medians (with numerical values), and thin horizontal lines show UniProt-grouped means. P-values below the "
         "x-ticks are two-sided uncorrected joint (UniProt_ID, Selection Type) x replicate bootstrap tests "
-        "(B = 1,000) of H0: mean delta-rho = 0 (see figure3c_proteingym_sigma_pvalues.csv for both uncorrected and "
+        "(B = 10,000) of H0: mean delta-rho = 0 (see figure3c_proteingym_sigma_pvalues.csv for both uncorrected and "
         "Holm-Bonferroni adjusted two-sided and one-sided p-values, plus sigma = 1.0 vs sigma = 0.5 comparisons).\n"
     ),
     'figure3_panel_d.txt': (
@@ -243,8 +245,10 @@ ANNOTATIONS: dict[str, str] = {
         "(ESM3ΔG, ESMtherm*). ESM-MSR variants are plotted in canonical manuscript greyscale connected by the dotted "
         "sigma trajectory (ESM-MSR sigma = 0 [unmasked, pLDDT = 0, calibration enabled] -> ESM-MSR sigma = 0.5 -> "
         "ESM-MSR sigma = 1.0), with 95% joint category-stratified (UniProt_ID, Selection Type) x replicate bootstrap "
-        "whiskers (B = 1,000). ESM3-small-open (176/176), ESM3-medium (173/176), and ESM3-large (173/176) use "
-        "independent-masked true zero-shot scoring (per_res_plddt = 1.0, calibration disabled). {PARETO_CLAUSE}\n"
+        "whiskers (B = 10,000). ESM3-small-open (176/176), ESM3-medium (173/176; missing 3 unseen multi-mutant assays), "
+        "and ESM3-large (173/176; missing 3 unseen multi-mutant assays) use independent-masked true zero-shot scoring "
+        "(per_res_plddt = 1.0, calibration disabled); panel carries a light PARTIAL DATA watermark noting the partial "
+        "ESM3-medium and ESM3-large coverage. {PARETO_CLAUSE}\n"
     ),
     'figure3_panel_e.txt': (
         "Figure 3, Panel e — Held-out ProteinGym and Domainome cross-model benchmarks\n"
@@ -260,7 +264,7 @@ ANNOTATIONS: dict[str, str] = {
         "(ESM-MSR Dual-view combined head at sigma = 0.5 and sigma = 1.0, SPURS-multi, ThermoMPNN-D, Mutate Everything "
         "Stage 2, ProSST Dual-view; ESM3-small-open uses independent-masked true zero-shot scoring with "
         "per_res_plddt = 1.0 and calibration disabled: Masked singles on singles assays, Indep. masking on multi-mutant "
-        "assays). Whiskers show 95% joint cluster/unit x replicate bootstrap intervals (B = 1,000); red open ring on "
+        "assays). Whiskers show 95% joint cluster/unit x replicate bootstrap intervals (B = 10,000); red open ring on "
         "ProteinGym indicates documented training overlap for ESM3ΔG (H 2%).\n"
     ),
 
@@ -277,7 +281,7 @@ ANNOTATIONS: dict[str, str] = {
         "by hydrophobicity change (delta-hydrophobicity <= 0 vs > 0) and relative solvent-accessible surface area "
         "(relative ASA <= 0.5 vs > 0.5). Rectified gain is defined as sum max(ΔΔG, 0) over every pick regardless of "
         "predicted sign. Boxes show the interquartile range with thick dark median bars; dots show individual "
-        "domains; thin darker colored horizontal bars with matching vertical 95% bootstrap CI whiskers (B = 1,000) and "
+        "domains; thin darker colored horizontal bars with matching vertical 95% bootstrap CI whiskers (B = 10,000) and "
         "numerical labels show means over domains; dashed horizontal lines mark oracle medians. The bottom strip ('Picks (%)') shows "
         "the percentage of each model's top-96 picks falling into each biophysical quadrant.\n"
     ),
@@ -289,14 +293,14 @@ ANNOTATIONS: dict[str, str] = {
         "ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], ESM3-small-open Masked singles, "
         "ESM-MSR σ = 0.5 WT-view, ESM-MSR WT-view, Mutate Everything Stage 1, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta), evaluated across screening "
         "budgets K from 1 to 100 variants per protein. Shaded grey band indicates the 95% bootstrap confidence interval "
-        "(B = 1,000) for ESM-MSR WT-view only; dotted black and dashed red lines indicate oracle and random selection.\n"
+        "(B = 10,000) for ESM-MSR WT-view only; dotted black and dashed red lines indicate oracle and random selection.\n"
     ),
     'figure4_panel_c.txt': (
         "Figure 4, Panel c — Homology-Restricted MegaScale single-mutant hit recovery probability\n"
         "========================================================================================\n\n"
         "Probability of finding at least one stabilizing hit (measured ΔΔG > 0.5 kcal/mol) among the top-K single-mutant "
         "picks on the Homology-Restricted MegaScale test set excluding mutations to cysteine (33 proteins; same models and "
-        "budgets K = 1..100 as Panel b). Shaded grey band indicates the 95% bootstrap confidence interval (B = 1,000) for "
+        "budgets K = 1..100 as Panel b). Shaded grey band indicates the 95% bootstrap confidence interval (B = 10,000) for "
         "ESM-MSR WT-view only; dotted black and dashed red lines indicate oracle and random selection.\n"
     ),
     'figure4_panel_d.txt': (
@@ -305,7 +309,7 @@ ANNOTATIONS: dict[str, str] = {
         "Single-mutant screening hit rate (fraction of top-K picks with measured abundance greater than wild type) on "
         "held-out Domainome proteins (436 proteins; single-mutant readouts including ProteinMPNN One-shot and "
         "ESM3-small-open Masked singles), evaluated across screening budgets K from 1 to 100 variants per protein. "
-        "Shaded grey band indicates the 95% bootstrap confidence interval (B = 1,000) for ESM-MSR WT-view only; dotted "
+        "Shaded grey band indicates the 95% bootstrap confidence interval (B = 10,000) for ESM-MSR WT-view only; dotted "
         "black and dashed red lines indicate oracle and random selection.\n"
     ),
     'figure4_panel_e.txt': (
@@ -313,7 +317,7 @@ ANNOTATIONS: dict[str, str] = {
         "=============================================================================\n\n"
         "Probability of finding at least one abundance-improving hit (measured abundance greater than wild type) among the "
         "top-K single-mutant picks on held-out Domainome proteins (436 proteins; same models and budgets K = 1..100 as "
-        "Panel d). Shaded grey band indicates the 95% bootstrap confidence interval (B = 1,000) for ESM-MSR WT-view only; "
+        "Panel d). Shaded grey band indicates the 95% bootstrap confidence interval (B = 10,000) for ESM-MSR WT-view only; "
         "dotted black and dashed red lines indicate oracle and random selection.\n"
     ),
     'figure4_panel_f.txt': (
@@ -324,7 +328,7 @@ ANNOTATIONS: dict[str, str] = {
         "screening budgets K from 1 to 100 variants per assay. Vertical axis shows the fraction of the top-K "
         "stability-ranked picks that hurt activity (defined as measured activity more than 0.5 assay standard "
         "deviations below the measured wild type; lower is better). Shaded grey band indicates the 95% bootstrap "
-        "confidence interval (B = 1,000) for ESM-MSR WT-view only; dashed red line indicates random selection. "
+        "confidence interval (B = 10,000) for ESM-MSR WT-view only; dashed red line indicates random selection. "
         "Companion statistical tests (figure4bcd_screening_pvalues.csv) collapse assays sharing a UniProt_ID before "
         "paired UniProt x replicate bootstrapping for consistency with Figure 3b/3c.\n"
     ),
@@ -336,7 +340,7 @@ ANNOTATIONS: dict[str, str] = {
         "singles), evaluated across screening budgets K from 1 to 100 variants per assay. Vertical axis shows the "
         "fraction of the top-K stability-ranked picks that hurt activity (defined as measured activity more than 0.5 "
         "assay standard deviations below the measured wild type; lower is better). Shaded grey band indicates the "
-        "95% bootstrap confidence interval (B = 1,000) for ESM-MSR WT-view only; dashed red line indicates random "
+        "95% bootstrap confidence interval (B = 10,000) for ESM-MSR WT-view only; dashed red line indicates random "
         "selection.\n"
     ),
 }

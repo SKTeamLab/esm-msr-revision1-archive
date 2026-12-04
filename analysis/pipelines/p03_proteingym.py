@@ -393,20 +393,67 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
         if mp.empty:
             return
 
+        mp_sigmas = (0.0, 0.5, 1.0)
         rng_mp = np.random.default_rng(1)
         boots_mp = {}
+
+        def _presort_vec(v: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
+            ord_v = np.argsort(v, kind='quicksort')
+            sv = v[ord_v]
+            if len(sv) <= 1 or not np.any(sv[1:] == sv[:-1]):
+                return ord_v, None
+            neq = np.empty(len(sv) + 1, dtype=bool)
+            neq[0] = neq[-1] = True
+            neq[1:-1] = sv[1:] != sv[:-1]
+            return ord_v, np.flatnonzero(neq)
+
+        def _wrank_batch(ord_v: np.ndarray, tie_idx: np.ndarray | None, W: np.ndarray) -> np.ndarray:
+            # W: (chunk, n) integer/float bootstrap multiplicities
+            sw = W[:, ord_v]
+            cs = np.cumsum(sw, axis=1)
+            if tie_idx is None:
+                avg_s = cs - 0.5 * (sw - 1.0)
+            else:
+                g_end = cs[:, tie_idx[1:] - 1]
+                g_start = np.zeros_like(g_end)
+                g_start[:, 1:] = g_end[:, :-1]
+                g_avg = 0.5 * (g_start + g_end + 1.0)
+                avg_s = np.repeat(g_avg, np.diff(tie_idx), axis=1)
+            out_r = np.empty_like(avg_s)
+            out_r[:, ord_v] = avg_s
+            return out_r
+
         for r in mp.itertuples():
             ds_list = _load_wt_assay_seeds(r.assay, r.source)
             y_v = ds_list[0]['y'].to_numpy(float)
-            Xs = [np.column_stack([d[f's{sg}'].to_numpy(float) for sg in PG.SIGMAS]) for d in ds_list]
+            Xs = [np.column_stack([d[f's{sg}'].to_numpy(float) for sg in mp_sigmas]) for d in ds_list]
             n_v = len(y_v)
-            draws = np.empty((B, len(PG.SIGMAS)), dtype=float)
-            sw = rng_mp.multinomial(len(Xs), np.full(len(Xs), 1.0 / len(Xs)), size=B).astype(float) / len(Xs)
-            for b in range(B):
-                idx_v = rng_mp.integers(0, n_v, n_v)
-                ry = rankdata(y_v[idx_v])
-                seed_r = np.array([[np.corrcoef(rankdata(X[idx_v, k]), ry)[0, 1] for k in range(len(PG.SIGMAS))] for X in Xs])
-                draws[b] = (sw[b, :, None] * seed_r).sum(axis=0)
+            draws = np.empty((B, len(mp_sigmas)), dtype=float)
+            sw_seed = rng_mp.multinomial(len(Xs), np.full(len(Xs), 1.0 / len(Xs)), size=B).astype(float) / len(Xs)
+            ord_y, tie_y = _presort_vec(y_v)
+            pre_x = [[_presort_vec(X[:, k]) for k in range(len(mp_sigmas))] for X in Xs]
+            mean_r = 0.5 * (n_v + 1.0)
+            chunk = 500
+            for b0 in range(0, B, chunk):
+                b1 = min(B, b0 + chunk)
+                m = b1 - b0
+                idx_m = rng_mp.integers(0, n_v, size=(m, n_v))
+                W = np.zeros((m, n_v), dtype=np.float64)
+                np.add.at(W, (np.arange(m)[:, None], idx_m), 1.0)
+                ry = _wrank_batch(ord_y, tie_y, W) - mean_r
+                w_ry = W * ry
+                ry_ss = np.sum(w_ry * ry, axis=1)
+                acc = np.zeros((m, len(mp_sigmas)), dtype=np.float64)
+                for si in range(len(Xs)):
+                    ws = sw_seed[b0:b1, si]
+                    for k in range(len(mp_sigmas)):
+                        ox, tx = pre_x[si][k]
+                        rx = _wrank_batch(ox, tx, W) - mean_r
+                        rx_ss = np.sum(W * rx * rx, axis=1)
+                        den = np.sqrt(rx_ss * ry_ss)
+                        rho_k = np.where(den > 0.0, np.sum(w_ry * rx, axis=1) / np.where(den > 0.0, den, 1.0), np.nan)
+                        acc[:, k] += ws * rho_k
+                draws[b0:b1] = acc
             boots_mp[r.assay] = draws
 
         prots = sorted(mp['protein'].unique())
@@ -417,7 +464,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
         for ax, prot in zip(axs.ravel(), prots):
             sub = mp[mp['protein'] == prot].reset_index(drop=True)
             ys = sub['rho_1.0'].to_numpy(float)
-            span_y = max(0.08, float(np.ptp(sub[[f'rho_{s}' for s in PG.SIGMAS]].to_numpy())))
+            span_y = max(0.08, float(np.ptp(sub[[f'rho_{s}' for s in mp_sigmas]].to_numpy())))
             gap = 0.08 * span_y
             ypos = {}
             for i in np.argsort(ys):
@@ -429,11 +476,11 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
             for k, r in sub.iterrows():
                 col = AXIS_COLOR[r.axis]
                 lo, hi = np.percentile(boots_mp[r.assay], [2.5, 97.5], axis=0)
-                ax.fill_between(PG.SIGMAS, lo, hi, color=col, alpha=0.14, lw=0)
-                ax.plot(PG.SIGMAS, [r[f'rho_{s}'] for s in PG.SIGMAS], marker='o', color=col, mec='white', mew=1.0, ms=5.5)
+                ax.fill_between(mp_sigmas, lo, hi, color=col, alpha=0.14, lw=0)
+                ax.plot(mp_sigmas, [r[f'rho_{s}'] for s in mp_sigmas], marker='o', color=col, mec='white', mew=1.0, ms=5.5)
                 ax.text(1.03, ypos[k], r.label, fontsize=6.5, color='#333333', va='center')
             ax.set_title(prot.replace('_', ' '), fontsize=9.5, loc='left')
-            ax.set_xticks(PG.SIGMAS)
+            ax.set_xticks(mp_sigmas)
             ax.set_xticklabels(['0', '0.5', '1.0'])
             ax.set_xlim(-0.05, 1.55)
             ax.grid(axis='y', color=style.GRID, lw=0.6)

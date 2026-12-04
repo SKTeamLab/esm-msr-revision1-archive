@@ -955,7 +955,11 @@ def export_figure3bc() -> None:
                 training_overlap=(g_key, m) in pg_prep['rings'],
                 overlap_label=ov_b.get((g_key, m), 'H 2%' if (g_key == 'PG avg' and m == 'ESM3ΔG') else ''),
             ))
-    atomic_to_csv(pd.DataFrame(b_src_rows), MAIN_SRC / 'figure3_panel_b_heldout_benchmarks_sourcedata.csv', index=False, float_format='%.6f')
+    b_src_df = pd.DataFrame(b_src_rows)
+    atomic_to_csv(b_src_df, MAIN_SRC / 'figure3_panel_b_heldout_benchmarks_sourcedata.csv', index=False, float_format='%.6f')
+    # Also emit panel-aligned Nature Source Data splits matching Figure 3's 5-panel layout (3b = MGnify/Rocklin, 3e = ProteinGym/Domainome)
+    atomic_to_csv(b_src_df[b_src_df['benchmark_key'].isin(['x0', 'x1'])], MAIN_SRC / 'figure3_panel_b_mgnify_rocklin_sourcedata.csv', index=False, float_format='%.6f')
+    atomic_to_csv(b_src_df[b_src_df['benchmark_key'].isin(['PG avg', 'Domainome'])], MAIN_SRC / 'figure3_panel_e_proteingym_domainome_sourcedata.csv', index=False, float_format='%.6f')
 
     p_rows_3b = []
 
@@ -1102,8 +1106,8 @@ def export_figure3bc() -> None:
         n_big = int(big.sum())
         scaf_counts_big = np.random.default_rng(3).multinomial(n_big, np.full(n_big, 1.0 / n_big), size=B_FAST).astype(float)
         seed_w_big = np.random.default_rng(17).multinomial(3, np.full(3, 1.0 / 3.0), size=B_FAST).astype(float) / 3.0
-        pt_wt, rep_wt = {}, {}
-        for mn, (_, P_raw, _) in preds_mg.items():
+        pt_wt, rep_wt, note_wt = {}, {}, {}
+        for mn, (ro_mg, P_raw, _) in preds_mg.items():
             if mn not in p05.INFERRED_MODEL:
                 continue
             V = np.column_stack([p04._scaffold_rho_per_seed(code, n_uniq, p, y_mg)[big] for p in P_raw])
@@ -1115,6 +1119,8 @@ def export_figure3bc() -> None:
             m_key = p05.INFERRED_MODEL[mn]
             pt_wt[m_key] = float(np.nanmean(np.nanmean(V_use, axis=0)))
             rep_wt[m_key] = reps_s
+            if ok.mean() < 0.999 or 'partial' in str(ro_mg).lower():
+                note_wt[m_key] = f'Partial coverage ({int(ok.sum()):,}/{n_big:,} WTs, {ok.mean()*100:.1f}%; {ro_mg}).'
         if 'ESM-MSR' in pt_wt:
             _emit_3b_block(
                 benchmark=f'{ds_slug}_heldout_per_wt',
@@ -1127,6 +1133,7 @@ def export_figure3bc() -> None:
                 family_prefix=f'Figure3b_{ds_slug}_per_wt',
                 overlap_models={'ESM3ΔG'},
                 overlap_note_map=ov_note_mg,
+                extra_note_map=note_wt,
             )
 
     save_table_and_annotation(
@@ -1376,8 +1383,16 @@ Key Assumptions & Limitations:
 
 def export_figure3d() -> None:
     """Export extensive paired bootstrap & Pareto-dominance hypothesis tests for Main-Text Figure 3d."""
-    print('[5b/10] Exporting Figure 3d (ProteinGym Biophysical vs Functional Pareto frontier hypothesis tests)...')
+    print('[5b/10] Exporting Figure 3d (ProteinGym Biophysical vs Functional Pareto frontier hypothesis tests & source data)...')
     from studies.pgym_pareto import run as pareto_run
+    pareto_dir = results_dir('99_misc/pgym_pareto', create=False)
+    for src_fn, dst_fn in (
+        ('pgym_176_all105_summary.csv', 'figure3_panel_d_proteingym_pareto_sourcedata.csv'),
+        ('pgym_176_esm3_catalog_pareto.csv', 'figure3_panel_d_esm3_catalog_sourcedata.csv'),
+        ('pgym_176_bootstrap_cis.csv', 'figure3_panel_d_bootstrap_cis_sourcedata.csv'),
+    ):
+        if (pareto_dir / src_fn).exists():
+            _copy_as_sourcedata(pareto_dir / src_fn, MAIN_SRC / dst_fn)
 
     ref = pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)
     assays = list(ref.index)
@@ -1892,7 +1907,14 @@ def export_supp_property_gain_k24_pvalues() -> None:
             arr = (G_m.sum(axis=2) if c_idx == -1 else G_m[:, :, c_idx]).T
             pt, rp = boot_domain_seeds(arr, B=B_FAST, counts=d_cnt, seed_weights=s_w if arr.shape[1] > 1 else None)
             pts[m], rps[m] = pt, rp
-        comps = [dict(name=m, point=pts[m], reps=rps[m]) for m in model_names if m != 'ESM-MSR']
+        comps = [
+            dict(
+                name=m, point=pts[m], reps=rps[m],
+                internal_variant=('σ=0.5' in m or 'σ = 0.5' in m),
+                notes=('Internal LoRA-scale variant of ESM-MSR.' if ('σ=0.5' in m or 'σ = 0.5' in m) else ''),
+            )
+            for m in model_names if m != 'ESM-MSR'
+        ]
         p_rows += build_comparison_rows(
             benchmark='MegaScale_capped_test_singles_k24',
             subset_or_metric=c_lbl,
@@ -1971,7 +1993,14 @@ def export_figure4() -> None:
             arr = (G_m.sum(axis=2) if c_idx == -1 else G_m[:, :, c_idx]).T  # (n_dom, n_seeds)
             pt, rp = boot_domain_seeds(arr, B=B_FAST, counts=d_cnt, seed_weights=s_w if arr.shape[1] > 1 else None)
             pts[m], rps[m] = pt, rp
-        comps = [dict(name=m, point=pts[m], reps=rps[m]) for m in model_names if m != 'ESM-MSR']
+        comps = [
+            dict(
+                name=m, point=pts[m], reps=rps[m],
+                internal_variant=('σ=0.5' in m or 'σ = 0.5' in m),
+                notes=('Internal LoRA-scale variant of ESM-MSR.' if ('σ=0.5' in m or 'σ = 0.5' in m) else ''),
+            )
+            for m in model_names if m != 'ESM-MSR'
+        ]
         p_rows_4a += build_comparison_rows(
             benchmark='MegaScale_capped_test_singles_k96',
             subset_or_metric=c_lbl,
@@ -2028,6 +2057,11 @@ Key Assumptions & Limitations:
     _copy_as_sourcedata(dom_scr_csv, MAIN_SRC / 'figure4_panel_c_domainome_screening_sourcedata.csv')
     _copy_as_sourcedata(pg_scr_dir / 'screening_all_all_models.csv', MAIN_SRC / 'figure4_panel_d_pgym_all_screening_sourcedata.csv')
     _copy_as_sourcedata(pg_scr_dir / 'screening_enzymes_all_models.csv', MAIN_SRC / 'figure4_panel_d_pgym_enzymes_screening_sourcedata.csv')
+    # Panel-aligned aliases matching Figure 4's distinct a-g subplot lettering (b/c MegaScale, d/e Domainome, f/g PGym Activity)
+    _copy_as_sourcedata(mega_scr_csv, MAIN_SRC / 'figure4_panel_bc_megascale_screening_sourcedata.csv')
+    _copy_as_sourcedata(dom_scr_csv, MAIN_SRC / 'figure4_panel_de_domainome_screening_sourcedata.csv')
+    _copy_as_sourcedata(pg_scr_dir / 'screening_all_all_models.csv', MAIN_SRC / 'figure4_panel_f_pgym_all_screening_sourcedata.csv')
+    _copy_as_sourcedata(pg_scr_dir / 'screening_enzymes_all_models.csv', MAIN_SRC / 'figure4_panel_g_pgym_enzymes_screening_sourcedata.csv')
 
     specs = p09.build_family_specs('capped')
     fams_all = list(specs['fam_all'])
@@ -2124,7 +2158,11 @@ Key Assumptions & Limitations:
                     dict(
                         name=flab.get(f, f), point=pts[f], reps=rps[f],
                         excluded_overlap=(f in overlap_fams),
-                        notes=('Documented training overlap (ESM3ΔG); excluded from clean family.' if f in overlap_fams else ''),
+                        internal_variant=(f == 'msr05'),
+                        notes=(
+                            'Documented training overlap (ESM3ΔG); excluded from clean family.' if f in overlap_fams
+                            else ('Internal LoRA-scale variant of ESM-MSR.' if f == 'msr05' else '')
+                        ),
                     )
                     for f in avail_fams if f != 'msr'
                 ]
@@ -2229,7 +2267,11 @@ Key Assumptions & Limitations:
                 dict(
                     name=flab.get(f, f), point=pts_avg[f], reps=rps_avg[f],
                     excluded_overlap=(f in overlap_fams),
-                    notes=f'7-budget curve mean across K={k_avail}.' + (' Documented training overlap (ESM3ΔG).' if f in overlap_fams else ''),
+                    internal_variant=(f == 'msr05'),
+                    notes=f'7-budget curve mean across K={k_avail}.' + (
+                        ' Documented training overlap (ESM3ΔG).' if f in overlap_fams
+                        else (' Internal LoRA-scale variant of ESM-MSR.' if f == 'msr05' else '')
+                    ),
                 )
                 for f in avail_fams if f != 'msr'
             ]

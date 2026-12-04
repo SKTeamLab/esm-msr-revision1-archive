@@ -12,7 +12,7 @@ Metrics Tested:
 
 Statistical Test & Resampling Procedure:
   Exact paired domain-cloning x training-seed bootstrap replicates saved by pipeline p06
-  (`fig5_epistasis_levels_p0_reps_test.npz`, B = 1,000, N_domains = 13 test domains with doubles).
+  (`fig5_epistasis_levels_p0_reps_test.npz`, B = 10,000, N_domains = 13 test domains with doubles).
   In each bootstrap draw b = 1, ..., B, domains are resampled with replacement (re-fitting the saturation
   smooth and ANOVA decompositions inside each bootstrap replicate to propagate estimation uncertainty at every level),
   and 3-seed retrained models jointly resample training seeds.
@@ -24,7 +24,7 @@ Hypotheses & Test Types Included:
   - above_zero_floor: H0: rho_X <= 0 vs H1 (one-sided): rho_X > 0 (and two-sided != 0) for EVERY model X across
     all 5 levels and both regimes, directly testing which models escape the zero/floor baseline (especially at cell level).
   Exact Monte Carlo one-sided p-value: p = (1 + #{b: delta^(b) <= 0}) / (B + 1),
-  with minimum resolution 1 / (1,001) = 0.000999.
+  with minimum resolution 1 / (10,001) = 9.999e-05.
 
 Auxiliary Multiple-Testing Adjustment (Holm-Bonferroni):
   Within each (level, regime), step-down Holm-Bonferroni adjustment is reported over m = 8 clean external
@@ -36,7 +36,7 @@ Auxiliary Multiple-Testing Adjustment (Holm-Bonferroni):
 Key Assumptions & Limitations:
   - Re-computing the saturation curve and ANOVA decomposition inside every domain-resampled draw avoids
     underestimating variance from fixed-smooth conditioning.
-  - B = 1,000 matches the canonical p06 pipeline replicates (resolution ~1e-3); with N = 13 domains,
+  - B = 10,000 matches the canonical p06 pipeline replicates (resolution ~1e-3); with N = 13 domains,
     domain-cluster uncertainty dominates Monte Carlo variance.
 
 Companion Point Metrics (No Additional Significance Testing):
