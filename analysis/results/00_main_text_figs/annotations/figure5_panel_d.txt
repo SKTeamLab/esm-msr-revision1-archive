@@ -1,0 +1,13 @@
+Figure 5, Panel d: Full double-mutant screen time (left axis) and ESM-MSR Dual-view per-variant cost (right axis)
+
+Description:
+  Left y-axis (log scale, seconds): total wall-clock time to exhaustively score all 361 * L*(L-1)/2 double mutants
+  on an NVIDIA RTX A4500 (20 GB), truncated at the first length exceeding the 24 h practicality cap (shaded red).
+  ESM-MSR (WT-view, hollow black diamonds) shows the sub-second additive-only baseline.
+  Right y-axis (crimson-magenta, log scale, ms): per-variant double-mutant inference cost of ESM-MSR (Dual-view)
+  across L = 32..1,024, with ms-only callouts at typical length L = 256 (27.6 ms) and L = 1,024 (204 ms):
+    L=32: 2.92 ms/var (2.9 s / 1,000 doubles), L=64: 5.67 ms/var (5.7 s / 1,000 doubles), L=128: 11.76 ms/var (11.8 s / 1,000 doubles), L=256: 27.62 ms/var (27.6 s / 1,000 doubles), L=512: 68.61 ms/var (68.6 s / 1,000 doubles), L=1024: 204.01 ms/var (204.0 s / 1,000 doubles).
+  At L = 32..256, rates are directly timed on batched double mutants (`double_rate_vps`); at L = 512 and L = 1,024,
+  exhaustive screening exceeds 24 h and per-variant cost uses the identical single-MT-pass throughput (`single_rate_vps`,
+  which matches `double_rate_vps` within <=0.4% across L = 32..256). Because 1 ms/variant equals 1 s per 1,000
+  targeted doubles, two-stage rescoring of top-1,000 additive candidates takes 27.6 s at L = 256 and 3.4 min at L = 1,024.
