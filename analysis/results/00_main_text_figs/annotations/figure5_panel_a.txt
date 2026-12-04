@@ -1,10 +1,15 @@
-Figure 5, Panel a: ChimeraX-ESM-MSR interactive post-screening visualization of human ubiquitin (1UBQ, 76 aa)
+Figure 5, Panel a: ChimeraX-ESM-MSR interactive post-screening 3D visualization and Visualization GUI
 
 Description:
-  Screenshot rendered in UCSF ChimeraX 1.11.1 via the ChimeraX-ESM-MSR plugin GUI (v0.5.0) after running a
-  WT-only single-mutant site-saturation screen (1,444 variants; LoRA_models/esm-msr-small/lora_seed1.safetensors,
-  --skip_reverse, float32 on CPU) directly through the plugin Execution/IO tab. The Visualization tab displays a
-  clean neutral backbone cartoon with the top 5 non-Cys/Pro stabilizing single-mutant candidates passing
-  predicted ddG >= +0.415 kcal/mol: E24A (+0.81), P38I (+0.66), Q31F (+0.58), N25S (+0.52), and H68Y (+0.42 kcal/mol).
-  Mutant sidechains are generated with ChimeraX swapaa and colored by predicted ddG on the colorblind-safe
-  Purple-White-Green (PRGn) palette (range [-0.9, +0.9] kcal/mol; non-carbon heteroatoms colored by element).
+  Left: UCSF ChimeraX 1.11.1 rendering of human ubiquitin (1UBQ, 76 aa) produced via the ChimeraX-ESM-MSR
+  plugin GUI (v0.5.0) after running a WT-only single-mutant site-saturation screen (1,444 variants;
+  LoRA_models/esm-msr-small/lora_seed1.safetensors, --skip_reverse, float32 on CPU) directly through the
+  plugin Execution/IO tab. A clean neutral backbone cartoon highlights the top 5 non-Cys/Pro stabilizing
+  single-mutant candidates (predicted ddG >= +0.415 kcal/mol): E24A (+0.81), P38I (+0.66), Q31F (+0.58),
+  N25S (+0.52), and H68Y (+0.42 kcal/mol), with mutant sidechains colored on the colorblind-safe
+  Purple-White-Green (PRGn) palette (range [-0.9, +0.9] kcal/mol; heteroatoms by element). Enabling the GUI
+  "Nearby atoms within: 4.00 A (Exclude backbone)" option highlights contacting wild-type sidechains as
+  translucent grey sticks (50% transparency) with purple contacting-atom spheres.
+  Right: Live capture of the ChimeraX-ESM-MSR Visualization tab showcasing the loaded CSV summary, display
+  modes, colorblind-safe palette & 2D heatmap export, interactive Ranked Results table, global Cys/Pro filters,
+  auto-detected WT LoRA score mode, thresholds, nearby-contact controls, and rendering style controls.

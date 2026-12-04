@@ -468,7 +468,7 @@ def _draw_doubles_panel(
             ax_r.spines['bottom'].set_visible(False)
             ax_r.tick_params(axis='y', colors=C_PER_VAR, which='both', labelsize=8.0)
             ax_r.set_ylabel(
-                'ESM-MSR Dual-view cost (ms/var; = s / $10^3$ doubles)',
+                'ESM-MSR Dual-view per-variant cost (ms)',
                 color=C_PER_VAR, fontsize=8.8, fontweight='semibold', labelpad=5,
             )
 
@@ -481,26 +481,33 @@ def _draw_doubles_panel(
                 path_effects=halo, zorder=12,
                 label='ESM-MSR Dual-view per-variant cost (right axis)',
             )
-            # Clean endpoint callouts for instant quantitative readability
-            r_lo = pv.iloc[0]
+            # Clean ms-only annotations in open space (zero data blocked):
+            #   1) L = 256 (typical protein length): long connecting line into open lower-right white space
+            #   2) L = 1,024: placed cleanly inside the red impractical zone above the 24 h cap
+            call_bg = dict(boxstyle='round,pad=0.20', facecolor='white', edgecolor=C_PER_VAR, alpha=0.95, lw=0.75)
+            r_mid = pv[pv['seq_len'] == 256.0]
+            if not r_mid.empty:
+                rm = r_mid.iloc[0]
+                ax_r.annotate(
+                    f"{rm['ms_per_var']:.1f} ms",
+                    xy=(float(rm['seq_len']), float(rm['ms_per_var'])),
+                    xytext=(3400.0, 2.2),
+                    fontsize=7.6, fontweight='bold', color=C_PER_VAR,
+                    ha='center', va='center', bbox=call_bg,
+                    arrowprops=dict(
+                        arrowstyle='->', color=C_PER_VAR, lw=1.05,
+                        connectionstyle='arc3,rad=-0.10', shrinkA=2, shrinkB=5,
+                    ),
+                    zorder=13,
+                )
             r_hi = pv.iloc[-1]
-            call_bg = dict(boxstyle='round,pad=0.18', facecolor='white', edgecolor=C_PER_VAR, alpha=0.92, lw=0.65)
             ax_r.annotate(
-                f"{r_lo['ms_per_var']:.1f} ms/var",
-                xy=(float(r_lo['seq_len']), float(r_lo['ms_per_var'])),
-                xytext=(28, float(r_lo['ms_per_var']) * 0.36),
-                fontsize=7.2, fontweight='bold', color=C_PER_VAR,
-                ha='left', va='top', bbox=call_bg,
-                arrowprops=dict(arrowstyle='->', color=C_PER_VAR, lw=0.9, shrinkA=0, shrinkB=4),
-                zorder=13,
-            )
-            ax_r.annotate(
-                f"{r_hi['ms_per_var']:.0f} ms/var\n(3.4 min / $10^3$)",
+                f"{r_hi['ms_per_var']:.0f} ms",
                 xy=(float(r_hi['seq_len']), float(r_hi['ms_per_var'])),
-                xytext=(float(r_hi['seq_len']) * 2.55, float(r_hi['ms_per_var']) * 0.88),
-                fontsize=7.2, fontweight='bold', color=C_PER_VAR,
+                xytext=(1550.0, 680.0),
+                fontsize=7.6, fontweight='bold', color=C_PER_VAR,
                 ha='left', va='center', bbox=call_bg,
-                arrowprops=dict(arrowstyle='->', color=C_PER_VAR, lw=0.9, shrinkA=0, shrinkB=4),
+                arrowprops=dict(arrowstyle='->', color=C_PER_VAR, lw=1.05, shrinkA=2, shrinkB=5),
                 zorder=13,
             )
     return ax_r
@@ -567,30 +574,25 @@ def plot_figure5(
     df_ext: pd.DataFrame,
     main_text_dir: Path,
     panel_a_img: Path,
+    panel_a_gui_img: Path | None = None,
     rosetta_pdb: pd.DataFrame | None = None,
     rosetta_bin: pd.DataFrame | None = None,
 ) -> tuple[Path, list[dict]]:
     """Generate Main Figure 5 (2x2):
-      a: ChimeraX-ESM-MSR post-screening visualization of Ubiquitin (1UBQ, WT-only single-mutant screen)
-      b: Minimum peak allocated VRAM at B=1 vs protein length L
+      a: ChimeraX-ESM-MSR post-screening 3D visualization of Ubiquitin (1UBQ, WT-only screen,
+         top 5 stabilizing single mutants + 4.0 A nearby interacting residues) paired with the
+         ChimeraX-ESM-MSR Visualization GUI panel
+      b: Minimum peak allocated GPU VRAM / CPU RAM at B=1 vs protein length L
       c: Full single-mutant screen (19L variants) time vs protein length L
-      d: Full double-mutant screen time (left axis) + ESM-MSR Dual-view per-variant cost (right axis)
+      d: Full double-mutant screen time (left axis) + ESM-MSR Dual-view per-variant cost in ms (right axis)
     """
-    fig, axes = plt.subplots(2, 2, figsize=(14.6, 10.6))
+    fig, axes = plt.subplots(
+        2, 2, figsize=(15.4, 11.2),
+        gridspec_kw=dict(height_ratios=[1.12, 1.0]),
+    )
     ax_a, ax_vram = axes[0, 0], axes[0, 1]
     ax_1m, ax_2m = axes[1, 0], axes[1, 1]
     fits = compute_vram_fits(df, df_ext)
-
-    # ---- Panel a: ChimeraX-ESM-MSR post-screening 3D visual (clean borderless canvas) ----
-    if not panel_a_img.exists():
-        raise FileNotFoundError(f'Missing Panel a screenshot: {panel_a_img}')
-    img = mpimg.imread(str(panel_a_img))
-    ax_a.imshow(img, interpolation='lanczos')
-    ax_a.set_xticks([])
-    ax_a.set_yticks([])
-    for sp in ax_a.spines.values():
-        sp.set_visible(False)
-    ax_a.set_facecolor('white')
 
     # ---- Panels b, c, d: Resource scaling ----
     _draw_vram_panel(ax_vram, fits)
@@ -598,26 +600,98 @@ def plot_figure5(
     _draw_doubles_panel(ax_2m, df, rosetta_bin=rosetta_bin, show_per_var=True)
 
     # Clean spacing reserving bottom band for unified legend and right margin for d's secondary y-axis
-    fig.subplots_adjust(left=0.062, right=0.935, top=0.958, bottom=0.145, wspace=0.22, hspace=0.31)
+    fig.subplots_adjust(left=0.058, right=0.938, top=0.962, bottom=0.135, wspace=0.20, hspace=0.27)
     fig.canvas.draw()
 
-    # Let Panel a expand cleanly across the full top-left slot while preserving native image aspect
+    # ---- Panel a: Zoomed 3D Ubiquitin (left) + crisp Visualization GUI panel (right) ----
+    if not panel_a_img.exists():
+        raise FileNotFoundError(f'Missing Panel a screenshot: {panel_a_img}')
+    img_raw = mpimg.imread(str(panel_a_img))
+    # Trim unused white strip at top of 2000x2200 render so Ubiquitin fills the vertical canvas generously
+    crop_top = int(round(img_raw.shape[0] * 0.175))
+    img_3d = img_raw[crop_top:, :, :]
+    H3, W3 = img_3d.shape[:2]
+
     pos_b = ax_vram.get_position()
     pos_c = ax_1m.get_position()
-    ax_a.set_position([pos_c.x0 - 0.025, pos_b.y0 - 0.028, pos_c.width + 0.045, pos_b.height + 0.042])
+    # Panel a has no left y-axis label, so use the full top-left slot cleanly
+    slot_x0 = 0.022
+    slot_x1 = pos_c.x1 + 0.012
+    slot_y0 = pos_b.y0 - 0.036
+    slot_y1 = pos_b.y1 + 0.014
+    slot_w = slot_x1 - slot_x0
+    slot_h = slot_y1 - slot_y0
+
+    has_gui = panel_a_gui_img is not None and panel_a_gui_img.exists()
+    if has_gui:
+        img_gui = mpimg.imread(str(panel_a_gui_img))
+        Hg, Wg = img_gui.shape[:2]
+        # Compute exact figure-coordinate width of GUI image matching full slot height
+        fig_w_in, fig_h_in = fig.get_size_inches()
+        gui_h_fig = slot_h
+        gui_w_fig = gui_h_fig * (fig_h_in / fig_w_in) * (Wg / Hg)
+        gap_fig = 0.008
+        w_3d_fig = slot_w - gui_w_fig - gap_fig
+
+        ax_a.set_position([slot_x0, slot_y0, w_3d_fig, slot_h])
+        ax_gui = fig.add_axes([slot_x0 + w_3d_fig + gap_fig, slot_y0, gui_w_fig, gui_h_fig])
+        ax_gui.imshow(img_gui, interpolation='lanczos')
+        ax_gui.set_xticks([])
+        ax_gui.set_yticks([])
+        for sp in ax_gui.spines.values():
+            sp.set_visible(True)
+            sp.set_edgecolor('#b8c0cc')
+            sp.set_linewidth(0.8)
+        ax_gui.set_facecolor('white')
+    else:
+        ax_a.set_position([slot_x0, slot_y0, slot_w, slot_h])
+
+    ax_a.imshow(img_3d, interpolation='lanczos')
+    ax_a.set_xlim(0, W3)
+    ax_a.set_ylim(H3, 0)
     ax_a.set_aspect('equal', adjustable='box')
+    ax_a.set_xticks([])
+    ax_a.set_yticks([])
+    for sp in ax_a.spines.values():
+        sp.set_visible(False)
+    ax_a.set_facecolor('white')
+
+    # Vector mutation callout labels placed strictly OUTSIDE the protein silhouette (zero residues blocked)
+    # Coordinates are fractions of the cropped (W3, H3) 3D image
+    mut_lbl_bg = dict(boxstyle='round,pad=0.16', facecolor='white', edgecolor='#1b7837', alpha=0.94, lw=0.65)
+    mut_callouts = [
+        # (label, (tip_x_frac, tip_y_frac), (txt_x_frac, txt_y_frac), ha, rad)
+        ('H68Y (+0.42)', (0.355, 0.195), (0.020, 0.135), 'left', 0.0),
+        ('Q31F (+0.58)', (0.805, 0.650), (0.985, 0.440), 'right', 0.0),
+        ('P38I (+0.66)', (0.618, 0.735), (0.985, 0.782), 'right', -0.14),
+        ('N25S (+0.52)', (0.576, 0.772), (0.985, 0.868), 'right', 0.0),
+        ('E24A (+0.81)', (0.495, 0.775), (0.020, 0.745), 'left', 0.0),
+    ]
+    for txt, (tx, ty), (lx, ly), ha_s, rad in mut_callouts:
+        ap_kw = dict(arrowstyle='->', color='#1b7837', lw=0.95, shrinkA=1, shrinkB=3)
+        if rad != 0.0:
+            ap_kw['connectionstyle'] = f'arc3,rad={rad}'
+        ax_a.annotate(
+            txt,
+            xy=(tx * W3, ty * H3),
+            xytext=(lx * W3, ly * H3),
+            fontsize=7.5, fontweight='bold', color='#14532d',
+            ha=ha_s, va='center', bbox=mut_lbl_bg,
+            arrowprops=ap_kw,
+            zorder=10,
+        )
+
     fig.canvas.draw()
 
     # Nature-style lowercase bold panel letters aligned cleanly above top-left of each row/column
-    pos_a = ax_a.get_position()
     pos_b = ax_vram.get_position()
     pos_c = ax_1m.get_position()
     pos_d = ax_2m.get_position()
 
-    y_row0 = max(pos_a.y1, pos_b.y1) + 0.028
-    y_row1 = max(pos_c.y1, pos_d.y1) + 0.028
-    x_col0 = max(0.010, pos_c.x0 - 0.048)
-    x_col1 = max(0.010, pos_b.x0 - 0.048)
+    y_row0 = max(slot_y1, pos_b.y1) + 0.018
+    y_row1 = max(pos_c.y1, pos_d.y1) + 0.024
+    x_col0 = 0.008
+    x_col1 = max(0.010, pos_b.x0 - 0.044)
     for x_l, y_l, letter in [
         (x_col0, y_row0, 'a'),
         (x_col1, y_row0, 'b'),
@@ -628,7 +702,7 @@ def plot_figure5(
 
     fig.legend(
         handles=_build_legend_handles(panel_mode='fig5'),
-        loc='upper center', bbox_to_anchor=(0.50, 0.088),
+        loc='upper center', bbox_to_anchor=(0.50, 0.082),
         ncol=5, fontsize=7.6, frameon=False, columnspacing=1.05, handlelength=2.2,
     )
 
@@ -648,16 +722,21 @@ def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[
     )
 
     (ann_dir / 'figure5_panel_a.txt').write_text(
-        'Figure 5, Panel a: ChimeraX-ESM-MSR interactive post-screening visualization of human ubiquitin (1UBQ, 76 aa)\n'
+        'Figure 5, Panel a: ChimeraX-ESM-MSR interactive post-screening 3D visualization and Visualization GUI\n'
         '\n'
         'Description:\n'
-        '  Screenshot rendered in UCSF ChimeraX 1.11.1 via the ChimeraX-ESM-MSR plugin GUI (v0.5.0) after running a\n'
-        '  WT-only single-mutant site-saturation screen (1,444 variants; LoRA_models/esm-msr-small/lora_seed1.safetensors,\n'
-        '  --skip_reverse, float32 on CPU) directly through the plugin Execution/IO tab. The Visualization tab displays a\n'
-        '  clean neutral backbone cartoon with the top 5 non-Cys/Pro stabilizing single-mutant candidates passing\n'
-        '  predicted ddG >= +0.415 kcal/mol: E24A (+0.81), P38I (+0.66), Q31F (+0.58), N25S (+0.52), and H68Y (+0.42 kcal/mol).\n'
-        '  Mutant sidechains are generated with ChimeraX swapaa and colored by predicted ddG on the colorblind-safe\n'
-        '  Purple-White-Green (PRGn) palette (range [-0.9, +0.9] kcal/mol; non-carbon heteroatoms colored by element).\n'
+        '  Left: UCSF ChimeraX 1.11.1 rendering of human ubiquitin (1UBQ, 76 aa) produced via the ChimeraX-ESM-MSR\n'
+        '  plugin GUI (v0.5.0) after running a WT-only single-mutant site-saturation screen (1,444 variants;\n'
+        '  LoRA_models/esm-msr-small/lora_seed1.safetensors, --skip_reverse, float32 on CPU) directly through the\n'
+        '  plugin Execution/IO tab. A clean neutral backbone cartoon highlights the top 5 non-Cys/Pro stabilizing\n'
+        '  single-mutant candidates (predicted ddG >= +0.415 kcal/mol): E24A (+0.81), P38I (+0.66), Q31F (+0.58),\n'
+        '  N25S (+0.52), and H68Y (+0.42 kcal/mol), with mutant sidechains colored on the colorblind-safe\n'
+        '  Purple-White-Green (PRGn) palette (range [-0.9, +0.9] kcal/mol; heteroatoms by element). Enabling the GUI\n'
+        '  "Nearby atoms within: 4.00 A (Exclude backbone)" option highlights contacting wild-type sidechains as\n'
+        '  translucent grey sticks (50% transparency) with purple contacting-atom spheres.\n'
+        '  Right: Live capture of the ChimeraX-ESM-MSR Visualization tab showcasing the loaded CSV summary, display\n'
+        '  modes, colorblind-safe palette & 2D heatmap export, interactive Ranked Results table, global Cys/Pro filters,\n'
+        '  auto-detected WT LoRA score mode, thresholds, nearby-contact controls, and rendering style controls.\n'
     )
 
     (ann_dir / 'figure5_panel_b.txt').write_text(
@@ -692,26 +771,25 @@ def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[
         '  Left y-axis (log scale, seconds): total wall-clock time to exhaustively score all 361 * L*(L-1)/2 double mutants\n'
         '  on an NVIDIA RTX A4500 (20 GB), truncated at the first length exceeding the 24 h practicality cap (shaded red).\n'
         '  ESM-MSR (WT-view, hollow black diamonds) shows the sub-second additive-only baseline.\n'
-        '  Right y-axis (crimson-magenta, log scale, ms / variant = s / 1,000 targeted doubles): per-variant inference cost\n'
-        '  of ESM-MSR (Dual-view) across L = 32..1,024:\n'
+        '  Right y-axis (crimson-magenta, log scale, ms): per-variant double-mutant inference cost of ESM-MSR (Dual-view)\n'
+        '  across L = 32..1,024, with ms-only callouts at typical length L = 256 (27.6 ms) and L = 1,024 (204 ms):\n'
         f'    {pv_str}.\n'
         '  At L = 32..256, rates are directly timed on batched double mutants (`double_rate_vps`); at L = 512 and L = 1,024,\n'
         '  exhaustive screening exceeds 24 h and per-variant cost uses the identical single-MT-pass throughput (`single_rate_vps`,\n'
-        '  which matches `double_rate_vps` within <=0.4% across L = 32..256). This illustrates that while exhaustive O(L^2)\n'
-        '  dual-view screening crosses 24 h near L ~ 200, targeted two-stage rescoring of top-1,000 additive candidates takes\n'
-        '  only 2.9 s (L = 32) to 3.4 min (L = 1,024).\n'
+        '  which matches `double_rate_vps` within <=0.4% across L = 32..256). Because 1 ms/variant equals 1 s per 1,000\n'
+        '  targeted doubles, two-stage rescoring of top-1,000 additive candidates takes 27.6 s at L = 256 and 3.4 min at L = 1,024.\n'
     )
 
     (ann_dir / 'figure5.txt').write_text(
         'Main Figure 5: Interactive screening visualization and computational resource scaling of ESM-MSR\n'
         '\n'
         'Panels:\n'
-        '  a: Post-screening 3D visualization of human ubiquitin (1UBQ, 76 aa) in ChimeraX-ESM-MSR after a WT-only\n'
-        '     single-mutant screen through the plugin GUI (top 5 non-Cys/Pro stabilizing candidates >= +0.415 kcal/mol).\n'
+        '  a: Post-screening 3D visualization of human ubiquitin (1UBQ, 76 aa) with 4.0 A nearby interacting wild-type\n'
+        '     residues paired with the ChimeraX-ESM-MSR Visualization GUI after a WT-only single-mutant screen.\n'
         '  b: Minimum peak allocated GPU VRAM and CPU RAM (WT-view) at B = 1 vs protein length L with final-3-point quadratic fits to 40 GB.\n'
         '  c: Full single-mutant screen (19L variants) wall-clock time vs protein length L (RTX A4500 20 GB + 6-CPU baselines).\n'
         '  d: Full double-mutant screen (361*L*(L-1)/2 variants) time vs L (left axis, 24 h cap) overlaid with\n'
-        '     ESM-MSR Dual-view per-variant double-mutant cost in ms/variant (= s / 1,000 doubles) on the right y-axis.\n'
+        '     ESM-MSR Dual-view per-variant double-mutant cost (ms) on the right y-axis (27.6 ms at L = 256; 204 ms at L = 1,024).\n'
         '\n'
         'Generated by: analysis/scoring/plot_size_scaling.py & analysis/scoring/render_fig5a_chimerax.py\n'
     )
@@ -788,6 +866,11 @@ def main() -> None:
         default=str(INFERENCE_RESOURCES_DIR / 'fig5a_1ubq_wt_screen.png'),
         help='Post-screening 3D screenshot for Main Figure 5 Panel a',
     )
+    ap.add_argument(
+        '--panel_a_gui_img',
+        default=str(INFERENCE_RESOURCES_DIR / 'fig5a_gui_panel.png'),
+        help='ChimeraX-ESM-MSR Visualization GUI panel screenshot paired in Main Figure 5 Panel a',
+    )
     args = ap.parse_args()
 
     in_dir = Path(args.in_dir)
@@ -796,6 +879,7 @@ def main() -> None:
     out_dir = Path(args.out_dir)
     main_text_dir = Path(args.main_text_dir) if args.main_text_dir else None
     panel_a_img = Path(args.panel_a_img) if args.panel_a_img else None
+    panel_a_gui_img = Path(args.panel_a_gui_img) if args.panel_a_gui_img else None
     out_dir.mkdir(parents=True, exist_ok=True)
     if main_text_dir is not None:
         main_text_dir.mkdir(parents=True, exist_ok=True)
@@ -814,6 +898,7 @@ def main() -> None:
     if main_text_dir is not None and panel_a_img is not None and panel_a_img.exists():
         fig5_stem, _ = plot_figure5(
             df, df_ext, main_text_dir, panel_a_img=panel_a_img,
+            panel_a_gui_img=panel_a_gui_img,
             rosetta_pdb=ros_pdb, rosetta_bin=ros_bin,
         )
         write_figure5_annotations(main_text_dir, df, fits)
