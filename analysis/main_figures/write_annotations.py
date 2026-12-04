@@ -265,7 +265,7 @@ ANNOTATIONS: dict[str, str] = {
     ),
 
     # -------------------------------------------------------------------------
-    # Main-Text Figure 4 (a, b, c, d, e)
+    # Main-Text Figure 4 (a, b, c, d, e, f, g)
     # -------------------------------------------------------------------------
     'figure4_panel_a.txt': (
         "Figure 4, Panel a — Per-property rectified stability gain at k = 96 (ASA x hydrophobicity)\n"
@@ -282,29 +282,42 @@ ANNOTATIONS: dict[str, str] = {
         "the percentage of each model's top-96 picks falling into each biophysical quadrant.\n"
     ),
     'figure4_panel_b.txt': (
-        "Figure 4, Panel b — Homology-Restricted MegaScale single-mutant screening curves\n"
-        "=================================================================================\n\n"
-        "Single-mutant screening efficiency on the Homology-Restricted MegaScale test set excluding mutations to "
-        "cysteine (33 proteins; single-mutant readouts: ProSST WT-view, ProteinMPNN One-shot [3 stochastic "
-        "decoding-order replicate seeds], ESM3-small-open Masked singles, ESM-MSR WT-view, Mutate Everything Stage 1, "
-        "ThermoMPNN, SPURS, GeoDDG-3D, Rosetta), evaluated across screening budgets K from 1 to 100 "
-        "variants per protein. Top: stabilizing hit rate (fraction of top-K picks with measured ΔΔG > 0.5 kcal/mol). "
-        "Bottom: P(at least one stabilizing hit in top K). Shaded grey band indicates the 95% bootstrap confidence "
-        "interval (B = 1,000) for ESM-MSR WT-view only; dotted black and dashed red lines indicate oracle and random "
-        "selection.\n"
+        "Figure 4, Panel b — Homology-Restricted MegaScale single-mutant screening hit rate\n"
+        "==================================================================================\n\n"
+        "Single-mutant screening stabilizing hit rate (fraction of top-K picks with measured ΔΔG > 0.5 kcal/mol) on the "
+        "Homology-Restricted MegaScale test set excluding mutations to cysteine (33 proteins; single-mutant readouts: "
+        "ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], ESM3-small-open Masked singles, "
+        "ESM-MSR WT-view, Mutate Everything Stage 1, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta), evaluated across screening "
+        "budgets K from 1 to 100 variants per protein. Shaded grey band indicates the 95% bootstrap confidence interval "
+        "(B = 1,000) for ESM-MSR WT-view only; dotted black and dashed red lines indicate oracle and random selection.\n"
     ),
     'figure4_panel_c.txt': (
-        "Figure 4, Panel c — Held-out Domainome single-mutant screening curves\n"
-        "======================================================================\n\n"
-        "Single-mutant screening efficiency on held-out Domainome proteins (436 proteins; single-mutant readouts "
-        "including ProteinMPNN One-shot and ESM3-small-open Masked singles), "
-        "evaluated across screening budgets K from 1 to 100 variants per protein. Top: hit rate (fraction of top-K "
-        "picks with measured abundance greater than wild type). Bottom: P(at least one hit in top K). Shaded grey "
-        "band indicates the 95% bootstrap confidence interval (B = 1,000) for ESM-MSR WT-view only; dotted black and "
-        "dashed red lines indicate oracle and random selection.\n"
+        "Figure 4, Panel c — Homology-Restricted MegaScale single-mutant hit recovery probability\n"
+        "========================================================================================\n\n"
+        "Probability of finding at least one stabilizing hit (measured ΔΔG > 0.5 kcal/mol) among the top-K single-mutant "
+        "picks on the Homology-Restricted MegaScale test set excluding mutations to cysteine (33 proteins; same models and "
+        "budgets K = 1..100 as Panel b). Shaded grey band indicates the 95% bootstrap confidence interval (B = 1,000) for "
+        "ESM-MSR WT-view only; dotted black and dashed red lines indicate oracle and random selection.\n"
     ),
     'figure4_panel_d.txt': (
-        "Figure 4, Panel d — ProteinGym Activity preservation during stability-guided screening (all held-out assays)\n"
+        "Figure 4, Panel d — Held-out Domainome single-mutant screening hit rate\n"
+        "=======================================================================\n\n"
+        "Single-mutant screening hit rate (fraction of top-K picks with measured abundance greater than wild type) on "
+        "held-out Domainome proteins (436 proteins; single-mutant readouts including ProteinMPNN One-shot and "
+        "ESM3-small-open Masked singles), evaluated across screening budgets K from 1 to 100 variants per protein. "
+        "Shaded grey band indicates the 95% bootstrap confidence interval (B = 1,000) for ESM-MSR WT-view only; dotted "
+        "black and dashed red lines indicate oracle and random selection.\n"
+    ),
+    'figure4_panel_e.txt': (
+        "Figure 4, Panel e — Held-out Domainome single-mutant hit recovery probability\n"
+        "=============================================================================\n\n"
+        "Probability of finding at least one abundance-improving hit (measured abundance greater than wild type) among the "
+        "top-K single-mutant picks on held-out Domainome proteins (436 proteins; same models and budgets K = 1..100 as "
+        "Panel d). Shaded grey band indicates the 95% bootstrap confidence interval (B = 1,000) for ESM-MSR WT-view only; "
+        "dotted black and dashed red lines indicate oracle and random selection.\n"
+    ),
+    'figure4_panel_f.txt': (
+        "Figure 4, Panel f — ProteinGym Activity preservation during stability-guided screening (all held-out assays)\n"
         "============================================================================================================\n\n"
         "Functional-damage curves across all 38 held-out ProteinGym Activity single-mutant assays (36 unique UniProt_IDs; "
         "single-mutant readouts including ProteinMPNN One-shot and ESM3-small-open Masked singles), evaluated across "
@@ -315,8 +328,8 @@ ANNOTATIONS: dict[str, str] = {
         "Companion statistical tests (figure4bcd_screening_pvalues.csv) collapse assays sharing a UniProt_ID before "
         "paired UniProt x replicate bootstrapping for consistency with Figure 3b/3c.\n"
     ),
-    'figure4_panel_e.txt': (
-        "Figure 4, Panel e — ProteinGym Activity preservation during stability-guided screening (held-out enzymes)\n"
+    'figure4_panel_g.txt': (
+        "Figure 4, Panel g — ProteinGym Activity preservation during stability-guided screening (held-out enzymes)\n"
         "=========================================================================================================\n\n"
         "Functional-damage curves restricted to the 16 held-out ProteinGym enzyme Activity single-mutant assays "
         "(16 unique UniProt_IDs; single-mutant readouts including ProteinMPNN One-shot and ESM3-small-open Masked "
