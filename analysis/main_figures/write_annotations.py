@@ -142,33 +142,34 @@ ANNOTATIONS: dict[str, str] = {
         "(singles' sum ΔΔG < 0 vs > 0).\n"
     ),
     'figure2_panel_d.txt': (
-        "Figure 2, Panel d — Five-level epistasis 2-way OLS variance and residual decomposition schematic\n"
-        "===============================================================================================\n\n"
-        "Schematic of the five-level epistasis residual decomposition and nested 2-way OLS variance partition on "
-        "Homology-Restricted MegaScale test doubles (n = 12,455 across 13 domains), aligned column-for-column "
-        "above Panel e: (1) raw non-additivity (unadjusted δΔΔG), (2) floor-corrected epistasis removing the "
-        "global ΔG_add assay-floor trend, (3) site-pair-level mean epistasis across position-pair matrices, "
-        "(4) partner-level site-pair-centered row/column main effects via exact 2-way OLS, and "
-        "(5) mutant-interaction-level NaN-aware double-centered mutant-pair-specific residuals.\n"
-    ),
-    'figure2_panel_e.txt': (
-        "Figure 2, Panel e — Five-level pooled epistasis residual hierarchy benchmarks\n"
+        "Figure 2, Panel d — Five-level pooled epistasis residual hierarchy benchmarks\n"
         "=============================================================================\n\n"
         "Pooled Spearman's rho across all five epistasis residual hierarchy levels on the Homology-Restricted "
         "MegaScale test set (n = 12,455 doubles across 13 domains; B = 10,000 joint domain x replicate bootstrap; "
         "3 replicates averaged for retrained models, 3-iter Rosetta, and ProteinMPNN's 3 stochastic decoding-order "
         "replicate seeds) under the deployed two-model / cross-view epistasis definition: "
         "Dual_AB - WT_add for ProSST and ESM-MSR; Two-shot_AB - One-shot_add for ProteinMPNN (N decoding orders for N mutations); "
-        "Indep._AB - Masked_add for ESM3-small-open; 2_AB - 1_add for Mutate Everything; "
+        "Indep._AB - Masked_add for ESM3-small-open; Stage 2_AB - Stage 1_add for Mutate Everything; "
         "-D_AB - 1_add for ThermoMPNN; -multi_AB - 1_add for SPURS; and AB - add for GeoDDG-3D and Rosetta. "
         "*ESM-MSR (Dual-WT adapters) is the context-only control scoring the mutated sequence with the WT-trained "
         "adapter (never trained on doubles). Levels are evaluated in pooled form: raw non-additivity rho, "
         "floor-corrected epistasis rho, site-pair rho across position-pair matrices with >= 20 doubles, "
         "partner rho across site-pair-centered partner-identity row/column offsets with >= 3 doubles, and "
         "mutant interaction rho pooled over all NaN-aware double-centered mutant-pair residual cells (>= 3 doubles per row/column). "
-        "Black horizontal dashes evaluate the unsaturated subset (ΔG_add > 0); the red dotted line marks the -ΔG_add "
-        "floor ceiling. See Supplementary Fig. 5a for within-model epistasis (Dual_AB - Dual_add and SPURS -multi "
-        "epistasis head).\n"
+        "Vertical black ticks evaluate the unsaturated subset (ΔG_add > 0); the vertical red dotted line marks the -ΔG_add "
+        "floor ceiling. Aligned row-for-row beside the Panel e explanation schematic. See Supplementary Fig. 5a for "
+        "within-model epistasis (Dual_AB - Dual_add and SPURS -multi epistasis head).\n"
+    ),
+    'figure2_panel_e.txt': (
+        "Figure 2, Panel e — Five-level epistasis 2-way OLS variance and residual decomposition schematic\n"
+        "===============================================================================================\n\n"
+        "Schematic of the five-level epistasis residual decomposition and nested 2-way OLS variance partition on "
+        "Homology-Restricted MegaScale test doubles (n = 12,455 across 13 domains), aligned row-for-row "
+        "to the right of Panel d: (1) raw non-additivity (unadjusted δΔΔG; 53.5% global floor variance), "
+        "(2) floor-corrected epistasis removing the global ΔG_add assay-floor trend (46.5% residual), "
+        "(3) site-pair-level mean epistasis across position-pair matrices (21.9%), "
+        "(4) partner-level site-pair-centered row/column main effects via exact 2-way OLS (17.4%), and "
+        "(5) mutant-interaction-level NaN-aware double-centered mutant-pair-specific residuals (7.2% interaction + noise).\n"
     ),
 
     # -------------------------------------------------------------------------

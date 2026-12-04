@@ -140,9 +140,9 @@ def build_figure1(
     _lbl_bc = {
         'ProSST': 'ProSST\n(WT- & Dual-view)',
         'ProteinMPNN': 'ProteinMPNN\n(One- & Two-shot)',
-        'ESM3-small-open': 'ESM3-small-open\n(Indep. masking)',
+        'ESM3-small-open': 'ESM3-small-open\n(Indep. mask.)',
         'ESM-MSR': 'ESM-MSR\n(WT- & Dual-view)',
-        'MutateEverything': 'Mutate Everything\n(Stg. 1 & Stg. 2)',
+        'MutateEverything': 'Mutate Everything\n(Stg. 1/2)',
         'ThermoMPNN': 'ThermoMPNN(-D)',
         'SPURS': 'SPURS(-multi)',
         'GeoDDG-3D': 'GeoDDG-3D',
@@ -154,12 +154,12 @@ def build_figure1(
         'ProteinMPNN': 'ProteinMPNN\n(One- → Two-shot)',
         'ESM3-small-open': 'ESM3-small-open\n(Masked → Indep.)',
         'ESM-MSR': 'ESM-MSR\n(WT- → Dual-view)',
-        'MutateEverything': 'Mutate Everything\n(Stg. 1 → Stg. 2)',
+        'MutateEverything': 'Mutate Everything\n(Stg. 1 → 2)',
         'ThermoMPNN': 'ThermoMPNN\n(Single → -D)',
         'SPURS': 'SPURS\n(Single → -multi)',
-        'GeoDDG-3D': 'GeoDDG-3D\n(Add. singles → double)',
-        'best other ddG': 'GeoDDG-3D\n(Add. singles → double)',
-        'Rosetta': 'Rosetta\n(Add. singles → double)',
+        'GeoDDG-3D': 'GeoDDG-3D\n(Singles → double)',
+        'best other ddG': 'GeoDDG-3D\n(Singles → double)',
+        'Rosetta': 'Rosetta\n(Singles → double)',
     }
     cols2 = [dict(c, label=_lbl_bc.get(c['name'], c['label'])) for c in cols2]
     cols3 = [dict(c, label=_lbl_d.get(c['name'], c['label'])) for c in cols3]
@@ -206,9 +206,9 @@ def build_figure1(
     #   c (middle): Rectified NDCG@96, singles vs doubles (displays cols2 x-axis labels)
     #   d (bottom): Additive vs epistatic double-mutant Spearman's rho (displays cols3 x-axis labels)
     rx0, rx1 = 0.568, 0.992
-    ax_b = fig.add_axes([rx0, 0.724, rx1 - rx0, 0.220])
-    ax_c = fig.add_axes([rx0, 0.472, rx1 - rx0, 0.220])
-    ax_d = fig.add_axes([rx0, 0.104, rx1 - rx0, 0.222])
+    ax_b = fig.add_axes([rx0, 0.738, rx1 - rx0, 0.214])
+    ax_c = fig.add_axes([rx0, 0.496, rx1 - rx0, 0.214])
+    ax_d = fig.add_axes([rx0, 0.130, rx1 - rx0, 0.214])
 
     fig1_cats = {
         'zeroshot': 'Zero-shot',
@@ -262,6 +262,12 @@ def build_figure1(
         for txt in ax_s.texts:
             if txt.get_fontsize() < 7.8:
                 txt.set_fontsize(7.8)
+    for ax_rot in (ax_c, ax_d):
+        for lbl in ax_rot.get_xticklabels():
+            lbl.set_rotation(45)
+            lbl.set_ha('right')
+            lbl.set_rotation_mode('anchor')
+            lbl.set_linespacing(0.88)
 
     # Nature-style bold lowercase sans-serif sub-figure annotations: a (left), b/c/d (right stack)
     fig.canvas.draw()

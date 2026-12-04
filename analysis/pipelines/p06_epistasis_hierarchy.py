@@ -1014,6 +1014,109 @@ def _draw_hierarchy_axes(axes, T: pd.DataFrame, model_entries: list[tuple[str, s
         ax.set_title(level_title, fontsize=fs_ttl, fontweight='bold', pad=22 if compact_fonts else 26)
 
 
+def hier_entries_deployed_compact() -> list[tuple[str, str, str, str]]:
+    """Compact single-line labels for horizontal Figure 2d bars (deployed double_AB − single_add)."""
+    return [
+        _hier_entry('ProSST', 'ProSST', 'ProSST (Dual − WT)'),
+        _hier_entry('ProteinMPNN', 'ProteinMPNN', 'ProteinMPNN (2-shot − 1-shot)'),
+        _hier_entry('ESM3-small-open', 'ESM3-small-open', 'ESM3-small-open (Indep. − Masked)'),
+        _hier_entry(P0_EPI_NAME, 'ESM-MSR', 'ESM-MSR (Dual − WT)'),
+        _hier_entry(P0_CTX_NAME, 'ESM-MSR', 'ESM-MSR (Dual-WT adapters*)', M.VARIANT_COLOR['ESM-MSR ctx ctrl']),
+        _hier_entry('ME stage 2', 'MutateEverything', 'Mutate Everything (Stg. 2 − 1)'),
+        _hier_entry('ThermoMPNN-D', 'ThermoMPNN', 'ThermoMPNN (−D − 1)'),
+        _hier_entry('SPURS multi', 'SPURS', 'SPURS (−multi − 1)'),
+        _hier_entry('GeoDDG-3D', 'GeoDDG-3D', 'GeoDDG-3D (AB − add)'),
+        _hier_entry('Rosetta', 'Rosetta', 'Rosetta (AB − add)'),
+    ]
+
+
+def _draw_hierarchy_axes_horizontal(
+    axes,
+    T: pd.DataFrame,
+    model_entries: list[tuple[str, str, str, str]],
+    levels: list[tuple[str, str]],
+    overlay_sub0: bool = True,
+    yt_fontsize: float = 12.6,
+    val_fontsize: float = 12.6,
+    ttl_fontsize: float = 13.8,
+) -> None:
+    """Draw the 5-level epistasis hierarchy rotated 90 deg clockwise (5 stacked horizontal bar rows)."""
+    cols = [dict(name=n, cat=c, color=col, label=lab) for n, c, col, lab in model_entries if (T['model'] == n).any()]
+    ys, spans = style.layout_grouped_columns(cols, gap=1.90)
+    metric_names = [m for m, _ in levels] + ([f'{m}_sub0' for m, _ in levels] if overlay_sub0 else [])
+    sub_T = T[T['metric'].isin(metric_names) & T['model'].isin([c['name'] for c in cols])]
+    lo_ = float(np.nanmin(sub_T[['lo', 'value']].to_numpy()))
+    hi_ = float(np.nanmax(sub_T[['hi', 'value']].to_numpy()))
+    xlim = (min(-0.12, lo_ - 0.04), max(1.08, hi_ + 0.18))
+    x_pad = 0.022 * (xlim[1] - xlim[0])
+    dash_hw = 0.44
+    level_colors = ['#0f172a', '#1d4ed8', '#c2410c', '#047857', '#6d28d9']
+
+    for idx, (ax, (metric, level_title)) in enumerate(zip(axes, levels)):
+        if metric == 'naive_rho':
+            r_ctrl = T[(T['model'] == '−dG_add') & (T['metric'] == 'naive_rho')]
+            if len(r_ctrl) and np.isfinite(r_ctrl.iloc[0]['value']):
+                ax.axvline(float(r_ctrl.iloc[0]['value']), color='#c0392b', ls=':', lw=2.0, zorder=2.6)
+        for c, y in zip(cols, ys):
+            r = T[(T['model'] == c['name']) & (T['metric'] == metric)].iloc[0]
+            val_sub0 = np.nan
+            if overlay_sub0:
+                r_sub0 = T[(T['model'] == c['name']) & (T['metric'] == f'{metric}_sub0')]
+                if len(r_sub0) and np.isfinite(r_sub0.iloc[0]['value']):
+                    val_sub0 = float(r_sub0.iloc[0]['value'])
+                    ax.plot([val_sub0, val_sub0], [y - dash_hw, y + dash_hw], color='#111111', lw=2.3, zorder=4.2, solid_capstyle='butt')
+            ax.barh(y, r.value, height=0.68, color=c['color'], alpha=0.88 if overlay_sub0 else 0.92, edgecolor='black', lw=0.75, zorder=3)
+            ax.errorbar(r.value, y, xerr=[[max(r.value - r.lo, 0)], [max(r.hi - r.value, 0)]], fmt='none', ecolor=style.RING, elinewidth=1.3, capsize=2.4, zorder=5)
+            x_txt = max(r.hi, r.value, val_sub0 if np.isfinite(val_sub0) else 0.0, 0.0) + x_pad
+            ax.text(
+                x_txt, y, f'{r.value:.2f}',
+                ha='left', va='center', fontsize=val_fontsize, zorder=8,
+                bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.25),
+            )
+        if metric == 'naive_rho':
+            handles = []
+            if overlay_sub0:
+                handles.append(Line2D([0], [0], color='#111111', marker='|', markersize=10, markeredgewidth=2.3, ls='None', label=r'$\Delta G_{\mathrm{add}} > 0$'))
+            r_ctrl = T[(T['model'] == '−dG_add') & (T['metric'] == 'naive_rho')]
+            if len(r_ctrl) and np.isfinite(r_ctrl.iloc[0]['value']):
+                handles.append(Line2D([0], [0], color='#c0392b', ls=':', lw=2.0, label=r'$-\Delta G_{\mathrm{add}}$'))
+            if handles:
+                ax.legend(
+                    handles=handles, loc='lower right', bbox_to_anchor=(0.995, 0.01),
+                    ncol=1, fontsize=12.6, frameon=True, facecolor='white', framealpha=0.94,
+                    edgecolor='#cccccc', handlelength=1.1, handletextpad=0.35, borderpad=0.28, labelspacing=0.25,
+                )
+        ax.set_yticks(ys)
+        ax.set_yticklabels([c['label'] for c in cols], fontsize=yt_fontsize, ha='right', va='center')
+        ax.set_ylim(ys[-1] + 0.68, ys[0] - 0.68)  # inverted: canonical top -> bottom
+        ax.set_xlim(*xlim)
+        xt_lo = -0.4 if xlim[0] <= -0.35 else (-0.2 if xlim[0] <= -0.15 else 0.0)
+        ax.set_xticks(np.round(np.arange(xt_lo, 0.81, 0.2), 1))
+        ax.tick_params(axis='x', labelsize=12.6, labelbottom=(idx == len(levels) - 1))
+        if idx == len(levels) - 1:
+            ax.set_xlabel("level metric: pooled Spearman's ρ (higher is better)", fontsize=13.4, labelpad=6)
+        ax.axvline(0, color='black', lw=0.9, zorder=2.5)
+        ax.grid(axis='x', color=style.GRID, lw=0.6, zorder=0)
+        ax.spines['top'].set_visible(False)
+        ax.spines['right'].set_visible(False)
+        for i, (cat, (y0, y1)) in enumerate(spans.items()):
+            if i % 2:
+                ax.axhspan(y0 - 0.85, y1 + 0.85, color='#000000', alpha=0.045, lw=0, zorder=0)
+            tr = ax.get_yaxis_transform()
+            ax.plot([1.014, 1.014], [y0 - 0.34, y1 + 0.34], transform=tr, clip_on=False, color='#444444', lw=1.2)
+            y_lbl = (y0 + y1) / 2 + (-0.30 if cat == 'zeroshot' else (0.25 if cat == 'transfer' else 0.0))
+            ax.text(
+                1.028, y_lbl, SHORT_CATS[cat],
+                transform=tr, ha='left', va='center', rotation=-90,
+                fontsize=12.6, fontweight='bold', color='#333333',
+            )
+        ax.set_title(
+            f'{idx + 1}. {level_title}',
+            loc='left', fontsize=ttl_fontsize, fontweight='bold',
+            color=level_colors[idx % len(level_colors)], pad=5,
+        )
+
+
 def _draw_hierarchy_figure(T: pd.DataFrame, split_lbl: str, out_stem, model_entries: list, levels: list, foot: list[str], title_desc: str = 'epistasis predicted level by level', overlay_sub0: bool = False, panel_letter: str | None = None) -> None:
     nd, nn = int(T['n_domains'].iloc[0]), int(T['n_doubles'].iloc[0])
     fig_w = 17.6 if len(levels) == 5 else 14.5
