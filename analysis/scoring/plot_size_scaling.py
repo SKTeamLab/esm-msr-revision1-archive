@@ -61,14 +61,15 @@ SPECS = [
     dict(key='geoddg', label='GeoDDG-3D (FASPR)', color=BY_NAME['GeoDDG-3D'].color, marker='v', hollow=False, ls='--', lw=2.1),
 ]
 
-# Deduplicated model families for Panel A (models with identical B=1 VRAM merged into one curve)
+# Deduplicated model families for Panel B (models with identical B=1 VRAM merged into one curve; CPU RAM uses ram_rss_peak_gb)
 VRAM_FAMILIES = [
-    dict(key='esm_msr_wt', label='ESM-MSR (all variants)', short='ESM-MSR (all)', color=C_ESM_BLACK, marker='D', ls='-', lw=2.4, z=6),
-    dict(key='me_st2', label='Mutate Everything (St1 / St2)', short='Mutate Everything', color=BY_NAME['MutateEverything'].color, marker='h', ls='-', lw=2.1, z=5),
-    dict(key='prosst', label='ProSST-2048', short='ProSST-2048', color=BY_NAME['ProSST'].color, marker='X', ls=':', lw=2.1, z=4),
-    dict(key='spurs_single', label='SPURS (single / multi)', short='SPURS', color=BY_NAME['SPURS'].color, marker='s', ls='-', lw=2.1, z=4),
-    dict(key='proteinmpnn', label='ProteinMPNN', short='ProteinMPNN', color=BY_NAME['ProteinMPNN'].color, marker='d', ls='-.', lw=2.1, z=4),
-    dict(key='thermompnn_d', label='ThermoMPNN / -D', short='ThermoMPNN / -D', color=BY_NAME['ThermoMPNN'].color, marker='p', ls='-', lw=2.1, z=4),
+    dict(key='esm_msr_wt', label='ESM-MSR (all GPU variants)', short='ESM-MSR (GPU)', color=C_ESM_BLACK, marker='D', hollow=False, ls='-', lw=2.4, z=6, mem_col='vram_min_alloc_gb'),
+    dict(key='esm_msr_wt_cpu', label='ESM-MSR (WT-view, CPU RAM)', short='ESM-MSR (CPU RAM)', color=C_ESM_MID, marker='o', hollow=True, ls=':', lw=2.1, z=6, mem_col='ram_rss_peak_gb'),
+    dict(key='me_st2', label='Mutate Everything (St1 / St2)', short='Mutate Everything', color=BY_NAME['MutateEverything'].color, marker='h', hollow=False, ls='-', lw=2.1, z=5, mem_col='vram_min_alloc_gb'),
+    dict(key='prosst', label='ProSST-2048', short='ProSST-2048', color=BY_NAME['ProSST'].color, marker='X', hollow=False, ls=':', lw=2.1, z=4, mem_col='vram_min_alloc_gb'),
+    dict(key='spurs_single', label='SPURS (single / multi)', short='SPURS', color=BY_NAME['SPURS'].color, marker='s', hollow=False, ls='-', lw=2.1, z=4, mem_col='vram_min_alloc_gb'),
+    dict(key='proteinmpnn', label='ProteinMPNN', short='ProteinMPNN', color=BY_NAME['ProteinMPNN'].color, marker='d', hollow=False, ls='-.', lw=2.1, z=4, mem_col='vram_min_alloc_gb'),
+    dict(key='thermompnn_d', label='ThermoMPNN / -D', short='ThermoMPNN / -D', color=BY_NAME['ThermoMPNN'].color, marker='p', hollow=False, ls='-', lw=2.1, z=4, mem_col='vram_min_alloc_gb'),
 ]
 
 # Deduplicated single-mutant specs for Panel B (SPURS single only; CPU WT-view added; indep+marg & ME St1+St2 merged)
@@ -208,16 +209,19 @@ def compute_vram_fits(df: pd.DataFrame, df_ext: pd.DataFrame) -> list[dict]:
     out = []
     for fam in VRAM_FAMILIES:
         key = fam['key']
+        mem_col = fam.get('mem_col', 'vram_min_alloc_gb')
         sub = df[df['model'] == key].sort_values('seq_len')
-        if sub.empty:
+        if sub.empty or mem_col not in sub.columns:
             continue
-        ok = sub[sub['status'] == 'ok'].copy()
+        ok = sub[(sub['status'] == 'ok') & sub[mem_col].notna()].copy()
+        if ok.empty:
+            continue
 
         L_a4500 = ok['seq_len'].to_numpy(dtype=float)
-        V_a4500 = ok['vram_min_alloc_gb'].to_numpy(dtype=float)
+        V_a4500 = ok[mem_col].to_numpy(dtype=float)
 
         L_ext, V_ext = np.array([]), np.array([])
-        if not df_ext.empty:
+        if mem_col == 'vram_min_alloc_gb' and not df_ext.empty:
             esub = df_ext[(df_ext['model'] == key) & (df_ext['status'] == 'ok')].sort_values('seq_len')
             esub = esub[esub['seq_len'] > (L_a4500.max() if len(L_a4500) else 0)].head(1)
             if len(esub):
@@ -278,11 +282,13 @@ def _draw_vram_panel(ax_vram, fits: list[dict]) -> None:
     for f in fits:
         fam = f['fam']
         z = fam['z']
+        hollow = fam.get('hollow', False)
         ax_vram.plot(
             f['L_all'], f['V_all'],
             color=fam['color'], ls=fam['ls'], lw=fam['lw'], alpha=0.95,
-            marker=fam['marker'], ms=5.6 if fam['key'] == 'esm_msr_wt' else 5.0,
-            mfc=fam['color'], mec=fam['color'], mew=0.7,
+            marker=fam['marker'], ms=5.6 if 'esm_msr' in fam['key'] else 5.0,
+            mfc='white' if hollow else fam['color'],
+            mec=fam['color'], mew=1.5 if hollow else 0.7,
             label=fam['label'], zorder=z,
         )
         L_start = float(f['L_all'][-1])
@@ -311,12 +317,12 @@ def _draw_vram_panel(ax_vram, fits: list[dict]) -> None:
     ax_vram.axvline(2048, color='#aaaaaa', ls=':', lw=0.9, zorder=1)
     ax_vram.text(2048 * 1.15, 11.2, 'tiled\nextensions', fontsize=7.2, color='#777777', va='center', ha='left')
 
-    tbl_lines = ['Est. max L         16G   24G   32G   40G']
-    tbl_lines.append('─' * 40)
+    tbl_lines = ['Est. max L          16G   24G   32G   40G']
+    tbl_lines.append('─' * 41)
     for f in sorted(fits, key=lambda x: x['tier_L'][32]):
         tl = f['tier_L']
         tbl_lines.append(
-            f"{f['fam']['short']:<17s}{_fmt_L(tl[16]):>5s} {_fmt_L(tl[24]):>5s} {_fmt_L(tl[32]):>5s} {_fmt_L(tl[40]):>5s}"
+            f"{f['fam']['short']:<18s}{_fmt_L(tl[16]):>5s} {_fmt_L(tl[24]):>5s} {_fmt_L(tl[32]):>5s} {_fmt_L(tl[40]):>5s}"
         )
     ax_vram.text(
         0.022, 0.978, '\n'.join(tbl_lines),
@@ -333,7 +339,7 @@ def _draw_vram_panel(ax_vram, fits: list[dict]) -> None:
     ax_vram.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_vram], fontsize=7.8, rotation=30, ha='right')
     ax_vram.xaxis.set_minor_formatter(mticker.NullFormatter())
     ax_vram.set_xlabel('Protein length $L$ (residues, log scale)')
-    ax_vram.set_ylabel('Minimum peak allocated VRAM at $B=1$ (GB)')
+    ax_vram.set_ylabel('Minimum peak VRAM / CPU RAM at $B=1$ (GB)')
     ax_vram.grid(True, color=style.GRID, lw=0.6, zorder=0)
 
 
@@ -504,11 +510,11 @@ def _build_legend_handles(panel_mode: str = 'fig5') -> list[Line2D]:
     """Return unified legend handles with panel cross-references for either fig5 (b-d) or 3-panel (a-c)."""
     p_vram, p_1m, p_2m = ('b', 'c', 'd') if panel_mode == 'fig5' else ('a', 'b', 'c')
     return [
-        Line2D([0], [0], color=C_ESM_BLACK, marker='D', ms=5.6, mfc=C_ESM_BLACK, mec=C_ESM_BLACK, ls='-', lw=2.4, label=f'ESM-MSR (Dual-view; {p_vram}: all variants)'),
+        Line2D([0], [0], color=C_ESM_BLACK, marker='D', ms=5.6, mfc=C_ESM_BLACK, mec=C_ESM_BLACK, ls='-', lw=2.4, label=f'ESM-MSR (Dual-view; {p_vram}: all GPU)'),
         Line2D([0], [0], color=C_ESM_DARK, marker='s', ms=5.5, mfc=C_ESM_DARK, mec=C_ESM_DARK, ls='-', lw=2.1, label=f'ESM-MSR (Indep. masking; {p_1m}: +Marginal)'),
         Line2D([0], [0], color=C_ESM_LIGHT, marker='^', ms=5.5, mfc=C_ESM_LIGHT, mec=C_ESM_LIGHT, ls='-', lw=2.1, label=f'ESM-MSR (Masked marginal, {p_2m})'),
         Line2D([0], [0], color=C_ESM_BLACK, marker='D', ms=5.5, mfc='white', mec=C_ESM_BLACK, mew=1.5, ls='--', lw=2.2, label=f'ESM-MSR (WT-view, GPU; {p_2m}: additive only)'),
-        Line2D([0], [0], color=C_ESM_MID, marker='o', ms=5.5, mfc='white', mec=C_ESM_MID, mew=1.5, ls=':', lw=2.1, label=f'ESM-MSR (WT-view, 6-core CPU, {p_1m})'),
+        Line2D([0], [0], color=C_ESM_MID, marker='o', ms=5.5, mfc='white', mec=C_ESM_MID, mew=1.5, ls=':', lw=2.1, label=f'ESM-MSR (WT-view, 6-core CPU, {p_vram}–{p_1m})'),
         Line2D([0], [0], color=C_PER_VAR, marker='o', ms=6.0, mfc=C_PER_VAR, mec='white', mew=1.0, ls='-', lw=2.5, label=f'ESM-MSR Dual-view per-variant ({p_2m}, right axis)'),
         Line2D([0], [0], color=BY_NAME['SPURS'].color, marker='s', ms=5.2, mfc=BY_NAME['SPURS'].color, mec=BY_NAME['SPURS'].color, ls='-', lw=2.0, label=f'SPURS-multi (hollow: single, {p_1m})'),
         Line2D([0], [0], color=BY_NAME['ThermoMPNN'].color, marker='p', ms=5.4, mfc=BY_NAME['ThermoMPNN'].color, mec=BY_NAME['ThermoMPNN'].color, ls='-', lw=2.0, label='ThermoMPNN-D (hollow: single SSM)'),
@@ -655,14 +661,17 @@ def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[
     )
 
     (ann_dir / 'figure5_panel_b.txt').write_text(
-        'Figure 5, Panel b: Minimum peak allocated GPU VRAM at batch size B = 1 versus protein length L\n'
+        'Figure 5, Panel b: Minimum peak allocated GPU VRAM and CPU RAM at batch size B = 1 versus protein length L\n'
         '\n'
         'Description:\n'
-        '  Measured on a fixed-slot NVIDIA RTX A4500 (20 GB) across shared ProteinGym / truncated structures (L = 32..16,384)\n'
-        '  plus single next-step / half-step B = 1 probes at 95% card allowance on RTX 5090 (32 GB). Dashed continuations\n'
-        '  show non-negative quadratic fits V(L) = a + b*L + c*L^2 to the final three empirical points up to 40 GB.\n'
-        '  Horizontal reference lines mark common GPU VRAM tiers (16, 24, 32, 40 GB); shaded region (L > 2,048) indicates\n'
-        '  tiled extensions. Inset table reports estimated maximum protein length L_max at each VRAM tier.\n'
+        '  GPU VRAM measured on a fixed-slot NVIDIA RTX A4500 (20 GB) across shared ProteinGym / truncated structures\n'
+        '  (L = 32..16,384) plus single next-step / half-step B = 1 probes at 95% card allowance on RTX 5090 (32 GB).\n'
+        '  CPU RAM (dotted grey curve with hollow circles) reports peak process RSS (`ram_rss_peak_gb`) for\n'
+        '  ESM-MSR (WT-view, 6-core CPU, float32) from L = 32 (7.73 GB) through L = 2,048 (27.76 GB; OOM at L = 4,096\n'
+        '  on 60 GB RAM). Dashed continuations show non-negative quadratic fits V(L) = a + b*L + c*L^2 to the final\n'
+        '  three empirical points up to 40 GB. Horizontal reference lines mark common memory tiers (16, 24, 32, 40 GB);\n'
+        '  shaded region (L > 2,048) indicates tiled extensions. Inset table reports estimated maximum protein length\n'
+        '  L_max at each memory tier (including ESM-MSR CPU RAM: 1.35k / 1.86k / 2.25k / 2.58k at 16/24/32/40 GB).\n'
     )
 
     (ann_dir / 'figure5_panel_c.txt').write_text(
@@ -699,7 +708,7 @@ def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[
         'Panels:\n'
         '  a: Post-screening 3D visualization of human ubiquitin (1UBQ, 76 aa) in ChimeraX-ESM-MSR after a WT-only\n'
         '     single-mutant screen through the plugin GUI (top 5 non-Cys/Pro stabilizing candidates >= +0.415 kcal/mol).\n'
-        '  b: Minimum peak allocated GPU VRAM at B = 1 vs protein length L with final-3-point quadratic fits to 40 GB.\n'
+        '  b: Minimum peak allocated GPU VRAM and CPU RAM (WT-view) at B = 1 vs protein length L with final-3-point quadratic fits to 40 GB.\n'
         '  c: Full single-mutant screen (19L variants) wall-clock time vs protein length L (RTX A4500 20 GB + 6-CPU baselines).\n'
         '  d: Full double-mutant screen (361*L*(L-1)/2 variants) time vs L (left axis, 24 h cap) overlaid with\n'
         '     ESM-MSR Dual-view per-variant double-mutant cost in ms/variant (= s / 1,000 doubles) on the right y-axis.\n'
