@@ -2260,34 +2260,37 @@ def build_figure4(
         )
         n_prot = int(d.n_proteins.iloc[0])
         if ds == 'domainome':
-            ttl = f'Domainome (held-out), single mutants only ({n_prot} proteins)'
+            ax_titles.append((axes_bc[0, c], f'Domainome (held-out): hit rate ({n_prot} proteins)'))
+            ax_titles.append((axes_bc[1, c], f'Domainome (held-out): hit recovery ({n_prot} proteins)'))
         else:
-            ttl = f'Homology-Restricted MegaScale test set, single mutants only [excl. Cys] ({n_prot} proteins)'
-        ax_titles.append((axes_bc[0, c], ttl))
+            ax_titles.append((axes_bc[0, c], f'MegaScale test [excl. Cys]: hit rate ({n_prot} proteins)'))
+            ax_titles.append((axes_bc[1, c], f'MegaScale test [excl. Cys]: hit recovery ({n_prot} proteins)'))
         axes_bc[1, c].set_xlabel('variants screened per protein (K)')
 
-    for r_i, (A_cur, nm) in enumerate(((A_all, 'all held-out assays'), (A_enz, 'held-out enzymes'))):
+    for r_i, (A_cur, nm) in enumerate(((A_all, 'all held-out'), (A_enz, 'held-out enzymes'))):
         _draw_curve_panel(
             axes_bc[r_i, 2], A_cur, fams, flab, specs, False, 'hit_rate', 'rand_hit', None,
             'fraction of the K picks\nthat hurt (lower is better)',
         )
-        ax_titles.append((axes_bc[r_i, 2], f'ProteinGym Activity, {nm}, single mutants ({int(A_cur.n_assays.iloc[0])} assays)'))
+        ax_titles.append((axes_bc[r_i, 2], f'ProteinGym Activity: {nm} ({int(A_cur.n_assays.iloc[0])} assays)'))
         axes_bc[r_i, 2].set_ylim(0, None)
     axes_bc[1, 2].set_xlabel('variants screened per assay (K)')
 
-    # Wrap panel titles to column width
+    # Fit every b-g panel title cleanly on a single line (shrinking font size if needed)
     fig.canvas.draw()
     r_rend = fig.canvas.get_renderer()
     for ax_t, raw_t in ax_titles:
-        ax_t.set_title(
-            style.wrap_to_px(fig, raw_t, 0.97 * ax_t.get_window_extent(r_rend).width, fontsize=9.8, fontweight='bold'),
-            loc='left', fontsize=9.8, pad=6,
-        )
+        max_w = 0.99 * ax_t.get_window_extent(r_rend).width
+        fs_t = 9.2
+        t_obj = ax_t.set_title(raw_t, loc='left', fontsize=fs_t, fontweight='bold', pad=6)
+        while fs_t > 6.5 and t_obj.get_window_extent(r_rend).width > max_w:
+            fs_t -= 0.2
+            t_obj.set_fontsize(fs_t)
 
     # Nature-style sub-figure annotations: 'a' (top), then column-major 'b'/'c' (MegaScale), 'd'/'e' (Domainome), 'f'/'g' (ProteinGym Activity)
     fig.canvas.draw()
-    y_row0 = axes_bc[0, 0].get_position().y1 + 0.036
-    y_row1 = axes_bc[1, 0].get_position().y1 + 0.036
+    y_row0 = axes_bc[0, 0].get_position().y1 + 0.025
+    y_row1 = axes_bc[1, 0].get_position().y1 + 0.025
     fig.text(0.008, 0.992, 'a', ha='left', va='top', fontsize=15, fontweight='bold')
     col_letters = (('b', 'c'), ('d', 'e'), ('f', 'g'))
     for col_i, (top_ltr, bot_ltr) in enumerate(col_letters):
