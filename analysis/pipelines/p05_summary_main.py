@@ -377,25 +377,65 @@ def _draw_thermo(ax, th: dict, ylim=None) -> list:
     offs = np.linspace(-spread / 2, spread / 2, len(models))
     ov_labels = _overlap_short_labels()
     for i, d in enumerate(sets):
+        sub_d = S[S['dataset'] == d].set_index('model')
         for j, m in enumerate(models):
-            r = S[(S['dataset'] == d) & (S['model'] == m)]
-            if len(r) and r.iloc[0]['leak_flag']:
+            if m not in sub_d.index:
+                continue
+            r0 = sub_d.loc[m]
+            if isinstance(r0, pd.DataFrame):
+                r0 = r0.iloc[0]
+            if r0['leak_flag']:
                 x_pt = i + offs[j]
-                y_pt = float(r.iloc[0]['rho'])
+                y_pt = float(r0['rho'])
                 ax.plot(x_pt, y_pt, marker='o', ms=10.5, mfc='none', mec=style.RING, mew=1.1, ls='none', zorder=6)
                 lbl = ov_labels.get((d, m))
                 if lbl:
-                    lo_ci, hi_ci = float(r.iloc[0]['lo']), float(r.iloc[0]['hi'])
-                    # Place GeoDDG-3D labels above (except S461 where it sits near neighbours -> below), ESM3ΔG labels below
-                    place_above = (m == 'GeoDDG-3D' and d != 's461')
-                    pad_y = 0.036 if (m == 'ESM3ΔG' and d == 's2648') else 0.026
-                    y_txt = (hi_ci + pad_y) if place_above else (lo_ci - pad_y)
-                    va_txt = 'bottom' if place_above else 'top'
-                    ax.text(
-                        x_pt, y_txt, lbl, ha='center', va=va_txt,
-                        fontsize=6.6, fontweight='semibold', color=style.RING, zorder=8,
-                        bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.4),
-                    )
+                    lo_ci, hi_ci = float(r0['lo']), float(r0['hi'])
+                    # Always place GeoDDG-3D above and ESM3ΔG below, clearing immediate neighbor whiskers
+                    place_above = (m == 'GeoDDG-3D')
+                    nbr_js = [k for k in (j - 1, j + 1) if 0 <= k < len(models) and models[k] in sub_d.index]
+                    if place_above:
+                        ref_hi = max(hi_ci, y_pt + 0.025)
+                        if d == 's461':
+                            for k in nbr_js:
+                                rk = sub_d.loc[models[k]]
+                                if isinstance(rk, pd.DataFrame):
+                                    rk = rk.iloc[0]
+                                ref_hi = max(ref_hi, float(rk['hi']))
+                        pad_top = 0.022 if d == 'ssym' else 0.034
+                        y_txt = ref_hi + pad_top
+                        va_txt = 'bottom'
+                        anchor_y = max(hi_ci, y_pt + 0.024)
+                    else:
+                        ref_lo = min(lo_ci, y_pt - 0.025)
+                        for k in nbr_js:
+                            rk = sub_d.loc[models[k]]
+                            if isinstance(rk, pd.DataFrame):
+                                rk = rk.iloc[0]
+                            ref_lo = min(ref_lo, float(rk['lo']))
+                        if d == 'ptmul' and 'SPURS' in sub_d.index:
+                            rsp = sub_d.loc['SPURS']
+                            if isinstance(rsp, pd.DataFrame):
+                                rsp = rsp.iloc[0]
+                            ref_lo = min(ref_lo, float(rsp['lo']))
+                        y_txt = ref_lo - 0.036
+                        va_txt = 'top'
+                        anchor_y = min(lo_ci, y_pt - 0.024)
+                    need_leader = abs(y_txt - anchor_y) > 0.052
+                    if need_leader:
+                        ax.annotate(
+                            lbl, (x_pt, anchor_y), xytext=(x_pt, y_txt), textcoords='data',
+                            ha='center', va=va_txt, fontsize=6.6, fontweight='semibold', color=style.RING,
+                            arrowprops=dict(arrowstyle='-', color=style.RING, lw=0.55, alpha=0.55, shrinkA=1.5, shrinkB=2.0),
+                            bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.35),
+                            zorder=8,
+                        )
+                    else:
+                        ax.text(
+                            x_pt, y_txt, lbl, ha='center', va=va_txt,
+                            fontsize=6.6, fontweight='semibold', color=style.RING, zorder=8,
+                            bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.35),
+                        )
     hs = [Line2D([0], [0], label=label_ov.get(m, MODELS[m]['label']), **style.marker_kwargs(m, size=6.8)) for m in models]
     flagged = [m for m in models if S[S['model'] == m]['leak_flag'].any()]
     hs.append(Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.1, ls='none', label=f'training overlap ({", ".join(flagged)})'))
@@ -819,7 +859,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     )
     _draw_pg_subset(axb, pg_main, ['x0', 'x1'], ylim=(0.04, 1.15), ncol_leg=2, leg_loc='upper right', leg_anchor=(0.992, 0.992), leg_fs=7.0)
     axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
-    # Audit check: MutateEverything on MGnify uses Stage 2 partial shards (Stage 1 missing; s2/s3 incomplete)
+    # Audit check: MutateEverything on MGnify uses Stage 2 (Stage 1 singles predictions still missing)
     from msr_analysis.paths import MSR_ROOT as _MSR_ROOT
     _mg_tbl = results_dir('mgnify', create=False) / 'mgnify_models_per_scaffold.csv'
     _me_mg_partial = True
@@ -831,7 +871,10 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
             _cov = float(_me_r['coverage'].iloc[0])
             _ro = str(_me_r['readout'].iloc[0])
             _me_mg_partial = (_cov < 0.999) or ('partial' in _ro.lower()) or ('stage 2' in _ro.lower())
-            _me_mg_note = f'ME MGnify St2 ({_cov * 100:.1f}% WTs)'
+            if _cov >= 0.999 and 'stage 2' in _ro.lower():
+                _me_mg_note = 'ME MGnify St2 (100% WTs; no St1)'
+            else:
+                _me_mg_note = f'ME MGnify St2 ({_cov * 100:.1f}% WTs)'
     if _me_mg_partial:
         _add_partial_watermark(axb, _me_mg_note)
 

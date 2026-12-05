@@ -1134,20 +1134,36 @@ def draw_property_sigma_panel(
                 med = float(np.median(y[use_k]))
                 ax.plot([c - w / 2, c + w / 2], [med, med], color='#333333', lw=1.7, zorder=5)
                 if k > 0:
-                    if dense:
-                        # Alternate above IQR box (odd k: 0.25, 0.75) and below IQR box (even k: 0.5, 1.0) so adjacent medians never collide
-                        if k % 2 == 1:
-                            y_lbl, va_lbl = max(med, float(q3)) + 0.016, 'bottom'
-                        else:
-                            y_lbl, va_lbl = min(med, float(q1)) - 0.016, 'top'
+                    if not compact:
+                        # Place median Δρ values cleanly in two staggered sub-rows just inside the bottom x-axis
+                        # so adjacent labels stay well separated even at the Nature 5 pt printed floor,
+                        # with zero obstruction of the data cloud above.
+                        y_ax_lbl = 0.088 if (k % 2 == 1) else 0.014
+                        ax.text(
+                            c, y_ax_lbl, f'{med:+.3f}', transform=ax.get_xaxis_transform(),
+                            ha='center', va='bottom', fontsize=f_mean, fontweight='semibold',
+                            color='#222222', zorder=8,
+                        )
                     else:
-                        y_lbl, va_lbl = med + 0.012, 'bottom'
-                    ax.text(
-                        c, y_lbl, f'{med:+.3f}', ha='center', va=va_lbl,
-                        fontsize=f_mean, fontweight='semibold', zorder=8,
-                        bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.05),
-                    )
+                        if dense:
+                            if k % 2 == 1:
+                                y_lbl, va_lbl = max(med, float(q3)) + 0.016, 'bottom'
+                            else:
+                                y_lbl, va_lbl = min(med, float(q1)) - 0.016, 'top'
+                        else:
+                            y_lbl, va_lbl = med + 0.012, 'bottom'
+                        ax.text(
+                            c, y_lbl, f'{med:+.3f}', ha='center', va=va_lbl,
+                            fontsize=f_mean, fontweight='semibold', zorder=8,
+                            bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.05),
+                        )
         tr = ax.get_xaxis_transform()
+        if not compact and i == 0:
+            ax.text(
+                pos[(cat, 0)], 0.014, 'Med.', transform=tr,
+                ha='center', va='bottom', fontsize=f_mean, fontweight='bold',
+                color='#555555', zorder=8,
+            )
         n_txt = f'{int(use.sum())}' + (f' of {len(g)}' if use.sum() < len(g) else '')
         ax.plot([x0 - 0.44, x1 + 0.44], [1.012, 1.012], transform=tr, clip_on=False, color='#444444', lw=1.3)
         hdr = f'{PG_CATEGORY_SHORT[cat]}\n({n_txt})' if compact else f'{PG_CATEGORY_LABEL[cat]} ({n_txt})'
@@ -1205,4 +1221,6 @@ def draw_property_sigma_panel(
     )
     ax.set_ylabel('Δρ versus ESM3-small-open', fontsize=lbl_fs)
     if not compact:
+        ylo, yhi = ax.get_ylim()
+        ax.set_ylim(min(ylo, -0.535), yhi)
         ax.tick_params(axis='y', labelsize=9.2)

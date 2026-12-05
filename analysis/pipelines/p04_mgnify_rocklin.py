@@ -770,9 +770,11 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
         me = [x[0] for x in me_pairs]
         n_sh = [x[1] for x in me_pairs]
         if all(x is not None and np.isfinite(x).any() for x in me):
+            all_fin = all(bool(np.isfinite(x).all()) for x in me)
             sh_tag = '/'.join(str(n) for n in n_sh)
+            ro_lbl = 'stage 2, every variant' if all_fin else f'stage 2 partial ({sh_tag} shards)'
             preds['MutateEverything'] = (
-                f'stage 2 partial ({sh_tag} shards)',
+                ro_lbl,
                 me,
                 [linked(p, dg_wt, **TOBIT) for p in me],
             )

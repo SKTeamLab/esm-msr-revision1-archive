@@ -5,8 +5,7 @@ MGnify,SPURS,SPURS-multi,0.6148,0.0140,3,0.5998,0.6275,5505,5505,1.0000,False
 MGnify,ThermoMPNN,ThermoMPNN-D,0.5989,0.0054,3,0.5906,0.6070,5505,5505,1.0000,False
 MGnify,ProteinMPNN,direct,0.3902,0.0001,3,0.3825,0.3978,5505,5505,1.0000,False
 MGnify,ProSST,direct,0.4057,,1,0.3983,0.4129,5505,5505,1.0000,False
-MGnify,MutateEverything,stage 2 partial (91/89/91 shards),0.5970,0.0028,3,0.5899,0.6040,5442,5505,0.9886,False
-MGnify,"ESM-MSR, same scaffolds as MutateEverything",combined (latent),0.6766,0.0006,3,0.6694,0.6836,5442,5505,0.9886,False
+MGnify,MutateEverything,"stage 2, every variant",0.5972,0.0028,3,0.5902,0.6042,5505,5505,1.0000,False
 MGnify,GeoDDG-3D,direct,0.4830,,1,0.4768,0.4894,5505,5505,1.0000,False
 MGnify,ESM3dG,direct,0.7312,,1,0.7252,0.7371,5505,5505,1.0000,True
 MGnify,ESMtherm,direct,0.4909,,1,0.4849,0.4972,5505,5505,1.0000,False

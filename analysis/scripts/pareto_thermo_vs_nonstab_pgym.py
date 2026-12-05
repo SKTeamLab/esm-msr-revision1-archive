@@ -1941,21 +1941,20 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
             zorder=12,
         )
 
-    n_no_msa_pf = sum(1 for k in cont_pf_keys if 'MutateEverything' not in k)
-    n_msa_pf = len(cont_pf_keys) - n_no_msa_pf
     legend_handles = [
-        Line2D([0], [0], color=COL_NO_MSA, lw=1.85, ls='-', label=f'2-way Pareto, no MSA ({n_no_msa_pf} pairs; w ∈ [0, 1])'),
-        Line2D([0], [0], color=COL_MSA, lw=1.85, ls='-', label=f'2-way Pareto, with MSA ({n_msa_pf} pairs; w ∈ [0, 1])'),
-        Line2D([0], [0], color='#444444', lw=1.1, ls='--', alpha=0.72, label=f'Single-model frontier ({len(pf_s)} of {len(c9_df)} clean)'),
-        Line2D([0], [0], color='#555555', lw=1.1, ls=':', alpha=0.75, label='ESM-MSR σ = 0 → 0.5 → 1.0'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#c0392b', markeredgecolor='#222222', markeredgewidth=0.65, markersize=4.6, label='50/50 anchor + 95% CI (no MSA; ▲ = MSA)'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#8e7fa3', markeredgecolor='none', markersize=3.8, alpha=0.48, label=f'Other 2-way pair, 50/50 ({len(pair_df) - len(cont_pf_keys)} of {len(pair_df)})'),
-        Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='none', markersize=4.4, label='Single model (no MSA; ▲ = MSA)'),
+        Line2D([0], [0], color=COL_NO_MSA, lw=1.85, ls='-', label='2-way Pareto (no MSA; w ∈ [0,1])'),
+        Line2D([0], [0], color=COL_MSA, lw=1.85, ls='-', label='2-way Pareto (MSA; w ∈ [0,1])'),
+        Line2D([0], [0], color='#444444', lw=1.1, ls='--', alpha=0.72, label=f'Single-model Pareto ({len(pf_s)}/{len(c9_df)})'),
+        Line2D([0], [0], color='#555555', lw=1.1, ls=':', alpha=0.75, label='ESM-MSR σ: 0 → 0.5 → 1.0'),
+        Line2D([0], [0], marker='D', color='none', markerfacecolor='#c0392b', markeredgecolor='#222222', markeredgewidth=0.65, markersize=4.5, label='50/50 anchor, no MSA (95% CI)'),
+        Line2D([0], [0], marker='^', color='none', markerfacecolor='#239b56', markeredgecolor='#222222', markeredgewidth=0.65, markersize=5.0, label='50/50 anchor, MSA (95% CI)'),
+        Line2D([0], [0], marker='D', color='none', markerfacecolor='#8e7fa3', markeredgecolor='none', markersize=3.8, alpha=0.48, label=f'Other 50/50 pair ({len(pair_df) - len(cont_pf_keys)}/{len(pair_df)})'),
+        Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='none', markersize=4.4, label='Single model (■ no MSA, ▲ MSA)'),
     ]
     ax.legend(
         handles=legend_handles, loc='lower left', ncol=2, frameon=True,
         facecolor='white', edgecolor='#cccccc', framealpha=0.96,
-        fontsize=6.8, handlelength=1.35, columnspacing=0.65, handletextpad=0.35, borderpad=0.34, labelspacing=0.26,
+        fontsize=6.8, handlelength=1.4, columnspacing=0.85, handletextpad=0.38, borderpad=0.36, labelspacing=0.28,
     )
 
     ax.set_xlabel("External thermostability: pooled Spearman's ρ (8 clean sets, n = 9,410)", fontsize=9.2)
