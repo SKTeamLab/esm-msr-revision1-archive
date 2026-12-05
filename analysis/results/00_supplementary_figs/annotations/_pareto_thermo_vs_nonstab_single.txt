@@ -1,0 +1,43 @@
+Figure: Single-model Pareto frontier for external thermostability versus non-stability ProteinGym (clean models only)
+
+Overview:
+  Trade-off between pooled external thermostability accuracy (horizontal axis) and non-stability
+  functional/expression fitness accuracy on held-out ProteinGym (vertical axis) across 12 clean
+  models with no external thermostability training leakage. All thermostability-leaked external
+  models (GeoDDG-3D, ESM3ΔG, ESMtherm, IFUM, DDGemb, DDMut) are excluded.
+
+Axes & Evaluation Protocols:
+  - Horizontal axis (External thermostability): Pooled and deduplicated Spearman's ρ across the
+    8 main-text external thermostability datasets (Ssym, S461, K2369, S783, S2648, Q3421, S8754,
+    PTMUL; n = 9,410 unique (structure, mutation) pairs across 403 protein clusters).
+    Singles-trained views are used on the 7 single-mutant sets and multi-mutant views on PTMUL
+    (ProSST uses WT-view throughout). Rosetta is scaled by 1/2.94 (REU -> kcal/mol).
+    Error bars show 95% joint [cluster x seed] bootstrap CIs (B = 1,000).
+  - Vertical axis (Non-stability ProteinGym): 4-category macro-average Spearman's ρ across all
+    139 unseen non-stability ProteinGym assays (125 unique (UniProt_ID, Selection Type)
+    units under the four-part homology filter): Expression (18 assays), Activity (38), Binding (13),
+    and Organismal fitness (70); all 37 held-out Stability assays are excluded.
+    Error bars show 95% joint category-stratified [(UniProt_ID, Selection Type) x seed] bootstrap
+    CIs (B = 1,000).
+
+Model Roster (12 clean models):
+  - 9 canonical full-coverage models: ProSST, ProteinMPNN, ESM3-small-open (independent-masked
+    true zero-shot, pLDDT = 1, no calibration), ESM-MSR σ = 0.5, ESM-MSR (σ = 1.0), Mutate
+    Everything, ThermoMPNN, SPURS, and Rosetta.
+  - 3 ESM3 reference models: ESM-MSR σ = 0 (unmasked, pLDDT = 0, calibrated start of the ESM-MSR
+    LoRA-scale trajectory; 139/139 non-stability ProteinGym, 9,410/9,410 thermostability),
+    ESM3-medium (independent-masked true zero-shot; 136/139 non-stability ProteinGym, 9,410/9,410
+    thermostability), and ESM3-large (independent-masked true zero-shot; 136/139, 9,410/9,410).
+
+2D Pareto Frontier (3 of 12 clean single models):
+  - ESM-MSR: External thermostability ρ = 0.6488 (95% CI [0.5995, 0.6906]), Non-stability ProteinGym ρ = 0.4271 (95% CI [0.3842, 0.4652])
+  - ESM-MSR σ = 0.5: External thermostability ρ = 0.5733 (95% CI [0.5128, 0.6237]), Non-stability ProteinGym ρ = 0.4361 (95% CI [0.4012, 0.4712])
+  - ProSST: External thermostability ρ = 0.4113 (95% CI [0.3407, 0.4766]), Non-stability ProteinGym ρ = 0.4574 (95% CI [0.4271, 0.4874])
+
+Key Takeaways:
+  - ESM-MSR strictly Pareto-dominates all other clean stability predictors (Mutate Everything,
+    ThermoMPNN, SPURS, Rosetta) and zero-shot baselines (ProteinMPNN, ESM3-small-open) on both
+    external thermostability and non-stability ProteinGym simultaneously.
+  - Scaling the ESM-MSR LoRA weight from σ = 0 -> 0.5 -> 1.0 lifts external thermostability by
+    +0.2548 ρ (0.3940 -> 0.6488) while simultaneously improving non-stability ProteinGym fitness
+    by +0.0264 ρ (0.4007 -> 0.4271; peaking at 0.4361 at σ = 0.5, above ESM3-medium and ESM3-large).
