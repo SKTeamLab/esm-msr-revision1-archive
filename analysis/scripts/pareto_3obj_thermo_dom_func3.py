@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Three-Objective Pareto Frontier: External Thermostability x Held-out Domainome x ProteinGym Functional-3.
+"""Three-Objective Pareto Frontier (2D Slices): External Thermostability x Held-out Domainome x ProteinGym Functional-3.
 
 Evaluates all 8 clean canonical models with full 3-benchmark coverage (strictly excluding all
 thermostability-leaked models: GeoDDG-3D, ESM3ΔG, ESMtherm, IFUM, DDGemb, DDMut, and Rosetta which
-is not evaluated on Domainome) and all C(8, 2) = 28 clean equal-weight 2-way calibrated ensembles:
+is not evaluated on Domainome) and all C(8, 2) = 28 clean 2-way linear ensembles (1 - w) * A + w * B:
 
   1. External Thermostability: pooled & deduplicated Spearman's ρ across the 8 main-text datasets
      (Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL; n = 9,410 unique mutations, 403 clusters).
@@ -13,12 +13,10 @@ is not evaluated on Domainome) and all C(8, 2) = 28 clean equal-weight 2-way cal
      assays (107 unique (UniProt_ID, Selection Type) units: Activity [38], Binding [13], Organismal
      fitness [70]; Stability and Expression excluded).
 
-Outputs a clean 4-panel (2 x 2) supplementary figure (`_pareto_3obj_thermo_dom_func3.{png,pdf}`):
-  a. 2D projection: External Thermostability vs. ProteinGym Functional-3
-  b. 2D projection: External Thermostability vs. Held-out Domainome
-  c. 2D projection: Held-out Domainome vs. ProteinGym Functional-3
-  d. 3D Pareto surface in (Thermostability, Domainome, Functional-3) space comparing the
-     3-point single-model 3D Pareto hull against the 11-point pairwise 2-way 3D Pareto surface.
+Outputs a clean 3-panel (1 x 3) supplementary figure (`_pareto_3obj_thermo_dom_func3.{png,pdf}`):
+  a. External Thermostability vs. ProteinGym Functional-3
+  b. External Thermostability vs. Held-out Domainome
+  c. Held-out Domainome vs. ProteinGym Functional-3
 
 Usage:
     # Draft (B = 100, fast; ~2 seconds using cached per-unit tensors):
@@ -46,18 +44,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-from scipy.spatial import Delaunay
 
 from msr_analysis import models as M
 from msr_analysis import style
 from msr_analysis.boot import ci
 from msr_analysis.data import load_frame
-from msr_analysis.paths import atomic_pickle_dump, atomic_to_csv, atomic_write_text, results_dir
+from msr_analysis.paths import PGYM_REF_CSV, PUBLIC, RETRAINED, atomic_pickle_dump, atomic_to_csv, atomic_write_text, results_dir
 from msr_analysis.proteingym import pgym_reference
 
 from pairwise_ensemble_heatmap import (
+    EXT8,
     MIN_N,
     _DOM_STATE,
     _dom_pair_worker,
@@ -68,6 +64,11 @@ from pareto_thermo_vs_nonstab_pgym import (
     DISPLAY_NAME,
     ESM3_INDIGO,
     MODALITY_MARKER,
+    _eval_pair_weights,
+    _fast_spearman_ry,
+    _load_pgym_valsd_preds,
+    _pareto_mask,
+    _prep_y_ranks,
     _staircase_coords,
     compute_clean_thermostability,
     fit_all_val_zmatch,
@@ -383,6 +384,273 @@ def compute_func3_clean8(B: int, seed: int) -> dict:
 
 
 # --------------------------------------------------------------------------------------------------
+# Continuous 2-Way Linear Interpolation Curves Across All 28 Clean Pairs on All 3 Objectives
+# --------------------------------------------------------------------------------------------------
+_CONT3_STATE: dict = {}
+
+
+def _cont3_cache_path() -> Path:
+    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'continuous_3obj_2way_curves_valsd.pkl'
+
+
+def _cont3_dom_pair_worker(pair_ij: tuple[int, int]) -> tuple[tuple[int, int], np.ndarray]:
+    i, j = pair_ij
+    ws = _CONT3_STATE['pair_weights'][(i, j)]
+    preds_u = _CONT3_STATE['dom_preds']
+    y_u = _CONT3_STATE['dom_y']
+    grp_slices = _CONT3_STATE['dom_slices']
+    grp_ry = _CONT3_STATE['dom_grp_ry']
+    Ai, Aj = preds_u[i], preds_u[j]
+    nd = len(grp_slices)
+    mat = np.empty((nd, len(ws)), dtype=np.float64)
+    for g_idx, sl in enumerate(grp_slices):
+        ry, rn, all_fin = grp_ry[g_idx]
+        mat[g_idx] = _eval_pair_weights(Ai[:, sl], Aj[:, sl], ry, rn, y_u[sl], all_fin, ws, min_n=MIN_N)
+    return (i, j), np.nanmean(mat, axis=0)
+
+
+def _cont3_pg_small_worker(dms: str) -> tuple[str, dict[tuple[int, int], np.ndarray]]:
+    models = _CONT3_STATE['models']
+    pair_weights = _CONT3_STATE['pair_weights']
+    y, preds_list = _load_pgym_valsd_preds(
+        dms, models, _CONT3_STATE['cal_s'], _CONT3_STATE['cal_a'], {}, {},
+    )
+    ry, rn, all_y_fin = _prep_y_ranks(y)
+    n = len(models)
+    s_rho = [
+        float(np.nanmean([_fast_spearman_ry(preds_list[i][s], ry, rn, y, all_y_fin, 3) for s in range(preds_list[i].shape[0])]))
+        for i in range(n)
+    ]
+    res: dict[tuple[int, int], np.ndarray] = {}
+    for (i, j), ws in pair_weights.items():
+        res[(i, j)] = _eval_pair_weights(
+            preds_list[i], preds_list[j], ry, rn, y, all_y_fin, ws, min_n=3, s_rho_i=s_rho[i], s_rho_j=s_rho[j],
+        )
+    return dms, res
+
+
+def _cont3_pg_large_worker(pair_ij: tuple[int, int]) -> tuple[tuple[int, int], np.ndarray]:
+    i, j = pair_ij
+    ws = _CONT3_STATE['pair_weights'][(i, j)]
+    s_rho = _CONT3_STATE['large_s_rho']
+    arr = _eval_pair_weights(
+        _CONT3_STATE['large_preds'][i], _CONT3_STATE['large_preds'][j],
+        _CONT3_STATE['large_ry'], _CONT3_STATE['large_rn'],
+        _CONT3_STATE['large_y'], _CONT3_STATE['large_all_fin'],
+        ws, min_n=3, s_rho_i=s_rho[i], s_rho_j=s_rho[j],
+    )
+    return (i, j), arr
+
+
+def compute_continuous_3obj_curves(*, workers: int = 12, refresh: bool = False) -> dict:
+    """Compute (or load cached) continuous linear interpolation curves (1 - w) * A + w * B
+    across all C(8, 2) = 28 clean pairs on External Thermostability, Held-out Domainome,
+    and ProteinGym Functional-3.
+    """
+    cache_pkl = _cont3_cache_path()
+    models = list(CLEAN8_MODELS)
+    if cache_pkl.exists() and not refresh:
+        with open(cache_pkl, 'rb') as fh:
+            c = pickle.load(fh)
+        if c.get('models') == models and c.get('version') == 1:
+            return c
+
+    print('  Computing continuous 2-way 3-objective curves across all 28 clean pairs...', flush=True)
+    fr_val = load_frame('tsuboyama_capped_val', heldout=True)
+    cal_s = fit_all_val_zmatch(fr_val, models, singles_only=True)
+    cal_a = fit_all_val_zmatch(fr_val, models, singles_only=False)
+
+    n = len(models)
+    coarse_w = np.round(np.linspace(0.0, 1.0, 21), 4)
+    fine_w = np.round(np.linspace(0.0, 1.0, 51), 4)
+    fine_pairs = {
+        ('ProSST', 'ESM-MSR σ=0.5'),
+        ('ProSST', 'ESM-MSR'),
+        ('ProSST', 'MutateEverything'),
+        ('ProSST', 'ProteinMPNN'),
+        ('ProteinMPNN', 'ESM-MSR σ=0.5'),
+        ('ProteinMPNN', 'ESM-MSR'),
+        ('ESM3-small-open', 'ESM-MSR'),
+        ('ESM3-small-open', 'ESM-MSR σ=0.5'),
+        ('ESM3-small-open', 'MutateEverything'),
+        ('ESM-MSR σ=0.5', 'MutateEverything'),
+        ('ESM-MSR', 'MutateEverything'),
+    }
+    pair_weights: dict[tuple[int, int], np.ndarray] = {}
+    for i in range(n):
+        for j in range(i + 1, n):
+            is_fine = ((models[i], models[j]) in fine_pairs) or ((models[j], models[i]) in fine_pairs)
+            pair_weights[(i, j)] = fine_w if is_fine else coarse_w
+    all_pairs = list(pair_weights.keys())
+
+    # 1. External Thermostability (8 clean sets pooled & deduplicated)
+    frames = {ds: load_frame(ds, heldout=True) for ds in EXT8}
+    n_seeds = [int(frames['s461'].preds[M.BY_NAME[m].single].shape[0]) for m in models]
+    meta_parts = []
+    seed_parts = {(m, s): [] for m, ns in zip(models, n_seeds) for s in range(ns)}
+    for ds in EXT8:
+        fr = frames[ds]
+        sp = fr.spine
+        use = sp['use'].to_numpy() & np.isfinite(sp['y'].to_numpy(dtype=np.float64))
+        meta_parts.append(pd.DataFrame({'id': sp['id'].astype(str).to_numpy()[use], 'y': sp['y'].to_numpy(dtype=np.float64)[use]}))
+        for m, ns in zip(models, n_seeds):
+            arr = _extract_model_seeds(fr, m, singles_only=(ds != 'ptmul'), tobit_msr=False)[:, use]
+            a, b = cal_a[m]
+            arr = a * arr + b
+            for s in range(ns):
+                seed_parts[(m, s)].append(arr[s])
+    meta_df = pd.concat(meta_parts, ignore_index=True)
+    for (m, s), lst in seed_parts.items():
+        meta_df[f'__{m}__s{s}'] = np.concatenate(lst)
+    agg = {'y': ('y', 'mean')}
+    for m, ns in zip(models, n_seeds):
+        for s in range(ns):
+            c = f'__{m}__s{s}'
+            agg[c] = (c, 'mean')
+    dedup = meta_df.groupby('id', sort=False).agg(**agg).reset_index()
+    y_th = dedup['y'].to_numpy(dtype=np.float64)
+    ry_th, rn_th, fin_th = _prep_y_ranks(y_th)
+    th_preds = [
+        np.vstack([dedup[f'__{m}__s{s}'].to_numpy(dtype=np.float64) for s in range(ns)])
+        for m, ns in zip(models, n_seeds)
+    ]
+    th_s_rho = [
+        float(np.nanmean([_fast_spearman_ry(th_preds[i][s], ry_th, rn_th, y_th, fin_th, 5) for s in range(th_preds[i].shape[0])]))
+        for i in range(n)
+    ]
+    th_curves = {
+        (i, j): _eval_pair_weights(
+            th_preds[i], th_preds[j], ry_th, rn_th, y_th, fin_th, pair_weights[(i, j)], min_n=5, s_rho_i=th_s_rho[i], s_rho_j=th_s_rho[j],
+        )
+        for (i, j) in all_pairs
+    }
+    print('    [1/3] External Thermostability curves done.', flush=True)
+
+    # 2. Held-out Domainome (436 domains)
+    fr_dom = load_frame('domainome', heldout=True)
+    sp = fr_dom.spine
+    use = sp['use'].to_numpy() & np.isfinite(sp['y'].to_numpy(dtype=np.float64))
+    y_u = sp['y'].to_numpy(dtype=np.float64)[use]
+    grps_u = sp['group'].astype(str).to_numpy()[use]
+    df_idx = pd.DataFrame({'g': grps_u, 'i': np.arange(len(grps_u))})
+    grp_slices = [sub['i'].to_numpy() for _, sub in df_idx.groupby('g', sort=False) if len(sub) >= MIN_N]
+    grp_ry = [_prep_y_ranks(y_u[sl]) for sl in grp_slices]
+    dom_preds = []
+    for m in models:
+        arr = _extract_model_seeds(fr_dom, m, singles_only=True, tobit_msr=False)[:, use]
+        a, b = cal_s[m]
+        dom_preds.append(a * arr + b)
+
+    _CONT3_STATE['pair_weights'] = pair_weights
+    _CONT3_STATE['dom_preds'] = dom_preds
+    _CONT3_STATE['dom_y'] = y_u
+    _CONT3_STATE['dom_slices'] = grp_slices
+    _CONT3_STATE['dom_grp_ry'] = grp_ry
+    dom_curves: dict[tuple[int, int], np.ndarray] = {}
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        for pair_ij, arr in ex.map(_cont3_dom_pair_worker, all_pairs):
+            dom_curves[pair_ij] = arr
+    print('    [2/3] Held-out Domainome curves done.', flush=True)
+
+    # 3. ProteinGym Functional-3 (121 assays: Activity, Binding, OrganismalFitness)
+    ref176 = pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)
+    ref_f3 = ref176[ref176['category'].isin(FUNC3_CATS)]
+    dms_ids = list(ref_f3.index)
+    cats = ref_f3['category'].astype(str)
+    unips = ref_f3['uniprot'].astype(str)
+
+    small_dms, large_dms = [], []
+    for dms in dms_ids:
+        fp = RETRAINED / 'thermompnn/predictions/single_additive/seed1/proteingym' / f'{dms}.csv'
+        if fp.stat().st_size > 2_000_000:
+            large_dms.append(dms)
+        else:
+            small_dms.append(dms)
+
+    _CONT3_STATE['models'] = models
+    _CONT3_STATE['cal_s'] = cal_s
+    _CONT3_STATE['cal_a'] = cal_a
+
+    assay_res: dict[str, dict[tuple[int, int], np.ndarray]] = {}
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        for dms, res in ex.map(_cont3_pg_small_worker, small_dms):
+            assay_res[dms] = res
+
+    for dms in large_dms:
+        y, preds_list = _load_pgym_valsd_preds(dms, models, cal_s, cal_a, {}, {})
+        ry, rn, all_y_fin = _prep_y_ranks(y)
+        s_rho = [
+            float(np.nanmean([_fast_spearman_ry(preds_list[i][s], ry, rn, y, all_y_fin, 3) for s in range(preds_list[i].shape[0])]))
+            for i in range(n)
+        ]
+        _CONT3_STATE['large_y'] = y
+        _CONT3_STATE['large_ry'] = ry
+        _CONT3_STATE['large_rn'] = rn
+        _CONT3_STATE['large_all_fin'] = all_y_fin
+        _CONT3_STATE['large_preds'] = preds_list
+        _CONT3_STATE['large_s_rho'] = s_rho
+        res_lg: dict[tuple[int, int], np.ndarray] = {}
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            for pair_ij, arr in ex.map(_cont3_pg_large_worker, all_pairs):
+                res_lg[pair_ij] = arr
+        assay_res[dms] = res_lg
+
+    f3_curves: dict[tuple[int, int], np.ndarray] = {}
+    for pair_ij in all_pairs:
+        arr = np.stack([assay_res[d][pair_ij] for d in dms_ids], axis=0)
+        cat_means = []
+        for c_nm in FUNC3_CATS:
+            mask = np.flatnonzero((cats == c_nm).to_numpy())
+            u_df = pd.DataFrame({'u': unips.iloc[mask].to_numpy(), 'idx': mask})
+            u_means = [np.nanmean(arr[sub['idx'].to_numpy()], axis=0) for _, sub in u_df.groupby('u', sort=False)]
+            cat_means.append(np.nanmean(np.stack(u_means, axis=0), axis=0))
+        f3_curves[pair_ij] = np.mean(np.stack(cat_means, axis=0), axis=0)
+    print('    [3/3] ProteinGym Functional-3 curves done.', flush=True)
+
+    curves: dict[str, dict] = {}
+    pts_t, pts_d, pts_f, meta = [], [], [], []
+    for (i, j) in all_pairs:
+        pkey = f'{models[i]}__{models[j]}'
+        ws = pair_weights[(i, j)]
+        tx, dy, fz = th_curves[(i, j)], dom_curves[(i, j)], f3_curves[(i, j)]
+        curves[pkey] = dict(
+            model_a=models[i], model_b=models[j],
+            weights=ws, thermo=tx, dom=dy, func3=fz,
+            is_pareto_tf=np.zeros(len(ws), dtype=bool),
+            is_pareto_td=np.zeros(len(ws), dtype=bool),
+            is_pareto_df=np.zeros(len(ws), dtype=bool),
+            is_pareto_3d=np.zeros(len(ws), dtype=bool),
+        )
+        for wi in range(len(ws)):
+            pts_t.append(float(tx[wi]))
+            pts_d.append(float(dy[wi]))
+            pts_f.append(float(fz[wi]))
+            meta.append((pkey, wi))
+
+    T_all = np.array(pts_t, dtype=np.float64)
+    D_all = np.array(pts_d, dtype=np.float64)
+    F_all = np.array(pts_f, dtype=np.float64)
+    m_tf = _pareto_mask(T_all, F_all)
+    m_td = _pareto_mask(T_all, D_all)
+    m_df = _pareto_mask(D_all, F_all)
+    m_3d = _pareto_nd_mask(np.column_stack([T_all, D_all, F_all]))
+    for idx_pt, (pkey, wi) in enumerate(meta):
+        if m_tf[idx_pt]:
+            curves[pkey]['is_pareto_tf'][wi] = True
+        if m_td[idx_pt]:
+            curves[pkey]['is_pareto_td'][wi] = True
+        if m_df[idx_pt]:
+            curves[pkey]['is_pareto_df'][wi] = True
+        if m_3d[idx_pt]:
+            curves[pkey]['is_pareto_3d'][wi] = True
+
+    out = dict(version=1, models=models, curves=curves)
+    atomic_pickle_dump(out, cache_pkl)
+    print(f'  Saved continuous 3-objective curve cache: {cache_pkl}', flush=True)
+    return out
+
+
+# --------------------------------------------------------------------------------------------------
 # Table assembly & 3D + 2D marginal Pareto masks
 # --------------------------------------------------------------------------------------------------
 def build_3obj_tables(bundle: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -434,298 +702,220 @@ def build_3obj_tables(bundle: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 # --------------------------------------------------------------------------------------------------
-# Multi-view 4-panel (2 x 2) Visualization
+# Clean 3-Panel (1 x 3) 2D Slices Visualization (a: Thermo x Func-3, b: Thermo x Dom, c: Dom x Func-3)
 # --------------------------------------------------------------------------------------------------
-def _draw_2d_projection(
+COL_NO_MSA = '#b03a2e'
+COL_NO_MSA_FILL = '#c0392b'
+COL_MSA = '#1e8449'
+COL_MSA_FILL = '#239b56'
+
+
+def _draw_2d_slice(
     ax,
     sdf: pd.DataFrame,
     pdf: pd.DataFrame,
+    curves: dict[str, dict],
     *,
     xcol: str,
     ycol: str,
     pf_col: str,
+    cont_pf_col: str,
     xlabel: str,
     ylabel: str,
     xlim: tuple[float, float],
     ylim: tuple[float, float],
-    pair_labels: dict[str, tuple[str, tuple[float, float], str, str]],
+    pair_labels: dict[str, tuple[str, tuple[float, float], str, str, float | None]],
     single_labels: dict[str, tuple[str, tuple[float, float], str, str]],
     panel_letter: str,
 ) -> None:
     ax.grid(True, linestyle=':', linewidth=0.55, color='#d5d8dc', alpha=0.85, zorder=0)
 
-    # 1. Single-model 2D marginal Pareto staircase (dashed dark grey)
+    # 1. Single-model 2D marginal Pareto staircase (thin dashed dark grey)
     pf_s = sdf[sdf[pf_col]].sort_values(xcol, ascending=False)
     sx_s, sy_s = _staircase_coords(pf_s[xcol].to_numpy(), pf_s[ycol].to_numpy())
-    ax.plot(sx_s, sy_s, color='#333333', lw=1.55, ls='--', alpha=0.82, zorder=5)
+    ax.plot(sx_s, sy_s, color='#444444', lw=1.1, ls='--', alpha=0.65, zorder=5)
 
-    # 2. Pairwise 2D marginal Pareto staircase (solid crimson)
-    pf_p = pdf[pdf[pf_col]].sort_values(xcol, ascending=False)
-    sx_p, sy_p = _staircase_coords(pf_p[xcol].to_numpy(), pf_p[ycol].to_numpy())
-    ax.plot(sx_p, sy_p, color='#b03a2e', lw=2.0, ls='-', alpha=0.92, zorder=6)
+    # Identify pairs surviving on this 2D continuous Pareto frontier vs. 3D-Pareto interior pairs
+    cont_2d_keys = [pkey for pkey, d in curves.items() if bool(d[cont_pf_col].any())]
+    cont_2d_set = set(cont_2d_keys)
+    cont_3d_set = {pkey for pkey, d in curves.items() if bool(d['is_pareto_3d'].any())}
 
-    # 3. Non-3D-Pareto pairs (light cool grey diamonds)
-    non3d = pdf[~pdf['pareto_3d']]
-    ax.scatter(
-        non3d[xcol], non3d[ycol], s=32, marker='D', facecolor='#aeb6bf',
-        edgecolor='#ffffff', linewidth=0.4, alpha=0.45, zorder=3,
-    )
+    # 2. Subtle background 50/50 dots for non-2D-frontier pairs (distinguishing 3D-Pareto interior vs dominated)
+    for pkey, row in pdf.iterrows():
+        if pkey in cont_2d_set:
+            continue
+        xv, yv = float(row[xcol]), float(row[ycol])
+        if pkey in cont_3d_set:
+            ax.scatter(
+                xv, yv, s=22, marker='D', facecolor='#e67e22',
+                edgecolor='#873600', linewidth=0.45, alpha=0.62, zorder=4,
+            )
+        else:
+            ax.scatter(
+                xv, yv, s=16, marker='D', facecolor='#aeb6bf',
+                edgecolor='#ffffff', linewidth=0.3, alpha=0.34, zorder=3,
+            )
 
-    # 4. 3D-Pareto pairs NOT on this 2D marginal frontier (amber/ochre diamonds — interior in 2D, undominated in 3D!)
-    in3d_only = pdf[pdf['pareto_3d'] & (~pdf[pf_col])]
-    ax.scatter(
-        in3d_only[xcol], in3d_only[ycol], s=50, marker='D', facecolor='#e67e22',
-        edgecolor='#6e2c00', linewidth=0.75, alpha=0.88, zorder=7,
-    )
+    # 3. Continuous 2-way linear interpolation curves (1 - w) * A + w * B for this 2D slice
+    for pkey in cont_2d_keys:
+        d = curves[pkey]
+        tx, ty, is_p = d[xcol], d[ycol], d[cont_pf_col]
+        uses_msa = ('MutateEverything' in (d['model_a'], d['model_b']))
+        col = COL_MSA if uses_msa else COL_NO_MSA
+        ax.plot(tx, ty, color=col, lw=0.82, ls='-', alpha=0.20, zorder=4)
+        idx = np.flatnonzero(is_p)
+        ax.plot(tx[idx], ty[idx], color=col, lw=1.85, ls='-', alpha=0.90, solid_capstyle='round', zorder=8)
 
-    # 5. All 8 clean single models (canonical colors & modality shapes)
+    # 4. All 8 clean single models (canonical colors & modality shapes)
     for key, row in sdf.iterrows():
         xv, yv = float(row[xcol]), float(row[ycol])
         col = _model_color(key)
         mk = MODALITY_MARKER[key]
-        is_p3 = bool(row['pareto_3d'])
+        is_p2 = bool(row[pf_col])
         ax.scatter(
-            xv, yv, s=66 if is_p3 else 50, marker=mk, facecolor=col,
-            edgecolor='#111111' if (is_p3 and key != 'ESM-MSR') else '#ffffff',
-            linewidth=0.95 if is_p3 else 0.65, alpha=0.95 if is_p3 else 0.85,
-            zorder=8 if is_p3 else 6,
+            xv, yv, s=38 if is_p2 else 28, marker=mk, facecolor=col,
+            edgecolor='#222222' if (is_p2 and key != 'ESM-MSR') else '#ffffff',
+            linewidth=0.7 if is_p2 else 0.5, alpha=0.92 if is_p2 else 0.85,
+            zorder=9 if is_p2 else 6,
         )
 
-    # 6. 2D marginal Pareto pairs (vivid crimson diamonds + 95% bootstrap whiskers)
-    for key, row in pf_p.iterrows():
+    # 5. Representative 50/50 anchor markers + feather-light 95% CIs on continuous 2D frontier pairs
+    for pkey in cont_2d_keys:
+        d = curves[pkey]
+        ws_pf = d['weights'][d[cont_pf_col]]
+        if float(np.min(np.abs(ws_pf - 0.50))) > 0.12:
+            continue
+        row = pdf.loc[pkey]
         xv, yv = float(row[xcol]), float(row[ycol])
         xlo, xhi = float(row[f'{xcol}_lo']), float(row[f'{xcol}_hi'])
         ylo, yhi = float(row[f'{ycol}_lo']), float(row[f'{ycol}_hi'])
+        uses_msa = ('MutateEverything' in (d['model_a'], d['model_b']))
+        col = COL_MSA if uses_msa else COL_NO_MSA
+        fc = COL_MSA_FILL if uses_msa else COL_NO_MSA_FILL
+        mk = '^' if uses_msa else 'D'
+        sz = 38 if uses_msa else 34
         ax.errorbar(
             xv, yv,
             xerr=[[max(0.0, xv - xlo)], [max(0.0, xhi - xv)]],
             yerr=[[max(0.0, yv - ylo)], [max(0.0, yhi - yv)]],
-            fmt='none', ecolor='#b03a2e', elinewidth=1.2, alpha=0.40, capsize=0, zorder=9,
+            fmt='none', ecolor=col, elinewidth=0.80, alpha=0.22, capsize=0, zorder=9,
         )
         ax.scatter(
-            xv, yv, s=74, marker='D', facecolor='#c0392b',
-            edgecolor='#111111', linewidth=1.0, zorder=11,
+            xv, yv, s=sz, marker=mk, facecolor=fc,
+            edgecolor='#222222', linewidth=0.70, zorder=11,
         )
 
-    # 7. Labels for 2D Pareto pairs
-    for pkey, (txt, (tx, ty), ha, va) in pair_labels.items():
-        if pkey not in pdf.index:
+    # 6. Clean non-overlapping labels for continuous 2D frontier pairs (and optional 3D knee callout)
+    for pkey, (txt, (tx, ty), ha, va, w_pt) in pair_labels.items():
+        if pkey not in curves:
             continue
-        xv, yv = float(pdf.loc[pkey, xcol]), float(pdf.loc[pkey, ycol])
-        is_2d = bool(pdf.loc[pkey, pf_col])
-        col_t = '#922b21' if is_2d else '#a04000'
+        d = curves[pkey]
+        is_2d = pkey in cont_2d_set
+        uses_msa = ('MutateEverything' in (d['model_a'], d['model_b']))
+        col_t = (COL_MSA if uses_msa else COL_NO_MSA) if is_2d else '#a04000'
+        if w_pt is None:
+            xv, yv = float(pdf.loc[pkey, xcol]), float(pdf.loc[pkey, ycol])
+        else:
+            wi = int(np.argmin(np.abs(d['weights'] - w_pt)))
+            xv, yv = float(d[xcol][wi]), float(d[ycol][wi])
         ax.annotate(
             txt, (xv, yv), xytext=(tx, ty), textcoords='data',
             fontsize=7.3, fontweight='bold' if is_2d else 'semibold',
             color=col_t, ha=ha, va=va,
-            arrowprops=dict(arrowstyle='-', color=col_t, lw=0.72, shrinkA=1.2, shrinkB=4.5),
-            bbox=dict(fc='white', ec='none', alpha=0.86, pad=0.4),
+            arrowprops=dict(arrowstyle='-', color=col_t, lw=0.65, alpha=0.78, shrinkA=1.2, shrinkB=3.6),
+            bbox=dict(fc='white', ec='none', alpha=0.86, pad=0.32),
             zorder=13,
         )
 
-    # 8. Labels for key single models
+    # 7. Labels for single models
     for skey, (txt, (tx, ty), ha, va) in single_labels.items():
         if skey not in sdf.index:
             continue
         xv, yv = float(sdf.loc[skey, xcol]), float(sdf.loc[skey, ycol])
         col_t = _model_color(skey)
-        is_p3 = bool(sdf.loc[skey, 'pareto_3d'])
+        is_p2 = bool(sdf.loc[skey, pf_col])
         ax.annotate(
             txt, (xv, yv), xytext=(tx, ty), textcoords='data',
-            fontsize=7.3, fontweight='bold' if is_p3 else 'semibold',
+            fontsize=7.2, fontweight='bold' if is_p2 else 'semibold',
             color=col_t, ha=ha, va=va,
-            arrowprops=dict(arrowstyle='-', color='#888888', lw=0.6, shrinkA=1.2, shrinkB=4.0),
-            bbox=dict(fc='white', ec='none', alpha=0.82, pad=0.35),
+            arrowprops=dict(arrowstyle='-', color='#888888', lw=0.58, shrinkA=1.2, shrinkB=3.4),
+            bbox=dict(fc='white', ec='none', alpha=0.82, pad=0.28),
             zorder=12,
         )
 
-    ax.set_xlabel(xlabel, fontsize=9.1)
-    ax.set_ylabel(ylabel, fontsize=9.1)
+    ax.set_xlabel(xlabel, fontsize=9.2)
+    ax.set_ylabel(ylabel, fontsize=9.2)
+    ax.tick_params(axis='both', labelsize=8.3)
     ax.set_xlim(*xlim)
     ax.set_ylim(*ylim)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
-    ax.text(-0.11, 1.04, panel_letter, transform=ax.transAxes, fontsize=13.0, fontweight='bold', va='bottom', ha='left')
-
-
-def _draw_3d_surface(ax3d, sdf: pd.DataFrame, pdf: pd.DataFrame, panel_letter: str) -> None:
-    """Draw 3D Pareto surface comparing the 3-point single-model hull vs. 11-point pairwise surface."""
-    # Set clean light panes & grid
-    for axis in (ax3d.xaxis, ax3d.yaxis, ax3d.zaxis):
-        axis.pane.fill = True
-        axis.pane.set_facecolor((0.975, 0.980, 0.985, 0.95))
-        axis.pane.set_edgecolor('#d5d8dc')
-        axis._axinfo['grid']['color'] = '#d5d8dc'
-        axis._axinfo['grid']['linewidth'] = 0.5
-        axis._axinfo['grid']['linestyle'] = ':'
-
-    z_floor = 0.315
-
-    # 1. Single-model 3D Pareto triangle (ProSST, ESM-MSR σ=0.5, ESM-MSR)
-    pf_s = sdf[sdf['pareto_3d']]
-    s_tri = [list(zip(pf_s['thermo'], pf_s['dom'], pf_s['func3']))]
-    poly_s = Poly3DCollection(s_tri, facecolor='#555555', edgecolor='#222222', linewidth=1.35, linestyle='--', alpha=0.22, zorder=4)
-    ax3d.add_collection3d(poly_s)
-
-    # 2. Pairwise 3D Pareto triangulated surface (Delaunay in 2D orthogonal projection onto (Thermo - Func3, Dom))
-    pf_p = pdf[pdf['pareto_3d']].copy()
-    px = pf_p['thermo'].to_numpy()
-    py = pf_p['dom'].to_numpy()
-    pz = pf_p['func3'].to_numpy()
-    # Parameterize onto simplex tangent plane (normalize axes to [0,1] then project onto plane normal (1,1,1))
-    nx = (px - px.min()) / max(1e-9, np.ptp(px))
-    ny = (py - py.min()) / max(1e-9, np.ptp(py))
-    nz = (pz - pz.min()) / max(1e-9, np.ptp(pz))
-    u = (nx - nz) / np.sqrt(2.0)
-    v = (nx + nz - 2.0 * ny) / np.sqrt(6.0)
-    tri = Delaunay(np.column_stack([u, v]))
-    verts = [
-        [(px[a], py[a], pz[a]), (px[b], py[b], pz[b]), (px[c], py[c], pz[c])]
-        for a, b, c in tri.simplices
-    ]
-    poly_p = Poly3DCollection(verts, facecolor='#c0392b', edgecolor='#922b21', linewidth=0.75, alpha=0.20, zorder=6)
-    ax3d.add_collection3d(poly_p)
-
-    # 3. Non-Pareto single models & pairs (subtle background)
-    non_s = sdf[~sdf['pareto_3d']]
-    for key, row in non_s.iterrows():
-        ax3d.scatter(
-            [row['thermo']], [row['dom']], [row['func3']],
-            s=36, marker=MODALITY_MARKER[key], color=_model_color(key),
-            edgecolors='#ffffff', linewidths=0.5, alpha=0.75, depthshade=False, zorder=5,
-        )
-    non_p = pdf[~pdf['pareto_3d']]
-    ax3d.scatter(
-        non_p['thermo'], non_p['dom'], non_p['func3'],
-        s=18, marker='D', color='#aeb6bf', alpha=0.35, depthshade=False, zorder=3,
-    )
-
-    # 4. 3D-Pareto single models + vertical drop-lines
-    for key, row in pf_s.iterrows():
-        xv, yv, zv = float(row['thermo']), float(row['dom']), float(row['func3'])
-        ax3d.plot([xv, xv], [yv, yv], [z_floor, zv], color='#666666', lw=0.7, ls=':', alpha=0.55)
-        ax3d.scatter(
-            [xv], [yv], [zv], s=66, marker=MODALITY_MARKER[key], color=_model_color(key),
-            edgecolors='#111111' if key != 'ESM-MSR' else '#ffffff', linewidths=0.95,
-            depthshade=False, zorder=9,
-        )
-
-    # 5. 3D-Pareto pairwise models (corner & balanced-knee highlighted) + subtle vertical drop-lines on apexes
-    apex_keys = {
-        'ESM-MSR__MutateEverything': ('ESM-MSR +\nMutate Everything', (0.022, -0.020, 0.008), 'left'),
-        'ProteinMPNN__ESM-MSR σ=0.5': ('ProteinMPNN +\nESM-MSR σ = 0.5', (-0.018, 0.020, 0.016), 'right'),
-        'ProSST__ESM-MSR σ=0.5': ('ProSST +\nESM-MSR σ = 0.5', (-0.022, 0.008, 0.020), 'right'),
-        'ProSST__ESM-MSR': ('ProSST + ESM-MSR\n(balanced knee)', (0.018, 0.008, 0.020), 'left'),
-    }
-    for key, row in pf_p.iterrows():
-        xv, yv, zv = float(row['thermo']), float(row['dom']), float(row['func3'])
-        is_apex = key in apex_keys
-        if is_apex:
-            ax3d.plot([xv, xv], [yv, yv], [z_floor, zv], color='#b03a2e', lw=0.75, ls=':', alpha=0.50)
-        ax3d.scatter(
-            [xv], [yv], [zv], s=72 if is_apex else 46, marker='D',
-            color='#c0392b' if is_apex else '#e67e22',
-            edgecolors='#111111' if is_apex else '#6e2c00', linewidths=0.95 if is_apex else 0.7,
-            depthshade=False, zorder=11 if is_apex else 10,
-        )
-        if is_apex:
-            lbl, (dx, dy, dz), ha = apex_keys[key]
-            ax3d.text(
-                xv + dx, yv + dy, zv + dz, lbl,
-                fontsize=6.9, fontweight='bold', color='#7b241c', ha=ha, va='center',
-                bbox=dict(fc='white', ec='none', alpha=0.78, pad=0.3),
-            )
-
-    # Compact labels for the 3 single-model 3D Pareto points
-    s_offsets = {
-        'ProSST': ('ProSST', (-0.016, -0.010, 0.012), 'right'),
-        'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.002, 0.006, -0.044), 'center'),
-        'ESM-MSR': ('ESM-MSR', (0.018, -0.016, -0.022), 'left'),
-    }
-    for skey, (lbl, (dx, dy, dz), ha) in s_offsets.items():
-        r = sdf.loc[skey]
-        ax3d.text(
-            float(r['thermo']) + dx, float(r['dom']) + dy, float(r['func3']) + dz, lbl,
-            fontsize=6.9, fontweight='bold', color=_model_color(skey), ha=ha, va='center',
-            bbox=dict(fc='white', ec='none', alpha=0.76, pad=0.25),
-        )
-
-    ax3d.set_xlabel('External thermostability ρ', fontsize=8.4, labelpad=6)
-    ax3d.set_ylabel('Held-out Domainome ρ', fontsize=8.4, labelpad=6)
-    ax3d.set_zlabel('PGym Functional-3 ρ', fontsize=8.4, labelpad=4)
-    ax3d.set_xlim(0.39, 0.70)
-    ax3d.set_ylim(0.425, 0.605)
-    ax3d.set_zlim(z_floor, 0.485)
-    ax3d.tick_params(axis='both', which='major', labelsize=7.5, pad=1)
-    ax3d.tick_params(axis='z', which='major', labelsize=7.5, pad=2)
-    ax3d.view_init(elev=23, azim=-128)
-    ax3d.text2D(0.02, 0.99, panel_letter, transform=ax3d.transAxes, fontsize=13.0, fontweight='bold', va='top', ha='left')
+    ax.text(-0.115, 1.035, panel_letter, transform=ax.transAxes, fontsize=13.5, fontweight='bold', va='bottom', ha='left')
 
 
 def render_3obj_figure(
     sdf: pd.DataFrame,
     pdf: pd.DataFrame,
+    curves: dict[str, dict],
     *,
     bundle: dict,
     out_dir: Path,
 ) -> tuple[Path, Path, Path, Path]:
-    fig = plt.figure(figsize=(13.4, 10.6), dpi=300)
-    gs = fig.add_gridspec(2, 2, left=0.068, right=0.975, top=0.915, bottom=0.065, wspace=0.24, hspace=0.26)
+    fig = plt.figure(figsize=(17.2, 5.8), dpi=300, facecolor='white')
+    gs = fig.add_gridspec(1, 3, left=0.052, right=0.985, top=0.835, bottom=0.135, wspace=0.23)
 
     ax_a = fig.add_subplot(gs[0, 0])
     ax_b = fig.add_subplot(gs[0, 1])
-    ax_c = fig.add_subplot(gs[1, 0])
-    ax_d = fig.add_subplot(gs[1, 1], projection='3d')
+    ax_c = fig.add_subplot(gs[0, 2])
 
     # Panel a: External Thermostability vs. ProteinGym Functional-3
-    _draw_2d_projection(
-        ax_a, sdf, pdf,
-        xcol='thermo', ycol='func3', pf_col='pareto_tf',
+    _draw_2d_slice(
+        ax_a, sdf, pdf, curves,
+        xcol='thermo', ycol='func3', pf_col='pareto_tf', cont_pf_col='is_pareto_tf',
         xlabel="External thermostability: pooled Spearman's ρ (8 sets, n = 9,410)",
         ylabel="ProteinGym Functional-3: macro Spearman's ρ\n(Activity [38], Binding [13], Org. fitness [70])",
-        xlim=(0.335, 0.775), ylim=(0.312, 0.525),
+        xlim=(0.335, 0.805), ylim=(0.312, 0.520),
         pair_labels={
-            'ProSST__ESM-MSR σ=0.5': ('ProSST +\nESM-MSR σ = 0.5', (0.506, 0.490), 'right', 'bottom'),
-            'ProSST__ESM-MSR': ('ProSST + ESM-MSR', (0.592, 0.503), 'center', 'bottom'),
-            'ProSST__MutateEverything': ('ProSST +\nMutate Everything', (0.654, 0.482), 'left', 'bottom'),
-            'ESM3-small-open__MutateEverything': ('ESM3-small-open +\nMutate Everything', (0.530, 0.432), 'right', 'bottom'),
-            'ESM-MSR σ=0.5__MutateEverything': ('ESM-MSR σ = 0.5 +\nMutate Everything', (0.674, 0.448), 'left', 'center'),
-            'ESM-MSR__MutateEverything': ('ESM-MSR +\nMutate Everything', (0.690, 0.402), 'left', 'center'),
+            'ProSST__ESM-MSR σ=0.5': ('ProSST ↔\nESM-MSR σ = 0.5', (0.502, 0.488), 'right', 'bottom', 0.50),
+            'ProSST__MutateEverything': ('ProSST ↔\nMutate Everything', (0.620, 0.493), 'left', 'bottom', 0.50),
+            'ProSST__ESM-MSR': ('ProSST ↔ ESM-MSR', (0.552, 0.430), 'right', 'center', 0.66),
+            'ESM-MSR σ=0.5__MutateEverything': ('ESM-MSR σ = 0.5 ↔\nMutate Everything', (0.674, 0.448), 'left', 'center', 0.50),
+            'ESM-MSR__MutateEverything': ('ESM-MSR ↔\nMutate Everything', (0.688, 0.402), 'left', 'center', 0.50),
         },
         single_labels={
             'ProSST': ('ProSST', (0.411, 0.453), 'center', 'bottom'),
             'ESM3-small-open': ('ESM3-small-open', (0.418, 0.386), 'center', 'top'),
-            'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.524, 0.404), 'right', 'top'),
+            'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.520, 0.398), 'right', 'top'),
             'ESM-MSR': ('ESM-MSR', (0.649, 0.376), 'center', 'top'),
-            'MutateEverything': ('Mutate Everything', (0.662, 0.346), 'left', 'center'),
+            'MutateEverything': ('Mutate Everything', (0.660, 0.346), 'left', 'center'),
             'SPURS': ('SPURS', (0.556, 0.348), 'right', 'center'),
-            'ThermoMPNN': ('ThermoMPNN', (0.618, 0.322), 'left', 'top'),
+            'ThermoMPNN': ('ThermoMPNN', (0.616, 0.322), 'left', 'top'),
             'ProteinMPNN': ('ProteinMPNN', (0.458, 0.319), 'center', 'top'),
         },
         panel_letter='a',
     )
 
     # Panel b: External Thermostability vs. Held-out Domainome
-    _draw_2d_projection(
-        ax_b, sdf, pdf,
-        xcol='thermo', ycol='dom', pf_col='pareto_td',
+    _draw_2d_slice(
+        ax_b, sdf, pdf, curves,
+        xcol='thermo', ycol='dom', pf_col='pareto_td', cont_pf_col='is_pareto_td',
         xlabel="External thermostability: pooled Spearman's ρ (8 sets, n = 9,410)",
         ylabel="Held-out Domainome: mean per-domain Spearman's ρ\n(436 unseen domains, n = 451,569)",
-        xlim=(0.355, 0.775), ylim=(0.418, 0.625),
+        xlim=(0.355, 0.805), ylim=(0.418, 0.625),
         pair_labels={
-            'ProteinMPNN__ESM-MSR σ=0.5': ('ProteinMPNN +\nESM-MSR σ = 0.5', (0.540, 0.606), 'right', 'bottom'),
-            'ProteinMPNN__ESM-MSR': ('ProteinMPNN + ESM-MSR', (0.638, 0.606), 'left', 'bottom'),
-            'ESM-MSR σ=0.5__MutateEverything': ('ESM-MSR σ = 0.5 +\nMutate Everything', (0.674, 0.576), 'left', 'center'),
-            'ESM-MSR__MutateEverything': ('ESM-MSR +\nMutate Everything', (0.690, 0.538), 'left', 'center'),
-            'ProSST__ESM-MSR': ('ProSST + ESM-MSR', (0.616, 0.519), 'left', 'top'),
+            'ProteinMPNN__ESM-MSR σ=0.5': ('ProteinMPNN ↔\nESM-MSR σ = 0.5', (0.538, 0.606), 'right', 'bottom', 0.62),
+            'ProteinMPNN__ESM-MSR': ('ProteinMPNN ↔ ESM-MSR', (0.634, 0.606), 'left', 'bottom', 0.54),
+            'ProteinMPNN__MutateEverything': ('ProteinMPNN ↔\nMutate Everything', (0.674, 0.576), 'left', 'center', 0.75),
+            'ESM-MSR__MutateEverything': ('ESM-MSR ↔\nMutate Everything', (0.688, 0.538), 'left', 'center', 0.50),
+            'ProSST__ESM-MSR': ('ProSST ↔ ESM-MSR\n(3D knee)', (0.578, 0.514), 'center', 'top', 0.50),
         },
         single_labels={
-            'ProSST': ('ProSST', (0.398, 0.514), 'right', 'top'),
-            'ProteinMPNN': ('ProteinMPNN', (0.456, 0.526), 'center', 'top'),
-            'ESM3-small-open': ('ESM3-small-open', (0.418, 0.580), 'center', 'bottom'),
+            'ProSST': ('ProSST', (0.402, 0.512), 'center', 'top'),
+            'ProteinMPNN': ('ProteinMPNN', (0.462, 0.526), 'center', 'top'),
+            'ESM3-small-open': ('ESM3-small-open', (0.425, 0.580), 'center', 'bottom'),
             'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.530, 0.548), 'right', 'top'),
-            'ESM-MSR': ('ESM-MSR', (0.676, 0.502), 'left', 'top'),
-            'MutateEverything': ('Mutate Everything', (0.662, 0.482), 'left', 'top'),
+            'ESM-MSR': ('ESM-MSR', (0.674, 0.502), 'left', 'top'),
+            'MutateEverything': ('Mutate Everything', (0.660, 0.480), 'left', 'top'),
             'SPURS': ('SPURS', (0.556, 0.476), 'right', 'center'),
             'ThermoMPNN': ('ThermoMPNN', (0.616, 0.435), 'left', 'center'),
         },
@@ -733,25 +923,25 @@ def render_3obj_figure(
     )
 
     # Panel c: Held-out Domainome vs. ProteinGym Functional-3
-    _draw_2d_projection(
-        ax_c, sdf, pdf,
-        xcol='dom', ycol='func3', pf_col='pareto_df',
+    _draw_2d_slice(
+        ax_c, sdf, pdf, curves,
+        xcol='dom', ycol='func3', pf_col='pareto_df', cont_pf_col='is_pareto_df',
         xlabel="Held-out Domainome: mean per-domain Spearman's ρ (436 domains)",
         ylabel="ProteinGym Functional-3: macro Spearman's ρ\n(Activity [38], Binding [13], Org. fitness [70])",
-        xlim=(0.422, 0.640), ylim=(0.312, 0.518),
+        xlim=(0.422, 0.654), ylim=(0.312, 0.518),
         pair_labels={
-            'ProSST__ESM-MSR σ=0.5': ('ProSST + ESM-MSR σ = 0.5', (0.556, 0.494), 'right', 'bottom'),
-            'ProSST__ProteinMPNN': ('ProSST + ProteinMPNN', (0.588, 0.464), 'left', 'bottom'),
-            'ESM3-small-open__ESM-MSR': ('ESM3-small-open +\nESM-MSR', (0.594, 0.434), 'left', 'center'),
-            'ProteinMPNN__ESM-MSR σ=0.5': ('ProteinMPNN +\nESM-MSR σ = 0.5', (0.600, 0.396), 'left', 'center'),
-            'ProSST__ESM-MSR': ('ProSST + ESM-MSR', (0.525, 0.464), 'right', 'center'),
-            'ESM-MSR__MutateEverything': ('ESM-MSR + Mutate Ev.', (0.516, 0.392), 'right', 'center'),
+            'ProSST__ESM-MSR σ=0.5': ('ProSST ↔ ESM-MSR σ = 0.5', (0.556, 0.494), 'right', 'bottom', 0.50),
+            'ProSST__ProteinMPNN': ('ProSST ↔ ProteinMPNN', (0.586, 0.468), 'left', 'bottom', 0.50),
+            'ESM3-small-open__MutateEverything': ('ESM3-small-open ↔\nMutate Everything', (0.592, 0.438), 'left', 'center', 0.34),
+            'ProteinMPNN__ESM-MSR σ=0.5': ('ProteinMPNN ↔\nESM-MSR σ = 0.5', (0.598, 0.398), 'left', 'center', 0.60),
+            'ProSST__ESM-MSR': ('ProSST ↔ ESM-MSR\n(3D knee)', (0.522, 0.464), 'right', 'center', 0.50),
+            'ESM-MSR__MutateEverything': ('ESM-MSR ↔\nMutate Everything', (0.508, 0.394), 'right', 'center', 0.50),
         },
         single_labels={
             'ProSST': ('ProSST', (0.504, 0.438), 'right', 'center'),
-            'ESM3-small-open': ('ESM3-small-open', (0.554, 0.376), 'right', 'top'),
-            'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.562, 0.354), 'left', 'top'),
-            'ESM-MSR': ('ESM-MSR', (0.526, 0.366), 'right', 'top'),
+            'ESM3-small-open': ('ESM3-small-open', (0.562, 0.376), 'left', 'top'),
+            'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.570, 0.352), 'left', 'top'),
+            'ESM-MSR': ('ESM-MSR', (0.518, 0.368), 'right', 'top'),
             'MutateEverything': ('Mutate Everything', (0.494, 0.356), 'right', 'bottom'),
             'SPURS': ('SPURS', (0.470, 0.336), 'right', 'top'),
             'ProteinMPNN': ('ProteinMPNN', (0.552, 0.326), 'left', 'center'),
@@ -760,25 +950,27 @@ def render_3obj_figure(
         panel_letter='c',
     )
 
-    # Panel d: 3D Pareto surface
-    _draw_3d_surface(ax_d, sdf, pdf, panel_letter='d')
-
-    # Shared clean top legend above panels (zero overlap with data!)
-    n_s3d = int(sdf['pareto_3d'].sum())
-    n_p3d = int(pdf['pareto_3d'].sum())
-    n_dom = int((~pdf['pareto_3d']).sum())
+    # Shared concise, symmetric 4-column top legend
+    n_p3d = sum(1 for d in curves.values() if bool(d['is_pareto_3d'].any()))
+    n_dom = len(curves) - n_p3d
     legend_handles = [
-        Line2D([0], [0], color='#b03a2e', lw=2.0, ls='-', label='2-way 2D marginal Pareto frontier'),
-        Line2D([0], [0], color='#333333', lw=1.55, ls='--', label=f'Single-model Pareto frontier ({n_s3d} of {len(sdf)} in 3D)'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#c0392b', markeredgecolor='#111111', markeredgewidth=0.9, markersize=6.8, label=f'3D-Pareto 2-way pair (on 2D edge; {n_p3d} of {len(pdf)} total)'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#e67e22', markeredgecolor='#6e2c00', markeredgewidth=0.75, markersize=6.2, label='3D-Pareto 2-way pair (interior in 2D)'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#aeb6bf', markeredgecolor='none', markersize=5.6, alpha=0.65, label=f'Dominated 2-way pair ({n_dom} of {len(pdf)})'),
-        Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='none', markersize=6.2, label='Single model (no MSA; △ = MSA)'),
+        # Col 1: Continuous 2-way Pareto lines
+        Line2D([0], [0], color=COL_NO_MSA, lw=1.85, ls='-', label='2-way Pareto (no MSA; w ∈ [0,1])'),
+        Line2D([0], [0], color=COL_MSA, lw=1.85, ls='-', label='2-way Pareto (MSA; w ∈ [0,1])'),
+        # Col 2: Representative 50/50 anchors
+        Line2D([0], [0], marker='D', color='none', markerfacecolor=COL_NO_MSA_FILL, markeredgecolor='#222222', markeredgewidth=0.65, markersize=4.8, label='50/50 anchor, no MSA (95% CI)'),
+        Line2D([0], [0], marker='^', color='none', markerfacecolor=COL_MSA_FILL, markeredgecolor='#222222', markeredgewidth=0.65, markersize=5.2, label='50/50 anchor, MSA (95% CI)'),
+        # Col 3: Single models
+        Line2D([0], [0], color='#444444', lw=1.1, ls='--', alpha=0.72, label='Single-model 2D Pareto'),
+        Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='none', markersize=4.8, label='Single model (■ no MSA, ▲ MSA)'),
+        # Col 4: Other 50/50 pairs
+        Line2D([0], [0], marker='D', color='none', markerfacecolor='#e67e22', markeredgecolor='#873600', markeredgewidth=0.55, markersize=4.6, label=f'3D-Pareto interior 50/50 ({n_p3d}/{len(curves)} in 3D)'),
+        Line2D([0], [0], marker='D', color='none', markerfacecolor='#aeb6bf', markeredgecolor='none', markersize=4.2, alpha=0.55, label=f'Dominated 50/50 pair ({n_dom}/{len(curves)})'),
     ]
     fig.legend(
-        handles=legend_handles, loc='upper center', bbox_to_anchor=(0.52, 0.992),
-        ncol=3, frameon=True, facecolor='white', edgecolor='#d5d8dc', framealpha=0.96,
-        fontsize=8.2, handlelength=2.0, columnspacing=1.35, borderpad=0.5,
+        handles=legend_handles, loc='upper center', bbox_to_anchor=(0.515, 0.985),
+        ncol=4, frameon=True, facecolor='white', edgecolor='#d5d8dc', framealpha=0.96,
+        fontsize=8.2, handlelength=1.65, columnspacing=1.25, handletextpad=0.42, borderpad=0.46, labelspacing=0.36,
     )
 
     png_path = out_dir / '_pareto_3obj_thermo_dom_func3.png'
@@ -794,46 +986,58 @@ def render_3obj_figure(
     sd_dir.mkdir(parents=True, exist_ok=True)
 
     sd_s = sdf.reset_index().assign(kind='single')
-    sd_p = pdf.reset_index().rename(columns={'pair_key': 'key'}).assign(kind='pairwise')
+    sd_p = pdf.reset_index().rename(columns={'pair_key': 'key'}).assign(kind='pairwise_50_50')
     sd_all = pd.concat([sd_s, sd_p], ignore_index=True, sort=False)
     sd_path = sd_dir / '_pareto_3obj_thermo_dom_func3_sourcedata.csv'
     atomic_to_csv(sd_all, sd_path, index=False, float_format='%.5f')
 
     s_pf = sdf[sdf['pareto_3d']].sort_values('thermo', ascending=False)
-    p_pf = pdf[pdf['pareto_3d']].sort_values('mean3', ascending=False)
     s_lines = '\n'.join(
         f"  - {r['label']:20s}: Thermo = {r['thermo']:.4f} [{r['thermo_lo']:.4f}, {r['thermo_hi']:.4f}], "
         f"Domainome = {r['dom']:.4f} [{r['dom_lo']:.4f}, {r['dom_hi']:.4f}], "
         f"Func-3 = {r['func3']:.4f} [{r['func3_lo']:.4f}, {r['func3_hi']:.4f}] (3-obj mean = {r['mean3']:.4f})"
         for _, r in s_pf.iterrows()
     )
-    p_lines = '\n'.join(
-        f"  - {r['label']:34s}: Thermo = {r['thermo']:.4f}, Domainome = {r['dom']:.4f}, "
-        f"Func-3 = {r['func3']:.4f} (3-obj mean = {r['mean3']:.4f})"
-        for _, r in p_pf.iterrows()
-    )
+    c3_lines = []
+    for pkey, d in curves.items():
+        if not bool(d['is_pareto_3d'].any()):
+            continue
+        m = d['is_pareto_3d']
+        ws = d['weights'][m]
+        tx, dy, fz = d['thermo'][m], d['dom'][m], d['func3'][m]
+        msa_tag = 'MSA' if ('MutateEverything' in (d['model_a'], d['model_b'])) else 'no MSA'
+        lbl = f"{DISPLAY_NAME[d['model_a']]} <-> {DISPLAY_NAME[d['model_b']]}"
+        edges = ', '.join(
+            nm for nm, k in (('TF', 'is_pareto_tf'), ('TD', 'is_pareto_td'), ('DF', 'is_pareto_df'))
+            if bool(d[k].any())
+        ) or '3D interior'
+        c3_lines.append(
+            f"  - {lbl:38s} [{msa_tag:6s}] w={ws.min():.2f}-{ws.max():.2f}: "
+            f"T={tx.min():.4f}-{tx.max():.4f}, D={dy.min():.4f}-{dy.max():.4f}, F3={fz.min():.4f}-{fz.max():.4f} ({edges})"
+        )
+    c3_block = '\n'.join(c3_lines)
     th, dm, f3 = bundle['thermo'], bundle['domainome'], bundle['func3']
-    ann_text = f"""Figure: Three-objective Pareto frontier across external thermostability, held-out Domainome abundance, and ProteinGym Functional-3 (clean models and 2-way Val-SD ensembles)
+    ann_text = f"""Figure: Pairwise 2D Pareto frontier slices across external thermostability, held-out Domainome abundance, and ProteinGym Functional-3 (clean models only)
 
 Overview:
-  Four-panel visualization of the 3-objective trade-off between physical thermostability
-  (external ddG datasets), cellular protein abundance (held-out Domainome), and non-stability
-  functional fitness (ProteinGym Functional-3: Activity, Binding, Organismal fitness) across all
-  8 clean canonical models with full 3-benchmark coverage and all C(8, 2) = 28 clean equal-weight
-  2-way SD-standardized ensembles (every model rescaled by its Homology-Restricted MegaScale
-  validation set mean/SD so both constituents predict on the exact same kcal/mol standard deviation
-  scale, with zero test-set leakage). All thermostability-leaked models (GeoDDG-3D, ESM3ΔG,
-  ESMtherm, IFUM, DDGemb, DDMut) are excluded, as is Rosetta (not evaluated on Domainome).
+  Three-panel (1 x 3) visualization of all three pairwise 2D orthogonal slices of the 3-objective
+  trade-off between physical thermostability (external ddG datasets), cellular protein abundance
+  (held-out Domainome), and non-stability functional fitness (ProteinGym Functional-3: Activity,
+  Binding, Organismal fitness) across all 8 clean canonical models with full 3-benchmark coverage
+  and all C(8, 2) = 28 clean 2-way linear ensembles (1 - w) * A + w * B swept over w in [0, 1]
+  (Val-SD standardized on Homology-Restricted MegaScale-val; scale-invariant under Spearman's rho).
+  All thermostability-leaked models (GeoDDG-3D, ESM3ΔG, ESMtherm, IFUM, DDGemb, DDMut) are excluded,
+  as is Rosetta (not evaluated on Domainome).
 
-Panels:
-  a. 2D orthogonal projection: External thermostability vs. ProteinGym Functional-3.
-  b. 2D orthogonal projection: External thermostability vs. Held-out Domainome.
-  c. 2D orthogonal projection: Held-out Domainome vs. ProteinGym Functional-3.
-  d. 3D Pareto surface comparing the {len(s_pf)}-point single-model 3D Pareto hull (dashed grey
-     triangle) against the triangulated {len(p_pf)}-point pairwise 2-way 3D Pareto surface (red
-     surface), which strictly dominates every single model in 3D space.
+Panels (1 x 3 Pairwise 2D Slices):
+  a. External thermostability vs. ProteinGym Functional-3 (5 continuous 2-way frontier pairs:
+     2 MSA-free crimson arcs, 3 MSA green arcs).
+  b. External thermostability vs. Held-out Domainome (4 continuous 2-way frontier pairs:
+     2 MSA-free crimson arcs, 2 MSA green arcs).
+  c. Held-out Domainome vs. ProteinGym Functional-3 (4 continuous 2-way frontier pairs:
+     3 MSA-free crimson arcs, 1 MSA green arc).
 
-Benchmark & Uncertainty Definitions (B = {bundle['B']:,} bootstrap replicates):
+Benchmark & Uncertainty Definitions (B = {bundle['B']:,} bootstrap replicates at 50/50 anchors):
   - External thermostability: pooled & deduplicated Spearman's ρ across 8 main-text datasets
     (Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL; n = {th['n_variants']:,} unique
     mutations across {th['n_clusters']} protein clusters); 95% joint [cluster x seed] CIs.
@@ -847,8 +1051,8 @@ Benchmark & Uncertainty Definitions (B = {bundle['B']:,} bootstrap replicates):
 Single-Model 3D Pareto Frontier ({len(s_pf)} of 8 clean models — all other single models strictly 3D-dominated):
 {s_lines}
 
-Pairwise 2-Way 3D Pareto Frontier ({len(p_pf)} of 28 clean pairs — 0 of 8 single models survive the joint 3D frontier; sorted by 3-objective mean ρ):
-{p_lines}
+Continuous 2-Way 3D Pareto Frontier ({n_p3d} of 28 clean pairs; 0 of 8 single models survive the joint 3D frontier; 0 pairs include ThermoMPNN or SPURS):
+{c3_block}
 """
     ann_path = ann_dir / '_pareto_3obj_thermo_dom_func3.txt'
     atomic_write_text(ann_path, ann_text)
@@ -895,7 +1099,8 @@ def main() -> None:
         edges = ','.join(c for c, col in (('TF', 'pareto_tf'), ('TD', 'pareto_td'), ('DF', 'pareto_df')) if r[col]) or '3D-int'
         print(f"  {r['label']:34s}  T={r['thermo']:.4f}  D={r['dom']:.4f}  F3={r['func3']:.4f}  mean3={r['mean3']:.4f}  [{edges}]")
 
-    p_png, p_pdf, p_ann, p_sd = render_3obj_figure(sdf, pdf, bundle=bundle, out_dir=out_dir)
+    cont = compute_continuous_3obj_curves(workers=max(6, args.workers))
+    p_png, p_pdf, p_ann, p_sd = render_3obj_figure(sdf, pdf, cont['curves'], bundle=bundle, out_dir=out_dir)
     print(f'\nWrote 3-objective Pareto figure: {p_png}')
     print(f'Wrote companion annotation: {p_ann}')
     print(f'Wrote source data: {p_sd}')

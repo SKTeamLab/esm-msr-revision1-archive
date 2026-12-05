@@ -1,24 +1,24 @@
-Figure: Three-objective Pareto frontier across external thermostability, held-out Domainome abundance, and ProteinGym Functional-3 (clean models and 2-way Val-SD ensembles)
+Figure: Pairwise 2D Pareto frontier slices across external thermostability, held-out Domainome abundance, and ProteinGym Functional-3 (clean models only)
 
 Overview:
-  Four-panel visualization of the 3-objective trade-off between physical thermostability
-  (external ddG datasets), cellular protein abundance (held-out Domainome), and non-stability
-  functional fitness (ProteinGym Functional-3: Activity, Binding, Organismal fitness) across all
-  8 clean canonical models with full 3-benchmark coverage and all C(8, 2) = 28 clean equal-weight
-  2-way SD-standardized ensembles (every model rescaled by its Homology-Restricted MegaScale
-  validation set mean/SD so both constituents predict on the exact same kcal/mol standard deviation
-  scale, with zero test-set leakage). All thermostability-leaked models (GeoDDG-3D, ESM3ΔG,
-  ESMtherm, IFUM, DDGemb, DDMut) are excluded, as is Rosetta (not evaluated on Domainome).
+  Three-panel (1 x 3) visualization of all three pairwise 2D orthogonal slices of the 3-objective
+  trade-off between physical thermostability (external ddG datasets), cellular protein abundance
+  (held-out Domainome), and non-stability functional fitness (ProteinGym Functional-3: Activity,
+  Binding, Organismal fitness) across all 8 clean canonical models with full 3-benchmark coverage
+  and all C(8, 2) = 28 clean 2-way linear ensembles (1 - w) * A + w * B swept over w in [0, 1]
+  (Val-SD standardized on Homology-Restricted MegaScale-val; scale-invariant under Spearman's rho).
+  All thermostability-leaked models (GeoDDG-3D, ESM3ΔG, ESMtherm, IFUM, DDGemb, DDMut) are excluded,
+  as is Rosetta (not evaluated on Domainome).
 
-Panels:
-  a. 2D orthogonal projection: External thermostability vs. ProteinGym Functional-3.
-  b. 2D orthogonal projection: External thermostability vs. Held-out Domainome.
-  c. 2D orthogonal projection: Held-out Domainome vs. ProteinGym Functional-3.
-  d. 3D Pareto surface comparing the 3-point single-model 3D Pareto hull (dashed grey
-     triangle) against the triangulated 12-point pairwise 2-way 3D Pareto surface (red
-     surface), which strictly dominates every single model in 3D space.
+Panels (1 x 3 Pairwise 2D Slices):
+  a. External thermostability vs. ProteinGym Functional-3 (5 continuous 2-way frontier pairs:
+     2 MSA-free crimson arcs, 3 MSA green arcs).
+  b. External thermostability vs. Held-out Domainome (4 continuous 2-way frontier pairs:
+     2 MSA-free crimson arcs, 2 MSA green arcs).
+  c. Held-out Domainome vs. ProteinGym Functional-3 (4 continuous 2-way frontier pairs:
+     3 MSA-free crimson arcs, 1 MSA green arc).
 
-Benchmark & Uncertainty Definitions (B = 1,000 bootstrap replicates):
+Benchmark & Uncertainty Definitions (B = 1,000 bootstrap replicates at 50/50 anchors):
   - External thermostability: pooled & deduplicated Spearman's ρ across 8 main-text datasets
     (Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL; n = 9,410 unique
     mutations across 403 protein clusters); 95% joint [cluster x seed] CIs.
@@ -34,16 +34,15 @@ Single-Model 3D Pareto Frontier (3 of 8 clean models — all other single models
   - ESM-MSR σ = 0.5     : Thermo = 0.5733 [0.5128, 0.6237], Domainome = 0.5676 [0.5550, 0.5813], Func-3 = 0.4175 [0.3773, 0.4569] (3-obj mean = 0.5195)
   - ProSST              : Thermo = 0.4113 [0.3407, 0.4766], Domainome = 0.5267 [0.5149, 0.5390], Func-3 = 0.4324 [0.3963, 0.4692] (3-obj mean = 0.4568)
 
-Pairwise 2-Way 3D Pareto Frontier (12 of 28 clean pairs — 0 of 8 single models survive the joint 3D frontier; sorted by 3-objective mean ρ):
-  - ESM-MSR σ = 0.5 + Mutate Everything: Thermo = 0.6469, Domainome = 0.5582, Func-3 = 0.4223 (3-obj mean = 0.5425)
-  - ProSST + ESM-MSR                  : Thermo = 0.6017, Domainome = 0.5598, Func-3 = 0.4562 (3-obj mean = 0.5392)
-  - ESM-MSR + Mutate Everything       : Thermo = 0.6760, Domainome = 0.5406, Func-3 = 0.3996 (3-obj mean = 0.5387)
-  - ProSST + Mutate Everything        : Thermo = 0.6030, Domainome = 0.5538, Func-3 = 0.4562 (3-obj mean = 0.5377)
-  - ESM3-small-open + Mutate Everything: Thermo = 0.6033, Domainome = 0.5741, Func-3 = 0.4272 (3-obj mean = 0.5348)
-  - ProteinMPNN + ESM-MSR             : Thermo = 0.6075, Domainome = 0.5891, Func-3 = 0.3985 (3-obj mean = 0.5317)
-  - ESM-MSR σ = 0.5 + ESM-MSR         : Thermo = 0.6193, Domainome = 0.5598, Func-3 = 0.4135 (3-obj mean = 0.5309)
-  - ProteinMPNN + Mutate Everything   : Thermo = 0.6175, Domainome = 0.5822, Func-3 = 0.3819 (3-obj mean = 0.5272)
-  - ProSST + ESM-MSR σ = 0.5          : Thermo = 0.5479, Domainome = 0.5670, Func-3 = 0.4657 (3-obj mean = 0.5269)
-  - ESM3-small-open + ESM-MSR         : Thermo = 0.5786, Domainome = 0.5801, Func-3 = 0.4194 (3-obj mean = 0.5260)
-  - ProteinMPNN + ESM-MSR σ = 0.5     : Thermo = 0.5597, Domainome = 0.5897, Func-3 = 0.4039 (3-obj mean = 0.5178)
-  - ProSST + ProteinMPNN              : Thermo = 0.4938, Domainome = 0.5779, Func-3 = 0.4421 (3-obj mean = 0.5046)
+Continuous 2-Way 3D Pareto Frontier (11 of 28 clean pairs; 0 of 8 single models survive the joint 3D frontier; 0 pairs include ThermoMPNN or SPURS):
+  - ProSST <-> ProteinMPNN                 [no MSA] w=0.38-0.56: T=0.4876-0.4943, D=0.5732-0.5785, F3=0.4353-0.4506 (DF)
+  - ProSST <-> ESM-MSR σ = 0.5             [no MSA] w=0.50-0.92: T=0.5479-0.5738, D=0.5670-0.5729, F3=0.4312-0.4657 (TF, DF)
+  - ProSST <-> ESM-MSR                     [no MSA] w=0.42-0.82: T=0.5827-0.6427, D=0.5542-0.5606, F3=0.4259-0.4575 (TF)
+  - ProSST <-> Mutate Everything           [MSA   ] w=0.40-0.54: T=0.5786-0.6108, D=0.5528-0.5544, F3=0.4538-0.4585 (TF)
+  - ProteinMPNN <-> ESM-MSR σ = 0.5        [no MSA] w=0.60-0.84: T=0.5706-0.5804, D=0.5830-0.5909, F3=0.4121-0.4210 (TD, DF)
+  - ProteinMPNN <-> ESM-MSR                [no MSA] w=0.52-0.90: T=0.6117-0.6522, D=0.5590-0.5892, F3=0.3998-0.4070 (TD)
+  - ProteinMPNN <-> Mutate Everything      [MSA   ] w=0.75-0.80: T=0.6546-0.6558, D=0.5519-0.5600, F3=0.3752-0.3794 (TD)
+  - ESM3-small-open <-> ESM-MSR            [no MSA] w=0.52-0.74: T=0.5831-0.6231, D=0.5675-0.5796, F3=0.4121-0.4190 (3D interior)
+  - ESM3-small-open <-> Mutate Everything  [MSA   ] w=0.30-0.56: T=0.5453-0.6157, D=0.5696-0.5804, F3=0.4222-0.4299 (DF)
+  - ESM-MSR σ = 0.5 <-> Mutate Everything  [MSA   ] w=0.18-0.68: T=0.6063-0.6552, D=0.5445-0.5694, F3=0.4053-0.4276 (TF)
+  - ESM-MSR <-> Mutate Everything          [MSA   ] w=0.26-0.48: T=0.6698-0.6760, D=0.5412-0.5446, F3=0.4001-0.4033 (TF, TD)

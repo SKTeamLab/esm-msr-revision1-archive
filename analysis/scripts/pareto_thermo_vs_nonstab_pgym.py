@@ -15,7 +15,8 @@ models: GeoDDG-3D, ESM3ΔG, ESMtherm, IFUM, DDGemb, DDMut):
        - Shows all 9 clean canonical models + ESM-MSR σ = 0 trajectory start + ESM3-medium (136/139)
          and ESM3-large (136/139), with 95% joint bootstrap CIs and the crisp 2D Pareto staircase.
 
-  2. Pairwise 2-way SD-standardized ensemble Pareto frontier (`_pareto_thermo_vs_nonstab_pairwise.{png,pdf}`):
+  2. Optional legacy 2-way SD-standardized ensemble Pareto frontier (`--include-si-pairwise`,
+     superseded by Main-Text Figure 3d continuous 2-way Pareto frontier):
        - Exact same axes, overlaying all 9 clean canonical single models and their dashed
          single-model Pareto frontier with all C(9, 2) = 36 clean 2-way equal-weight ensembles
          (every model rescaled by its Homology-Restricted MegaScale-val mean/SD so both
@@ -1975,8 +1976,12 @@ def main() -> None:
     ap.add_argument('--fast', action='store_true', help='Draft mode: B = 100.')
     ap.add_argument('--workers', type=int, default=6, help='CPU workers for external thermostability bootstrap.')
     ap.add_argument('--seed', type=int, default=42, help='Random seed.')
-    ap.add_argument('--plot-only', action='store_true', help='Re-render both figures from cached bundle.')
+    ap.add_argument('--plot-only', action='store_true', help='Re-render figure from cached bundle.')
     ap.add_argument('--refresh-per-unit', action='store_true', help='Recompute ProteinGym per-assay tensors from raw CSVs.')
+    ap.add_argument(
+        '--include-si-pairwise', action='store_true',
+        help='Also write legacy _pareto_thermo_vs_nonstab_pairwise.{png,pdf} (superseded by Main-Text Fig. 3d).',
+    )
     args = ap.parse_args()
 
     B = 100 if args.fast else int(args.B)
@@ -2033,11 +2038,12 @@ def main() -> None:
     )
     print(f'\nWrote Single-Model Pareto figure: {p1[0]}')
 
-    p2 = render_pairwise_pareto(
-        single_df, pair_df, B=bundle['B'], n_thermo=th['n_variants'], n_clusters=th['n_clusters'],
-        n_assays=pg['n_assays'], n_units=pg['n_units'], out_dir=out_dir,
-    )
-    print(f'Wrote Pairwise-Ensemble Pareto figure: {p2[0]}')
+    if args.include_si_pairwise:
+        p2 = render_pairwise_pareto(
+            single_df, pair_df, B=bundle['B'], n_thermo=th['n_variants'], n_clusters=th['n_clusters'],
+            n_assays=pg['n_assays'], n_units=pg['n_units'], out_dir=out_dir,
+        )
+        print(f'Wrote Pairwise-Ensemble Pareto figure: {p2[0]}')
 
 
 if __name__ == '__main__':
