@@ -74,6 +74,12 @@ TIER2_BENCHMARKS: tuple[str, ...] = ("pgym_comb",)
 ALL_BENCHMARKS: tuple[str, ...] = TIER1_BENCHMARKS + TIER2_BENCHMARKS
 LOCAL_LIGHT_BENCHMARKS: tuple[str, ...] = ("mgnify", "rocklin")
 
+DMS3_DATASETS: tuple[str, ...] = (
+    "DLG4_HUMAN_Faure_2021_binding_domain",
+    "GRB2_HUMAN_Faure_2021_binding_domain",
+    "MYO_HUMAN_Kung_2025_display",
+)
+
 GAMUT_REQUIRED_DATASETS: tuple[str, ...] = (
     "splits_oct06_capped-val",
     "splits_oct06_capped-test",
@@ -90,10 +96,13 @@ GAMUT_REQUIRED_DATASETS: tuple[str, ...] = (
     "k3822",
     "PTMUL",
     "ptmuld",
-    "DLG4_HUMAN_Faure_2021_binding_domain",
-    "GRB2_HUMAN_Faure_2021_binding_domain",
-    "MYO_HUMAN_Kung_2025_display",
-)
+) + DMS3_DATASETS
+
+
+def gamut_required_datasets(skip_dms: bool = False) -> tuple[str, ...]:
+    if skip_dms:
+        return tuple(ds for ds in GAMUT_REQUIRED_DATASETS if ds not in DMS3_DATASETS)
+    return GAMUT_REQUIRED_DATASETS
 
 PGYM_WT_FULL_COUNT = 217
 PGYM_WT_40GB_COUNT = 216
@@ -191,20 +200,27 @@ def count_pgym_csvs(d: Path) -> int:
     )
 
 
-def local_benchmark_status(msr_root: Path, family: str, seed: int, benchmark: str) -> tuple[str, str]:
+def local_benchmark_status(
+    msr_root: Path,
+    family: str,
+    seed: int,
+    benchmark: str,
+    skip_dms: bool = False,
+) -> tuple[str, str]:
     """Return ``(status, detail)`` where status in ``{'done', 'partial', 'pending'}``."""
     if benchmark == "gamut":
+        req_ds = gamut_required_datasets(skip_dms=skip_dms)
         pred_root = msr_root / "final_bench" / "predictions"
         have = 0
-        for ds in GAMUT_REQUIRED_DATASETS:
+        for ds in req_ds:
             d = pred_root / ds / "final_checkpoints" / family / f"s{seed}"
             if d.is_dir() and any(p.name.endswith("_predictions.csv") and p.stat().st_size > 100 for p in d.iterdir()):
                 have += 1
-        if have == len(GAMUT_REQUIRED_DATASETS):
-            return "done", f"{have}/{len(GAMUT_REQUIRED_DATASETS)}"
+        if have == len(req_ds):
+            return "done", f"{have}/{len(req_ds)}"
         if have > 0:
-            return "partial", f"{have}/{len(GAMUT_REQUIRED_DATASETS)}"
-        return "pending", f"0/{len(GAMUT_REQUIRED_DATASETS)}"
+            return "partial", f"{have}/{len(req_ds)}"
+        return "pending", f"0/{len(req_ds)}"
 
     if benchmark == "pgym_wt":
         n = count_pgym_csvs(msr_root / "final_pgym_wt" / family / f"s{seed}")
@@ -427,6 +443,11 @@ def target_supports_task(target_info: dict[str, Any], task: EvalTask, msr_root: 
 # Checkpoint staging helpers
 # ---------------------------------------------------------------------------
 
+def has_local_checkpoint(msr_root: Path, family: str, seed: int) -> bool:
+    d = msr_root / "final_checkpoints" / family / f"s{seed}"
+    return (d / "best.ckpt").is_file() and (d / "hparams.yaml").is_file()
+
+
 def ensure_local_checkpoint(msr_root: Path, family: str, seed: int) -> Path:
     p = msr_root / "final_checkpoints" / family / f"s{seed}" / "best.ckpt"
     if not p.is_file():
@@ -511,7 +532,12 @@ def get_pgym_multi_dms_csv(pgym_dir: str = LOCAL_PGYM_DIR) -> str:
 # Dispatchers: local, subhak, fir
 # ---------------------------------------------------------------------------
 
-def dispatch_local(msr_root: Path, task: EvalTask, dry_run: bool = False) -> dict[str, Any]:
+def dispatch_local(
+    msr_root: Path,
+    task: EvalTask,
+    dry_run: bool = False,
+    skip_dms: bool = False,
+) -> dict[str, Any]:
     ensure_local_checkpoint(msr_root, task.family, task.seed)
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
     log_path = LOGS_DIR / f"local__{task.key}.log"
@@ -530,6 +556,7 @@ export PYTHONUNBUFFERED=1
 cd {shlex.quote(str(msr_root))}
 """
     script_py = str(REPO_DIR / "inference_scripts" / "esm_msr_testing.py")
+    skip_dms_flag = " --skip_dms" if skip_dms else ""
 
     if task.benchmark == "gamut":
         stage_root = STATE_DIR / "local_stage" / task.key
@@ -540,7 +567,7 @@ cd {shlex.quote(str(msr_root))}
   --analysis_root {shlex.quote(str(stage_root))} \\
   --local_path_to_structures {shlex.quote(LOCAL_STRUCTURES)} \\
   --batch_mode auto --auto_batch_headroom 0.80 \\
-  --no_resource_tracking --skip_reverse_domainome
+  --no_resource_tracking --skip_reverse_domainome{skip_dms_flag}
 {LOCAL_PY} - <<'PY_NORM'
 import shutil
 from pathlib import Path
@@ -624,7 +651,13 @@ rm -rf {shlex.quote(str(out_dir / 'shards'))}
     }
 
 
-def dispatch_subhak(msr_root: Path, task: EvalTask, dry_run: bool = False) -> dict[str, Any]:
+def dispatch_subhak(
+    msr_root: Path,
+    task: EvalTask,
+    dry_run: bool = False,
+    skip_dms: bool = False,
+    code_dir: str | None = None,
+) -> dict[str, Any]:
     if not dry_run:
         ensure_subhak_checkpoint(msr_root, task.family, task.seed)
     job_name = f"de_{task.family.replace('FINAL_p0_', '')}_s{task.seed}_{task.benchmark[:4]}"[:22]
@@ -636,29 +669,79 @@ def dispatch_subhak(msr_root: Path, task: EvalTask, dry_run: bool = False) -> di
         "pgym_comb": "3-00:00:00",
     }[task.benchmark]
 
-    if task.benchmark == "gamut":
-        cmd_body = f"/home/sreeves/esm-msr-devel/tmp/ablation_eval_nov21/run_one.sh {task.family} {task.seed} gamut_only"
-    elif task.benchmark == "pgym_wt":
-        cmd_body = f"/home/sreeves/esm-msr-devel/tmp/ablation_eval_nov21/run_one.sh {task.family} {task.seed} pgym_only"
-    elif task.benchmark == "rocklin":
-        cmd_body = f"/home/sreeves/esm-msr-devel/tmp/mgnify_ablations/run_mgnify_one_devel.sh {task.family} {task.seed} rocklin splits_oct06_capped"
-    elif task.benchmark == "mgnify":
-        cmd_body = f"/home/sreeves/esm-msr-devel/tmp/mgnify_ablations/run_mgnify_one_devel.sh {task.family} {task.seed} mgnify splits_oct06_capped"
-    elif task.benchmark == "pgym_comb":
-        multi_dms = get_pgym_multi_dms_csv()
-        cmd_body = f"""export PYTHONPATH=/home/sreeves/esm-msr-devel/src
+    subhak_code = (code_dir or f"{SUBHAK_HOME}/esm-msr-devel").rstrip("/")
+    skip_dms_flag = " --skip_dms" if skip_dms else ""
+    common_env = f"""export PYTHONPATH={shlex.quote(subhak_code + '/src')}
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 export HF_HUB_OFFLINE=1 OMP_NUM_THREADS=4 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
+PY=/home/sreeves/.conda/envs/msr_venv/bin/python
+SCRIPT_PY={shlex.quote(subhak_code + '/inference_scripts/esm_msr_testing.py')}
+STRUCT=/home/sreeves/software/esm-msr/data/structures"""
+
+    if task.benchmark == "gamut":
+        cmd_body = f"""{common_env}
+cd {SUBHAK_ABLA_BASE}
+REL_CKPT="final_checkpoints/{task.family}/s{task.seed}/best.ckpt"
+test -e "$REL_CKPT" || {{ echo "MISSING $REL_CKPT"; exit 1; }}
+"$PY" -u "$SCRIPT_PY" \\
+  --checkpoint "$REL_CKPT" \\
+  --split splits_oct06_capped --local_cluster \\
+  --analysis_root "{SUBHAK_ABLA_BASE}/final_bench" \\
+  --local_path_to_structures "$STRUCT" \\
+  --batch_mode auto --auto_batch_headroom 0.82 \\
+  --no_resource_tracking --skip_reverse_domainome{skip_dms_flag}
+"""
+    elif task.benchmark == "pgym_wt":
+        cmd_body = f"""{common_env}
+cd {SUBHAK_ABLA_BASE}
+REL_CKPT="final_checkpoints/{task.family}/s{task.seed}/best.ckpt"
+test -e "$REL_CKPT" || {{ echo "MISSING $REL_CKPT"; exit 1; }}
+PGYM_OUT="{SUBHAK_ABLA_BASE}/final_pgym_wt/{task.family}/s{task.seed}"
+mkdir -p "$PGYM_OUT"
+"$PY" -u "$SCRIPT_PY" \\
+  --checkpoint "$REL_CKPT" \\
+  --split splits_oct06_capped --local_cluster \\
+  --protein_gym --pgym_dir /home/sreeves/esm-msr-devel/pgym_inputs --pgym_out "$PGYM_OUT" \\
+  --analysis_root "$PGYM_OUT/analysis" \\
+  --local_path_to_structures "$STRUCT" \\
+  --batch_mode auto --auto_batch_headroom 0.82 \\
+  --no_resource_tracking --skip_reverse
+"""
+    elif task.benchmark in ("rocklin", "mgnify"):
+        sub = "rdenovo" if task.benchmark == "rocklin" else "all"
+        src_filter = "rocklin_denovo" if task.benchmark == "rocklin" else "mgnify"
+        bs = 128 if task.benchmark == "rocklin" else 64
+        cmd_body = f"""{common_env}
+cd {SUBHAK_MGN_BASE}
+REL_CKPT="final_checkpoints/{task.family}/s{task.seed}/best.ckpt"
+test -e "$REL_CKPT" || {{ echo "MISSING $REL_CKPT"; exit 1; }}
+OUT_DIR="{SUBHAK_MGN_BASE}/final_mgnify/{task.family}/s{task.seed}/{sub}"
+mkdir -p "$OUT_DIR"
+"$PY" -u "$SCRIPT_PY" \\
+  --checkpoint "$REL_CKPT" \\
+  --split splits_oct06_capped --local_cluster \\
+  --local_path_to_structures "$STRUCT" \\
+  --mgnify --mgnify_dir /home/sreeves/esm-msr-devel/data/mgnify \\
+  --mgnify_table /home/sreeves/esm-msr-devel/data/mgnify/mgnify_mapped.csv.gz \\
+  --mgnify_out "$OUT_DIR" --mgnify_splits all --mgnify_sources {src_filter} \\
+  --analysis_root "$OUT_DIR/analysis" \\
+  --batch_mode fixed --batch_size {bs} --no_resource_tracking
+test -s "$OUT_DIR/stats.csv" && test -s "$OUT_DIR/predictions.csv.gz"
+rm -rf "$OUT_DIR/shards"
+"""
+    elif task.benchmark == "pgym_comb":
+        multi_dms = get_pgym_multi_dms_csv()
+        cmd_body = f"""{common_env}
 cd {SUBHAK_ABLA_BASE}
 OUT={SUBHAK_ABLA_BASE}/final_pgym_comb/{task.family}/s{task.seed}
 mkdir -p "$OUT"
-/home/sreeves/.conda/envs/msr_venv/bin/python -u /home/sreeves/esm-msr-devel/inference_scripts/esm_msr_testing.py \\
+"$PY" -u "$SCRIPT_PY" \\
   --checkpoint final_checkpoints/{task.family}/s{task.seed}/best.ckpt \\
   --split splits_oct06_capped --local_cluster \\
   --protein_gym --pgym_dir /home/sreeves/esm-msr-devel/pgym_inputs --pgym_out "$OUT" \\
   --pgym_dms {shlex.quote(multi_dms)} \\
   --analysis_root "$OUT/analysis" \\
-  --local_path_to_structures /home/sreeves/software/esm-msr/data/structures \\
+  --local_path_to_structures "$STRUCT" \\
   --batch_mode auto --auto_batch_headroom 0.82 --no_resource_tracking
 """
     else:
@@ -707,9 +790,17 @@ echo "=== DISTRIBUTED_EVAL DONE: {task.key} ==="
     }
 
 
-def dispatch_fir(msr_root: Path, task: EvalTask, dry_run: bool = False) -> dict[str, Any]:
+def dispatch_fir(
+    msr_root: Path,
+    task: EvalTask,
+    dry_run: bool = False,
+    skip_dms: bool = False,
+    code_dir: str | None = None,
+) -> dict[str, Any]:
     if not dry_run:
         ensure_fir_checkpoint(msr_root, task.family, task.seed)
+    fir_code = (code_dir or FIR_REPO).rstrip("/")
+    skip_dms_flag = " --skip_dms" if skip_dms else ""
     job_name = f"de_{task.family.replace('FINAL_p0_', '')}_s{task.seed}_{task.benchmark[:4]}"[:22]
     # Use 3g.40gb for pgym_wt (fits all 217/217!) & pgym_comb; 2g.20gb for gamut & rocklin/mgnify
     gpu_spec = (
@@ -745,14 +836,14 @@ sed "s|/home/sareeves/software/esm-msr/data/domainome1|$SLURM_TMPDIR/domainome1|
   "$SLURM_TMPDIR/domainome1/domainome_mapped_2026.csv" > "$SLURM_TMPDIR/domainome1/domainome_fir.csv"
 export MSR_DOMAINOME_TABLE="$SLURM_TMPDIR/domainome1/domainome_fir.csv"
 
-python -u "{FIR_REPO}/inference_scripts/esm_msr_testing.py" \\
+python -u "{fir_code}/inference_scripts/esm_msr_testing.py" \\
   --checkpoint "$REL_CKPT" \\
   --split splits_oct06_capped \\
   --local_cluster \\
   --analysis_root "$SLURM_TMPDIR/final_bench_raw" \\
   --local_path_to_structures "{FIR_STRUCTURES}" \\
   --batch_mode auto --auto_batch_headroom 0.80 \\
-  --no_resource_tracking --skip_reverse_domainome
+  --no_resource_tracking --skip_reverse_domainome{skip_dms_flag}
 
 python - <<'PY_NORM'
 import os, shutil
@@ -775,7 +866,7 @@ tar -xf "{FIR_BUNDLES}/pgym_bundle.tar" -C "$SLURM_TMPDIR/pgym"
 sed -i "s|/home/sareeves/playground/esm-msr-devel/ProteinGym|$SLURM_TMPDIR/pgym/ProteinGym|g" \\
   "$SLURM_TMPDIR/pgym/pgym_inputs/manifest.csv"
 
-python -u "{FIR_REPO}/inference_scripts/esm_msr_testing.py" \\
+python -u "{fir_code}/inference_scripts/esm_msr_testing.py" \\
   --checkpoint "$REL_CKPT" \\
   --split splits_oct06_capped \\
   --local_cluster \\
@@ -793,7 +884,7 @@ tar -cf "{out_root}/pgym_wt.tar" -C "$SLURM_TMPDIR/pgym_out" --exclude=analysis 
         body = f"""mkdir -p "$SLURM_TMPDIR/mgnify" "$SLURM_TMPDIR/mgn_out"
 tar -xf "{FIR_BUNDLES}/rocklin_bundle.tar" -C "$SLURM_TMPDIR/mgnify"
 
-python -u "{FIR_REPO}/inference_scripts/esm_msr_testing.py" \\
+python -u "{fir_code}/inference_scripts/esm_msr_testing.py" \\
   --checkpoint "$REL_CKPT" \\
   --split splits_oct06_capped \\
   --local_cluster \\
@@ -810,7 +901,7 @@ cp "$SLURM_TMPDIR/mgn_out/predictions.csv.gz" "$SLURM_TMPDIR/mgn_out/stats.csv" 
         body = f"""mkdir -p "$SLURM_TMPDIR/mgnify" "$SLURM_TMPDIR/mgn_out"
 tar -xf "{FIR_BUNDLES}/mgnify_bundle.tar" -C "$SLURM_TMPDIR/mgnify"
 
-python -u "{FIR_REPO}/inference_scripts/esm_msr_testing.py" \\
+python -u "{fir_code}/inference_scripts/esm_msr_testing.py" \\
   --checkpoint "$REL_CKPT" \\
   --split splits_oct06_capped \\
   --local_cluster \\
@@ -830,7 +921,7 @@ tar -xf "{FIR_BUNDLES}/pgym_bundle.tar" -C "$SLURM_TMPDIR/pgym"
 sed -i "s|/home/sareeves/playground/esm-msr-devel/ProteinGym|$SLURM_TMPDIR/pgym/ProteinGym|g" \\
   "$SLURM_TMPDIR/pgym/pgym_inputs/manifest.csv"
 
-python -u "{FIR_REPO}/inference_scripts/esm_msr_testing.py" \\
+python -u "{fir_code}/inference_scripts/esm_msr_testing.py" \\
   --checkpoint "$REL_CKPT" \\
   --split splits_oct06_capped \\
   --local_cluster \\
@@ -865,7 +956,7 @@ module --force purge
 module load StdEnv/2023 gcc/12.3 openmpi/4.1.5 cuda/12.6 openmm/8.4.0 python/3.12
 source "{FIR_REPO}/envs/esm-msr/bin/activate"
 
-export PYTHONPATH="{FIR_REPO}/src:${{PYTHONPATH:-}}"
+export PYTHONPATH="{fir_code}/src:${{PYTHONPATH:-}}"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 export HF_HUB_OFFLINE=1
 export OMP_NUM_THREADS={cpus}
@@ -940,7 +1031,7 @@ def check_active_job_state(claim: dict[str, Any]) -> str:
     return "failed"
 
 
-def harvest_results(msr_root: Path, task: EvalTask, claim: dict[str, Any]) -> None:
+def harvest_results(msr_root: Path, task: EvalTask, claim: dict[str, Any], skip_dms: bool = False) -> None:
     """Sync completed outputs from ``subhak`` or ``fir`` into canonical local directories."""
     target = claim["target"]
     if target == "local":
@@ -951,7 +1042,7 @@ def harvest_results(msr_root: Path, task: EvalTask, claim: dict[str, Any]) -> No
     if target == "subhak":
         if bench == "gamut":
             # Rsync each dataset's final_checkpoints/{fam}/s{seed}/ folder
-            for ds in GAMUT_REQUIRED_DATASETS:
+            for ds in gamut_required_datasets(skip_dms=skip_dms):
                 local_dst = msr_root / "final_bench" / "predictions" / ds / "final_checkpoints" / fam / f"s{seed}"
                 local_dst.mkdir(parents=True, exist_ok=True)
                 remote_src = f"{SUBHAK_HOST}:{SUBHAK_ABLA_BASE}/final_bench/predictions/{ds}/final_checkpoints/{fam}/s{seed}/"
@@ -1017,7 +1108,13 @@ def harvest_results(msr_root: Path, task: EvalTask, claim: dict[str, Any]) -> No
 # Orchestrator: harvest, tick, status, daemon
 # ---------------------------------------------------------------------------
 
-def harvest_all(msr_root: Path, state: dict[str, Any], tasks_by_key: dict[str, EvalTask], verbose: bool = True) -> int:
+def harvest_all(
+    msr_root: Path,
+    state: dict[str, Any],
+    tasks_by_key: dict[str, EvalTask],
+    verbose: bool = True,
+    skip_dms: bool = False,
+) -> int:
     """Poll all active claims, harvest completed ones, record failures. Returns number of finished claims."""
     finished = 0
     for key in list(state.get("active", {}).keys()):
@@ -1030,11 +1127,11 @@ def harvest_all(msr_root: Path, state: dict[str, Any], tasks_by_key: dict[str, E
             if verbose:
                 print(f"[HARVEST] {key} completed on {claim['target']} (job {claim['job_id']}) -> syncing locally...", flush=True)
             try:
-                harvest_results(msr_root, task, claim)
+                harvest_results(msr_root, task, claim, skip_dms=skip_dms)
             except Exception as e:
                 print(f"[HARVEST-WARN] {key} harvest error: {e}", flush=True)
                 continue
-            loc_st, loc_det = local_benchmark_status(msr_root, task.family, task.seed, task.benchmark)
+            loc_st, loc_det = local_benchmark_status(msr_root, task.family, task.seed, task.benchmark, skip_dms=skip_dms)
             claim["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
             claim["local_status"] = f"{loc_st} ({loc_det})"
             state.setdefault("history", []).append({"key": key, **claim})
@@ -1061,6 +1158,8 @@ def pick_next_task_for_target(
     state: dict[str, Any],
     target_info: dict[str, Any],
     max_retries: int = 2,
+    skip_dms: bool = False,
+    require_checkpoint: bool = False,
 ) -> EvalTask | None:
     """Return the highest-priority pending/partial unclaimed task eligible for ``target_info``.
 
@@ -1079,7 +1178,9 @@ def pick_next_task_for_target(
             continue
         if failures.get(task.key, 0) >= max_retries:
             continue
-        st, _ = local_benchmark_status(msr_root, task.family, task.seed, task.benchmark)
+        if require_checkpoint and not has_local_checkpoint(msr_root, task.family, task.seed):
+            continue
+        st, _ = local_benchmark_status(msr_root, task.family, task.seed, task.benchmark, skip_dms=skip_dms)
         if st == "done":
             continue
         if target_supports_task(target_info, task, msr_root):
@@ -1122,13 +1223,17 @@ def tick_once(
     max_slots: dict[str, int],
     dry_run: bool = False,
     state_path: Path = STATE_FILE,
+    skip_dms: bool = False,
+    require_checkpoint: bool = False,
+    subhak_code_dir: str | None = None,
+    fir_code_dir: str | None = None,
 ) -> dict[str, Any]:
     state = load_state(state_path)
     tasks = build_task_queue(families=families, tiers=tiers)
     tasks_by_key = {t.key: t for t in tasks}
 
     # 1. Harvest finished jobs first
-    harvest_all(msr_root, state, tasks_by_key)
+    harvest_all(msr_root, state, tasks_by_key, skip_dms=skip_dms)
     if not dry_run:
         atomic_write_json(state_path, state)
 
@@ -1164,17 +1269,28 @@ def tick_once(
             p = probes[t]
             if p["free_slots"] <= 0:
                 continue
-            task = pick_next_task_for_target(tasks, msr_root, state, p)
+            task = pick_next_task_for_target(
+                tasks,
+                msr_root,
+                state,
+                p,
+                skip_dms=skip_dms,
+                require_checkpoint=require_checkpoint,
+            )
             if task is None:
                 continue
             print(f"[DISPATCH] {task.key} -> {t} (dry_run={dry_run})", flush=True)
             try:
                 if t == "local":
-                    claim = dispatch_local(msr_root, task, dry_run=dry_run)
+                    claim = dispatch_local(msr_root, task, dry_run=dry_run, skip_dms=skip_dms)
                 elif t == "subhak":
-                    claim = dispatch_subhak(msr_root, task, dry_run=dry_run)
+                    claim = dispatch_subhak(
+                        msr_root, task, dry_run=dry_run, skip_dms=skip_dms, code_dir=subhak_code_dir
+                    )
                 elif t == "fir":
-                    claim = dispatch_fir(msr_root, task, dry_run=dry_run)
+                    claim = dispatch_fir(
+                        msr_root, task, dry_run=dry_run, skip_dms=skip_dms, code_dir=fir_code_dir
+                    )
                 else:
                     continue
             except Exception as e:
@@ -1201,31 +1317,44 @@ def tick_once(
     return {"probes": probes, "dispatched": dispatched, "active_count": len(state.get("active", {}))}
 
 
-def print_status(msr_root: Path, families: list[str], tiers: tuple[int, ...], state_path: Path = STATE_FILE) -> None:
+def print_status(
+    msr_root: Path,
+    families: list[str],
+    tiers: tuple[int, ...],
+    state_path: Path = STATE_FILE,
+    skip_dms: bool = False,
+) -> None:
     state = load_state(state_path)
     active = state.get("active", {})
     benches = list(TIER1_BENCHMARKS) + (list(TIER2_BENCHMARKS) if 2 in tiers else [])
 
-    hdr = f"{'PRI':<4s} {'FAMILY':<22s} " + " ".join(f"{b.upper():<14s}" for b in benches)
+    hdr = f"{'PRI':<4s} {'FAMILY':<22s} {'CKPT':<6s} " + " ".join(f"{b.upper():<14s}" for b in benches)
     print(hdr)
     print("-" * len(hdr))
     total_done = 0
     total_all = 0
     for pri, fam in enumerate(families, 1):
+        n_ckpts = sum(has_local_checkpoint(msr_root, fam, s) for s in SEEDS)
         cells = []
         for b in benches:
-            dones, runn = 0, 0
+            dones, runn, part213 = 0, 0, 0
             for s in SEEDS:
                 total_all += 1
-                st, _ = local_benchmark_status(msr_root, fam, s, b)
+                st, det = local_benchmark_status(msr_root, fam, s, b, skip_dms=skip_dms)
                 if st == "done":
                     dones += 1
                     total_done += 1
                 elif f"{fam}__s{s}__{b}" in active:
                     runn += 1
-            cell = f"{dones}/3" + (f" (+{runn}R)" if runn else "")
+                elif b == "pgym_wt" and st == "partial" and int(det.split("/")[0]) >= PGYM_WT_20GB_COUNT:
+                    part213 += 1
+            cell = f"{dones}/3"
+            if part213:
+                cell += f"({part213}*213)"
+            if runn:
+                cell += f"(+{runn}R)"
             cells.append(f"{cell:<14s}")
-        print(f"#{pri:<3d} {fam:<22s} " + " ".join(cells))
+        print(f"#{pri:<3d} {fam:<22s} {n_ckpts}/3    " + " ".join(cells))
     print(f"\nOverall: {total_done}/{total_all} tasks DONE, {len(active)} active")
     if active:
         print("\nActive claims:")
@@ -1244,6 +1373,10 @@ def main() -> None:
     ap.add_argument("--subhak_slots", type=int, default=4)
     ap.add_argument("--fir_slots", type=int, default=6)
     ap.add_argument("--interval", type=int, default=300, help="Daemon poll interval seconds")
+    ap.add_argument("--skip_dms", action="store_true", help="Skip DMS 3 (DLG4/GRB2/MYO) in gamut evals per convention")
+    ap.add_argument("--wait_for_checkpoints", action="store_true", help="Skip seeds whose local best.ckpt+hparams.yaml are not harvested yet")
+    ap.add_argument("--subhak_code_dir", type=str, default=None, help="Remote subhak code root (e.g. /home/sreeves/esm-msr-devel/wt-theoretical-ablations)")
+    ap.add_argument("--fir_code_dir", type=str, default=None, help="Remote fir code root (e.g. /scratch/sareeves/esm-msr-devel/wt-theoretical-ablations)")
     ap.add_argument("--dry_run", action="store_true")
     args = ap.parse_args()
 
@@ -1258,24 +1391,54 @@ def main() -> None:
     }
 
     if args.cmd == "status":
-        print_status(MSR_ROOT, families, tiers)
+        print_status(MSR_ROOT, families, tiers, skip_dms=args.skip_dms)
     elif args.cmd == "harvest":
         state = load_state()
         tasks_by_key = {t.key: t for t in build_task_queue(families=families, tiers=tiers)}
-        n = harvest_all(MSR_ROOT, state, tasks_by_key)
+        n = harvest_all(MSR_ROOT, state, tasks_by_key, skip_dms=args.skip_dms)
         atomic_write_json(STATE_FILE, state)
         print(f"Harvested {n} completed/failed claim(s).")
-        print_status(MSR_ROOT, families, tiers)
+        print_status(MSR_ROOT, families, tiers, skip_dms=args.skip_dms)
     elif args.cmd == "tick":
-        tick_once(MSR_ROOT, families, tiers, targets, max_slots, dry_run=args.dry_run)
-        print_status(MSR_ROOT, families, tiers)
+        tick_once(
+            MSR_ROOT,
+            families,
+            tiers,
+            targets,
+            max_slots,
+            dry_run=args.dry_run,
+            skip_dms=args.skip_dms,
+            require_checkpoint=args.wait_for_checkpoints,
+            subhak_code_dir=args.subhak_code_dir,
+            fir_code_dir=args.fir_code_dir,
+        )
+        print_status(MSR_ROOT, families, tiers, skip_dms=args.skip_dms)
     elif args.cmd == "daemon":
-        print(f"=== Starting distributed_eval daemon (interval={args.interval}s, targets={targets}, tiers={tiers}) ===", flush=True)
+        print(
+            f"=== Starting distributed_eval daemon (interval={args.interval}s, targets={targets}, tiers={tiers}, "
+            f"skip_dms={args.skip_dms}, wait_for_checkpoints={args.wait_for_checkpoints}, "
+            f"subhak_code_dir={args.subhak_code_dir}) ===",
+            flush=True,
+        )
         while True:
-            tick_once(MSR_ROOT, families, tiers, targets, max_slots, dry_run=args.dry_run)
-            print_status(MSR_ROOT, families, tiers)
+            tick_once(
+                MSR_ROOT,
+                families,
+                tiers,
+                targets,
+                max_slots,
+                dry_run=args.dry_run,
+                skip_dms=args.skip_dms,
+                require_checkpoint=args.wait_for_checkpoints,
+                subhak_code_dir=args.subhak_code_dir,
+                fir_code_dir=args.fir_code_dir,
+            )
+            print_status(MSR_ROOT, families, tiers, skip_dms=args.skip_dms)
             tasks = build_task_queue(families=families, tiers=tiers)
-            remaining = [t for t in tasks if local_benchmark_status(MSR_ROOT, t.family, t.seed, t.benchmark)[0] != "done"]
+            remaining = [
+                t for t in tasks
+                if local_benchmark_status(MSR_ROOT, t.family, t.seed, t.benchmark, skip_dms=args.skip_dms)[0] != "done"
+            ]
             state = load_state()
             if not remaining and not state.get("active"):
                 print("=== ALL DISTRIBUTED EVAL TASKS COMPLETE! Exiting daemon. ===", flush=True)

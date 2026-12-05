@@ -107,3 +107,26 @@ def test_local_mgnify_stacking_blocks_heavy(tmp_path: Path):
     assert de.target_supports_task(local_info, de.EvalTask("FINAL_p0_last4", 2, "mgnify", 1, 3), tmp_path) is True
     nxt = de.pick_next_task_for_target(tasks, tmp_path, state, local_info)
     assert nxt is not None and nxt.benchmark == "mgnify" and nxt.seed == 2
+
+
+def test_skip_dms_and_wait_for_checkpoints(tmp_path: Path):
+    fam = "FINAL_p0_shared"
+    # With skip_dms=True, 15 non-DMS datasets mark gamut done
+    non_dms = de.gamut_required_datasets(skip_dms=True)
+    assert len(non_dms) == 15
+    for ds in non_dms:
+        _touch(tmp_path / "final_bench" / "predictions" / ds / "final_checkpoints" / fam / "s1" / "best_predictions.csv")
+    assert de.local_benchmark_status(tmp_path, fam, 1, "gamut", skip_dms=True) == ("done", "15/15")
+    assert de.local_benchmark_status(tmp_path, fam, 1, "gamut", skip_dms=False) == ("partial", "15/18")
+
+    # require_checkpoint=True skips seeds missing best.ckpt + hparams.yaml
+    tasks = de.build_task_queue(families=[fam], tiers=(1,))
+    state = {"active": {}, "failures": {}}
+    subhak_info = {"target": "subhak", "reachable": True, "free_slots": 4}
+    assert de.pick_next_task_for_target(tasks, tmp_path, state, subhak_info, skip_dms=True, require_checkpoint=True) is None
+
+    # Adding only s2 checkpoint unlocks s2 while s3 stays gated
+    _touch(tmp_path / "final_checkpoints" / fam / "s2" / "best.ckpt")
+    _touch(tmp_path / "final_checkpoints" / fam / "s2" / "hparams.yaml")
+    nxt = de.pick_next_task_for_target(tasks, tmp_path, state, subhak_info, skip_dms=True, require_checkpoint=True)
+    assert nxt is not None and nxt.seed == 2 and nxt.benchmark == "mgnify"
