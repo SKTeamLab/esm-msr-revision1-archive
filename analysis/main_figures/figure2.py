@@ -144,10 +144,17 @@ def _draw_panel_b_scatter(ax: plt.Axes, cax: plt.Axes, split: str = 'capped') ->
 
     gt1 = xv > 1.0
     fit_gt1 = linregress(xv[gt1], yv[gt1])
+    xx_ext = np.array([lo, 1.0])
+    yy_ext = fit_gt1.slope * xx_ext + fit_gt1.intercept
     xx_gt1 = np.array([1.0, hi])
     yy_gt1 = fit_gt1.slope * xx_gt1 + fit_gt1.intercept
-    ax.plot(xx_gt1, yy_gt1, color='white', ls='-', lw=3.0, alpha=0.82, zorder=4.8)
-    ax.plot(xx_gt1, yy_gt1, color='#1d4ed8', ls='--', lw=2.0, zorder=5, label='best fit (ΔG_add > 1)')
+    ax.plot(np.array([lo, hi]), fit_gt1.slope * np.array([lo, hi]) + fit_gt1.intercept,
+            color='white', ls='-', lw=3.0, alpha=0.80, zorder=4.8)
+    ax.plot(xx_ext, yy_ext, color='#1d4ed8', ls=':', lw=2.0, zorder=5)
+    slope_str = f'−{abs(fit_gt1.slope):.2f}' if fit_gt1.slope < 0 else f'{fit_gt1.slope:.2f}'
+    int_str = f'+ {fit_gt1.intercept:.2f}' if fit_gt1.intercept >= 0 else f'− {abs(fit_gt1.intercept):.2f}'
+    ax.plot(xx_gt1, yy_gt1, color='#1d4ed8', ls='--', lw=2.0, zorder=5,
+            label=f'y = {slope_str}x {int_str} (ΔG_add > 1)')
 
     rho_v = float(spearmanr(xv, yv)[0])
     r_v = float(pearsonr(xv, yv)[0])
@@ -337,7 +344,7 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
         f'Figure 2 — Epistasis thermodynamic cycles, assay-floor saturation, and five-level residual hierarchy\n'
         f'===================================================================================================\n\n'
         f'a. Thermodynamic-cycle schematic of epistasis types (top: weak positive A, additive B, strong negative/clash C; bottom: strong positive/compensation D, additive E, weak negative F).\n'
-        f'b. Homology-Restricted MegaScale test doubles with both singles measured (n = {n_epi:,}, {nd} domains): unfolded-state floor (y = -x) and assay cutoff (y = -x - 1) induce a strong negative trend (rho = -0.64), whereas the OLS best-fit line for unsaturated doubles with dG_add > 1 (blue dashed; n = 3,907, slope = -0.13, intercept = +0.51, rho = -0.12) is nearly flat.\n'
+        f'b. Homology-Restricted MegaScale test doubles with both singles measured (n = {n_epi:,}, {nd} domains): unfolded-state floor (y = -x) and assay cutoff (y = -x - 1) induce a strong negative trend (rho = -0.64), whereas the OLS best-fit line for unsaturated doubles with dG_add > 1 (blue dashed, extrapolated backward in blue dots; n = 3,907, y = -0.13x + 0.51, rho = -0.12) is nearly flat.\n'
         f'c. Share of measured epistasis types across label additive expectation bins dG_add = dG_wt + ddG_A + ddG_B (hatched: floor-influenced doubles with dG_add < 0, {100.0 * floor_share:.0f}%; bottom: log-scale counts split by sign of singles\' summed ddG).\n'
         f'd–h. Five-level pooled epistasis residual hierarchy benchmarks (left of each panel; B = {B_val:,} joint domain x replicate bootstrap; vertical black ticks: unsaturated subset dG_add > 0; vertical red dotted line in d: -dG_add floor ceiling; 0-shot = Zero-shot, Transfer = MegaScale-retrained, Sup. = Supervised not trained on MegaScale) paired with nested 2-way OLS variance and residual decomposition schematics (right of each panel): '
         f'(d) raw non-additivity (53.5% global floor variance), (e) floor-corrected epistasis removing the global dG_add trend (46.5% remaining variance), (f) site-pair level across position-pair matrices >= 20 doubles (21.9%), (g) partner level across site-pair-centered row/column main effects >= 3 doubles (17.4%), and (h) mutant interaction level pooled over all NaN-aware double-centered mutant-pair residual cells (7.2% interaction + noise). '

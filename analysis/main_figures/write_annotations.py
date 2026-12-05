@@ -131,8 +131,8 @@ ANNOTATIONS: dict[str, str] = {
         "both constituent singles measured (n = 12,455 doubles across 13 test domains). The unfolded-state floor "
         "(y = -x, ΔG_AB = 0; dashed red) and MegaScale reporting cutoff (y = -x - 1, ΔG_AB = -1; dotted red) induce a "
         "strong overall negative correlation (Spearman's rho = -0.64, Pearson's r = -0.68), whereas the ordinary "
-        "least-squares best-fit line on unsaturated doubles with ΔG_add > 1 (dashed blue; n = 3,907, "
-        "y = -0.13 * ΔG_add + 0.51, r = -0.16, rho = -0.12) is nearly flat.\n"
+        "least-squares best-fit line on unsaturated doubles with ΔG_add > 1 (dashed blue, extrapolated backward to "
+        "the y-axis in dotted blue; n = 3,907, y = -0.13 * ΔG_add + 0.51, r = -0.16, rho = -0.12) is nearly flat.\n"
     ),
     'figure2_panel_c.txt': (
         "Figure 2, Panel c — Distribution of measured epistasis types across additive stability bins\n"
