@@ -1047,6 +1047,8 @@ def draw_property_sigma_panel(
     stats_without_leaks: bool = False,
     compact: bool = False,
     p_stars: bool = False,
+    two_line_headers: bool = False,
+    short_sigma_ticks: bool = False,
 ) -> None:
     """Draw the paired ``sigma`` sweep box/trajectory panel onto ``ax`` without mutating global rcParams."""
     from . import style
@@ -1063,11 +1065,11 @@ def draw_property_sigma_panel(
         f_tick = 4.8 if dense else 6.0
         ms = 2.0 if dense else 2.5
     else:
-        gap = 0.72 if dense else 0.78
-        w = 0.76 if dense else 0.82
+        gap = 0.52 if (dense and short_sigma_ticks) else (0.72 if dense else 0.78)
+        w = 0.74 if (dense and short_sigma_ticks) else (0.76 if dense else 0.82)
         f_mean = 7.2 if dense else 8.0
         f_head = 10.5
-        f_tick = 8.2 if dense else 8.5
+        f_tick = 6.6 if (dense and short_sigma_ticks) else (8.2 if dense else 8.5)
         ms = 2.8 if dense else 3.2
     ms_ex = 1.15 * ms
     excluded_col = '#9a9a96'
@@ -1138,9 +1140,12 @@ def draw_property_sigma_panel(
                         # Place median Δρ values cleanly in two staggered sub-rows just inside the bottom x-axis
                         # so adjacent labels stay well separated even at the Nature 5 pt printed floor,
                         # with zero obstruction of the data cloud above.
-                        y_ax_lbl = 0.088 if (k % 2 == 1) else 0.014
+                        y_ax_lbl = 0.090 if (k % 2 == 1) else 0.014
+                        med_txt = f'{med:+.3f}'
+                        if short_sigma_ticks and med_txt.startswith(('+0.', '-0.')):
+                            med_txt = med_txt[0] + med_txt[2:]
                         ax.text(
-                            c, y_ax_lbl, f'{med:+.3f}', transform=ax.get_xaxis_transform(),
+                            c, y_ax_lbl, med_txt, transform=ax.get_xaxis_transform(),
                             ha='center', va='bottom', fontsize=f_mean, fontweight='semibold',
                             color='#222222', zorder=8,
                         )
@@ -1166,8 +1171,8 @@ def draw_property_sigma_panel(
             )
         n_txt = f'{int(use.sum())}' + (f' of {len(g)}' if use.sum() < len(g) else '')
         ax.plot([x0 - 0.44, x1 + 0.44], [1.012, 1.012], transform=tr, clip_on=False, color='#444444', lw=1.3)
-        hdr = f'{PG_CATEGORY_SHORT[cat]}\n({n_txt})' if compact else f'{PG_CATEGORY_LABEL[cat]} ({n_txt})'
-        ax.text((x0 + x1) / 2, 1.022, hdr, transform=tr, ha='center', va='bottom', fontsize=f_head, fontweight='bold', color='#333333', linespacing=1.05)
+        hdr = f'{PG_CATEGORY_SHORT[cat]}\n({n_txt})' if (compact or two_line_headers) else f'{PG_CATEGORY_LABEL[cat]} ({n_txt})'
+        ax.text((x0 + x1) / 2, 1.022, hdr, transform=tr, ha='center', va='bottom', fontsize=f_head if not two_line_headers else 8.8, fontweight='bold', color='#333333', linespacing=1.05)
 
     ax.axhline(0, color='#8a8982', lw=1.0, zorder=1)
     xticks, xlabels = [], []
@@ -1207,18 +1212,24 @@ def draw_property_sigma_panel(
                             )
                 else:
                     p_str = ''
-                s_lbl = f'{sg_k:.1f}' if sg_k in (0.5, 1.0) else f'{sg_k:g}'
+                if short_sigma_ticks:
+                    s_lbl = {0.25: '.25', 0.5: '.5', 0.75: '.75', 1.0: '1'}.get(float(sg_k), f'{sg_k:g}')
+                else:
+                    s_lbl = f'{sg_k:.1f}' if sg_k in (0.5, 1.0) else f'{sg_k:g}'
                 xlabels.append(f'{s_lbl}\n{p_str}'.rstrip())
     ax.set_xticks(xticks)
     ax.set_xticklabels(xlabels, fontsize=f_tick)
-    ax.set_xlim(-0.8, x - gap - 0.2)
+    ax.set_xlim(-0.56 if short_sigma_ticks else -0.8, x - gap - (0.44 if short_sigma_ticks else 0.2))
     lbl_fs = 10.2 if not compact else 9.0
-    ax.set_xlabel(
-        'σ (LoRA scale; * p<0.05, ** p<1e-2, *** p<1e-3, **** p<1e-4, ns p≥0.05)'
-        if p_stars
-        else ('σ (LoRA scale; two-sided p below each σ)' if dense else 'σ (LoRA scale)'),
-        fontsize=lbl_fs,
-    )
+    if p_stars and short_sigma_ticks:
+        xlbl = 'σ (LoRA scale; * p<0.05, ** <1e-2, *** <1e-3, **** <1e-4, ns ≥0.05)'
+    elif p_stars:
+        xlbl = 'σ (LoRA scale; * p<0.05, ** p<1e-2, *** p<1e-3, **** p<1e-4, ns p≥0.05)'
+    elif dense:
+        xlbl = 'σ (LoRA scale; two-sided p below each σ)'
+    else:
+        xlbl = 'σ (LoRA scale)'
+    ax.set_xlabel(xlbl, fontsize=lbl_fs)
     ax.set_ylabel('Δρ versus ESM3-small-open', fontsize=lbl_fs)
     if not compact:
         ylo, yhi = ax.get_ylim()

@@ -1772,7 +1772,7 @@ def compute_continuous_2way_curves(
     return out
 
 
-def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6, seed: int = 42) -> dict:
+def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6, seed: int = 42, layout: str = 'wide') -> dict:
     """Draw External Thermostability vs. Non-Stability ProteinGym (Singles + Continuous 2-Way Pareto)
     tuned for Main-Text Figure 3 Panel d (wide ~2.2:1 aspect ratio).
 
@@ -1886,20 +1886,36 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         )
 
     # 6. Spacious non-overlapping annotations for the 4 continuous Pareto frontier curves
-    cont_label_specs = {
-        'ProSST__ESM-MSR σ=0.5': (
-            'ProSST ↔ ESM-MSR σ = 0.5', (0.505, 0.514), 'right', 'bottom', COL_NO_MSA, None,
-        ),
-        'ProSST__ESM-MSR': (
-            'ProSST ↔ ESM-MSR', (0.625, 0.512), 'left', 'bottom', COL_NO_MSA, 0.50,
-        ),
-        'ESM-MSR σ=0.5__MutateEverything': (
-            'ESM-MSR σ = 0.5 ↔\nMutate Everything', (0.684, 0.468), 'left', 'center', COL_MSA, 0.50,
-        ),
-        'ESM-MSR__MutateEverything': (
-            'ESM-MSR ↔\nMutate Everything', (0.696, 0.427), 'left', 'center', COL_MSA, 0.50,
-        ),
-    }
+    if layout == 'tall':
+        cont_label_specs = {
+            'ProSST__ESM-MSR σ=0.5': (
+                'ProSST ↔ ESM-MSR σ = 0.5', (0.510, 0.526), 'center', 'bottom', COL_NO_MSA, None,
+            ),
+            'ProSST__ESM-MSR': (
+                'ProSST ↔ ESM-MSR', (0.635, 0.506), 'center', 'bottom', COL_NO_MSA, 0.50,
+            ),
+            'ESM-MSR σ=0.5__MutateEverything': (
+                'ESM-MSR σ = 0.5 ↔\nMutate Everything', (0.758, 0.456), 'right', 'bottom', COL_MSA, 0.50,
+            ),
+            'ESM-MSR__MutateEverything': (
+                'ESM-MSR ↔\nMutate Everything', (0.758, 0.405), 'right', 'top', COL_MSA, 0.50,
+            ),
+        }
+    else:
+        cont_label_specs = {
+            'ProSST__ESM-MSR σ=0.5': (
+                'ProSST ↔ ESM-MSR σ = 0.5', (0.505, 0.514), 'right', 'bottom', COL_NO_MSA, None,
+            ),
+            'ProSST__ESM-MSR': (
+                'ProSST ↔ ESM-MSR', (0.625, 0.512), 'left', 'bottom', COL_NO_MSA, 0.50,
+            ),
+            'ESM-MSR σ=0.5__MutateEverything': (
+                'ESM-MSR σ = 0.5 ↔\nMutate Everything', (0.684, 0.468), 'left', 'center', COL_MSA, 0.50,
+            ),
+            'ESM-MSR__MutateEverything': (
+                'ESM-MSR ↔\nMutate Everything', (0.696, 0.427), 'left', 'center', COL_MSA, 0.50,
+            ),
+        }
     for pkey, (txt, (tx, ty), ha, va, col_t, w_pt) in cont_label_specs.items():
         if pkey not in cont_pf_set:
             continue
@@ -1918,18 +1934,32 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         )
 
     # 7. Clean non-overlapping annotations for the single models + ESM-MSR σ = 0
-    single_label_specs = {
-        'ProSST': ('ProSST', (0.411, 0.482), 'center', 'bottom', 'bold', _model_color('ProSST')),
-        'ESM3-small-open': ('ESM3-small-open', (0.365, 0.433), 'center', 'center', 'semibold', _model_color('ESM3-small-open')),
-        'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.386, 0.378), 'center', 'top', 'bold', '#555555'),
-        'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.514, 0.405), 'right', 'top', 'bold', '#333333'),
-        'ESM-MSR': ('ESM-MSR', (0.652, 0.402), 'left', 'top', 'bold', '#000000'),
-        'MutateEverything': ('Mutate Everything', (0.664, 0.376), 'left', 'center', 'semibold', _model_color('MutateEverything')),
-        'SPURS': ('SPURS', (0.558, 0.377), 'right', 'center', 'semibold', _model_color('SPURS')),
-        'ThermoMPNN': ('ThermoMPNN', (0.620, 0.344), 'left', 'top', 'semibold', _model_color('ThermoMPNN')),
-        'ProteinMPNN': ('ProteinMPNN', (0.480, 0.354), 'left', 'center', 'semibold', _model_color('ProteinMPNN')),
-        'Rosetta': ('Rosetta', (0.624, 0.305), 'left', 'center', 'semibold', _model_color('Rosetta')),
-    }
+    if layout == 'tall':
+        single_label_specs = {
+            'ProSST': ('ProSST', (0.404, 0.483), 'center', 'bottom', 'bold', _model_color('ProSST')),
+            'ESM3-small-open': ('ESM3-small-open', (0.344, 0.440), 'left', 'bottom', 'semibold', _model_color('ESM3-small-open')),
+            'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.344, 0.382), 'left', 'top', 'bold', '#555555'),
+            'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.502, 0.400), 'right', 'top', 'bold', '#333333'),
+            'ESM-MSR': ('ESM-MSR', (0.594, 0.406), 'right', 'top', 'bold', '#000000'),
+            'MutateEverything': ('Mutate Everything', (0.758, 0.365), 'right', 'top', 'semibold', _model_color('MutateEverything')),
+            'SPURS': ('SPURS', (0.532, 0.376), 'right', 'center', 'semibold', _model_color('SPURS')),
+            'ThermoMPNN': ('ThermoMPNN', (0.758, 0.336), 'right', 'top', 'semibold', _model_color('ThermoMPNN')),
+            'ProteinMPNN': ('ProteinMPNN', (0.456, 0.334), 'center', 'top', 'semibold', _model_color('ProteinMPNN')),
+            'Rosetta': ('Rosetta', (0.628, 0.305), 'left', 'center', 'semibold', _model_color('Rosetta')),
+        }
+    else:
+        single_label_specs = {
+            'ProSST': ('ProSST', (0.411, 0.482), 'center', 'bottom', 'bold', _model_color('ProSST')),
+            'ESM3-small-open': ('ESM3-small-open', (0.365, 0.433), 'center', 'center', 'semibold', _model_color('ESM3-small-open')),
+            'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.386, 0.378), 'center', 'top', 'bold', '#555555'),
+            'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.514, 0.405), 'right', 'top', 'bold', '#333333'),
+            'ESM-MSR': ('ESM-MSR', (0.652, 0.402), 'left', 'top', 'bold', '#000000'),
+            'MutateEverything': ('Mutate Everything', (0.664, 0.376), 'left', 'center', 'semibold', _model_color('MutateEverything')),
+            'SPURS': ('SPURS', (0.558, 0.377), 'right', 'center', 'semibold', _model_color('SPURS')),
+            'ThermoMPNN': ('ThermoMPNN', (0.620, 0.344), 'left', 'top', 'semibold', _model_color('ThermoMPNN')),
+            'ProteinMPNN': ('ProteinMPNN', (0.480, 0.354), 'left', 'center', 'semibold', _model_color('ProteinMPNN')),
+            'Rosetta': ('Rosetta', (0.624, 0.305), 'left', 'center', 'semibold', _model_color('Rosetta')),
+        }
     for key, (txt, (tx, ty), ha, va, fw, col_t) in single_label_specs.items():
         row_s = single_df.loc[key]
         xv, yv = float(row_s['thermo']), float(row_s['nonstab'])
@@ -1952,15 +1982,21 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='none', markersize=4.4, label='Single model (■ no MSA, ▲ MSA)'),
     ]
     ax.legend(
-        handles=legend_handles, loc='lower left', ncol=2, frameon=True,
+        handles=legend_handles, loc='lower left', ncol=1 if layout == 'tall' else 2, frameon=True,
         facecolor='white', edgecolor='#cccccc', framealpha=0.96,
         fontsize=6.8, handlelength=1.4, columnspacing=0.85, handletextpad=0.38, borderpad=0.36, labelspacing=0.28,
     )
 
-    ax.set_xlabel("External thermostability: pooled Spearman's ρ (8 clean sets, n = 9,410)", fontsize=9.2)
-    ax.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=9.0)
-    ax.set_xlim(0.310, 0.795)
-    ax.set_ylim(0.246, 0.540)
+    if layout == 'tall':
+        ax.set_xlabel("External thermostability: pooled Spearman's ρ\n(8 clean sets, n = 9,410)", fontsize=9.2)
+        ax.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=9.0)
+        ax.set_xlim(0.335, 0.766)
+        ax.set_ylim(0.205, 0.548)
+    else:
+        ax.set_xlabel("External thermostability: pooled Spearman's ρ (8 clean sets, n = 9,410)", fontsize=9.2)
+        ax.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=9.0)
+        ax.set_xlim(0.310, 0.795)
+        ax.set_ylim(0.246, 0.540)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
     return dict(n_singles=len(c9_df), n_pairs=len(pair_df), pareto_pairs=cont_pf_keys)
