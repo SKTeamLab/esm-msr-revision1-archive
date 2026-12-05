@@ -275,8 +275,12 @@ def compute_dual_per_variant_ms(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _draw_vram_panel(ax_vram, fits: list[dict]) -> None:
+def _draw_vram_panel(ax_vram, fits: list[dict], *, nature_spec: bool = False) -> None:
     """Draw Minimum VRAM (B=1) vs Protein Length L panel."""
+    fs_ann = 12.4 if nature_spec else 7.5
+    fs_tile = 12.0 if nature_spec else 7.2
+    fs_tick = 13.0 if nature_spec else 7.8
+    fs_lbl = 14.4 if nature_spec else None
     max_L_vram = 65536.0
     xt_vram = [32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536]
     for f in fits:
@@ -309,22 +313,24 @@ def _draw_vram_panel(ax_vram, fits: list[dict]) -> None:
     ]:
         ax_vram.axhline(tv, color=col, ls=lstyle, lw=1.0, alpha=0.82, zorder=2)
         ax_vram.text(
-            x_pos, tv + 0.45, f'{int(tv)} GB', fontsize=7.5, color=col,
+            x_pos, tv + 0.45, f'{int(tv)} GB', fontsize=fs_ann, color=col,
             fontweight='bold', ha=ha_s, va='bottom', bbox=lbl_bg, zorder=9,
         )
 
     ax_vram.axvspan(2048, max_L_vram * 1.30, color='#f2f2f2', zorder=0)
     ax_vram.axvline(2048, color='#aaaaaa', ls=':', lw=0.9, zorder=1)
-    ax_vram.text(2048 * 1.15, 11.2, 'tiled\nextensions', fontsize=7.2, color='#777777', va='center', ha='left')
+    ax_vram.text(2048 * 1.10, 12.8 if nature_spec else 11.2, 'tiled\nextensions', fontsize=fs_tile, color='#777777', va='center', ha='left')
 
     ax_vram.set_xscale('log')
     ax_vram.set_xlim(24, max_L_vram * 1.30)
     ax_vram.set_ylim(0, 44.5)
     ax_vram.set_xticks(xt_vram)
-    ax_vram.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_vram], fontsize=7.8, rotation=30, ha='right')
+    ax_vram.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_vram], fontsize=fs_tick, rotation=30, ha='right')
+    if nature_spec:
+        ax_vram.tick_params(axis='y', labelsize=fs_tick)
     ax_vram.xaxis.set_minor_formatter(mticker.NullFormatter())
-    ax_vram.set_xlabel('Protein length $L$ (residues, log scale)')
-    ax_vram.set_ylabel('Minimum peak VRAM / CPU RAM at $B=1$ (GB)')
+    ax_vram.set_xlabel('Protein length $L$ (residues, log scale)', fontsize=fs_lbl)
+    ax_vram.set_ylabel('Minimum peak VRAM / CPU RAM at $B=1$ (GB)', fontsize=fs_lbl)
     ax_vram.grid(True, color=style.GRID, lw=0.6, zorder=0)
 
 
@@ -333,8 +339,13 @@ def _draw_singles_panel(
     df: pd.DataFrame,
     rosetta_pdb: pd.DataFrame | None = None,
     rosetta_bin: pd.DataFrame | None = None,
+    *,
+    nature_spec: bool = False,
 ) -> None:
     """Draw full single-mutant screen time (19L variants) vs Protein Length L."""
+    fs_ann = 12.2 if nature_spec else 7.3
+    fs_tick = 13.0 if nature_spec else 7.8
+    fs_lbl = 14.4 if nature_spec else None
     max_L_scr = 32768.0
     xt_scr = [32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
     for s in SINGLE_SPECS:
@@ -360,16 +371,18 @@ def _draw_singles_panel(
     ax_1m.axvline(2048, color='#aaaaaa', ls=':', lw=0.9, zorder=1)
     for yref, txt in [(0.1, '0.1 s'), (1.0, '1 s'), (60.0, '1 min'), (3600.0, '1 h'), (86400.0, '1 d'), (86400.0 * 30, '1 mo')]:
         ax_1m.axhline(yref, color='#888888', ls=':', lw=0.75, zorder=1)
-        ax_1m.text(max_L_scr * 1.15, yref * 1.18, txt, fontsize=7.3, color='#666666', ha='right')
+        ax_1m.text(max_L_scr * 1.15, yref * 1.18, txt, fontsize=fs_ann, color='#666666', ha='right')
     ax_1m.set_xscale('log')
     ax_1m.set_yscale('log')
     ax_1m.set_xlim(24, max_L_scr * 1.30)
     ax_1m.set_ylim(5e-3, 8e6)
     ax_1m.set_xticks(xt_scr)
-    ax_1m.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_scr], fontsize=7.8, rotation=30, ha='right')
+    ax_1m.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_scr], fontsize=fs_tick, rotation=30, ha='right')
+    if nature_spec:
+        ax_1m.tick_params(axis='y', labelsize=fs_tick)
     ax_1m.xaxis.set_minor_formatter(mticker.NullFormatter())
-    ax_1m.set_xlabel('Protein length $L$ (residues, log scale)')
-    ax_1m.set_ylabel('Single-mutant screen ($19L$) time (s)')
+    ax_1m.set_xlabel('Protein length $L$ (residues, log scale)', fontsize=fs_lbl)
+    ax_1m.set_ylabel('Single-mutant screen ($19L$) time (s)', fontsize=fs_lbl)
     ax_1m.grid(True, color=style.GRID, lw=0.6, zorder=0)
 
 
@@ -378,8 +391,17 @@ def _draw_doubles_panel(
     df: pd.DataFrame,
     rosetta_bin: pd.DataFrame | None = None,
     show_per_var: bool = True,
+    *,
+    nature_spec: bool = False,
 ):
     """Draw full double-mutant screen time (left y-axis) plus per-variant ESM-MSR Dual-view cost (right y-axis)."""
+    fs_cap = 12.2 if nature_spec else 7.5
+    fs_ann = 12.0 if nature_spec else 7.1
+    fs_call = 12.4 if nature_spec else 7.6
+    fs_tick = 13.0 if nature_spec else 7.8
+    fs_rtick = 13.0 if nature_spec else 8.0
+    fs_lbl = 14.4 if nature_spec else None
+    fs_rlbl = 14.2 if nature_spec else 8.8
     max_L_scr = 32768.0
     xt_scr = [32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
     CAP_24H = 86400.0
@@ -413,8 +435,8 @@ def _draw_doubles_panel(
     ax_2m.axhline(CAP_24H, color=style.RING, ls='--', lw=1.3, zorder=7)
     ax_2m.axhspan(CAP_24H, 2e7, color=style.RING, alpha=0.07, zorder=0)
     ax_2m.text(
-        0.84, 0.962, '24 h cap (exhaustive impractical)',
-        transform=ax_2m.transAxes, fontsize=7.5, color=style.RING, fontweight='bold',
+        0.81 if nature_spec else 0.84, 0.962, '24 h cap (exhaustive impractical)',
+        transform=ax_2m.transAxes, fontsize=fs_cap, color=style.RING, fontweight='bold',
         va='top', ha='right',
         bbox=dict(boxstyle='round,pad=0.22', facecolor='#fdf2f2', edgecolor=style.RING, alpha=0.92, lw=0.6),
         zorder=10,
@@ -422,16 +444,18 @@ def _draw_doubles_panel(
     for yref, txt in [(1.0, '1 s'), (60.0, '1 min'), (3600.0, '1 h'), (86400.0, '24 h'), (86400.0 * 30, '1 mo')]:
         if yref != CAP_24H:
             ax_2m.axhline(yref, color='#888888', ls=':', lw=0.75, zorder=1)
-        ax_2m.text(max_L_scr * 1.12, yref * 1.18, txt, fontsize=7.1, color=style.RING if yref == CAP_24H else '#666666', ha='right')
+        ax_2m.text(max_L_scr * 1.12, yref * 1.18, txt, fontsize=fs_ann, color=style.RING if yref == CAP_24H else '#666666', ha='right')
     ax_2m.set_xscale('log')
     ax_2m.set_yscale('log')
     ax_2m.set_xlim(24, max_L_scr * 1.30)
     ax_2m.set_ylim(2e-2, 2e7)
     ax_2m.set_xticks(xt_scr)
-    ax_2m.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_scr], fontsize=7.8, rotation=30, ha='right')
+    ax_2m.set_xticklabels([f'{v // 1024}k' if v >= 8192 else str(v) for v in xt_scr], fontsize=fs_tick, rotation=30, ha='right')
+    if nature_spec:
+        ax_2m.tick_params(axis='y', labelsize=fs_tick)
     ax_2m.xaxis.set_minor_formatter(mticker.NullFormatter())
-    ax_2m.set_xlabel('Protein length $L$ (residues, log scale)')
-    ax_2m.set_ylabel('Double-mutant screen ($361\\binom{L}{2}$) time (s)')
+    ax_2m.set_xlabel('Protein length $L$ (residues, log scale)', fontsize=fs_lbl)
+    ax_2m.set_ylabel('Double-mutant screen ($361\\binom{L}{2}$) time (s)', fontsize=fs_lbl)
     ax_2m.grid(True, color=style.GRID, lw=0.6, zorder=0)
 
     ax_r = None
@@ -442,7 +466,7 @@ def _draw_doubles_panel(
             ax_r.set_yscale('log')
             ax_r.set_ylim(0.3, 3.0e3)
             ax_r.set_yticks([1.0, 10.0, 100.0, 1000.0])
-            ax_r.set_yticklabels(['1', '10', '100', '1,000'], fontsize=8.0, color=C_PER_VAR)
+            ax_r.set_yticklabels(['1', '10', '100', '1,000'], fontsize=fs_rtick, color=C_PER_VAR)
             ax_r.yaxis.set_minor_locator(mticker.LogLocator(base=10.0, subs=np.arange(2, 10) * 0.1, numticks=12))
             ax_r.yaxis.set_minor_formatter(mticker.NullFormatter())
             ax_r.spines['right'].set_visible(True)
@@ -451,10 +475,10 @@ def _draw_doubles_panel(
             ax_r.spines['top'].set_visible(False)
             ax_r.spines['left'].set_visible(False)
             ax_r.spines['bottom'].set_visible(False)
-            ax_r.tick_params(axis='y', colors=C_PER_VAR, which='both', labelsize=8.0)
+            ax_r.tick_params(axis='y', colors=C_PER_VAR, which='both', labelsize=fs_rtick)
             ax_r.set_ylabel(
                 'ESM-MSR Dual-view per-variant cost (ms)',
-                color=C_PER_VAR, fontsize=8.8, fontweight='semibold', labelpad=5,
+                color=C_PER_VAR, fontsize=fs_rlbl, fontweight='semibold', labelpad=5,
             )
 
             # Distinct crimson-magenta curve with white halo casing + clean circle markers
@@ -477,7 +501,7 @@ def _draw_doubles_panel(
                     f"{rm['ms_per_var']:.1f} ms",
                     xy=(float(rm['seq_len']), float(rm['ms_per_var'])),
                     xytext=(3400.0, 2.2),
-                    fontsize=7.6, fontweight='bold', color=C_PER_VAR,
+                    fontsize=fs_call, fontweight='bold', color=C_PER_VAR,
                     ha='center', va='center', bbox=call_bg,
                     arrowprops=dict(
                         arrowstyle='->', color=C_PER_VAR, lw=1.05,
@@ -490,7 +514,7 @@ def _draw_doubles_panel(
                 f"{r_hi['ms_per_var']:.0f} ms",
                 xy=(float(r_hi['seq_len']), float(r_hi['ms_per_var'])),
                 xytext=(1550.0, 680.0),
-                fontsize=7.6, fontweight='bold', color=C_PER_VAR,
+                fontsize=fs_call, fontweight='bold', color=C_PER_VAR,
                 ha='left', va='center', bbox=call_bg,
                 arrowprops=dict(arrowstyle='->', color=C_PER_VAR, lw=1.05, shrinkA=2, shrinkB=5),
                 zorder=13,
@@ -579,13 +603,13 @@ def plot_figure5(
     ax_1m, ax_2m = axes[1, 0], axes[1, 1]
     fits = compute_vram_fits(df, df_ext)
 
-    # ---- Panels b, c, d: Resource scaling ----
-    _draw_vram_panel(ax_vram, fits)
-    _draw_singles_panel(ax_1m, df, rosetta_pdb=rosetta_pdb, rosetta_bin=rosetta_bin)
-    _draw_doubles_panel(ax_2m, df, rosetta_bin=rosetta_bin, show_per_var=True)
+    # ---- Panels b, c, d: Resource scaling (explicit Nature-standard typography: scale ~0.464x at 180 mm) ----
+    _draw_vram_panel(ax_vram, fits, nature_spec=True)
+    _draw_singles_panel(ax_1m, df, rosetta_pdb=rosetta_pdb, rosetta_bin=rosetta_bin, nature_spec=True)
+    _draw_doubles_panel(ax_2m, df, rosetta_bin=rosetta_bin, show_per_var=True, nature_spec=True)
 
     # Clean spacing reserving bottom band for unified legend and right margin for d's secondary y-axis
-    fig.subplots_adjust(left=0.064, right=0.934, top=0.962, bottom=0.168, wspace=0.24, hspace=0.28)
+    fig.subplots_adjust(left=0.072, right=0.920, top=0.956, bottom=0.178, wspace=0.29, hspace=0.31)
     fig.canvas.draw()
 
     # ---- Panel a: Zoomed 3D Ubiquitin (left) + crisp Visualization GUI panel (right) ----
@@ -660,7 +684,7 @@ def plot_figure5(
             txt,
             xy=(tx * W3, ty * H3),
             xytext=(lx * W3, ly * H3),
-            fontsize=7.5, fontweight='bold', color='#14532d',
+            fontsize=12.6, fontweight='bold', color='#14532d',
             ha=ha_s, va='center', bbox=mut_lbl_bg,
             arrowprops=ap_kw,
             zorder=10,
@@ -673,22 +697,22 @@ def plot_figure5(
     pos_c = ax_1m.get_position()
     pos_d = ax_2m.get_position()
 
-    y_row0 = max(slot_y1, pos_b.y1) + 0.020
-    y_row1 = max(pos_c.y1, pos_d.y1) + 0.030
+    y_row0 = max(slot_y1, pos_b.y1) + 0.024
+    y_row1 = max(pos_c.y1, pos_d.y1) + 0.036
     x_col0 = 0.008
-    x_col1 = max(0.010, pos_b.x0 - 0.058)
+    x_col1 = max(0.010, pos_b.x0 - 0.068)
     for x_l, y_l, letter in [
         (x_col0, y_row0, 'a'),
         (x_col1, y_row0, 'b'),
         (x_col0, y_row1, 'c'),
         (x_col1, y_row1, 'd'),
     ]:
-        fig.text(x_l, y_l, letter, ha='left', va='top', fontsize=15, fontweight='bold')
+        fig.text(x_l, y_l, letter, ha='left', va='top', fontsize=18.0, fontweight='bold')
 
     fig.legend(
         handles=_build_legend_handles(panel_mode='fig5'),
-        loc='upper center', bbox_to_anchor=(0.50, 0.106),
-        ncol=4, fontsize=7.6, frameon=False, columnspacing=0.95, handlelength=2.0,
+        loc='upper center', bbox_to_anchor=(0.50, 0.108),
+        ncol=4, fontsize=11.4, frameon=False, columnspacing=0.65, handlelength=1.6, handletextpad=0.38,
     )
 
     main_stem = main_text_dir / 'figure5'

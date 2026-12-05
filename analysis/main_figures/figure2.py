@@ -128,8 +128,8 @@ def _draw_panel_b_scatter(ax: plt.Axes, cax: plt.Axes, split: str = 'capped') ->
     sc = ax.scatter(xv[order], yv[order], c=z[order], s=4.5, alpha=0.45, cmap='plasma', rasterized=True, lw=0)
 
     cb = plt.colorbar(sc, cax=cax)
-    cb.set_label('density', fontsize=9.0, labelpad=3)
-    cb.ax.tick_params(labelsize=8.0)
+    cb.set_label('density', fontsize=16.5, labelpad=4)
+    cb.ax.tick_params(labelsize=14.8)
 
     lo = min(float(np.percentile(xv, 0.2)), -3.6)
     hi = max(float(np.percentile(xv, 99.8)), 3.9)
@@ -161,14 +161,14 @@ def _draw_panel_b_scatter(ax: plt.Axes, cax: plt.Axes, split: str = 'capped') ->
     ax.text(
         0.04, 0.96,
         f'ρ = {rho_v:.2f}\nr = {r_v:.2f}\nn = {len(xv):,}',
-        transform=ax.transAxes, va='top', ha='left', fontsize=8.8,
+        transform=ax.transAxes, va='top', ha='left', fontsize=15.4,
         bbox=dict(boxstyle='round,pad=0.28', fc='white', ec='#bbbbbb', alpha=0.92),
         zorder=6,
     )
-    ax.legend(loc='lower left', fontsize=7.6, frameon=False, handlelength=2.2, labelspacing=0.35)
-    ax.set_xlabel('ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B (kcal/mol)', fontsize=9.2)
-    ax.set_ylabel('measured δΔΔG (kcal/mol)', fontsize=9.2)
-    ax.tick_params(labelsize=8.4)
+    ax.legend(loc='lower left', fontsize=14.5, frameon=True, facecolor='white', framealpha=0.82, edgecolor='none', handlelength=1.9, labelspacing=0.30, borderpad=0.2)
+    ax.set_xlabel('ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B\n(kcal/mol)', fontsize=16.8, linespacing=1.08)
+    ax.set_ylabel('measured δΔΔG (kcal/mol)', fontsize=17.5)
+    ax.tick_params(labelsize=15.4)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
     return len(xv)
@@ -200,8 +200,8 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
         bottom += rest
 
     ax_top.set_ylim(0, 1)
-    ax_top.set_ylabel('fraction of doubles', fontsize=9.2)
-    ax_top.tick_params(axis='y', labelsize=8.4)
+    ax_top.set_ylabel('fraction of doubles', fontsize=17.5)
+    ax_top.tick_params(axis='y', labelsize=15.4)
     ax_top.tick_params(axis='x', labelbottom=False)
     ax_top.spines['top'].set_visible(False)
     ax_top.spines['right'].set_visible(False)
@@ -221,13 +221,11 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
     ]
     handles.append(Patch(fc='white', ec='#222222', hatch='////', lw=0.5,
                          label=f'hatched: ΔG_add<0 ({100.0 * floor_share_total:.0f}%)'))
-    leg_c = ax_top.legend(
-        handles=handles, loc='lower left', fontsize=10.8, frameon=True,
+    ax_top.legend(
+        handles=handles, loc='lower left', fontsize=14.4, frameon=True,
         facecolor='white', framealpha=0.92, edgecolor='#cccccc',
         handlelength=1.0, handletextpad=0.35, labelspacing=0.18, borderpad=0.26,
     )
-    for _lt in leg_c.get_texts():
-        _lt._skip_min_text_floor = True  # compact legend (~4.3 pt apparent) fits cleanly inside 2c without overflowing right spine
 
     bin_df = df.groupby('z_bin', sort=False).first().reindex(bins)
     n_neg = bin_df['n_net_ddG_additive_negative'].to_numpy(float)
@@ -235,15 +233,15 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
     ax_bot.bar(xs - 0.19, n_neg, width=0.36, color='#888888', label="singles' ΣΔΔG < 0")
     ax_bot.bar(xs + 0.19, n_pos, width=0.36, color='#222222', label="singles' ΣΔΔG > 0")
     ax_bot.set_yscale('log')
-    ax_bot.set_ylim(1.0, max(float(np.nanmax(n_neg)), float(np.nanmax(n_pos))) * 4.5)
-    ax_bot.set_ylabel('n', fontsize=9.0)
-    ax_bot.set_xlabel('additive ΔG = ΔG_wt + ΔΔG_A + ΔΔG_B (kcal/mol)', fontsize=9.2)
+    ax_bot.set_ylim(1.0, max(float(np.nanmax(n_neg)), float(np.nanmax(n_pos))) * 9.0)
+    ax_bot.set_ylabel('n', fontsize=17.5)
+    ax_bot.set_xlabel('additive ΔG = ΔG_wt + ΔΔG_A + ΔΔG_B\n(kcal/mol)', fontsize=16.8, linespacing=1.08)
     ax_bot.set_xticks(xs)
-    ax_bot.set_xticklabels(bins, rotation=42, ha='right', fontsize=7.6)
-    ax_bot.tick_params(axis='y', labelsize=7.6)
+    ax_bot.set_xticklabels(bins, rotation=45, ha='right', fontsize=14.6)
+    ax_bot.tick_params(axis='y', labelsize=14.8)
     ax_bot.spines['top'].set_visible(False)
     ax_bot.spines['right'].set_visible(False)
-    ax_bot.legend(loc='upper left', fontsize=6.8, frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', handlelength=1.2, labelspacing=0.18, borderpad=0.2)
+    ax_bot.legend(loc='upper left', fontsize=14.4, frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', handlelength=1.1, labelspacing=0.18, borderpad=0.2)
     return floor_share_total
 
 
@@ -284,20 +282,20 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     ax_a.set_axis_off()
 
     gs_b = fig.add_gridspec(1, 2, width_ratios=[1.0, 0.052], wspace=0.052,
-                            left=0.048, right=0.272, top=y_d_top - 0.318 * span_y, bottom=y_d_top - 0.556 * span_y)
+                            left=0.058, right=0.276, top=y_d_top - 0.312 * span_y, bottom=y_d_top - 0.542 * span_y)
     ax_b = fig.add_subplot(gs_b[0, 0])
     cax_b = fig.add_subplot(gs_b[0, 1])
     n_epi = _draw_panel_b_scatter(ax_b, cax_b, split=split)
 
-    gs_c = fig.add_gridspec(2, 1, height_ratios=[3.6, 1.0], hspace=0.08,
-                            left=0.048, right=0.312, top=y_d_top - 0.626 * span_y, bottom=y_h_bot + 0.044)
+    gs_c = fig.add_gridspec(2, 1, height_ratios=[3.3, 1.05], hspace=0.08,
+                            left=0.058, right=0.316, top=y_d_top - 0.626 * span_y, bottom=y_h_bot + 0.052)
     ax_c_top = fig.add_subplot(gs_c[0, 0])
     ax_c_bot = fig.add_subplot(gs_c[1, 0], sharex=ax_c_top)
     floor_share = _draw_panel_c_types(ax_c_top, ax_c_bot, split=split)
 
     # Place the 5 horizontal bar axes cleanly inside each unified card's left slot
-    ax_x0 = pr_box.x0 + pr_box.width * (210.0 / svg_w)
-    ax_w = pr_box.width * (288.0 / svg_w)
+    ax_x0 = pr_box.x0 + pr_box.width * (234.0 / svg_w)
+    ax_w = pr_box.width * (260.0 / svg_w)
     axes_dh = np.empty(5, dtype=object)
     for i, (cy, ch) in enumerate(svg_cards_y):
         ax_y_top = pr_box.y1 - pr_box.height * ((cy + 52.0) / svg_h)
@@ -307,33 +305,22 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
         axes_dh[i].sharex(axes_dh[0])
     p06._draw_hierarchy_axes_horizontal(
         axes_dh, T_p0, p0_entries, p06.LEVELS_CELL_MAG,
-        overlay_sub0=True, yt_fontsize=11.6, annotate_values=False,
+        overlay_sub0=True, yt_fontsize=14.5, annotate_values=False,
         show_titles=False, transparent_bg=True, legend_in_header=True,
     )
 
     # --- Nature-style sub-figure annotations: a, b, c (left stack), d, e, f, g, h (right stack) ---
     fig.canvas.draw()
     y_top_lbl = y_d_top + 0.004
-    fig.text(0.004, y_top_lbl, 'a', ha='left', va='top', fontsize=16.5, fontweight='bold')
-    fig.text(0.004, y_d_top - 0.310 * span_y, 'b', ha='left', va='top', fontsize=16.5, fontweight='bold')
-    fig.text(0.004, y_d_top - 0.626 * span_y, 'c', ha='left', va='top', fontsize=16.5, fontweight='bold')
+    fig.text(0.004, y_top_lbl, 'a', ha='left', va='top', fontsize=22.8, fontweight='bold')
+    fig.text(0.004, y_d_top - 0.304 * span_y, 'b', ha='left', va='top', fontsize=22.8, fontweight='bold')
+    fig.text(0.004, y_d_top - 0.622 * span_y, 'c', ha='left', va='top', fontsize=22.8, fontweight='bold')
     for letter, (cy, _) in zip(('d', 'e', 'f', 'g', 'h'), svg_cards_y):
         y_card_top = pr_box.y1 - pr_box.height * (cy / svg_h) + 0.004
-        fig.text(pr_box.x0 - 0.013, y_card_top, letter, ha='left', va='top', fontsize=16.5, fontweight='bold')
+        fig.text(pr_box.x0 - 0.015, y_card_top, letter, ha='left', va='top', fontsize=22.8, fontweight='bold')
 
     out_path = results_dir('main_text_figs') / 'figure2'
-    prev_pol = style.resolve_main_fig_text_policy('figure2')
-    try:
-        style.set_main_fig_text_policy(min_apparent_pt=4.2)
-        style.save(fig, out_path)
-    finally:
-        style.set_main_fig_text_policy(
-            min_apparent_pt=prev_pol.min_apparent_pt,
-            display_width_mm=prev_pol.display_width_mm,
-            display_height_mm=prev_pol.display_height_mm,
-            hierarchy_slope=prev_pol.hierarchy_slope,
-            enabled=prev_pol.enabled,
-        )
+    style.save(fig, out_path)
 
     # Write separate combined + per-panel caption text (no figure text/titles embedded in image)
     nd = int(T_p0['n_domains'].iloc[0])

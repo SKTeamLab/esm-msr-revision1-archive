@@ -1090,14 +1090,12 @@ def _draw_hierarchy_axes_horizontal(
                 handles.append(Line2D([0], [0], color='#c0392b', ls=':', lw=2.0, label=r'$-\Delta G_{\mathrm{add}}$'))
             if handles:
                 if legend_in_header:
-                    leg_h = ax.legend(
-                        handles=handles, loc='upper left', bbox_to_anchor=(1.12, 0.99),
-                        ncol=1, fontsize=yt_fontsize - 0.3, frameon=True,
+                    ax.legend(
+                        handles=handles, loc='upper left', bbox_to_anchor=(1.14, 0.99),
+                        ncol=1, fontsize=yt_fontsize, frameon=True,
                         facecolor='white', framealpha=0.95, edgecolor='#cbd5e1',
                         handlelength=1.1, handletextpad=0.35, borderpad=0.32, labelspacing=0.28,
                     )
-                    for _lt in leg_h.get_texts():
-                        _lt._skip_min_text_floor = True
                 else:
                     ax.legend(
                         handles=handles, loc='lower right', bbox_to_anchor=(0.995, 0.01),
@@ -1106,18 +1104,13 @@ def _draw_hierarchy_axes_horizontal(
                     )
         ax.set_yticks(ys)
         ax.set_yticklabels([c['label'] for c in cols], fontsize=yt_fontsize, ha='right', va='center')
-        for _yt in ax.get_yticklabels():
-            _yt._skip_min_text_floor = True
         ax.set_ylim(ys[-1] + 0.68, ys[0] - 0.68)  # inverted: canonical top -> bottom
         ax.set_xlim(*xlim)
         ax.set_xticks([-0.4, -0.2, 0.0, 0.2, 0.4, 0.6, 0.8])
-        ax.set_xticklabels(['−0.4', '−0.2', '0', '0.2', '0.4', '0.6', '0.8'])
-        ax.tick_params(axis='x', labelsize=yt_fontsize + 0.3, labelbottom=(idx == len(levels) - 1))
-        for _xt in ax.get_xticklabels():
-            _xt._skip_min_text_floor = True
+        ax.set_xticklabels(['−0.4', '', '0', '', '0.4', '', '0.8'])
+        ax.tick_params(axis='x', labelsize=yt_fontsize + 0.7, labelbottom=(idx == len(levels) - 1))
         if idx == len(levels) - 1:
-            xl_obj = ax.set_xlabel("Pooled Spearman's ρ", fontsize=yt_fontsize + 1.4, labelpad=5)
-            xl_obj._skip_min_text_floor = True
+            ax.set_xlabel("Pooled Spearman's ρ", fontsize=yt_fontsize + 2.5, labelpad=5)
         ax.axvline(0, color='black', lw=0.9, zorder=2.5)
         ax.grid(axis='x', color=style.GRID, lw=0.6, zorder=0)
         ax.spines['top'].set_visible(False)
@@ -1127,12 +1120,11 @@ def _draw_hierarchy_axes_horizontal(
                 ax.axhspan(y0 - 0.76, y1 + 0.76, color='#000000', alpha=0.045, lw=0, zorder=0)
             tr = ax.get_yaxis_transform()
             ax.plot([1.012, 1.012], [y0 - 0.34, y1 + 0.34], transform=tr, clip_on=False, color='#444444', lw=1.2)
-            gt_obj = ax.text(
+            ax.text(
                 1.026, (y0 + y1) / 2, horiz_cats[cat],
                 transform=tr, ha='left', va='center', rotation=-90,
-                fontsize=yt_fontsize + 0.4, fontweight='bold', color='#333333',
+                fontsize=yt_fontsize + 0.3, fontweight='bold', color='#333333',
             )
-            gt_obj._skip_min_text_floor = True
         if show_titles:
             ax.set_title(
                 f'{idx + 1}. {level_title}',
