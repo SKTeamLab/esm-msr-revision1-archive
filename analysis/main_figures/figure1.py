@@ -83,6 +83,98 @@ def _render_vertical_schematic_image(scale: float = 4.0) -> np.ndarray:
             return np.asarray(im.convert('RGB'))
 
 
+def _p_to_stars(p: float) -> str:
+    """Format a one-sided p-value into standard significance asterisks matching Figure 3c."""
+    if p is None or not np.isfinite(p):
+        return ''
+    if p < 1e-4:
+        return '****'
+    if p < 1e-3:
+        return '***'
+    if p < 1e-2:
+        return '**'
+    if p < 0.05:
+        return '*'
+    return 'ns'
+
+
+def _load_or_compute_overall_pvalues(
+    fr,
+    cols: list[dict],
+    name_map: dict[str, str],
+    *,
+    split: str,
+    pval_csv_name: str,
+    subset_metric: str,
+    metric_fn,
+    min_n: int,
+    B: int = 10_000,
+    seed: int = 301,
+) -> dict[str, float]:
+    """Return ``{display_model_name: p_one_sided_uncorrected}`` testing H1: ESM-MSR > comparator on overall."""
+    if split == 'capped':
+        p_csv = results_dir('main_text_figs', create=False) / 'pvalues' / pval_csv_name
+        if p_csv.exists():
+            df_p = pd.read_csv(p_csv)
+            sub = df_p[(df_p['subset_or_metric'] == subset_metric) & (df_p['test_type'] == 'pairwise')]
+            if len(sub):
+                out: dict[str, float] = {}
+                for row in sub.itertuples(index=False):
+                    comp = str(row.comparator)
+                    p_val = float(row.p_one_sided_uncorrected)
+                    out[comp] = p_val
+                    if comp == 'MutateEverything':
+                        out['Mutate Everything'] = p_val
+                    elif comp == 'Mutate Everything':
+                        out['MutateEverything'] = p_val
+                return out
+
+    # Fallback on-the-fly computation (e.g. mega split or missing CSV)
+    drawn = [c for c in cols if c.get('draw', True)]
+    use = fr.spine['use'].to_numpy()
+    vmap: dict[str, pd.DataFrame] = {}
+    for c in drawn:
+        k = key_for(c, 'all')
+        if k is None or k not in fr.preds:
+            continue
+        disp = name_map.get(c['name'], c['name'])
+        vmap[disp] = per_library(fr, k, use, metric_fn, min_n)
+    if 'ESM-MSR' not in vmap or len(vmap) < 2:
+        return {}
+    common_d = sorted(set.intersection(*(set(v.index) for v in vmap.values())))
+    d_cnt, s_w = make_domain_seed_draws(len(common_d), B=B, seed=seed, seed_counts=(3,))
+    rep_map: dict[str, np.ndarray] = {}
+    for m, df_v in vmap.items():
+        arr = df_v.reindex(common_d).to_numpy(float)
+        _, rep_map[m] = boot_domain_seeds(arr, B=B, counts=d_cnt, seed_weights=s_w if arr.shape[1] > 1 else None)
+    out = {}
+    for m in vmap:
+        if m == 'ESM-MSR':
+            continue
+        fin = (rep_map['ESM-MSR'] - rep_map[m])
+        fin = fin[np.isfinite(fin)]
+        if len(fin):
+            out[m] = float((int(np.sum(fin <= 0.0)) + 1) / (len(fin) + 1))
+    return out
+
+
+def _overall_star_ticklabels(
+    cols: list[dict],
+    p_map: dict[str, float],
+    name_map: dict[str, str],
+) -> list[str]:
+    """Build per-column x-tick labels showing '-' for ESM-MSR and asterisk p-value tiers for comparators."""
+    drawn = [c for c in cols if c.get('draw', True)]
+    labels: list[str] = []
+    for c in drawn:
+        disp = name_map.get(c['name'], c['name'])
+        if disp == 'ESM-MSR':
+            labels.append('-')
+        else:
+            labels.append(_p_to_stars(p_map.get(disp, np.nan)))
+    return labels
+
+
 def _draw_pair_brackets(
     ax,
     cols: list[dict],
@@ -91,21 +183,29 @@ def _draw_pair_brackets(
     subsets: tuple[str, str] = ('additive', 'epistatic'),
     p_name_map: dict[str, str] | None = None,
     B_p: int | None = None,
+    score_annotated: bool = True,
 ) -> float:
     nm = p_name_map or {}
     drawn = [c for c in cols if c.get('draw', True)]
     xs, _ = style.layout_grouped_columns(drawn, gap=0.7)
     top = 0.0
     prev_y = -1e9
-    for idx_c, (c, x) in enumerate(zip(drawn, xs)):
+    prev_cat = None
+    y_pad = 0.23 if score_annotated else 0.032
+    min_sep = 0.11 if score_annotated else 0.030
+    step_up = 0.115 if score_annotated else 0.072
+    for c, x in zip(drawn, xs):
+        if c.get('cat') != prev_cat:
+            prev_y = -1e9
+            prev_cat = c.get('cat')
         r = [T[(T['column'] == c['name']) & (T['subset'] == sub)] for sub in subsets]
         name = nm.get(c['name'], c['name'])
         if name not in p_series.index or not all(len(q) for q in r):
             continue
         hi = max(float(q.iloc[0]['hi']) for q in r)
-        y = hi + 0.23
-        if abs(y - prev_y) < 0.11:
-            y = prev_y + 0.115
+        y = hi + y_pad
+        if abs(y - prev_y) < min_sep:
+            y = max(y, prev_y) + step_up
         prev_y = y
         x0, x1 = x - 0.16, x + 0.16
         h = 0.015
@@ -113,10 +213,11 @@ def _draw_pair_brackets(
         p_txt = fmt_p(float(p_series[name]), B=B_p, prefix='p=').replace('< 1.0e-04', '<1e-4').replace('<1.0e-04', '<1e-4').replace('p=<', 'p<')
         t_p = ax.text(
             (x0 + x1) / 2, y + 0.010, p_txt,
-            ha='center', va='bottom', fontsize=15.0, color='#333333', zorder=9,
+            ha='center', va='bottom', fontsize=7.8 if not score_annotated else 15.0, color='#333333', zorder=9,
         )
-        t_p._skip_min_text_floor = True  # compact p-value label (~4.45 pt apparent) avoids horizontal bracket collisions
-        top = max(top, y + 0.16)
+        if score_annotated:
+            t_p._skip_min_text_floor = True
+        top = max(top, y + 0.13)
     return top
 
 
@@ -136,19 +237,7 @@ def build_figure1(
     name_map = {'best other ddG': BEST_LABEL[best]} if best else {}
     cols2 = main_columns(fr, best)
     cols3 = pair_columns(fr, best)
-    # Compact, fully bracketed 2nd-line labels for Main Figure 1b/1c and 1d
-    _lbl_bc = {
-        'ProSST': 'ProSST\n(WT- & Dual-view)',
-        'ProteinMPNN': 'ProteinMPNN\n(One- & Two-shot)',
-        'ESM3-small-open': 'ESM3-small-open\n(Indep. mask.)',
-        'ESM-MSR': 'ESM-MSR\n(WT- & Dual-view)',
-        'MutateEverything': 'Mutate Everything\n(Stg. 1/2)',
-        'ThermoMPNN': 'ThermoMPNN(-D)',
-        'SPURS': 'SPURS(-multi)',
-        'GeoDDG-3D': 'GeoDDG-3D',
-        'best other ddG': 'GeoDDG-3D',
-        'Rosetta': 'Rosetta',
-    }
+    # Single unified bottom-row model labels (shown once under Panel d)
     _lbl_d = {
         'ProSST': 'ProSST\n(WT- → Dual-view)',
         'ProteinMPNN': 'ProteinMPNN\n(One- → Two-shot)',
@@ -161,7 +250,6 @@ def build_figure1(
         'best other ddG': 'GeoDDG-3D\n(Singles → double)',
         'Rosetta': 'Rosetta\n(Singles → double)',
     }
-    cols2 = [dict(c, label=_lbl_bc.get(c['name'], c['label'])) for c in cols2]
     cols3 = [dict(c, label=_lbl_d.get(c['name'], c['label'])) for c in cols3]
 
     mega_dir = results_dir('megascale', split=split, create=False)
@@ -180,6 +268,28 @@ def build_figure1(
             p_spearman_ser = p_df.set_index('model')['p_one']
             if B_p is None and 'B' in p_df.columns and len(p_df):
                 B_p = int(p_df['B'].iloc[0])
+
+    B_ov = B_p or 10_000
+    p_ov_b = _load_or_compute_overall_pvalues(
+        fr, cols2, name_map,
+        split=split,
+        pval_csv_name='figure1b_megascale_stab_destab_pvalues.csv',
+        subset_metric='per_domain_mean_spearman_overall',
+        metric_fn=rho_fn,
+        min_n=3,
+        B=B_ov,
+        seed=301,
+    )
+    p_ov_c = _load_or_compute_overall_pvalues(
+        fr, cols2, name_map,
+        split=split,
+        pval_csv_name='figure1c_ndcg96_singles_doubles_pvalues.csv',
+        subset_metric='rectified_NDCG96_overall',
+        metric_fn=ndcg96_rectified,
+        min_n=1,
+        B=B_ov,
+        seed=520,
+    )
 
     T1_nd = t1[t1['subset'] != 'overall']
     ov1_nd = t1[t1['subset'] == 'overall']
@@ -201,14 +311,14 @@ def build_figure1(
     ax_a.imshow(img_a, interpolation='lanczos')
     ax_a.set_axis_off()
 
-    # Right panels stacked vertically:
-    #   b (top): Stabilizing vs destabilizing Spearman's rho (shares exact cols2 x-axis with c below)
-    #   c (middle): Rectified NDCG@96, singles vs doubles (displays cols2 x-axis labels)
-    #   d (bottom): Additive vs epistatic double-mutant Spearman's rho (displays cols3 x-axis labels)
+    # Right panels stacked vertically with equal heights and symmetric inter-panel spacing:
+    #   b (top): Stabilizing vs destabilizing Spearman's rho (x-ticks: overall ESM-MSR superiority asterisks)
+    #   c (middle): Rectified NDCG@96, singles vs doubles (x-ticks: overall ESM-MSR superiority asterisks)
+    #   d (bottom): Additive vs epistatic double-mutant Spearman's rho (x-ticks: model names & readouts)
     rx0, rx1 = 0.568, 0.992
-    ax_b = fig.add_axes([rx0, 0.738, rx1 - rx0, 0.214])
-    ax_c = fig.add_axes([rx0, 0.496, rx1 - rx0, 0.214])
-    ax_d = fig.add_axes([rx0, 0.130, rx1 - rx0, 0.214])
+    ax_b = fig.add_axes([rx0, 0.706, rx1 - rx0, 0.238])
+    ax_c = fig.add_axes([rx0, 0.412, rx1 - rx0, 0.238])
+    ax_d = fig.add_axes([rx0, 0.118, rx1 - rx0, 0.238])
 
     fig1_cats = {
         'zeroshot': 'Zero-shot',
@@ -223,11 +333,15 @@ def build_figure1(
     style.bar_panel(
         ax_b, cols2, T2_st, ('stabilizing', 'destabilizing'),
         (f'stabilizing, ΔΔG>0 (n={n_stab:,})', f'destabilizing, ΔΔG<0 (n={n_dest:,})'),
-        "Spearman's ρ\n(mean over test domains)", (-0.2, 1.48),
+        "Spearman's ρ\n(mean over test domains)", (-0.10, 1.21),
         overall_df=ov2_st, overall_label=f'overall (n={int(ov2_st.n_variants.max()):,})',
-        headers=True, zero_line=True, tick_fs=8.4, cats=fig1_cats,
+        headers=True, annotate=False, zero_line=True, tick_fs=8.4, cats=fig1_cats,
     )
-    ax_b.set_xticklabels([])
+    ax_b.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    ax_b.set_xticklabels(
+        _overall_star_ticklabels(cols2, p_ov_b, name_map),
+        rotation=0, ha='center', rotation_mode='default', fontsize=8.4,
+    )
     if ax_b.get_legend() is not None:
         leg_b = ax_b.get_legend()
         ax_b.legend(handles=list(leg_b.legend_handles), labels=[t.get_text() for t in leg_b.get_texts()], ncol=2, loc='upper right', fontsize=8.0, framealpha=0.92, borderpad=0.3, columnspacing=0.9, handlelength=1.4)
@@ -235,10 +349,15 @@ def build_figure1(
     style.bar_panel(
         ax_c, cols2, T1_nd, ('singles', 'doubles'),
         (f'singles (n={n_sng:,})', f'doubles (n={n_dbl:,})'),
-        f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.32),
+        f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.06),
         overall_df=ov1_nd if draw_ov1 else None,
         overall_label=f'overall (n={int(ov1_nd.n_variants.max()):,})',
-        headers=False, tick_fs=8.4,
+        headers=False, annotate=False, tick_fs=8.4,
+    )
+    ax_c.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    ax_c.set_xticklabels(
+        _overall_star_ticklabels(cols2, p_ov_c, name_map),
+        rotation=0, ha='center', rotation_mode='default', fontsize=8.4,
     )
     if ax_c.get_legend() is not None:
         leg_c = ax_c.get_legend()
@@ -247,13 +366,14 @@ def build_figure1(
     style.bar_panel(
         ax_d, cols3, t3, ('additive', 'epistatic'),
         (f'additive (n={n_dbl3:,})', f'epistatic (n={n_dbl3:,})'),
-        "Spearman's ρ,\ndouble mutants", (0.0, 1.42),
-        headers=False, tick_fs=8.4,
+        "Spearman's ρ,\ndouble mutants", (0.0, 1.08),
+        headers=False, annotate=False, tick_fs=8.4,
     )
+    ax_d.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
     if p_spearman_ser is not None:
-        top_y = _draw_pair_brackets(ax_d, cols3, t3, p_spearman_ser, p_name_map=name_map, B_p=B_p)
-        if top_y > 1.42:
-            ax_d.set_ylim(0.0, top_y + 0.08)
+        top_y = _draw_pair_brackets(ax_d, cols3, t3, p_spearman_ser, p_name_map=name_map, B_p=B_p, score_annotated=False)
+        if top_y > 1.08:
+            ax_d.set_ylim(0.0, top_y + 0.04)
     if ax_d.get_legend() is not None:
         leg_d = ax_d.get_legend()
         ax_d.legend(handles=list(leg_d.legend_handles), labels=[t.get_text() for t in leg_d.get_texts()], ncol=2, loc='upper right', fontsize=8.0, framealpha=0.92, borderpad=0.3, columnspacing=0.9, handlelength=1.4)
@@ -262,12 +382,11 @@ def build_figure1(
         for txt in ax_s.texts:
             if txt.get_fontsize() < 7.8:
                 txt.set_fontsize(7.8)
-    for ax_rot in (ax_c, ax_d):
-        for lbl in ax_rot.get_xticklabels():
-            lbl.set_rotation(45)
-            lbl.set_ha('right')
-            lbl.set_rotation_mode('anchor')
-            lbl.set_linespacing(0.88)
+    for lbl in ax_d.get_xticklabels():
+        lbl.set_rotation(45)
+        lbl.set_ha('right')
+        lbl.set_rotation_mode('anchor')
+        lbl.set_linespacing(0.88)
 
     # Nature-style bold lowercase sans-serif sub-figure annotations: a (left), b/c/d (right stack)
     fig.canvas.draw()
@@ -275,11 +394,11 @@ def build_figure1(
     pb = ax_b.get_position()
     pc = ax_c.get_position()
     pd_ = ax_d.get_position()
-    y_top_lbl = max(pa.y1, pb.y1 + 0.032)
+    y_top_lbl = max(pa.y1, pb.y1 + 0.038)
     fig.text(0.008, y_top_lbl, 'a', ha='left', va='top', fontsize=16, fontweight='bold')
     fig.text(pb.x0 - 0.056, y_top_lbl, 'b', ha='left', va='top', fontsize=16, fontweight='bold')
-    fig.text(pc.x0 - 0.056, pc.y1 + 0.022, 'c', ha='left', va='top', fontsize=16, fontweight='bold')
-    fig.text(pd_.x0 - 0.056, pd_.y1 + 0.022, 'd', ha='left', va='top', fontsize=16, fontweight='bold')
+    fig.text(pc.x0 - 0.056, pc.y1 + 0.016, 'c', ha='left', va='top', fontsize=16, fontweight='bold')
+    fig.text(pd_.x0 - 0.056, pd_.y1 + 0.016, 'd', ha='left', va='top', fontsize=16, fontweight='bold')
 
     out_path = results_dir('main_text_figs') / 'figure1'
     style.save(fig, out_path)
