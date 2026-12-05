@@ -852,10 +852,10 @@ def main(argv: list[str] | None = None) -> int:
         df_pairs = pd.DataFrame(p_rows).sort_values('PG_avg', ascending=False).reset_index(drop=True)
         atomic_pickle_dump(dict(B=B, df_singles=df_singles, df_pairs=df_pairs), bundle_pkl)
 
-    # Save CSVs
-    atomic_to_csv(df_singles, work_dir / 'pgym_all105_singles_exact.csv', index=False, float_format='%.5f')
-    atomic_to_csv(df_pairs, work_dir / 'pgym_all105_2way_exact.csv', index=False, float_format='%.5f')
-    atomic_to_csv(df_pairs, src_dir / '_pgym_all_published_2way_ensembles_sourcedata.csv', index=False, float_format='%.5f')
+    # Save CSVs (preserve full precision for Bonferroni p-values)
+    atomic_to_csv(df_singles, work_dir / 'pgym_all105_singles_exact.csv', index=False, float_format='%.6g')
+    atomic_to_csv(df_pairs, work_dir / 'pgym_all105_2way_exact.csv', index=False, float_format='%.6g')
+    atomic_to_csv(df_pairs, src_dir / '_pgym_all_published_2way_ensembles_sourcedata.csv', index=False, float_format='%.6g')
 
     # Render clean figure
     _render_figure(
