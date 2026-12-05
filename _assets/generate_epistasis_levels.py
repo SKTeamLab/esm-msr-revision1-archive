@@ -1163,8 +1163,8 @@ def make_epistasis_levels_unified_5row() -> str:
     All text is >= 18.5 px (>= 5.07 apparent pt), and 100% of visual elements from epistasis_levels_5panel_anova.svg
     are preserved without simplification.
     """
-    W, H = 1300, 1767
-    cx, cw, ch, hh = 4, 1292, 320, 44
+    W, H = 1348, 1767
+    cx, cw, ch, hh = 4, 1340, 320, 44
     ys = [6, 352, 698, 1044, 1390]
 
     # Exact 33 scatter points from Panel 1 (scaled 176/192 to 176x176 square box)
@@ -1295,7 +1295,7 @@ def make_epistasis_levels_unified_5row() -> str:
     <path d="M 668,54 L 668,142 L 548,142 L 548,310" fill="none" class="divider"/>
 
     <!-- Compact Domain legend stacked below bar legend (overlapping in x) and hugging the scatter plot -->
-    <g transform="translate(576, 166)">
+    <g transform="translate(584, 166)">
       <rect x="0" y="0" width="112" height="72" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" rx="5"/>
       <circle cx="14" cy="17" r="3.6" fill="#3b82f6"/><text x="25" y="22" font-size="15.5" font-weight="500" fill="#334155">Domain 1</text>
       <circle cx="14" cy="37" r="3.6" fill="#f59e0b"/><text x="25" y="42" font-size="15.5" font-weight="500" fill="#334155">Domain 2</text>
@@ -1303,7 +1303,7 @@ def make_epistasis_levels_unified_5row() -> str:
     </g>
 
     <!-- Square scatter plot (176 x 176) -->
-    <g transform="translate(730, 68)">
+    <g transform="translate(744, 68)">
       <rect x="0" y="0" width="176" height="176" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="5"/>
       <line x1="14" y1="162" x2="162" y2="14" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4"/>
       <line x1="0" y1="176" x2="176" y2="176" stroke="#475569" stroke-width="1.7"/>
@@ -1313,17 +1313,17 @@ def make_epistasis_levels_unified_5row() -> str:
       <text x="-88" y="-14" transform="rotate(-90)" text-anchor="middle" class="axis-label">Observed δΔΔG</text>
     </g>
 
-    <g transform="translate(26, 0)">
+    <g transform="translate(34, 0)">
     <!-- Formula + Spearman + ANOVA on right -->
-    <text x="1090" y="72" text-anchor="middle" class="axis-label">Raw departure from additivity</text>
-    <text x="1090" y="96" text-anchor="middle" class="formula-text">δΔΔG = ΔΔG<tspan dy="4" font-size="14">AB</tspan><tspan dy="-4" dx="5">− (ΔΔG</tspan><tspan dy="4" font-size="14">A</tspan><tspan dy="-4" dx="5">+ ΔΔG</tspan><tspan dy="4" font-size="14">B</tspan><tspan dy="-4">)</tspan></text>
+    <text x="1136" y="72" text-anchor="middle" class="axis-label">Raw departure from additivity</text>
+    <text x="1136" y="96" text-anchor="middle" class="formula-text">δΔΔG = ΔΔG<tspan dy="4" font-size="14">AB</tspan><tspan dy="-4" dx="5">− (ΔΔG</tspan><tspan dy="4" font-size="14">A</tspan><tspan dy="-4" dx="5">+ ΔΔG</tspan><tspan dy="4" font-size="14">B</tspan><tspan dy="-4">)</tspan></text>
 
-    <g transform="translate(964, 114)">
+    <g transform="translate(1002, 114)">
       <rect x="0" y="0" width="280" height="74" class="rho-box"/>
       <text x="140" y="29" text-anchor="middle" class="rho-top">Pool all data, then:</text>
       <text x="140" y="56" text-anchor="middle" class="rho-bot">Spearman's ρ (pred. vs label)</text>
     </g>
-    {_anova_bar_unified(964, 258, 280, 1)}
+    {_anova_bar_unified(1002, 258, 280, 1)}
     </g>
   </g>
 
@@ -1335,7 +1335,7 @@ def make_epistasis_levels_unified_5row() -> str:
     <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Correction for assay floor distortion</text>
     <line x1="534" y1="54" x2="534" y2="310" class="divider"/>
 
-    <g transform="translate(26, 0)">
+    <g transform="translate(34, 0)">
     <!-- Square Global curve box (172 x 172) with exact curve-anchored colored sticks -->
     <g transform="translate(546, 86)">
       <text x="86" y="-12" text-anchor="middle" class="box-title">Global E[δΔΔG | ΔG<tspan dy="4" font-size="14">add</tspan><tspan dy="-4">]</tspan></text>
@@ -1365,15 +1365,15 @@ def make_epistasis_levels_unified_5row() -> str:
     </g>
 
     <!-- Formula + Spearman + ANOVA on right -->
-    <rect x="964" y="56" width="280" height="42" class="step-box" fill="#eff6ff" stroke="#93c5fd"/>
-    <text x="1104" y="83" text-anchor="middle" class="step-title" fill="#1e3a8a">r = δΔΔG − E[δΔΔG | ΔG<tspan dy="4" font-size="14">add</tspan><tspan dy="-4">]</tspan></text>
+    <rect x="1002" y="56" width="280" height="42" class="step-box" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="1142" y="83" text-anchor="middle" class="step-title" fill="#1e3a8a">r = δΔΔG − E[δΔΔG | ΔG<tspan dy="4" font-size="14">add</tspan><tspan dy="-4">]</tspan></text>
 
-    <g transform="translate(964, 114)">
+    <g transform="translate(1002, 114)">
       <rect x="0" y="0" width="280" height="74" class="rho-box"/>
       <text x="140" y="29" text-anchor="middle" class="rho-top">Pool all data, then:</text>
       <text x="140" y="56" text-anchor="middle" class="rho-bot">Spearman's ρ (pred. vs label)</text>
     </g>
-    {_anova_bar_unified(964, 258, 280, 2)}
+    {_anova_bar_unified(1002, 258, 280, 2)}
     </g>
   </g>
 
@@ -1385,7 +1385,7 @@ def make_epistasis_levels_unified_5row() -> str:
     <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Average magnitude and sign per site pair</text>
     <line x1="534" y1="54" x2="534" y2="310" class="divider"/>
 
-    <g transform="translate(26, 0)">
+    <g transform="translate(34, 0)">
     <!-- Starting point pill receiving arrow from Level 2 -->
     <g transform="translate(546, 54)">
       <rect x="0" y="0" width="228" height="36" class="step-box" fill="#eff6ff" stroke="#93c5fd"/>
@@ -1465,12 +1465,12 @@ def make_epistasis_levels_unified_5row() -> str:
     </g>
 
     <!-- Spearman + ANOVA on right -->
-    <g transform="translate(964, 114)">
+    <g transform="translate(1002, 114)">
       <rect x="0" y="0" width="280" height="74" class="rho-box"/>
       <text x="140" y="29" text-anchor="middle" class="rho-top">Pool all site pairs, then:</text>
       <text x="140" y="56" text-anchor="middle" class="rho-bot">Spearman's ρ (pred. vs label)</text>
     </g>
-    {_anova_bar_unified(964, 258, 280, 3)}
+    {_anova_bar_unified(1002, 258, 280, 3)}
     </g>
   </g>
 
@@ -1482,7 +1482,7 @@ def make_epistasis_levels_unified_5row() -> str:
     <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Average offset caused by partner identity</text>
     <line x1="534" y1="54" x2="534" y2="310" class="divider"/>
 
-    <g transform="translate(26, 0)">
+    <g transform="translate(34, 0)">
     <!-- Starting point box on left receiving merged orange arrows from Level 3 -->
     <g transform="translate(526, 54)">
       <rect x="0" y="0" width="144" height="84" class="step-box" fill="#ecfdf5" stroke="#6ee7b7"/>
@@ -1582,12 +1582,12 @@ def make_epistasis_levels_unified_5row() -> str:
     <text x="853" y="313" text-anchor="middle" class="axis-label">Partner identity at site j</text>
 
     <!-- Spearman + ANOVA on right -->
-    <g transform="translate(964, 114)">
+    <g transform="translate(1002, 114)">
       <rect x="0" y="0" width="280" height="74" class="rho-box"/>
       <text x="140" y="29" text-anchor="middle" class="rho-top">Pool all partner offsets, then:</text>
       <text x="140" y="56" text-anchor="middle" class="rho-bot">Spearman's ρ (pred. vs label)</text>
     </g>
-    {_anova_bar_unified(964, 258, 280, 4)}
+    {_anova_bar_unified(1002, 258, 280, 4)}
     </g>
   </g>
 
@@ -1595,11 +1595,11 @@ def make_epistasis_levels_unified_5row() -> str:
   <g transform="translate({cx}, {ys[4]})">
     <rect x="0" y="0" width="{cw}" height="{ch}" class="panel-card"/>
     <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-5"/>
-    <text x="18" y="30" class="title-text" fill="#6d28d9">Mutant interaction level (finest, noisiest)</text>
+    <text x="18" y="30" class="title-text" fill="#6d28d9">Mutant interaction level (finest; noisy)</text>
     <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Isolate mutant-pair-specific effects</text>
     <line x1="534" y1="54" x2="534" y2="310" class="divider"/>
 
-    <g transform="translate(26, 0)">
+    <g transform="translate(34, 0)">
     <!-- Starting point pill receiving merged green arrows from Level 4 -->
     <g transform="translate(534, 52)">
       <rect x="0" y="0" width="320" height="34" class="step-box" fill="#f5f3ff" stroke="#c4b5fd"/>
@@ -1697,21 +1697,21 @@ def make_epistasis_levels_unified_5row() -> str:
     </g>
 
     <!-- Spearman + Est. noise + ANOVA on right -->
-    <g transform="translate(964, 84)">
+    <g transform="translate(1002, 76)">
       <rect x="0" y="0" width="280" height="74" class="rho-box"/>
       <text x="140" y="29" text-anchor="middle" class="rho-top">Pool all interactions, then:</text>
       <text x="140" y="56" text-anchor="middle" class="rho-bot">Spearman's ρ (pred. vs label)</text>
     </g>
-    <g transform="translate(964, 202)">
+    <g transform="translate(1002, 191)">
       <rect x="0" y="2" width="14" height="14" rx="2" fill="#0f172a" stroke="#5b21b6" stroke-width="1.1"/>
       <text x="20" y="15" font-size="16.8" font-weight="600" fill="#334155">Est. assay noise: 3.4–5.1%</text>
     </g>
-    {_anova_bar_unified(964, 258, 280, 5)}
+    {_anova_bar_unified(1002, 258, 280, 5)}
     </g>
   </g>
 
   <!-- ================= UNLABELLED INTER-SUBFIGURE ARROWS (ON TOP OF CARDS) ================= -->
-  <g transform="translate(26, 0)">
+  <g transform="translate(34, 0)">
   <!-- e (Flattened residuals bottom: x=853, y=590) -> f (Floor-corrected data top: x=664, y=752) -->
   <path d="M 853 590 L 853 685 L 664 685 L 664 744" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/>
   <polygon points="659,742 669,742 664,752" fill="#2563eb"/>

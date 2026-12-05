@@ -258,11 +258,11 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     img_a = _render_svg_to_rgb(REPO_ROOT / '_assets' / 'epistasis_cycles_split.svg', scale=cycles_scale)
     img_rhs = _render_svg_to_rgb(REPO_ROOT / '_assets' / 'epistasis_levels_unified_5row.svg', scale=levels_scale)
 
-    # Exact ~1:1 canvas (19.6 x 19.0 in -> tight-saved PNG/PDF ~ 1.00:1) with a-c strictly inside d-h vertical bounds
-    fig = plt.figure(figsize=(19.6, 19.0), facecolor='white')
+    # Exact ~1:1 canvas (20.0 x 19.0 in -> tight-saved PNG/PDF ~ 1.00:1) with a-c strictly inside d-h vertical bounds
+    fig = plt.figure(figsize=(20.0, 19.0), facecolor='white')
 
-    # --- Draw Right column (d-h unified cards: 1300 x 1767) FIRST to lock exact top/bottom vertical bounds ---
-    gs_rhs = fig.add_gridspec(1, 1, left=0.338, right=0.996, top=0.988, bottom=0.036)
+    # --- Draw Right column (d-h unified cards: 1348 x 1767) FIRST to lock exact top/bottom vertical bounds ---
+    gs_rhs = fig.add_gridspec(1, 1, left=0.332, right=0.996, top=0.988, bottom=0.036)
     ax_rhs = fig.add_subplot(gs_rhs[0, 0])
     ax_rhs.imshow(img_rhs, interpolation='lanczos')
     ax_rhs.set_axis_off()
@@ -270,7 +270,7 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     fig.canvas.draw()
     pr_box = ax_rhs.get_position()
 
-    svg_w, svg_h = 1300.0, 1767.0
+    svg_w, svg_h = 1348.0, 1767.0
     svg_cards_y = [(6.0, 320.0), (352.0, 320.0), (698.0, 320.0), (1044.0, 320.0), (1390.0, 320.0)]
     y_d_top = pr_box.y1 - pr_box.height * (6.0 / svg_h)
     y_h_bot = pr_box.y1 - pr_box.height * ((1390.0 + 320.0) / svg_h)
@@ -347,7 +347,7 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
         f'b. Homology-Restricted MegaScale test doubles with both singles measured (n = {n_epi:,}, {nd} domains): unfolded-state floor (y = -x) and assay cutoff (y = -x - 1) induce a strong negative trend (rho = -0.64), whereas the OLS best-fit line for unsaturated doubles with dG_add > 1 (blue dashed, extrapolated backward in blue dots; n = 3,907, y = -0.13x + 0.51, rho = -0.12) is nearly flat.\n'
         f'c. Share of measured epistasis types across label additive expectation bins dG_add = dG_wt + ddG_A + ddG_B (hatched: floor-influenced doubles with dG_add < 0, {100.0 * floor_share:.0f}%; bottom: log-scale counts split by sign of singles\' summed ddG).\n'
         f'd–h. Five-level pooled epistasis residual hierarchy benchmarks (left of each panel; B = {B_val:,} joint domain x replicate bootstrap; vertical black ticks: unsaturated subset dG_add > 0; vertical red dotted line in d: -dG_add floor ceiling; 0-shot = Zero-shot, Transfer = MegaScale-retrained, Sup. = Supervised not trained on MegaScale) paired with nested 2-way OLS variance and residual decomposition schematics (right of each panel): '
-        f'(d) raw non-additivity (53.5% global floor variance), (e) floor-corrected epistasis removing the global dG_add trend (46.5% remaining variance), (f) site-pair level across position-pair matrices >= 20 doubles (21.9%), (g) partner level across site-pair-centered row/column main effects >= 3 doubles (17.4%), and (h) mutant interaction level (finest, noisiest) pooled over all NaN-aware double-centered mutant-pair residual cells (7.2% total variance, of which 3.4-5.1% [46-70% of slice] is estimated assay noise). '
+        f'(d) raw non-additivity (53.5% global floor variance), (e) floor-corrected epistasis removing the global dG_add trend (46.5% remaining variance), (f) site-pair level across position-pair matrices >= 20 doubles (21.9%), (g) partner level across site-pair-centered row/column main effects >= 3 doubles (17.4%), and (h) mutant interaction level (finest; noisy) pooled over all NaN-aware double-centered mutant-pair residual cells (7.2% total variance, of which 3.4-5.1% [46-70% of slice] is estimated assay noise). '
         f'ESM-MSR (Dual-WT) is the context-only control scoring the mutated sequence with the WT-trained adapter (never trained on doubles); '
         f'see Supplementary Fig. 5a for within-model epistasis (Dual_AB - Dual_add and SPURS -multi epistasis head).\n'
     )
