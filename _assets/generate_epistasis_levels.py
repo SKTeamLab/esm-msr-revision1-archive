@@ -1167,8 +1167,8 @@ def make_epistasis_levels_unified_5row() -> str:
     cx, cw, ch, hh = 4, 1292, 320, 44
     ys = [6, 352, 698, 1044, 1390]
 
-    # Exact 33 scatter points from Panel 1 (scaled 184/192 to 184x184 square box)
-    s1 = 184.0 / 192.0
+    # Exact 33 scatter points from Panel 1 (scaled 176/192 to 176x176 square box)
+    s1 = 176.0 / 192.0
     dom1_pts = [(26, 148), (42, 172), (54, 118), (68, 146), (78, 94), (92, 128), (104, 68), (118, 102), (132, 48), (148, 76), (164, 34)]
     dom2_pts = [(34, 164), (48, 136), (62, 158), (72, 108), (86, 138), (98, 82), (112, 114), (124, 62), (140, 88), (154, 40), (172, 52)]
     domM_pts = [(38, 128), (56, 150), (64, 100), (82, 122), (90, 74), (106, 96), (116, 54), (130, 78), (144, 34), (160, 60), (176, 24)]
@@ -1291,28 +1291,29 @@ def make_epistasis_levels_unified_5row() -> str:
     <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-1"/>
     <text x="18" y="30" class="title-text">Raw non-additivity</text>
     <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Raw correlation across double mutants</text>
-    <line x1="534" y1="54" x2="534" y2="310" class="divider"/>
+    <!-- Stepped divider between the vertically stacked legends: encloses bar legend with bar plot, Domain legend with scatter -->
+    <path d="M 668,54 L 668,142 L 548,142 L 548,310" fill="none" class="divider"/>
+
+    <!-- Compact Domain legend stacked below bar legend (overlapping in x) and hugging the scatter plot -->
+    <g transform="translate(576, 166)">
+      <rect x="0" y="0" width="112" height="72" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" rx="5"/>
+      <circle cx="14" cy="17" r="3.6" fill="#3b82f6"/><text x="25" y="22" font-size="15.5" font-weight="500" fill="#334155">Domain 1</text>
+      <circle cx="14" cy="37" r="3.6" fill="#f59e0b"/><text x="25" y="42" font-size="15.5" font-weight="500" fill="#334155">Domain 2</text>
+      <circle cx="14" cy="57" r="3.6" fill="#10b981"/><text x="25" y="62" font-size="15.5" font-weight="500" fill="#334155">Domain M</text>
+    </g>
+
+    <!-- Square scatter plot (176 x 176) -->
+    <g transform="translate(730, 68)">
+      <rect x="0" y="0" width="176" height="176" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="5"/>
+      <line x1="14" y1="162" x2="162" y2="14" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4"/>
+      <line x1="0" y1="176" x2="176" y2="176" stroke="#475569" stroke-width="1.7"/>
+      <line x1="0" y1="0" x2="0" y2="176" stroke="#475569" stroke-width="1.7"/>
+{p1_dots_svg}
+      <text x="88" y="202" text-anchor="middle" class="axis-label">Predicted δΔΔG</text>
+      <text x="-88" y="-14" transform="rotate(-90)" text-anchor="middle" class="axis-label">Observed δΔΔG</text>
+    </g>
 
     <g transform="translate(26, 0)">
-    <!-- Square scatter plot (184 x 184) -->
-    <g transform="translate(562, 66)">
-      <rect x="0" y="0" width="184" height="184" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="5"/>
-      <line x1="15" y1="169" x2="169" y2="15" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4"/>
-      <line x1="0" y1="184" x2="184" y2="184" stroke="#475569" stroke-width="1.7"/>
-      <line x1="0" y1="0" x2="0" y2="184" stroke="#475569" stroke-width="1.7"/>
-{p1_dots_svg}
-      <text x="92" y="212" text-anchor="middle" class="axis-label">Predicted δΔΔG</text>
-      <text x="-92" y="-18" transform="rotate(-90)" text-anchor="middle" class="axis-label">Observed δΔΔG</text>
-    </g>
-
-    <!-- Domain legend box right beside scatter -->
-    <g transform="translate(766, 68)">
-      <rect x="0" y="0" width="170" height="94" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" rx="6"/>
-      <circle cx="20" cy="22" r="4.5" fill="#3b82f6"/><text x="34" y="28" class="small-label">Domain 1</text>
-      <circle cx="20" cy="48" r="4.5" fill="#f59e0b"/><text x="34" y="54" class="small-label">Domain 2</text>
-      <circle cx="20" cy="74" r="4.5" fill="#10b981"/><text x="34" y="80" class="small-label">Domain M</text>
-    </g>
-
     <!-- Formula + Spearman + ANOVA on right -->
     <text x="1090" y="72" text-anchor="middle" class="axis-label">Raw departure from additivity</text>
     <text x="1090" y="96" text-anchor="middle" class="formula-text">δΔΔG = ΔΔG<tspan dy="4" font-size="14">AB</tspan><tspan dy="-4" dx="5">− (ΔΔG</tspan><tspan dy="4" font-size="14">A</tspan><tspan dy="-4" dx="5">+ ΔΔG</tspan><tspan dy="4" font-size="14">B</tspan><tspan dy="-4">)</tspan></text>
@@ -1348,9 +1349,8 @@ def make_epistasis_levels_unified_5row() -> str:
       <text x="-86" y="-14" transform="rotate(-90)" text-anchor="middle" class="axis-label">δΔΔG</text>
     </g>
 
-    <!-- Double-sided blue arrow between Global curve and Flattened residuals -->
-    <line x1="726" y1="172" x2="758" y2="172" stroke="#1d4ed8" stroke-width="2.4"/>
-    <polygon points="730,167 720,172 730,177" fill="#1d4ed8"/>
+    <!-- Rightward blue arrow from Global curve to Flattened residuals -->
+    <line x1="722" y1="172" x2="758" y2="172" stroke="#1d4ed8" stroke-width="2.4"/>
     <polygon points="754,167 764,172 754,177" fill="#1d4ed8"/>
 
     <!-- Flattened residuals (r) box -->

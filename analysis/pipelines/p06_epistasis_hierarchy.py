@@ -1091,9 +1091,10 @@ def _draw_hierarchy_axes_horizontal(
             if handles:
                 if legend_in_header:
                     leg_h = ax.legend(
-                        handles=handles, loc='lower center', bbox_to_anchor=(0.50, 1.05),
-                        ncol=2, fontsize=yt_fontsize + 0.8, frameon=False,
-                        handlelength=1.2, handletextpad=0.35, columnspacing=1.0, borderpad=0.1,
+                        handles=handles, loc='upper left', bbox_to_anchor=(1.12, 0.99),
+                        ncol=1, fontsize=yt_fontsize - 0.3, frameon=True,
+                        facecolor='white', framealpha=0.95, edgecolor='#cbd5e1',
+                        handlelength=1.1, handletextpad=0.35, borderpad=0.32, labelspacing=0.28,
                     )
                     for _lt in leg_h.get_texts():
                         _lt._skip_min_text_floor = True

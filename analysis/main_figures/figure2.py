@@ -244,40 +244,44 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     img_a = _render_svg_to_rgb(REPO_ROOT / '_assets' / 'epistasis_cycles_split.svg', scale=cycles_scale)
     img_rhs = _render_svg_to_rgb(REPO_ROOT / '_assets' / 'epistasis_levels_unified_5row.svg', scale=levels_scale)
 
-    # Tight near-square canvas (19.8 x 19.2 in -> aspect 1.03:1) enabled by clean model-only bar labels
-    fig = plt.figure(figsize=(19.8, 19.2), facecolor='white')
+    # Exact ~1:1 canvas (19.6 x 19.0 in -> tight-saved PNG/PDF ~ 1.00:1) with a-c strictly inside d-h vertical bounds
+    fig = plt.figure(figsize=(19.6, 19.0), facecolor='white')
 
-    # --- Left column (a, b, c stacked vertically): x in [0.008, 0.286] ---
-    gs_a = fig.add_gridspec(1, 1, left=0.008, right=0.286, top=0.985, bottom=0.728)
+    # --- Draw Right column (d-h unified cards: 1300 x 1767) FIRST to lock exact top/bottom vertical bounds ---
+    gs_rhs = fig.add_gridspec(1, 1, left=0.338, right=0.996, top=0.988, bottom=0.036)
+    ax_rhs = fig.add_subplot(gs_rhs[0, 0])
+    ax_rhs.imshow(img_rhs, interpolation='lanczos')
+    ax_rhs.set_axis_off()
+
+    fig.canvas.draw()
+    pr_box = ax_rhs.get_position()
+
+    svg_w, svg_h = 1300.0, 1767.0
+    svg_cards_y = [(6.0, 320.0), (352.0, 320.0), (698.0, 320.0), (1044.0, 320.0), (1390.0, 320.0)]
+    y_d_top = pr_box.y1 - pr_box.height * (6.0 / svg_h)
+    y_h_bot = pr_box.y1 - pr_box.height * ((1390.0 + 320.0) / svg_h)
+    span_y = y_d_top - pr_box.y0
+
+    # --- Left column (a, b, c expanded horizontally, strictly bounded within [pr_box.y0, y_d_top]) ---
+    gs_a = fig.add_gridspec(1, 1, left=0.008, right=0.316, top=y_d_top, bottom=y_d_top - 0.286 * span_y)
     ax_a = fig.add_subplot(gs_a[0, 0])
     ax_a.imshow(img_a, interpolation='lanczos')
+    ax_a.set_anchor('N')
     ax_a.set_axis_off()
 
-    gs_b = fig.add_gridspec(1, 2, width_ratios=[1.0, 0.056], wspace=0.055,
-                            left=0.050, right=0.240, top=0.694, bottom=0.458)
+    gs_b = fig.add_gridspec(1, 2, width_ratios=[1.0, 0.052], wspace=0.052,
+                            left=0.048, right=0.272, top=y_d_top - 0.318 * span_y, bottom=y_d_top - 0.556 * span_y)
     ax_b = fig.add_subplot(gs_b[0, 0])
     cax_b = fig.add_subplot(gs_b[0, 1])
     n_epi = _draw_panel_b_scatter(ax_b, cax_b, split=split)
 
     gs_c = fig.add_gridspec(2, 1, height_ratios=[3.6, 1.0], hspace=0.08,
-                            left=0.050, right=0.282, top=0.376, bottom=0.068)
+                            left=0.048, right=0.312, top=y_d_top - 0.626 * span_y, bottom=y_h_bot + 0.044)
     ax_c_top = fig.add_subplot(gs_c[0, 0])
     ax_c_bot = fig.add_subplot(gs_c[1, 0], sharex=ax_c_top)
     floor_share = _draw_panel_c_types(ax_c_top, ax_c_bot, split=split)
 
-    # --- Right column (d, e, f, g, h unified cards): epistasis_levels_unified_5row.svg (1300 x 1767) ---
-    gs_rhs = fig.add_gridspec(1, 1, left=0.318, right=0.996, top=0.986, bottom=0.036)
-    ax_rhs = fig.add_subplot(gs_rhs[0, 0])
-    ax_rhs.imshow(img_rhs, interpolation='lanczos')
-    ax_rhs.set_axis_off()
-
-    # Resolve exact aspect-preserved bounding box of the unified 5-row SVG
-    fig.canvas.draw()
-    pr_box = ax_rhs.get_position()
-
-    # Place the 5 horizontal bar axes cleanly inside each unified card's left slot (290 px bar graph > 170 px label stack)
-    svg_w, svg_h = 1300.0, 1767.0
-    svg_cards_y = [(6.0, 320.0), (352.0, 320.0), (698.0, 320.0), (1044.0, 320.0), (1390.0, 320.0)]
+    # Place the 5 horizontal bar axes cleanly inside each unified card's left slot
     ax_x0 = pr_box.x0 + pr_box.width * (210.0 / svg_w)
     ax_w = pr_box.width * (288.0 / svg_w)
     axes_dh = np.empty(5, dtype=object)
@@ -295,9 +299,10 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
 
     # --- Nature-style sub-figure annotations: a, b, c (left stack), d, e, f, g, h (right stack) ---
     fig.canvas.draw()
-    fig.text(0.004, 0.992, 'a', ha='left', va='top', fontsize=16.5, fontweight='bold')
-    fig.text(0.004, 0.710, 'b', ha='left', va='top', fontsize=16.5, fontweight='bold')
-    fig.text(0.004, 0.392, 'c', ha='left', va='top', fontsize=16.5, fontweight='bold')
+    y_top_lbl = y_d_top + 0.004
+    fig.text(0.004, y_top_lbl, 'a', ha='left', va='top', fontsize=16.5, fontweight='bold')
+    fig.text(0.004, y_d_top - 0.310 * span_y, 'b', ha='left', va='top', fontsize=16.5, fontweight='bold')
+    fig.text(0.004, y_d_top - 0.626 * span_y, 'c', ha='left', va='top', fontsize=16.5, fontweight='bold')
     for letter, (cy, _) in zip(('d', 'e', 'f', 'g', 'h'), svg_cards_y):
         y_card_top = pr_box.y1 - pr_box.height * (cy / svg_h) + 0.004
         fig.text(pr_box.x0 - 0.013, y_card_top, letter, ha='left', va='top', fontsize=16.5, fontweight='bold')
