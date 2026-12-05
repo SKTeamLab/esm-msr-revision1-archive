@@ -1,4 +1,27 @@
-Figure 3, Panel d — ProteinGym multi-property Pareto frontier (Biophysical vs Functional, 176 unseen assays)
-============================================================================================================
+Figure 3, Panel d — External thermostability versus non-stability ProteinGym Pareto frontier (clean single models and 2-way Val-SD ensembles)
+=============================================================================================================================================
 
-Biophysical macro-average Spearman's rho (Stability [37/37 units/assays] and Expression [18/18]) versus functional macro-average Spearman's rho (Activity [36/38], Binding [12/13], and Organismal fitness [59/70]) using the official ProteinGym (UniProt_ID, Selection Type) -> category -> macro-average hierarchy across all 105 evaluated models on the 176 unseen ProteinGym assays (162 unique units; 41 of 217 assays excluded under the four-part sequence + structure homology filter; no large-protein drop). Public ProteinGym zero-shot models (n = 95) are colored by inference-time modality: Sequence-only (46; top method annotated: VespaG), Structure + Sequence without MSA (26; top method annotated: ProSST-2048), and MSA / Retrieval (23; VenusREM and S3F_MSA annotated). All 7 stability baselines (each with full 176/176 held-out ProteinGym coverage) and the ESM-MSR trajectory are explicitly labeled directly on the plot using their canonical manuscript colors and modality-matched marker shapes from the panel legend (circle = Sequence-only: ESMtherm*; square = Structure + Sequence without MSA: ESM-MSR [sigma = 0, 0.5, 1.0], ESM3-small-open [176/176], ESM3-medium [173/176], ESM3-large [173/176], SPURS, ThermoMPNN, GeoDDG-3D, Rosetta, ESM3ΔG; triangle = MSA / Retrieval: Mutate Everything); red open rings denote documented training overlap (ESM3ΔG, ESMtherm*). ESM-MSR variants are plotted in canonical manuscript greyscale connected by the dotted sigma trajectory (ESM-MSR sigma = 0 [unmasked, pLDDT = 0, calibration enabled] -> ESM-MSR sigma = 0.5 -> ESM-MSR sigma = 1.0), with 95% joint category-stratified (UniProt_ID, Selection Type) x replicate bootstrap whiskers (B = 1,000). ESM3-small-open (176/176), ESM3-medium (173/176), and ESM3-large (173/176) use independent-masked true zero-shot scoring (per_res_plddt = 1.0, calibration disabled). Across all 105 models, 4 are Pareto non-dominated (black staircase): ESM-MSR (sigma=1.0), ESM-MSR (sigma=0.5), VenusREM, and S3F_MSA.
+Trade-off between pooled external thermostability accuracy (horizontal axis) and non-stability functional/expression fitness on held-out ProteinGym (vertical axis) across all 9 clean canonical single models (no external thermostability training leakage; GeoDDG-3D, ESM3ΔG, ESMtherm, IFUM, DDGemb, and DDMut excluded) and all C(9, 2) = 36 clean equal-weight 2-way ensembles.
+
+Axes & Evaluation Protocols:
+- Horizontal axis (External thermostability): Pooled and deduplicated Spearman's rho across the 8 main-text external thermostability datasets (Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL; n = 9,410 unique (structure, mutation) pairs across 403 protein clusters). Singles-trained views are evaluated on the 7 single-mutant sets and multi-mutant views on PTMUL (ProSST uses WT-view throughout); Rosetta is scaled by 1/2.94 (REU -> kcal/mol). Error bars show 95% joint [cluster x seed] bootstrap CIs (B = 1,000).
+- Vertical axis (Non-stability ProteinGym): 4-category macro-average Spearman's rho across all 139 unseen non-stability ProteinGym assays (125 unique (UniProt_ID, Selection Type) units under the four-part sequence + structure homology filter: Expression [18 assays], Activity [38], Binding [13], Organismal fitness [70]; all 37 held-out Stability assays excluded). Error bars show 95% joint category-stratified [(UniProt_ID, Selection Type) x seed] bootstrap CIs (B = 1,000).
+
+Ensembling & Val-SD Standardization:
+- Every model (zero-shot and stability-supervised alike) is rescaled via out-of-sample mean/SD matching fitted strictly on the Homology-Restricted MegaScale validation set (23 domains; uncensored singles for single-only ProteinGym assays, uncensored singles + doubles for multi-mutant assays and pooled external thermostability):
+    pred_cal = (sigma_y_val / sigma_m_val) * (pred - mu_m_val) + mu_y_val
+  so both models in every 50/50 ensemble 0.5 * (pred_{i,s_i} + pred_{j,s_j}) contribute on the exact same MegaScale-val standard deviation scale with zero test-set leakage, averaged over all replicate seed pairs (s_i, s_j).
+
+Single-Model Trajectory & Pareto Frontier (dashed grey staircase; 3 of 9 clean models):
+- ESM-MSR (sigma = 1.0): External thermostability rho = 0.6488 [0.5995, 0.6906], Non-stability ProteinGym rho = 0.4271 [0.3842, 0.4652] (strictly Pareto-dominates Mutate Everything, ThermoMPNN, SPURS, Rosetta, ProteinMPNN, and ESM3-small-open).
+- ESM-MSR sigma = 0.5: 0.5733 [0.5128, 0.6237], 0.4361 [0.4012, 0.4712].
+- ProSST: 0.4113 [0.3407, 0.4766], 0.4574 [0.4271, 0.4874].
+- Dotted grey trajectory traces ESM-MSR LoRA scaling from ESM-MSR sigma = 0 (unmasked, pLDDT = 0, calibrated; 0.3940, 0.4007) -> sigma = 0.5 -> sigma = 1.0.
+
+Pairwise 2-Way Pareto Frontier (solid crimson staircase; 6 of 36 clean pairs — 0 of 9 single models survive the joint frontier):
+- ESM-MSR + Mutate Everything: 0.6760 [0.6320, 0.7147], 0.4315 [0.3956, 0.4649].
+- ESM-MSR sigma = 0.5 + Mutate Everything: 0.6469 [0.5998, 0.6900], 0.4474 [0.4149, 0.4797].
+- ESM3-small-open + Mutate Everything: 0.6033 [0.5537, 0.6539], 0.4513 [0.4218, 0.4811].
+- ProSST + Mutate Everything: 0.6030 [0.5523, 0.6529], 0.4807 [0.4513, 0.5095].
+- ProSST + ESM-MSR: 0.6017 [0.5450, 0.6512], 0.4820 [0.4507, 0.5127].
+- ProSST + ESM-MSR sigma = 0.5: 0.5479 [0.4846, 0.6047], 0.4870 [0.4563, 0.5202].

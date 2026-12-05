@@ -779,7 +779,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     # Main-text Figure 3 (3-row Option B layout matching narrative order:
     #   Row 1: a (Thermostability) | b (Held-out MGnify & Rocklin Designs)
     #   Row 2: c (Full-width ProteinGym 5-category LoRA-scale sigma sweep)
-    #   Row 3: d (ProteinGym Biophysical vs Functional Pareto) | e (Held-out ProteinGym avg. & Domainome avg.)
+    #   Row 3: d (External Thermostability vs Non-Stability ProteinGym Val-SD Pareto) | e (Held-out ProteinGym avg. & Domainome avg.)
     #   No in-figure footnote.)
     assert pg_main is not None
     fig3 = plt.figure(figsize=(17.6, 16.4), facecolor='white')
@@ -800,7 +800,13 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     )
     _draw_pg_subset(axb, pg_main, ['x0', 'x1'], ylim=(0.04, 1.00), ncol_leg=2, leg_loc='upper right', leg_anchor=(0.992, 0.992), leg_fs=7.2)
     draw_property_sigma_panel(axc, pg_main['t_all'], pg_main['Rp'], mark_leaks=True, stats_without_leaks=True, compact=False)
-    _draw_pareto_panel(axd, B=B)
+    import sys as _sys
+    from pathlib import Path as _Path
+    _scripts_dir = str(_Path(__file__).resolve().parents[1] / 'scripts')
+    if _scripts_dir not in _sys.path:
+        _sys.path.insert(0, _scripts_dir)
+    from pareto_thermo_vs_nonstab_pgym import draw_fig3d_thermo_vs_nonstab_pairwise
+    draw_fig3d_thermo_vs_nonstab_pairwise(axd, B=B)
     _draw_pg_subset(axe, pg_main, ['PG avg', 'Domainome'], ylim=(0.25, 0.85), ncol_leg=3, leg_loc='upper center', leg_anchor=(0.5, 0.992), leg_fs=7.2)
 
     fig3.canvas.draw()
@@ -815,6 +821,13 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
         fig3.text(pos.x0 + dx, pos.y1 + dy, lt, ha='left', va='top', fontsize=15, fontweight='bold')
 
     style.save(fig3, out_main / 'figure3')
+
+    # Preserve the 105-model ProteinGym Biophysical-vs-Functional Pareto plot in SI
+    out_si = out_dir('supplementary_figs')
+    fig_pg_si, ax_pg_si = plt.subplots(figsize=(9.6, 6.3), facecolor='white')
+    _draw_pareto_panel(ax_pg_si, B=B)
+    fig_pg_si.tight_layout()
+    style.save(fig_pg_si, out_si / '_pgym_pareto_biophys_vs_func')
     return D_th
 
 
