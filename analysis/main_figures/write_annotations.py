@@ -183,13 +183,15 @@ ANNOTATIONS: dict[str, str] = {
         "matrices via exact 2-way OLS, accounting for 17.4% of total epistasis variance.\n"
     ),
     'figure2_panel_h.txt': (
-        "Figure 2, Panel h — Level 5: Mutant-pair interaction epistasis benchmark and decomposition (finest)\n"
-        "===================================================================================================\n\n"
+        "Figure 2, Panel h — Level 5: Mutant-pair interaction epistasis benchmark and decomposition (finest, noisiest)\n"
+        "=============================================================================================================\n\n"
         "Left: pooled Spearman's rho across all NaN-aware double-centered mutant-pair-specific residual cells "
         "(>= 3 doubles per row and column; B = 10,000; vertical black ticks: ΔG_add > 0 subset; see Supplementary Fig. 5a "
         "for within-model epistasis). Right: schematic of double-centering site-pair matrices (row and column means = 0) "
         "and pooling specific mutant-pair interaction cells, accounting for the remaining 7.2% of total variance "
-        "(purple-to-black gradient indicates the empirical split-half / replicate experimental noise floor).\n"
+        "(purple-to-black gradient indicates estimated experimental assay noise of 3.4-5.1% of total variance "
+        "[46-70% of this slice], bounded by trypsin/chymotrypsin split-half reliability and sigma = 0.20 kcal/mol "
+        "combined-protease replicate error).\n"
     ),
 
     # -------------------------------------------------------------------------

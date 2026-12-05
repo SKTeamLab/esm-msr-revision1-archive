@@ -459,7 +459,7 @@
   <g transform="translate(4, 1390)">
     <rect x="0" y="0" width="1292" height="320" class="panel-card"/>
     <path d="M 0,44 L 0,12 Q 0,0 12,0 L 1280,0 Q 1292,0 1292,12 L 1292,44 Z" class="hdr-5"/>
-    <text x="18" y="30" class="title-text" fill="#6d28d9">Mutant interaction level (finest)</text>
+    <text x="18" y="30" class="title-text" fill="#6d28d9">Mutant interaction level (finest, noisiest)</text>
     <text x="1274" y="30" text-anchor="end" class="desc-text">Isolate mutant-pair-specific effects</text>
     <line x1="534" y1="54" x2="534" y2="310" class="divider"/>
 
@@ -590,11 +590,15 @@
       </g>
     </g>
 
-    <!-- Spearman + ANOVA on right -->
-    <g transform="translate(964, 114)">
+    <!-- Spearman + Est. noise + ANOVA on right -->
+    <g transform="translate(964, 84)">
       <rect x="0" y="0" width="280" height="74" class="rho-box"/>
       <text x="140" y="29" text-anchor="middle" class="rho-top">Pool all interactions, then:</text>
       <text x="140" y="56" text-anchor="middle" class="rho-bot">Spearman's ρ (pred. vs label)</text>
+    </g>
+    <g transform="translate(964, 202)">
+      <rect x="0" y="2" width="14" height="14" rx="2" fill="#0f172a" stroke="#5b21b6" stroke-width="1.1"/>
+      <text x="20" y="15" font-size="16.8" font-weight="600" fill="#334155">Est. assay noise: 3.4–5.1%</text>
     </g>
     <g transform="translate(964.0, 258.0)">
   <text x="0" y="-11" class="anova-label">Variance explained:</text>

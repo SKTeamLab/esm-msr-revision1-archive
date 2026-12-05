@@ -1595,7 +1595,7 @@ def make_epistasis_levels_unified_5row() -> str:
   <g transform="translate({cx}, {ys[4]})">
     <rect x="0" y="0" width="{cw}" height="{ch}" class="panel-card"/>
     <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-5"/>
-    <text x="18" y="30" class="title-text" fill="#6d28d9">Mutant interaction level (finest)</text>
+    <text x="18" y="30" class="title-text" fill="#6d28d9">Mutant interaction level (finest, noisiest)</text>
     <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Isolate mutant-pair-specific effects</text>
     <line x1="534" y1="54" x2="534" y2="310" class="divider"/>
 
@@ -1696,11 +1696,15 @@ def make_epistasis_levels_unified_5row() -> str:
       </g>
     </g>
 
-    <!-- Spearman + ANOVA on right -->
-    <g transform="translate(964, 114)">
+    <!-- Spearman + Est. noise + ANOVA on right -->
+    <g transform="translate(964, 84)">
       <rect x="0" y="0" width="280" height="74" class="rho-box"/>
       <text x="140" y="29" text-anchor="middle" class="rho-top">Pool all interactions, then:</text>
       <text x="140" y="56" text-anchor="middle" class="rho-bot">Spearman's ρ (pred. vs label)</text>
+    </g>
+    <g transform="translate(964, 202)">
+      <rect x="0" y="2" width="14" height="14" rx="2" fill="#0f172a" stroke="#5b21b6" stroke-width="1.1"/>
+      <text x="20" y="15" font-size="16.8" font-weight="600" fill="#334155">Est. assay noise: 3.4–5.1%</text>
     </g>
     {_anova_bar_unified(964, 258, 280, 5)}
     </g>
