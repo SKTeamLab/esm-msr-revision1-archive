@@ -330,7 +330,7 @@ def build_figure1(
     n_sng = int(T1_nd[T1_nd['subset'] == 'singles']['n_variants'].max())
     n_dbl = int(T1_nd[T1_nd['subset'] == 'doubles']['n_variants'].max())
     n_dbl3 = int(t3['n_variants'].max())
-    style.bar_panel(
+    xs_b, _ = style.bar_panel(
         ax_b, cols2, T2_st, ('stabilizing', 'destabilizing'),
         (f'stabilizing, ΔΔG>0 (n={n_stab:,})', f'destabilizing, ΔΔG<0 (n={n_dest:,})'),
         "Spearman's ρ\n(mean over test domains)", (-0.10, 1.21),
@@ -338,6 +338,8 @@ def build_figure1(
         headers=True, annotate=False, zero_line=True, tick_fs=8.4, cats=fig1_cats,
     )
     ax_b.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    # Center x-ticks between the two bars: style.bar_panel uses offsets (-0.27, +0.05) -> midpoint -0.11 when overall_df is drawn
+    ax_b.set_xticks([x - 0.11 for x in xs_b])
     ax_b.set_xticklabels(
         _overall_star_ticklabels(cols2, p_ov_b, name_map),
         rotation=0, ha='center', rotation_mode='default', fontsize=8.4,
@@ -346,7 +348,7 @@ def build_figure1(
         leg_b = ax_b.get_legend()
         ax_b.legend(handles=list(leg_b.legend_handles), labels=[t.get_text() for t in leg_b.get_texts()], ncol=2, loc='upper right', fontsize=8.0, framealpha=0.92, borderpad=0.3, columnspacing=0.9, handlelength=1.4)
 
-    style.bar_panel(
+    xs_c, _ = style.bar_panel(
         ax_c, cols2, T1_nd, ('singles', 'doubles'),
         (f'singles (n={n_sng:,})', f'doubles (n={n_dbl:,})'),
         f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.06),
@@ -355,6 +357,8 @@ def build_figure1(
         headers=False, annotate=False, tick_fs=8.4,
     )
     ax_c.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    c_bar_mid = -0.11 if draw_ov1 else 0.0
+    ax_c.set_xticks([x + c_bar_mid for x in xs_c])
     ax_c.set_xticklabels(
         _overall_star_ticklabels(cols2, p_ov_c, name_map),
         rotation=0, ha='center', rotation_mode='default', fontsize=8.4,
