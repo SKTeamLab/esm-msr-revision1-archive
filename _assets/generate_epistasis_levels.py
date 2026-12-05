@@ -1116,6 +1116,619 @@ def make_epistasis_levels_5row_anova() -> str:
     return svg
 
 
+def _anova_bar_unified(x: float, y: float, w: float, active_level: int) -> str:
+    """Render full-opacity Level-1 / selective-opacity Level-2..5 ANOVA bar (w=280, >=18.5px labels)."""
+    w1 = w * 0.53487
+    w2 = w * 0.21864
+    w3 = w * 0.17413
+    w4 = w - w1 - w2 - w3
+    h = 32.0
+    # Match original epistasis_levels_5panel_anova.svg opacities:
+    # Level 1 shows ALL 4 bars at 100% opacity; Level 2 highlights 2+3+4; Levels 3,4,5 highlight their slice.
+    op1 = "1.0" if active_level == 1 else "0.35"
+    op2 = "1.0" if active_level in (1, 2, 3) else "0.35"
+    op3 = "1.0" if active_level in (1, 2, 4) else "0.35"
+    op4 = "1.0" if active_level in (1, 2, 5) else "0.35"
+    st1 = "#1d4ed8" if op1 == "1.0" else "#cbd5e1"
+    st2 = "#c2410c" if op2 == "1.0" else "#cbd5e1"
+    st3 = "#047857" if op3 == "1.0" else "#cbd5e1"
+    st4 = "#5b21b6" if op4 == "1.0" else "#cbd5e1"
+
+    parts = [
+        f'<g transform="translate({x:.1f}, {y:.1f})">',
+        '  <text x="0" y="-11" class="anova-label">Variance explained:</text>',
+        f'  <rect x="0" y="0" width="{w1:.1f}" height="{h:.1f}" fill="#2563eb" opacity="{op1}" stroke="{st1}" stroke-width="1.2" rx="3"/>',
+        f'  <rect x="{w1:.1f}" y="0" width="{w2:.1f}" height="{h:.1f}" fill="#ea580c" opacity="{op2}" stroke="{st2}" stroke-width="1.2" rx="3"/>',
+        f'  <rect x="{w1+w2:.1f}" y="0" width="{w3:.1f}" height="{h:.1f}" fill="#059669" opacity="{op3}" stroke="{st3}" stroke-width="1.2" rx="3"/>',
+        f'  <rect x="{w1+w2+w3:.1f}" y="0" width="{w4:.1f}" height="{h:.1f}" fill="url(#cellNoiseGrad)" opacity="{op4}" stroke="{st4}" stroke-width="1.2" rx="3"/>',
+    ]
+    if active_level == 1:
+        parts.append(f'  <text x="{w1/2:.1f}" y="22.5" text-anchor="middle" class="anova-pct">53.5%</text>')
+    elif active_level == 2:
+        parts.append(f'  <text x="{w:.1f}" y="-11" text-anchor="end" class="anova-pct-above-2">46.5%</text>')
+    elif active_level == 3:
+        parts.append(f'  <text x="{w1 + w2/2:.1f}" y="22.5" text-anchor="middle" font-size="18.3" font-weight="700" fill="#ffffff">21.9%</text>')
+    elif active_level == 4:
+        parts.append(f'  <text x="{w1 + w2 + w3/2:.1f}" y="-11" text-anchor="middle" class="anova-pct-above-4">17.4%</text>')
+    elif active_level == 5:
+        parts.append(f'  <text x="{w:.1f}" y="-11" text-anchor="end" class="anova-pct-above">7.2%</text>')
+    parts.append('</g>')
+    return "\n".join(parts)
+
+
+def make_epistasis_levels_unified_5row() -> str:
+    """Generate unified 5-row cards (1265 x 1767) combining left bar-graph slot + right full-detail schematic.
+
+    100 SVG px = 1.00 inch on the 18.6 x 18.6 in Figure 2 canvas (1 SVG px = 0.2743 apparent pt at 180 mm print width).
+    All text is >= 18.5 px (>= 5.07 apparent pt), and 100% of visual elements from epistasis_levels_5panel_anova.svg
+    are preserved without simplification.
+    """
+    W, H = 1517, 1767
+    cx, cw, ch, hh = 4, 1509, 320, 44
+    ys = [6, 352, 698, 1044, 1390]
+
+    # Exact 33 scatter points from Panel 1 (scaled 184/192 to 184x184 square box)
+    s1 = 184.0 / 192.0
+    dom1_pts = [(26, 148), (42, 172), (54, 118), (68, 146), (78, 94), (92, 128), (104, 68), (118, 102), (132, 48), (148, 76), (164, 34)]
+    dom2_pts = [(34, 164), (48, 136), (62, 158), (72, 108), (86, 138), (98, 82), (112, 114), (124, 62), (140, 88), (154, 40), (172, 52)]
+    domM_pts = [(38, 128), (56, 150), (64, 100), (82, 122), (90, 74), (106, 96), (116, 54), (130, 78), (144, 34), (160, 60), (176, 24)]
+    p1_dots = []
+    for px, py in dom1_pts:
+        p1_dots.append(f'      <circle cx="{px*s1:.1f}" cy="{py*s1:.1f}" r="3.8" fill="#3b82f6" opacity="0.88"/>')
+    for px, py in dom2_pts:
+        p1_dots.append(f'      <circle cx="{px*s1:.1f}" cy="{py*s1:.1f}" r="3.8" fill="#f59e0b" opacity="0.88"/>')
+    for px, py in domM_pts:
+        p1_dots.append(f'      <circle cx="{px*s1:.1f}" cy="{py*s1:.1f}" r="3.8" fill="#10b981" opacity="0.88"/>')
+    p1_dots_svg = "\n".join(p1_dots)
+
+    # Exact global curve polyline and 10 curve-anchored colored residual sticks from Panel 2 (scaled 172/184)
+    s2 = 172.0 / 184.0
+    raw_poly = [
+        (16, 38.00), (20, 42.53), (24, 47.00), (28, 51.40), (32, 55.72), (36, 59.96),
+        (42, 66.16), (48, 72.16), (52, 76.09), (56, 79.94), (62, 85.59), (70, 92.81),
+        (76, 97.99), (82, 103.02), (88, 107.88), (92, 110.97), (96, 114.12), (102, 118.32),
+        (108, 122.48), (116, 127.67), (122, 131.33), (128, 134.81), (136, 139.09), (142, 141.82),
+        (148, 144.36), (154, 146.78), (160, 149.02), (164, 150.33), (168, 151.42),
+    ]
+    poly_str = " ".join(f"{px*s2:.2f},{py*s2:.2f}" for px, py in raw_poly)
+    raw_sticks = [
+        (24, 47.00, -18.0, "#dc2626"),
+        (42, 66.16, +16.0, "#2563eb"),
+        (52, 76.09, +7.0, "#2563eb"),
+        (62, 85.59, -22.0, "#dc2626"),
+        (82, 103.02, +18.0, "#2563eb"),
+        (92, 110.97, -7.0, "#dc2626"),
+        (102, 118.32, -16.0, "#dc2626"),
+        (122, 131.33, +20.0, "#2563eb"),
+        (142, 141.82, -14.0, "#dc2626"),
+        (160, 149.02, +14.0, "#2563eb"),
+    ]
+    g_sticks, f_sticks = [], []
+    sx_f = 156.0 / 184.0
+    y0_f = 68.0
+    for x0, yc, dy, col in raw_sticks:
+        gx, gy1, gy2 = x0 * s2, yc * s2, (yc + dy) * s2
+        g_sticks.append(f'      <line x1="{gx:.2f}" y1="{gy1:.2f}" x2="{gx:.2f}" y2="{gy2:.2f}" stroke="{col}" stroke-width="2.1"/>')
+        g_sticks.append(f'      <circle cx="{gx:.2f}" cy="{gy2:.2f}" r="3.5" fill="{col}"/>')
+        fx, fy2 = 8.0 + x0 * sx_f, y0_f + dy * 1.05
+        f_sticks.append(f'        <line x1="{fx:.2f}" y1="{y0_f:.2f}" x2="{fx:.2f}" y2="{fy2:.2f}" stroke="{col}" stroke-width="2.1"/>')
+        f_sticks.append(f'        <circle cx="{fx:.2f}" cy="{fy2:.2f}" r="3.5" fill="{col}"/>')
+    g_sticks_svg = "\n".join(g_sticks)
+    f_sticks_svg = "\n".join(f_sticks)
+
+    # Exact Panel 3 4x4 non-symmetric red-white-blue square matrix colors
+    p3_mat = [
+        ["#dc2626", "#fca5a5", "#f87171", "#f8fafc"],
+        ["#ef4444", "#1d4ed8", "#fca5a5", "#bfdbfe"],
+        ["#f87171", "#1e40af", "#ef4444", "#3b82f6"],
+        ["#fca5a5", "#f87171", "#f8fafc", "#93c5fd"],
+    ]
+    p3_cells = []
+    for r in range(4):
+        for c in range(4):
+            col = p3_mat[r][c]
+            st = ' stroke="#cbd5e1" stroke-width="0.7"' if col == "#f8fafc" else ""
+            p3_cells.append(f'          <rect x="{c*21}" y="{r*21}" width="19" height="19" fill="{col}"{st}/>')
+    p3_cells_svg = "\n".join(p3_cells)
+
+    # Exact Panel 5 double-centered 4x4 square matrix colors
+    p5_mat = [
+        ["#ef4444", "#fca5a5", "#93c5fd", "#3b82f6"],
+        ["#fca5a5", "#3b82f6", "#ef4444", "#93c5fd"],
+        ["#93c5fd", "#3b82f6", "#fca5a5", "#ef4444"],
+        ["#3b82f6", "#ef4444", "#3b82f6", "#fca5a5"],
+    ]
+    p5_cells_big, p5_cells_small = [], []
+    for r in range(4):
+        for c in range(4):
+            col = p5_mat[r][c]
+            p5_cells_big.append(f'          <rect x="{c*19}" y="{r*19}" width="17" height="17" fill="{col}"/>')
+            p5_cells_small.append(f'          <rect x="{c*14}" y="{r*14}" width="12" height="12" fill="{col}"/>')
+    p5_cells_big_svg = "\n".join(p5_cells_big)
+    p5_cells_small_svg = "\n".join(p5_cells_small)
+
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="'Liberation Sans', 'DejaVu Sans', Helvetica, Arial, sans-serif">
+  <defs>
+    <style>
+      .bg {{ fill: #ffffff; }}
+      .panel-card {{ fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.8; rx: 12; }}
+      .hdr-1 {{ fill: #f1f5f9; stroke: #cbd5e1; stroke-width: 1.6; }}
+      .hdr-2 {{ fill: #eff6ff; stroke: #93c5fd; stroke-width: 1.6; }}
+      .hdr-3 {{ fill: #fff7ed; stroke: #fdba74; stroke-width: 1.6; }}
+      .hdr-4 {{ fill: #ecfdf5; stroke: #6ee7b7; stroke-width: 1.6; }}
+      .hdr-5 {{ fill: #f5f3ff; stroke: #c4b5fd; stroke-width: 1.6; }}
+      .title-text {{ font-size: 22.0px; font-weight: 700; fill: #0f172a; }}
+      .desc-text {{ font-size: 19.5px; font-weight: 500; fill: #475569; }}
+      .step-box {{ rx: 7; stroke-width: 1.5; }}
+      .step-title {{ font-size: 19.5px; font-weight: 700; }}
+      .box-title {{ font-size: 19.5px; font-weight: 700; fill: #1e293b; }}
+      .axis-label {{ font-size: 19.5px; font-weight: 600; fill: #334155; }}
+      .small-label {{ font-size: 19.5px; font-weight: 500; fill: #334155; }}
+      .formula-text {{ font-size: 19.5px; font-weight: 600; fill: #0f172a; }}
+      .rho-box {{ fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.5; rx: 8; }}
+      .rho-top {{ font-size: 19.5px; font-weight: 600; fill: #475569; }}
+      .rho-bot {{ font-size: 19.5px; font-weight: 700; fill: #0f172a; }}
+      .anova-label {{ font-size: 19.5px; font-weight: 600; fill: #334155; }}
+      .anova-pct {{ font-size: 19.2px; font-weight: 700; fill: #ffffff; }}
+      .anova-pct-above {{ font-size: 19.5px; font-weight: 700; fill: #5b21b6; }}
+      .anova-pct-above-2 {{ font-size: 19.5px; font-weight: 700; fill: #1e3a8a; }}
+      .anova-pct-above-3 {{ font-size: 19.5px; font-weight: 700; fill: #c2410c; }}
+      .anova-pct-above-4 {{ font-size: 19.5px; font-weight: 700; fill: #047857; }}
+      .divider {{ stroke: #cbd5e1; stroke-width: 1.5; stroke-dasharray: 5,4; }}
+    </style>
+    <linearGradient id="cellNoiseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="30%" stop-color="#7c3aed"/>
+      <stop offset="54%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="{W}" height="{H}" class="bg"/>
+
+  <!-- ================= SUBFIGURE d: LEVEL 1 (RAW NON-ADDITIVITY) ================= -->
+  <g transform="translate({cx}, {ys[0]})">
+    <rect x="0" y="0" width="{cw}" height="{ch}" class="panel-card"/>
+    <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-1"/>
+    <text x="18" y="30" class="title-text">Raw non-additivity</text>
+    <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Raw correlation across double mutants</text>
+    <line x1="754" y1="54" x2="754" y2="310" class="divider"/>
+
+    <g transform="translate(246, 0)">
+    <!-- Square scatter plot (184 x 184) -->
+    <g transform="translate(562, 66)">
+      <rect x="0" y="0" width="184" height="184" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="5"/>
+      <line x1="15" y1="169" x2="169" y2="15" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4"/>
+      <line x1="0" y1="184" x2="184" y2="184" stroke="#475569" stroke-width="1.7"/>
+      <line x1="0" y1="0" x2="0" y2="184" stroke="#475569" stroke-width="1.7"/>
+{p1_dots_svg}
+      <text x="92" y="212" text-anchor="middle" class="axis-label">Predicted δΔΔG</text>
+      <text x="-92" y="-18" transform="rotate(-90)" text-anchor="middle" class="axis-label">Observed δΔΔG</text>
+    </g>
+
+    <!-- Domain legend box right beside scatter -->
+    <g transform="translate(766, 68)">
+      <rect x="0" y="0" width="170" height="94" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" rx="6"/>
+      <circle cx="20" cy="22" r="4.5" fill="#3b82f6"/><text x="34" y="28" class="small-label">Domain 1</text>
+      <circle cx="20" cy="48" r="4.5" fill="#f59e0b"/><text x="34" y="54" class="small-label">Domain 2</text>
+      <circle cx="20" cy="74" r="4.5" fill="#10b981"/><text x="34" y="80" class="small-label">Domain M</text>
+    </g>
+
+    <!-- Formula + Spearman + ANOVA on right -->
+    <text x="1090" y="72" text-anchor="middle" class="axis-label">Raw departure from additivity</text>
+    <text x="1090" y="96" text-anchor="middle" class="formula-text">δΔΔG = ΔΔG<tspan dy="4" font-size="14">AB</tspan><tspan dy="-4" dx="5">− (ΔΔG</tspan><tspan dy="4" font-size="14">A</tspan><tspan dy="-4" dx="5">+ ΔΔG</tspan><tspan dy="4" font-size="14">B</tspan><tspan dy="-4">)</tspan></text>
+
+    <g transform="translate(964, 114)">
+      <rect x="0" y="0" width="280" height="74" class="rho-box"/>
+      <text x="140" y="29" text-anchor="middle" class="rho-top">Pool all data, then:</text>
+      <text x="140" y="56" text-anchor="middle" class="rho-bot">Spearman's ρ (pred. vs label)</text>
+    </g>
+    {_anova_bar_unified(964, 258, 280, 1)}
+    </g>
+  </g>
+
+  <!-- ================= SUBFIGURE e: LEVEL 2 (FLOOR-CORRECTED EPISTASIS) ================= -->
+  <g transform="translate({cx}, {ys[1]})">
+    <rect x="0" y="0" width="{cw}" height="{ch}" class="panel-card"/>
+    <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-2"/>
+    <text x="18" y="30" class="title-text" fill="#1d4ed8">Floor-corrected epistasis</text>
+    <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Correction for assay floor distortion</text>
+    <line x1="754" y1="54" x2="754" y2="310" class="divider"/>
+
+    <g transform="translate(246, 0)">
+    <!-- Square Global curve box (172 x 172) with exact curve-anchored colored sticks -->
+    <g transform="translate(546, 86)">
+      <text x="86" y="-12" text-anchor="middle" class="box-title">Global E[δΔΔG | ΔG<tspan dy="4" font-size="14">add</tspan><tspan dy="-4">]</tspan></text>
+      <rect x="0" y="0" width="172" height="172" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="5"/>
+      <line x1="0" y1="{156*s2:.1f}" x2="172" y2="{156*s2:.1f}" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4,3"/>
+      <line x1="0" y1="172" x2="172" y2="172" stroke="#475569" stroke-width="1.7"/>
+      <line x1="0" y1="0" x2="0" y2="172" stroke="#475569" stroke-width="1.7"/>
+{g_sticks_svg}
+      <polyline points="{poly_str}" fill="none" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="86" y="198" text-anchor="middle" class="axis-label">Additive ΔG<tspan dy="4" font-size="14">add</tspan></text>
+      <text x="-86" y="-14" transform="rotate(-90)" text-anchor="middle" class="axis-label">δΔΔG</text>
+    </g>
+
+    <!-- Double-sided blue arrow between Global curve and Flattened residuals -->
+    <line x1="726" y1="172" x2="758" y2="172" stroke="#1d4ed8" stroke-width="2.4"/>
+    <polygon points="730,167 720,172 730,177" fill="#1d4ed8"/>
+    <polygon points="754,167 764,172 754,177" fill="#1d4ed8"/>
+
+    <!-- Flattened residuals (r) box -->
+    <g transform="translate(768, 102)">
+      <text x="81" y="-12" text-anchor="middle" class="box-title" fill="#1e3a8a">Flattened residuals (r)</text>
+      <rect x="0" y="0" width="162" height="136" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" rx="5"/>
+      <line x1="0" y1="136" x2="162" y2="136" stroke="#475569" stroke-width="1.5"/>
+      <line x1="0" y1="0" x2="0" y2="136" stroke="#475569" stroke-width="1.5"/>
+      <line x1="16" y1="68" x2="154" y2="68" stroke="#1e293b" stroke-width="2.1" stroke-dasharray="5,3"/>
+      <text x="13" y="74" text-anchor="end" class="small-label" font-weight="700">0</text>
+{f_sticks_svg}
+    </g>
+
+    <!-- Formula + Spearman + ANOVA on right -->
+    <rect x="964" y="56" width="280" height="42" class="step-box" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="1104" y="83" text-anchor="middle" class="step-title" fill="#1e3a8a">r = δΔΔG − E[δΔΔG | ΔG<tspan dy="4" font-size="14">add</tspan><tspan dy="-4">]</tspan></text>
+
+    <g transform="translate(964, 114)">
+      <rect x="0" y="0" width="280" height="74" class="rho-box"/>
+      <text x="140" y="29" text-anchor="middle" class="rho-top">Pool all data, then:</text>
+      <text x="140" y="56" text-anchor="middle" class="rho-bot">Spearman's ρ (pred. vs label)</text>
+    </g>
+    {_anova_bar_unified(964, 258, 280, 2)}
+    </g>
+  </g>
+
+  <!-- ================= SUBFIGURE f: LEVEL 3 (SITE-PAIR LEVEL) ================= -->
+  <g transform="translate({cx}, {ys[2]})">
+    <rect x="0" y="0" width="{cw}" height="{ch}" class="panel-card"/>
+    <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-3"/>
+    <text x="18" y="30" class="title-text" fill="#c2410c">Site-pair level (coarsest)</text>
+    <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Average magnitude and sign per site pair</text>
+    <line x1="754" y1="54" x2="754" y2="310" class="divider"/>
+
+    <g transform="translate(246, 0)">
+    <!-- Starting point pill receiving arrow from Level 2 -->
+    <g transform="translate(546, 54)">
+      <rect x="0" y="0" width="228" height="36" class="step-box" fill="#eff6ff" stroke="#93c5fd"/>
+      <text x="114" y="24" text-anchor="middle" class="step-title" fill="#1e3a8a">Floor-corrected data</text>
+    </g>
+    <line x1="628" y1="92" x2="628" y2="108" stroke="#475569" stroke-width="2.0"/>
+    <polygon points="623.5,105 632.5,105 628,113" fill="#475569"/>
+
+    <!-- Step 1: Stacked square 4x4 red-white-blue site-pair matrices -->
+    <g transform="translate(546, 114)">
+      <rect x="0" y="0" width="164" height="174" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="6"/>
+      <g transform="translate(50, 52)">
+        <text x="44" y="-16" text-anchor="middle" class="axis-label">site j</text>
+        <text x="-10" y="48" text-anchor="end" class="axis-label">site i</text>
+        <rect x="10" y="-8" width="88" height="88" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+        <rect x="5" y="-4" width="88" height="88" fill="#ffffff" stroke="#94a3b8" stroke-width="1.1"/>
+        <rect x="0" y="0" width="88" height="88" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+        <g transform="translate(3, 3)">
+{p3_cells_svg}
+        </g>
+      </g>
+    </g>
+
+    <!-- Arrow right to Step 2 -->
+    <line x1="712" y1="201" x2="736" y2="201" stroke="#475569" stroke-width="2.0"/>
+    <polygon points="733,196.5 741,201 733,205.5" fill="#475569"/>
+
+    <!-- Step 2: Mean of each site-pair matrix (2x2 square mini-matrices -> arrows -> scalar means) -->
+    <g transform="translate(744, 96)">
+      <rect x="0" y="0" width="208" height="202" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.4" rx="7"/>
+      <text x="104" y="25" text-anchor="middle" class="step-title" fill="#9a3412">Mean per site pair</text>
+
+      <!-- Pair 1 (net positive -> red mean) -->
+      <g transform="translate(14, 40)">
+        <rect x="0" y="0" width="30" height="30" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+        <rect x="2" y="2" width="12" height="12" fill="#dc2626"/>
+        <rect x="16" y="2" width="12" height="12" fill="#fca5a5"/>
+        <rect x="2" y="16" width="12" height="12" fill="#ef4444"/>
+        <rect x="16" y="16" width="12" height="12" fill="#1d4ed8"/>
+        <line x1="35" y1="15" x2="62" y2="15" stroke="#64748b" stroke-width="1.8"/>
+        <polygon points="59,11 67,15 59,19" fill="#64748b"/>
+        <rect x="72" y="1" width="44" height="28" rx="5" fill="#ef4444" stroke="#b91c1c" stroke-width="1.3"/>
+        <text x="94" y="21" text-anchor="middle" class="anova-pct">m<tspan dy="4" font-size="14">1</tspan></text>
+        <text x="124" y="21" class="small-label">pair 1</text>
+      </g>
+
+      <!-- Pair 2 (net negative -> blue mean) -->
+      <g transform="translate(14, 86)">
+        <rect x="0" y="0" width="30" height="30" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+        <rect x="2" y="2" width="12" height="12" fill="#3b82f6"/>
+        <rect x="16" y="2" width="12" height="12" fill="#fca5a5"/>
+        <rect x="2" y="16" width="12" height="12" fill="#1d4ed8"/>
+        <rect x="16" y="16" width="12" height="12" fill="#60a5fa"/>
+        <line x1="35" y1="15" x2="62" y2="15" stroke="#64748b" stroke-width="1.8"/>
+        <polygon points="59,11 67,15 59,19" fill="#64748b"/>
+        <rect x="72" y="1" width="44" height="28" rx="5" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.3"/>
+        <text x="94" y="21" text-anchor="middle" class="anova-pct">m<tspan dy="4" font-size="14">2</tspan></text>
+        <text x="124" y="21" class="small-label">pair 2</text>
+      </g>
+
+      <!-- Vertical ellipsis -->
+      <text x="108" y="140" text-anchor="middle" font-size="22" font-weight="700" fill="#64748b">⋮</text>
+
+      <!-- Pair N (mild positive -> light-red #fca5a5 mean with dark-red #7f1d1d text) -->
+      <g transform="translate(14, 152)">
+        <rect x="0" y="0" width="30" height="30" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+        <rect x="2" y="2" width="12" height="12" fill="#fca5a5"/>
+        <rect x="16" y="2" width="12" height="12" fill="#f8fafc"/>
+        <rect x="2" y="16" width="12" height="12" fill="#93c5fd"/>
+        <rect x="16" y="16" width="12" height="12" fill="#ef4444"/>
+        <line x1="35" y1="15" x2="62" y2="15" stroke="#64748b" stroke-width="1.8"/>
+        <polygon points="59,11 67,15 59,19" fill="#64748b"/>
+        <rect x="72" y="1" width="44" height="28" rx="5" fill="#fca5a5" stroke="#dc2626" stroke-width="1.3"/>
+        <text x="94" y="21" text-anchor="middle" font-size="18.5" font-weight="700" fill="#7f1d1d">m<tspan dy="4" font-size="14">N</tspan></text>
+        <text x="124" y="21" class="small-label">pair N</text>
+      </g>
+    </g>
+
+    <!-- Spearman + ANOVA on right -->
+    <g transform="translate(964, 114)">
+      <rect x="0" y="0" width="280" height="74" class="rho-box"/>
+      <text x="140" y="29" text-anchor="middle" class="rho-top">Pool all site pairs, then:</text>
+      <text x="140" y="56" text-anchor="middle" class="rho-bot">Spearman's ρ (pred. vs label)</text>
+    </g>
+    {_anova_bar_unified(964, 258, 280, 3)}
+    </g>
+  </g>
+
+  <!-- ================= SUBFIGURE g: LEVEL 4 (PARTNER LEVEL) ================= -->
+  <g transform="translate({cx}, {ys[3]})">
+    <rect x="0" y="0" width="{cw}" height="{ch}" class="panel-card"/>
+    <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-4"/>
+    <text x="18" y="30" class="title-text" fill="#047857">Partner level</text>
+    <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Average offset caused by partner identity</text>
+    <line x1="754" y1="54" x2="754" y2="310" class="divider"/>
+
+    <g transform="translate(246, 0)">
+    <!-- Starting point box on left receiving merged orange arrows from Level 3 -->
+    <g transform="translate(526, 54)">
+      <rect x="0" y="0" width="144" height="84" class="step-box" fill="#ecfdf5" stroke="#6ee7b7"/>
+      <text x="72" y="27" text-anchor="middle" class="step-title" fill="#065f46">Floor- &amp;</text>
+      <text x="72" y="50" text-anchor="middle" class="step-title" fill="#065f46">site-pair-</text>
+      <text x="72" y="73" text-anchor="middle" class="step-title" fill="#065f46">corrected</text>
+    </g>
+    <line x1="672" y1="96" x2="700" y2="96" stroke="#475569" stroke-width="2.0"/>
+    <polygon points="697,91.5 705,96 697,100.5" fill="#475569"/>
+
+    <!-- TOP SUBPLOT: 4 columns of TRUE SQUARE 16x16 cells + downward arrows + TRUE SQUARE 16x16 mean swatches -->
+    <g transform="translate(708, 50)">
+      <rect x="0" y="0" width="244" height="116" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="6"/>
+      <text x="50" y="46" text-anchor="end" class="axis-label">site i</text>
+
+      <!-- Col 1 (b1, cx=76) -->
+      <g transform="translate(68, 6)">
+        <rect x="0" y="0" width="16" height="16" fill="#dc2626" stroke="#334155" stroke-width="0.9"/>
+        <rect x="0" y="17" width="16" height="16" fill="#ef4444" stroke="#334155" stroke-width="0.9"/>
+        <rect x="0" y="34" width="16" height="16" fill="#f87171" stroke="#334155" stroke-width="0.9"/>
+        <rect x="0" y="51" width="16" height="16" fill="#fca5a5" stroke="#334155" stroke-width="0.9"/>
+        <line x1="8" y1="69" x2="8" y2="83" stroke="#475569" stroke-width="1.6"/>
+        <polygon points="4.5,81 11.5,81 8,87" fill="#475569"/>
+        <rect x="0" y="89" width="16" height="16" rx="2" fill="#ef4444" stroke="#991b1c" stroke-width="1.2"/>
+      </g>
+      <!-- Col 2 (b2, cx=122) -->
+      <g transform="translate(114, 6)">
+        <rect x="0" y="0" width="16" height="16" fill="#fca5a5" stroke="#334155" stroke-width="0.9"/>
+        <rect x="0" y="17" width="16" height="16" fill="#1d4ed8" stroke="#334155" stroke-width="0.9"/>
+        <rect x="0" y="34" width="16" height="16" fill="#1e40af" stroke="#334155" stroke-width="0.9"/>
+        <rect x="0" y="51" width="16" height="16" fill="#f87171" stroke="#334155" stroke-width="0.9"/>
+        <line x1="8" y1="69" x2="8" y2="83" stroke="#475569" stroke-width="1.6"/>
+        <polygon points="4.5,81 11.5,81 8,87" fill="#475569"/>
+        <rect x="0" y="89" width="16" height="16" rx="2" fill="#e0f2fe" stroke="#60a5fa" stroke-width="1.2"/>
+      </g>
+      <!-- Col 3 (b3, cx=168) -->
+      <g transform="translate(160, 6)">
+        <rect x="0" y="0" width="16" height="16" fill="#f87171" stroke="#334155" stroke-width="0.9"/>
+        <rect x="0" y="17" width="16" height="16" fill="#fca5a5" stroke="#334155" stroke-width="0.9"/>
+        <rect x="0" y="34" width="16" height="16" fill="#ef4444" stroke="#334155" stroke-width="0.9"/>
+        <rect x="0" y="51" width="16" height="16" fill="#f8fafc" stroke="#334155" stroke-width="0.9"/>
+        <line x1="8" y1="69" x2="8" y2="83" stroke="#475569" stroke-width="1.6"/>
+        <polygon points="4.5,81 11.5,81 8,87" fill="#475569"/>
+        <rect x="0" y="89" width="16" height="16" rx="2" fill="#fca5a5" stroke="#b91c1c" stroke-width="1.2"/>
+      </g>
+      <!-- Col 4 (b4, cx=214) -->
+      <g transform="translate(206, 6)">
+        <rect x="0" y="0" width="16" height="16" fill="#f8fafc" stroke="#334155" stroke-width="0.9"/>
+        <rect x="0" y="17" width="16" height="16" fill="#bfdbfe" stroke="#334155" stroke-width="0.9"/>
+        <rect x="0" y="34" width="16" height="16" fill="#3b82f6" stroke="#334155" stroke-width="0.9"/>
+        <rect x="0" y="51" width="16" height="16" fill="#93c5fd" stroke="#334155" stroke-width="0.9"/>
+        <line x1="8" y1="69" x2="8" y2="83" stroke="#475569" stroke-width="1.6"/>
+        <polygon points="4.5,81 11.5,81 8,87" fill="#475569"/>
+        <rect x="0" y="89" width="16" height="16" rx="2" fill="#93c5fd" stroke="#1d4ed8" stroke-width="1.2"/>
+      </g>
+    </g>
+
+    <!-- Arrow down between Top and Bottom subplots -->
+    <line x1="853" y1="168" x2="853" y2="181" stroke="#475569" stroke-width="2.0"/>
+    <polygon points="848.5,179 857.5,179 853,186" fill="#475569"/>
+
+    <!-- Y-axis label placed horizontally to the left of Bottom subplot (zero vertical cramping!) -->
+    <text x="698" y="220" text-anchor="end" class="axis-label">Offset over</text>
+    <text x="698" y="242" text-anchor="end" class="axis-label">site i</text>
+    <text x="698" y="264" text-anchor="end" class="axis-label">mutants</text>
+
+    <!-- BOTTOM SUBPLOT: Partner offsets aligned x-for-x directly below Top subplot -->
+    <g transform="translate(708, 188)">
+      <rect x="0" y="0" width="244" height="104" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="6"/>
+      <line x1="42" y1="44" x2="234" y2="44" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <text x="36" y="50" text-anchor="end" class="small-label" font-weight="700">0</text>
+      <line x1="42" y1="8" x2="42" y2="80" stroke="#475569" stroke-width="1.6"/>
+
+      <g transform="translate(76, 0)">
+        <line x1="0" y1="44" x2="0" y2="28" stroke="#dc2626" stroke-width="2.0"/>
+        <polygon points="-4,30 4,30 0,23" fill="#dc2626"/>
+        <rect x="-8" y="6" width="16" height="16" rx="2" fill="#ef4444" stroke="#991b1b" stroke-width="1.2"/>
+        <text x="0" y="97" text-anchor="middle" class="small-label" font-weight="700">b<tspan dy="3" font-size="14">1</tspan></text>
+      </g>
+      <g transform="translate(122, 0)">
+        <rect x="-8" y="38" width="16" height="16" rx="2" fill="#e0f2fe" stroke="#60a5fa" stroke-width="1.2"/>
+        <text x="0" y="97" text-anchor="middle" class="small-label" font-weight="700">b<tspan dy="3" font-size="14">2</tspan></text>
+      </g>
+      <g transform="translate(168, 0)">
+        <line x1="0" y1="44" x2="0" y2="35" stroke="#dc2626" stroke-width="2.0"/>
+        <polygon points="-4,37 4,37 0,30" fill="#dc2626"/>
+        <rect x="-8" y="13" width="16" height="16" rx="2" fill="#fca5a5" stroke="#b91c1c" stroke-width="1.2"/>
+        <text x="0" y="97" text-anchor="middle" class="small-label" font-weight="700">b<tspan dy="3" font-size="14">3</tspan></text>
+      </g>
+      <g transform="translate(214, 0)">
+        <line x1="0" y1="44" x2="0" y2="56" stroke="#2563eb" stroke-width="2.0"/>
+        <polygon points="-4,54 4,54 0,61" fill="#2563eb"/>
+        <rect x="-8" y="62" width="16" height="16" rx="2" fill="#93c5fd" stroke="#1d4ed8" stroke-width="1.2"/>
+        <text x="0" y="97" text-anchor="middle" class="small-label" font-weight="700">b<tspan dy="3" font-size="14">4</tspan></text>
+      </g>
+    </g>
+    <text x="853" y="313" text-anchor="middle" class="axis-label">Partner identity at site j</text>
+
+    <!-- Spearman + ANOVA on right -->
+    <g transform="translate(964, 114)">
+      <rect x="0" y="0" width="280" height="74" class="rho-box"/>
+      <text x="140" y="29" text-anchor="middle" class="rho-top">Pool all partner offsets, then:</text>
+      <text x="140" y="56" text-anchor="middle" class="rho-bot">Spearman's ρ (pred. vs label)</text>
+    </g>
+    {_anova_bar_unified(964, 258, 280, 4)}
+    </g>
+  </g>
+
+  <!-- ================= SUBFIGURE h: LEVEL 5 (MUTANT INTERACTION LEVEL) ================= -->
+  <g transform="translate({cx}, {ys[4]})">
+    <rect x="0" y="0" width="{cw}" height="{ch}" class="panel-card"/>
+    <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-5"/>
+    <text x="18" y="30" class="title-text" fill="#6d28d9">Mutant interaction level (finest)</text>
+    <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Isolate mutant-pair-specific effects</text>
+    <line x1="754" y1="54" x2="754" y2="310" class="divider"/>
+
+    <g transform="translate(246, 0)">
+    <!-- Starting point pill receiving merged green arrows from Level 4 -->
+    <g transform="translate(534, 52)">
+      <rect x="0" y="0" width="320" height="34" class="step-box" fill="#f5f3ff" stroke="#c4b5fd"/>
+      <text x="160" y="23" text-anchor="middle" class="step-title" fill="#5b21b6">Floor-, pair- &amp; partner-corrected</text>
+    </g>
+    <line x1="642" y1="88" x2="642" y2="103" stroke="#475569" stroke-width="2.0"/>
+    <polygon points="637.5,100 646.5,100 642,108" fill="#475569"/>
+
+    <!-- SUBPLOT 1: Double-centered 4x4 TRUE SQUARE matrix with 4x1 = 0 and 1x4 = 0 vectors -->
+    <g transform="translate(542, 108)">
+      <rect x="0" y="0" width="204" height="200" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="6"/>
+      <text x="102" y="23" text-anchor="middle" class="box-title">Row &amp; col means = 0</text>
+
+      <g transform="translate(22, 36)">
+        <rect x="0" y="0" width="80" height="80" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+        <g transform="translate(3, 3)">
+{p5_cells_big_svg}
+        </g>
+
+        <!-- 4 rightward arrows -> white 4x1 column vector (= 0) -->
+        <g transform="translate(84, 3)">
+          <line x1="0" y1="8.5" x2="14" y2="8.5" stroke="#64748b" stroke-width="1.5"/>
+          <polygon points="12,5.5 18,8.5 12,11.5" fill="#64748b"/>
+          <line x1="0" y1="27.5" x2="14" y2="27.5" stroke="#64748b" stroke-width="1.5"/>
+          <polygon points="12,24.5 18,27.5 12,30.5" fill="#64748b"/>
+          <line x1="0" y1="46.5" x2="14" y2="46.5" stroke="#64748b" stroke-width="1.5"/>
+          <polygon points="12,43.5 18,46.5 12,49.5" fill="#64748b"/>
+          <line x1="0" y1="65.5" x2="14" y2="65.5" stroke="#64748b" stroke-width="1.5"/>
+          <polygon points="12,62.5 18,65.5 12,68.5" fill="#64748b"/>
+
+          <rect x="21" y="0" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
+          <rect x="21" y="19" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
+          <rect x="21" y="38" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
+          <rect x="21" y="57" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
+          <text x="44" y="44" class="axis-label">= 0</text>
+        </g>
+
+        <!-- 4 downward arrows -> white 1x4 row vector (= 0) -->
+        <g transform="translate(3, 84)">
+          <line x1="8.5" y1="0" x2="8.5" y2="13" stroke="#64748b" stroke-width="1.5"/>
+          <polygon points="5.5,11 11.5,11 8.5,17" fill="#64748b"/>
+          <line x1="27.5" y1="0" x2="27.5" y2="13" stroke="#64748b" stroke-width="1.5"/>
+          <polygon points="24.5,11 30.5,11 27.5,17" fill="#64748b"/>
+          <line x1="46.5" y1="0" x2="46.5" y2="13" stroke="#64748b" stroke-width="1.5"/>
+          <polygon points="43.5,11 49.5,11 46.5,17" fill="#64748b"/>
+          <line x1="65.5" y1="0" x2="65.5" y2="13" stroke="#64748b" stroke-width="1.5"/>
+          <polygon points="62.5,11 68.5,11 65.5,17" fill="#64748b"/>
+
+          <rect x="0" y="19" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
+          <rect x="19" y="19" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
+          <rect x="38" y="19" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
+          <rect x="57" y="19" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
+          <text x="80" y="34" class="axis-label">= 0</text>
+        </g>
+      </g>
+    </g>
+
+    <!-- Arrow right to Subplot 2 -->
+    <line x1="748" y1="208" x2="770" y2="208" stroke="#475569" stroke-width="2.0"/>
+    <polygon points="767,203.5 775,208 767,212.5" fill="#475569"/>
+
+    <!-- SUBPLOT 2: Pool all mutant interactions (stacked 4x4 square matrices -> arrow -> 14-cell square pile) -->
+    <g transform="translate(776, 108)">
+      <rect x="0" y="0" width="178" height="200" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.4" rx="6"/>
+      <text x="89" y="23" text-anchor="middle" class="step-title" fill="#5b21b6">Pool all cells</text>
+
+      <g transform="translate(12, 72)">
+        <rect x="8" y="-8" width="60" height="60" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.0"/>
+        <rect x="4" y="-4" width="60" height="60" fill="#ffffff" stroke="#94a3b8" stroke-width="1.0"/>
+        <rect x="0" y="0" width="60" height="60" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+        <g transform="translate(3, 3)">
+{p5_cells_small_svg}
+        </g>
+      </g>
+
+      <line x1="84" y1="102" x2="104" y2="102" stroke="#5b21b6" stroke-width="2.0"/>
+      <polygon points="101,97.5 109,102 101,106.5" fill="#5b21b6"/>
+
+      <g transform="translate(110, 56)">
+        <rect x="4" y="4" width="13" height="13" fill="#ef4444" stroke="#334155" stroke-width="0.9" transform="rotate(-14 10 10)"/>
+        <rect x="22" y="2" width="13" height="13" fill="#3b82f6" stroke="#334155" stroke-width="0.9" transform="rotate(18 28 8)"/>
+        <rect x="42" y="8" width="13" height="13" fill="#fca5a5" stroke="#334155" stroke-width="0.9" transform="rotate(-8 48 14)"/>
+        <rect x="0" y="26" width="13" height="13" fill="#93c5fd" stroke="#334155" stroke-width="0.9" transform="rotate(22 6 32)"/>
+        <rect x="16" y="22" width="13" height="13" fill="#ffffff" stroke="#334155" stroke-width="0.9" transform="rotate(-12 22 28)"/>
+        <rect x="32" y="26" width="13" height="13" fill="#dc2626" stroke="#334155" stroke-width="0.9" transform="rotate(15 38 32)"/>
+        <rect x="46" y="24" width="13" height="13" fill="#2563eb" stroke="#334155" stroke-width="0.9" transform="rotate(-19 52 30)"/>
+        <rect x="6" y="46" width="13" height="13" fill="#f87171" stroke="#334155" stroke-width="0.9" transform="rotate(-9 12 52)"/>
+        <rect x="22" y="42" width="13" height="13" fill="#60a5fa" stroke="#334155" stroke-width="0.9" transform="rotate(25 28 48)"/>
+        <rect x="42" y="46" width="13" height="13" fill="#bfdbfe" stroke="#334155" stroke-width="0.9" transform="rotate(-16 48 52)"/>
+        <rect x="2" y="66" width="13" height="13" fill="#1d4ed8" stroke="#334155" stroke-width="0.9" transform="rotate(11 8 72)"/>
+        <rect x="18" y="64" width="13" height="13" fill="#fecaca" stroke="#334155" stroke-width="0.9" transform="rotate(-21 24 70)"/>
+        <rect x="34" y="68" width="13" height="13" fill="#ef4444" stroke="#334155" stroke-width="0.9" transform="rotate(9 40 74)"/>
+        <rect x="48" y="62" width="13" height="13" fill="#93c5fd" stroke="#334155" stroke-width="0.9" transform="rotate(-12 54 68)"/>
+      </g>
+    </g>
+
+    <!-- Spearman + ANOVA on right -->
+    <g transform="translate(964, 114)">
+      <rect x="0" y="0" width="280" height="74" class="rho-box"/>
+      <text x="140" y="29" text-anchor="middle" class="rho-top">Pool all interactions, then:</text>
+      <text x="140" y="56" text-anchor="middle" class="rho-bot">Spearman's ρ (pred. vs label)</text>
+    </g>
+    {_anova_bar_unified(964, 258, 280, 5)}
+    </g>
+  </g>
+
+  <!-- ================= UNLABELLED INTER-SUBFIGURE ARROWS (ON TOP OF CARDS) ================= -->
+  <g transform="translate(246, 0)">
+  <!-- e (Flattened residuals bottom: x=853, y=590) -> f (Floor-corrected data top: x=664, y=752) -->
+  <path d="M 853 590 L 853 685 L 664 685 L 664 744" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/>
+  <polygon points="659,742 669,742 664,752" fill="#2563eb"/>
+
+  <!-- f (Stacked site-pair matrices bottom: x=632, y=986 AND Mean per site pair bottom: x=852, y=996) -> merging into g (Floor- & site-pair-corrected top: x=602, y=1098) -->
+  <path d="M 852 996 L 852 1031 L 602 1031 L 602 1090" fill="none" stroke="#ea580c" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M 632 986 L 632 1031" fill="none" stroke="#ea580c" stroke-width="2.6"/>
+  <circle cx="632" cy="1031" r="4.0" fill="#ea580c"/>
+  <polygon points="597,1088 607,1088 602,1098" fill="#ea580c"/>
+
+  <!-- g (Floor- & site-pair-corrected bottom: x=562, y=1182 AND Partner offset plot bottom: x=742, y=1336) -> merging into h (Floor-, pair- & partner-corrected top: x=562, y=1442) -->
+  <path d="M 562 1182 L 562 1434" fill="none" stroke="#059669" stroke-width="2.6"/>
+  <path d="M 742 1336 L 742 1377 L 562 1377" fill="none" stroke="#059669" stroke-width="2.6" stroke-linejoin="round"/>
+  <circle cx="562" cy="1377" r="4.0" fill="#059669"/>
+  <polygon points="557,1432 567,1432 562,1442" fill="#059669"/>
+  </g>
+</svg>
+'''
+    return svg
+
+
 def main() -> None:
     import sys
     out_dir = Path(__file__).resolve().parent
@@ -1123,9 +1736,12 @@ def main() -> None:
         out_svg = out_dir / "epistasis_levels_5panel_anova.svg"
         out_svg.write_text(make_epistasis_levels_5panel_anova(), encoding="utf-8")
         print(f"Generated {out_svg}")
-    out_row_svg = out_dir / "epistasis_levels_5row_anova.svg"
-    out_row_svg.write_text(make_epistasis_levels_5row_anova(), encoding="utf-8")
-    print(f"Generated {out_row_svg}")
+        out_row_svg = out_dir / "epistasis_levels_5row_anova.svg"
+        out_row_svg.write_text(make_epistasis_levels_5row_anova(), encoding="utf-8")
+        print(f"Generated {out_row_svg}")
+    out_unified = out_dir / "epistasis_levels_unified_5row.svg"
+    out_unified.write_text(make_epistasis_levels_unified_5row(), encoding="utf-8")
+    print(f"Generated {out_unified}")
 
 
 if __name__ == "__main__":

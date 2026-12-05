@@ -683,7 +683,10 @@ def export_figure2() -> None:
     epi_dir = results_dir('epistasis', split='capped', create=False)
     supp_dir = results_dir('supplementary_figs', create=False)
     _copy_as_sourcedata(epi_dir / 'alt_observed_additive_dG.csv', MAIN_SRC / 'figure2_panel_c_epistasis_types_sourcedata.csv')
-    _copy_as_sourcedata(supp_dir / 'fig5_epistasis_levels_p0_bootstrap_test.csv', MAIN_SRC / 'figure2_panel_e_epistasis_hierarchy_sourcedata.csv')
+    dual_epi_csv = supp_dir / 'fig5_epistasis_levels_dual_minus_single_bootstrap_test.csv'
+    epi_src_csv = dual_epi_csv if dual_epi_csv.exists() else (supp_dir / 'fig5_epistasis_levels_p0_bootstrap_test.csv')
+    _copy_as_sourcedata(epi_src_csv, MAIN_SRC / 'figure2_panel_e_epistasis_hierarchy_sourcedata.csv')
+    _copy_as_sourcedata(epi_src_csv, MAIN_SRC / 'figure2_panels_d_to_h_epistasis_hierarchy_sourcedata.csv')
 
     # Paired p-values from exact saved domain x seed bootstrap replicates in fig5_epistasis_levels_p0_reps_test.npz
     T_p0 = pd.read_csv(supp_dir / 'fig5_epistasis_levels_p0_bootstrap_test.csv')

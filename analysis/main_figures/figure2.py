@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """Build Main-Text Figure 2 (`analysis/results/00_main_text_figs/figure2.{png,pdf}`).
 
-Layout:
-  - Top row (a, b, c):
+Layout (1:1 square canvas):
+  - Left column (a, b, c stacked vertically):
       a. Epistasis thermodynamic-cycle schematic (`_assets/epistasis_cycles_split.svg`).
       b. Label ΔG_additive vs δΔΔG density scatter with assay floor (`y = -x`, `dG_AB = 0`) and
          reporting cutoff (`y = -x - 1`, `dG_AB = -1`).
       c. Measured epistasis types as a function of label additive expectation ΔG
          (`alt_observed_additive_dG.csv`: `ΔG_wt + ΔΔG_A + ΔΔG_B`).
-  - Bottom 5 rows (d left, e right; rotated 90 deg clockwise):
-      d. Five-level epistasis hierarchy statistics in pooled form across all five levels
-         (`naive_rho`, `beyond_rho`, `pair_rho`, `line_rho`, `cell_mag_pooled`) drawn as
-         five stacked horizontal bar charts with crisp horizontal model labels and `dG_add > 0` ticks.
-      e. Five-level epistasis ANOVA / residual decomposition schematic
-         (`_assets/epistasis_levels_5row_anova.svg`), aligned row-for-row 1:1 to the right of Panel d.
+  - Right column (d, e, f, g, h — five unified epistasis-level subfigures):
+      Each subfigure unites its compressed horizontal bar benchmark (left) with its full
+      residual-decomposition & 2-way OLS variance-explained schematic (right) under one shared header:
+      d. Raw non-additivity (`naive_rho`).
+      e. Floor-corrected epistasis (`beyond_rho`).
+      f. Site-pair level (`pair_rho`).
+      g. Partner level (`line_rho`).
+      h. Mutant interaction level (`cell_mag_pooled`).
 
 Usage:
     PYTHONPATH=src:analysis python -m analysis.main_figures.figure2
@@ -137,8 +139,8 @@ def _draw_panel_b_scatter(ax: plt.Axes, cax: plt.Axes, split: str = 'capped') ->
     ax.set_ylim(ylo, yhi)
 
     xx = np.array([lo, hi])
-    ax.plot(xx, -xx, color='#c0392b', ls='--', lw=1.5, zorder=4, label='y = −x: ΔG_AB = 0 (unfolded floor)')
-    ax.plot(xx, -xx - 1.0, color='#c0392b', ls=':', lw=1.5, zorder=4, label='y = −x − 1: ΔG_AB = −1 (assay cutoff)')
+    ax.plot(xx, -xx, color='#c0392b', ls='--', lw=1.5, zorder=4, label='y = −x (ΔG_AB = 0)')
+    ax.plot(xx, -xx - 1.0, color='#c0392b', ls=':', lw=1.5, zorder=4, label='y = −x − 1 (ΔG_AB = −1)')
 
     rho_v = float(spearmanr(xv, yv)[0])
     r_v = float(pearsonr(xv, yv)[0])
@@ -240,73 +242,79 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     p0_entries = p06.hier_entries_deployed_compact()
 
     img_a = _render_svg_to_rgb(REPO_ROOT / '_assets' / 'epistasis_cycles_split.svg', scale=cycles_scale)
-    img_e = _render_svg_to_rgb(REPO_ROOT / '_assets' / 'epistasis_levels_5row_anova.svg', scale=levels_scale)
+    img_rhs = _render_svg_to_rgb(REPO_ROOT / '_assets' / 'epistasis_levels_unified_5row.svg', scale=levels_scale)
 
-    # Full-page Nature 2-col aspect (17.8 x 23.6 in -> 180.0 x 238.7 mm at print width, scale = 0.3981)
-    fig = plt.figure(figsize=(17.8, 23.6), facecolor='white')
+    # Expanded canvas (22.6 x 19.4 in -> aspect 1.165:1) so horizontal bar graphs are substantially wider than model labels
+    fig = plt.figure(figsize=(22.6, 19.4), facecolor='white')
 
-    # --- Top row (a, b, c): y in [0.785, 0.980] ---
-    gs_a = fig.add_gridspec(1, 1, left=0.020, right=0.320, top=0.980, bottom=0.785)
+    # --- Left column (a, b, c stacked vertically): x in [0.008, 0.272] ---
+    gs_a = fig.add_gridspec(1, 1, left=0.008, right=0.272, top=0.985, bottom=0.728)
     ax_a = fig.add_subplot(gs_a[0, 0])
     ax_a.imshow(img_a, interpolation='lanczos')
     ax_a.set_axis_off()
 
-    gs_b = fig.add_gridspec(1, 2, width_ratios=[1.0, 0.055], wspace=0.06,
-                            left=0.376, right=0.630, top=0.974, bottom=0.800)
+    gs_b = fig.add_gridspec(1, 2, width_ratios=[1.0, 0.058], wspace=0.06,
+                            left=0.046, right=0.238, top=0.694, bottom=0.458)
     ax_b = fig.add_subplot(gs_b[0, 0])
     cax_b = fig.add_subplot(gs_b[0, 1])
     n_epi = _draw_panel_b_scatter(ax_b, cax_b, split=split)
 
     gs_c = fig.add_gridspec(2, 1, height_ratios=[3.6, 1.0], hspace=0.08,
-                            left=0.742, right=0.986, top=0.974, bottom=0.800)
+                            left=0.046, right=0.268, top=0.376, bottom=0.068)
     ax_c_top = fig.add_subplot(gs_c[0, 0])
     ax_c_bot = fig.add_subplot(gs_c[1, 0], sharex=ax_c_top)
     floor_share = _draw_panel_c_types(ax_c_top, ax_c_bot, split=split)
 
-    # --- Bottom right (e): epistasis_levels_5row_anova.svg (820 x 1696) ---
-    gs_e = fig.add_gridspec(1, 1, left=0.537, right=0.993, top=0.752, bottom=0.042)
-    ax_e = fig.add_subplot(gs_e[0, 0])
-    ax_e.imshow(img_e, interpolation='lanczos')
-    ax_e.set_axis_off()
+    # --- Right column (d, e, f, g, h unified cards): epistasis_levels_unified_5row.svg (1517 x 1767) ---
+    gs_rhs = fig.add_gridspec(1, 1, left=0.296, right=0.996, top=0.986, bottom=0.036)
+    ax_rhs = fig.add_subplot(gs_rhs[0, 0])
+    ax_rhs.imshow(img_rhs, interpolation='lanczos')
+    ax_rhs.set_axis_off()
 
-    # Draw once to resolve ax_e's exact aspect-preserved bounding box in figure coordinates
+    # Resolve exact aspect-preserved bounding box of the unified 5-row SVG
     fig.canvas.draw()
-    pe_box = ax_e.get_position()
+    pr_box = ax_rhs.get_position()
 
-    # --- Bottom left (d): 5 stacked horizontal bar charts locked 1:1 vertically to Panel e's 5 SVG cards ---
-    # Each SVG card has y0 in [8, 350, 692, 1034, 1376] and height 312 (top header 48 px, body 264 px).
-    # Start each horizontal axes at cy + 36 (height 276) so its bold left title sits horizontally aligned
-    # with the right card's colored header, and its bottom aligns pixel-for-pixel with the right card's bottom.
-    svg_h = 1696.0
-    svg_cards_y = [(8.0, 312.0), (350.0, 312.0), (692.0, 312.0), (1034.0, 312.0), (1376.0, 312.0)]
-    left_d, width_d = 0.226, 0.278
-    axes_d = np.empty(5, dtype=object)
+    # Place the 5 horizontal bar axes cleanly inside each unified card's left slot (400 px bar graph > 290 px label stack)
+    svg_w, svg_h = 1517.0, 1767.0
+    svg_cards_y = [(6.0, 320.0), (352.0, 320.0), (698.0, 320.0), (1044.0, 320.0), (1390.0, 320.0)]
+    ax_x0 = pr_box.x0 + pr_box.width * (318.0 / svg_w)
+    ax_w = pr_box.width * (400.0 / svg_w)
+    axes_dh = np.empty(5, dtype=object)
     for i, (cy, ch) in enumerate(svg_cards_y):
-        ax_y_top = pe_box.y1 - pe_box.height * ((cy + 30.0) / svg_h)
-        ax_y_bot = pe_box.y1 - pe_box.height * ((cy + ch) / svg_h)
-        axes_d[i] = fig.add_axes([left_d, ax_y_bot, width_d, ax_y_top - ax_y_bot])
+        ax_y_top = pr_box.y1 - pr_box.height * ((cy + 52.0) / svg_h)
+        ax_y_bot = pr_box.y1 - pr_box.height * ((cy + ch - 8.0) / svg_h)
+        axes_dh[i] = fig.add_axes([ax_x0, ax_y_bot, ax_w, ax_y_top - ax_y_bot])
     for i in range(1, 5):
-        axes_d[i].sharex(axes_d[0])
+        axes_dh[i].sharex(axes_dh[0])
     p06._draw_hierarchy_axes_horizontal(
-        axes_d, T_p0, p0_entries, p06.LEVELS_CELL_MAG,
-        overlay_sub0=True, yt_fontsize=12.6, val_fontsize=12.6, ttl_fontsize=13.6,
+        axes_dh, T_p0, p0_entries, p06.LEVELS_CELL_MAG,
+        overlay_sub0=True, yt_fontsize=11.2, annotate_values=False,
+        show_titles=False, transparent_bg=True, legend_in_header=True,
     )
 
-    # --- Nature-style sub-figure annotations: a, b, c (top), d (bottom left), e (bottom right) ---
+    # --- Nature-style sub-figure annotations: a, b, c (left stack), d, e, f, g, h (right stack) ---
     fig.canvas.draw()
-    pb = ax_b.get_position()
-    pc = ax_c_top.get_position()
-
-    y_top = 0.992
-    y_de = pe_box.y1 + 0.012
-    fig.text(0.008, y_top, 'a', ha='left', va='top', fontsize=15, fontweight='bold')
-    fig.text(pb.x0 - 0.044, y_top, 'b', ha='left', va='top', fontsize=15, fontweight='bold')
-    fig.text(pc.x0 - 0.044, y_top, 'c', ha='left', va='top', fontsize=15, fontweight='bold')
-    fig.text(0.008, y_de, 'd', ha='left', va='top', fontsize=15, fontweight='bold')
-    fig.text(pe_box.x0 - 0.006, y_de, 'e', ha='left', va='top', fontsize=15, fontweight='bold')
+    fig.text(0.004, 0.992, 'a', ha='left', va='top', fontsize=16.5, fontweight='bold')
+    fig.text(0.004, 0.710, 'b', ha='left', va='top', fontsize=16.5, fontweight='bold')
+    fig.text(0.004, 0.392, 'c', ha='left', va='top', fontsize=16.5, fontweight='bold')
+    for letter, (cy, _) in zip(('d', 'e', 'f', 'g', 'h'), svg_cards_y):
+        y_card_top = pr_box.y1 - pr_box.height * (cy / svg_h) + 0.004
+        fig.text(pr_box.x0 - 0.013, y_card_top, letter, ha='left', va='top', fontsize=16.5, fontweight='bold')
 
     out_path = results_dir('main_text_figs') / 'figure2'
-    style.save(fig, out_path)
+    prev_pol = style.resolve_main_fig_text_policy('figure2')
+    try:
+        style.set_main_fig_text_policy(min_apparent_pt=4.2)
+        style.save(fig, out_path)
+    finally:
+        style.set_main_fig_text_policy(
+            min_apparent_pt=prev_pol.min_apparent_pt,
+            display_width_mm=prev_pol.display_width_mm,
+            display_height_mm=prev_pol.display_height_mm,
+            hierarchy_slope=prev_pol.hierarchy_slope,
+            enabled=prev_pol.enabled,
+        )
 
     # Write separate combined + per-panel caption text (no figure text/titles embedded in image)
     nd = int(T_p0['n_domains'].iloc[0])
@@ -319,11 +327,10 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
         f'a. Thermodynamic-cycle schematic of epistasis types (top: weak positive A, additive B, strong negative/clash C; bottom: strong positive/compensation D, additive E, weak negative F).\n'
         f'b. Homology-Restricted MegaScale test doubles with both singles measured (n = {n_epi:,}, {nd} domains): unfolded-state floor (y = -x) and assay cutoff (y = -x - 1) induce a strong negative trend (rho = -0.64).\n'
         f'c. Share of measured epistasis types across label additive expectation bins dG_add = dG_wt + ddG_A + ddG_B (hatched: floor-influenced doubles with dG_add < 0, {100.0 * floor_share:.0f}%; bottom: log-scale counts split by sign of singles\' summed ddG).\n'
-        f'd. Five-level pooled epistasis residual hierarchy benchmarks under the deployed two-model / cross-view epistasis definition (B = {B_val:,} joint domain x replicate bootstrap; vertical black ticks: unsaturated subset dG_add > 0; vertical red dotted line: -dG_add floor ceiling). '
-        f'*ESM-MSR (Dual-WT adapters) is the context-only control scoring the mutated sequence with the WT-trained adapter (never trained on doubles). '
-        f'All five levels are evaluated in pooled form (raw non-additivity rho, floor-corrected epistasis rho, site-pair rho across position-pair matrices >= 20 doubles, partner rho across site-pair-centered partner-identity row/column offsets >= 3 doubles, and mutant interaction rho pooled over all NaN-aware double-centered mutant-pair residual cells); '
+        f'd–h. Five-level pooled epistasis residual hierarchy benchmarks (left of each panel; B = {B_val:,} joint domain x replicate bootstrap; vertical black ticks: unsaturated subset dG_add > 0; vertical red dotted line in d: -dG_add floor ceiling; ZS = Zero-shot, Transfer = MegaScale-retrained, Sup. = Supervised not trained on MegaScale) paired with nested 2-way OLS variance and residual decomposition schematics (right of each panel): '
+        f'(d) raw non-additivity (53.5% global floor variance), (e) floor-corrected epistasis removing the global dG_add trend (46.5% remaining variance), (f) site-pair level across position-pair matrices >= 20 doubles (21.9%), (g) partner level across site-pair-centered row/column main effects >= 3 doubles (17.4%), and (h) mutant interaction level pooled over all NaN-aware double-centered mutant-pair residual cells (7.2% interaction + noise). '
+        f'*ESM-MSR (Dual-WT adapters) is the context-only control scoring the mutated sequence with the WT-trained adapter (never trained on doubles); '
         f'see Supplementary Fig. 5a for within-model epistasis (Dual_AB - Dual_add and SPURS -multi epistasis head).\n'
-        f'e. Five-level nested 2-way OLS variance decomposition and residual-extraction schematic, aligned row-for-row beside Panel d (53.5% global floor trend, 21.9% site-pair, 17.4% partner main effects, 7.2% mutant-pair interaction + noise).\n'
     )
     from msr_analysis.paths import atomic_write_text
     atomic_write_text(ann_dir / 'figure2.txt', note2)

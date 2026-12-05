@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 510" width="536" height="510">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-22 8 578 490" width="578" height="490">
   <title>Thermodynamic Epistasis Cycles — 5 Main Types (Draft 3: 6-Plane Balanced Split around B &amp; E)</title>
 
   <defs>
@@ -12,116 +12,115 @@
     <marker id="wt-end" markerWidth="7" markerHeight="6" refX="6.2" refY="3" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M 0.5,0.5 L 6.5,3 L 0.5,5.5 L 2.2,3 Z" fill="#CCCCCC"/>
     </marker>
-    <marker id="arr-comp" markerWidth="7.5" markerHeight="7.5" refX="6.5" refY="3.75" orient="auto" markerUnits="userSpaceOnUse">
-      <path d="M 0,0.3 L 7.2,3.75 L 0,7.2 L 1.9,3.75 Z" fill="#2166AC"/>
+    <marker id="arr-comp" markerWidth="8.5" markerHeight="8.5" refX="7.2" refY="4.25" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0,0.4 L 8.0,4.25 L 0,8.1 L 2.1,4.25 Z" fill="#2166AC"/>
     </marker>
-    <marker id="arr-wpos" markerWidth="7.5" markerHeight="7.5" refX="6.5" refY="3.75" orient="auto" markerUnits="userSpaceOnUse">
-      <path d="M 0,0.3 L 7.2,3.75 L 0,7.2 L 1.9,3.75 Z" fill="#3682B8"/>
+    <marker id="arr-wpos" markerWidth="8.5" markerHeight="8.5" refX="7.2" refY="4.25" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0,0.4 L 8.0,4.25 L 0,8.1 L 2.1,4.25 Z" fill="#3682B8"/>
     </marker>
-    <marker id="arr-wneg" markerWidth="7.5" markerHeight="7.5" refX="6.5" refY="3.75" orient="auto" markerUnits="userSpaceOnUse">
-      <path d="M 0,0.3 L 7.2,3.75 L 0,7.2 L 1.9,3.75 Z" fill="#D4633B"/>
+    <marker id="arr-wneg" markerWidth="8.5" markerHeight="8.5" refX="7.2" refY="4.25" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0,0.4 L 8.0,4.25 L 0,8.1 L 2.1,4.25 Z" fill="#D4633B"/>
     </marker>
-    <marker id="arr-clash" markerWidth="7.5" markerHeight="7.5" refX="6.5" refY="3.75" orient="auto" markerUnits="userSpaceOnUse">
-      <path d="M 0,0.3 L 7.2,3.75 L 0,7.2 L 1.9,3.75 Z" fill="#B2182B"/>
+    <marker id="arr-clash" markerWidth="8.5" markerHeight="8.5" refX="7.2" refY="4.25" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0,0.4 L 8.0,4.25 L 0,8.1 L 2.1,4.25 Z" fill="#B2182B"/>
     </marker>
-    <marker id="arr-dark" markerWidth="7.5" markerHeight="7.5" refX="6.5" refY="3.75" orient="auto" markerUnits="userSpaceOnUse">
-      <path d="M 0,0.3 L 7.2,3.75 L 0,7.2 L 1.9,3.75 Z" fill="#333333"/>
+    <marker id="arr-dark" markerWidth="8.5" markerHeight="8.5" refX="7.2" refY="4.25" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0,0.4 L 8.0,4.25 L 0,8.1 L 2.1,4.25 Z" fill="#333333"/>
     </marker>
   </defs>
 
   <!-- TOP PANEL: A=weak positive (+1u), B=near-neutral (0), C=clash/negative sign (−2u) -->
-  <g id="panel-top" font-family="'Liberation Sans', Arial, Helvetica, 'DejaVu Sans', sans-serif" font-size="14">
+  <g id="panel-top" font-family="'Liberation Sans', Arial, Helvetica, 'DejaVu Sans', sans-serif" font-size="20.2" font-weight="500">
     <polygon points="40,265.5 204,240 420,240 256,265.5" fill="#333333" fill-opacity="0.5"/>
 
     <g>
-      <line x1="47.5" y1="82" x2="412.5" y2="82" stroke="#CCCCCC" stroke-width="1.1" marker-start="url(#wt-start)" marker-end="url(#wt-end)"/>
-      <line x1="420" y1="56" x2="520" y2="56" stroke="#333333" stroke-width="1.1"/>
-      <line x1="420" y1="82" x2="520" y2="82" stroke="#333333" stroke-width="1.1"/>
-      <line x1="420" y1="108" x2="520" y2="108" stroke="#333333" stroke-width="1.1"/>
-      <line x1="420" y1="212" x2="520" y2="212" stroke="#333333" stroke-width="1.1"/>
+      <line x1="49" y1="82" x2="411" y2="82" stroke="#CCCCCC" stroke-width="1.3" marker-start="url(#wt-start)" marker-end="url(#wt-end)"/>
+      <line x1="420" y1="54" x2="548" y2="54" stroke="#333333" stroke-width="1.2"/>
+      <line x1="420" y1="82" x2="548" y2="82" stroke="#333333" stroke-width="1.2"/>
+      <line x1="420" y1="110" x2="548" y2="110" stroke="#333333" stroke-width="1.2"/>
+      <line x1="420" y1="212" x2="548" y2="212" stroke="#333333" stroke-width="1.2"/>
     </g>
 
     <g id="top-wedge-C">
-      <polygon points="204,56 256,134 420,212" fill="#B2182B" fill-opacity="0.62"/>
-      <path d="M 204,56 L 350.88,162.08 L 420,212" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
+      <polygon points="204,54 256,134 420,212" fill="#B2182B" fill-opacity="0.62"/>
+      <path d="M 204,54 L 350.88,161.4 L 420,212" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
       <path d="M 256,134 L 329.8,169.1 L 420,212" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
     </g>
 
     <g id="top-wedge-B">
-      <polygon points="204,56 256,134 420,108" fill="#D9D9D9" fill-opacity="0.58"/>
-      <path d="M 204,56 L 312,82 L 420,108" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
-      <path d="M 256,134 L 362.6,117.1 L 420,108" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
+      <polygon points="204,54 256,134 420,110" fill="#D9D9D9" fill-opacity="0.58"/>
+      <path d="M 204,54 L 312,82 L 420,110" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
+      <path d="M 256,134 L 362.6,118.4 L 420,110" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
     </g>
 
     <g id="top-wedge-A">
-      <polygon points="204,56 256,134 420,56" fill="#92C5DE" fill-opacity="0.72"/>
-      <path d="M 204,56 L 312,56 L 420,56" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
-      <path d="M 256,134 L 362.6,83.3 L 420,56" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
+      <polygon points="204,54 256,134 420,54" fill="#92C5DE" fill-opacity="0.72"/>
+      <path d="M 204,54 L 312,54 L 420,54" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
+      <path d="M 256,134 L 362.6,82.0 L 420,54" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
     </g>
 
     <g stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 7">
       <line x1="40" y1="82" x2="40" y2="265.5"/>
-      <line x1="204" y1="56" x2="204" y2="240"/>
+      <line x1="204" y1="54" x2="204" y2="240"/>
       <line x1="256" y1="134" x2="256" y2="265.5"/>
-      <line x1="420" y1="56" x2="420" y2="240"/>
+      <line x1="420" y1="54" x2="420" y2="240"/>
     </g>
 
     <g>
-      <path d="M 40,82 L 122,69 L 204,56" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
+      <path d="M 40,82 L 122,68 L 204,54" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
       <path d="M 40,82 L 148,108 L 256,134" fill="none" stroke="#1A1A1A" stroke-width="2.9" marker-mid="url(#mid-arrow)"/>
     </g>
 
     <g>
-      <circle cx="40" cy="82" r="6.5" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
-      <circle cx="420" cy="82" r="6.5" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
-      <circle cx="204" cy="56" r="10" fill="#2166AC" stroke="#333333" stroke-width="1.5"/>
-      <circle cx="256" cy="134" r="10" fill="#D62828" stroke="#333333" stroke-width="1.5"/>
+      <circle cx="40" cy="82" r="7" fill="#FFFFFF" stroke="#333333" stroke-width="1.4"/>
+      <circle cx="420" cy="82" r="6.5" fill="#FFFFFF" stroke="#333333" stroke-width="1.4"/>
+      <circle cx="204" cy="54" r="11" fill="#2166AC" stroke="#333333" stroke-width="1.6"/>
+      <circle cx="256" cy="134" r="11" fill="#D62828" stroke="#333333" stroke-width="1.6"/>
 
-      <circle cx="420" cy="56" r="10" fill="#92C5DE" stroke="#333333" stroke-width="1.5"/>
-      <text x="420" y="60.5" fill="#1A1A1A" font-size="13" font-weight="700" text-anchor="middle">A</text>
+      <circle cx="420" cy="54" r="12.5" fill="#92C5DE" stroke="#333333" stroke-width="1.6"/>
+      <text x="420" y="60.5" fill="#1A1A1A" font-size="18.5" font-weight="700" text-anchor="middle">A</text>
 
-      <circle cx="420" cy="108" r="10" fill="#D9D9D9" stroke="#333333" stroke-width="1.5"/>
-      <text x="420" y="112.5" fill="#1A1A1A" font-size="13" font-weight="700" text-anchor="middle">B</text>
+      <circle cx="420" cy="110" r="12.5" fill="#D9D9D9" stroke="#333333" stroke-width="1.6"/>
+      <text x="420" y="116.5" fill="#1A1A1A" font-size="18.5" font-weight="700" text-anchor="middle">B</text>
 
-      <circle cx="420" cy="212" r="10" fill="#B2182B" stroke="#333333" stroke-width="1.5"/>
-      <text x="420" y="216.5" fill="#FFFFFF" font-size="13" font-weight="700" text-anchor="middle">C</text>
+      <circle cx="420" cy="212" r="12.5" fill="#B2182B" stroke="#333333" stroke-width="1.6"/>
+      <text x="420" y="218.5" fill="#FFFFFF" font-size="18.5" font-weight="700" text-anchor="middle">C</text>
     </g>
 
-    <g stroke-width="1.4">
-      <line x1="434" y1="104.5" x2="434" y2="60.5" stroke="#3682B8" marker-end="url(#arr-wpos)"/>
-      <line x1="443" y1="85.5" x2="443" y2="103.5" stroke="#333333" marker-end="url(#arr-dark)"/>
-      <line x1="434" y1="111.5" x2="434" y2="207.5" stroke="#B2182B" marker-end="url(#arr-clash)"/>
+    <g stroke-width="1.7">
+      <line x1="438" y1="106" x2="438" y2="59" stroke="#3682B8" marker-end="url(#arr-wpos)"/>
+      <line x1="448" y1="86" x2="448" y2="105" stroke="#333333" marker-end="url(#arr-dark)"/>
+      <line x1="438" y1="114" x2="438" y2="207" stroke="#B2182B" marker-end="url(#arr-clash)"/>
     </g>
 
     <g>
-      <text x="40" y="54" fill="#333333" text-anchor="middle">ΔG ab</text>
-      <text x="40" y="70" fill="#333333" text-anchor="middle">(wild-type)</text>
+      <text x="34" y="42" fill="#333333" text-anchor="middle">ΔG<tspan dy="4" font-size="14.5">ab</tspan></text>
+      <text x="34" y="66" fill="#333333" text-anchor="middle">(WT)</text>
 
-      <text x="204" y="40" fill="#333333" text-anchor="middle">ΔG Ab</text>
-      <text x="230" y="159" fill="#333333" text-anchor="middle">ΔG aB</text>
+      <text x="204" y="34" fill="#333333" text-anchor="middle">ΔG<tspan dy="4" font-size="14.5">Ab</tspan></text>
+      <text x="224" y="166" fill="#333333" text-anchor="middle">ΔG<tspan dy="4" font-size="14.5">aB</tspan></text>
 
-      <text transform="translate(131.84,67.44) rotate(-9.01)" x="0" y="-9.5" fill="#333333" text-anchor="middle">ΔΔG(A|wt)</text>
-      <text transform="translate(312,56) rotate(0.00)" x="0" y="-9.5" fill="#333333" text-anchor="middle">ΔΔG(B|A)</text>
-      <text transform="translate(137.2,105.4) rotate(13.54)" x="0" y="20.5" fill="#333333" text-anchor="middle">ΔΔG(B|wt)</text>
-      <text transform="translate(341.28,174.56) rotate(25.44)" x="0" y="20.5" fill="#333333" text-anchor="middle">ΔΔG(A|B)</text>
+      <text transform="translate(126,67) rotate(-9.5)" x="0" y="-12" fill="#333333" text-anchor="middle">ΔΔG(A|wt)</text>
+      <text transform="translate(312,54)" x="0" y="-12" fill="#333333" text-anchor="middle">ΔΔG(B|A)</text>
+      <text transform="translate(134,105) rotate(13.5)" x="0" y="25" fill="#333333" text-anchor="middle">ΔΔG(B|wt)</text>
+      <text transform="translate(338,174) rotate(25.4)" x="0" y="25" fill="#333333" text-anchor="middle">ΔΔG(A|B)</text>
 
-      <text x="440" y="74" fill="#3682B8" text-anchor="start">δΔΔG</text>
-      <text x="483" y="94" font-size="12.5" fill="#333333" text-anchor="middle">ΔΔG</text>
-      <text x="483" y="106" font-size="12.5" fill="#333333" text-anchor="middle">additive</text>
-      <text x="440" y="165" fill="#B2182B" text-anchor="start">δΔΔG</text>
+      <text x="446" y="75" fill="#3682B8" font-weight="600" text-anchor="start">δΔΔG</text>
+      <text x="456" y="102" fill="#333333" text-anchor="start">ΔΔG<tspan dy="4" font-size="14.5">add</tspan></text>
+      <text x="446" y="168" fill="#B2182B" font-weight="600" text-anchor="start">δΔΔG</text>
     </g>
   </g>
 
   <!-- BOTTOM PANEL: D=compensation (+2u), E=near-neutral (0), F=weak negative (−1u) -->
-  <g id="panel-bottom" font-family="'Liberation Sans', Arial, Helvetica, 'DejaVu Sans', sans-serif" font-size="14">
+  <g id="panel-bottom" font-family="'Liberation Sans', Arial, Helvetica, 'DejaVu Sans', sans-serif" font-size="20.2" font-weight="500">
     <polygon points="40,485.5 204,460 420,460 256,485.5" fill="#333333" fill-opacity="0.5"/>
 
     <g>
-      <line x1="47.5" y1="308" x2="412.5" y2="308" stroke="#CCCCCC" stroke-width="1.1" marker-start="url(#wt-start)" marker-end="url(#wt-end)"/>
-      <line x1="420" y1="278" x2="520" y2="278" stroke="#333333" stroke-width="1.1"/>
-      <line x1="420" y1="308" x2="520" y2="308" stroke="#333333" stroke-width="1.1"/>
-      <line x1="420" y1="382" x2="520" y2="382" stroke="#333333" stroke-width="1.1"/>
-      <line x1="420" y1="434" x2="520" y2="434" stroke="#333333" stroke-width="1.1"/>
+      <line x1="49" y1="308" x2="411" y2="308" stroke="#CCCCCC" stroke-width="1.3" marker-start="url(#wt-start)" marker-end="url(#wt-end)"/>
+      <line x1="420" y1="278" x2="548" y2="278" stroke="#333333" stroke-width="1.2"/>
+      <line x1="420" y1="308" x2="548" y2="308" stroke="#333333" stroke-width="1.2"/>
+      <line x1="420" y1="382" x2="548" y2="382" stroke="#333333" stroke-width="1.2"/>
+      <line x1="420" y1="434" x2="548" y2="434" stroke="#333333" stroke-width="1.2"/>
     </g>
 
     <g id="bottom-wedge-F">
@@ -155,32 +154,31 @@
     </g>
 
     <g>
-      <circle cx="40" cy="308" r="6.5" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
-      <circle cx="420" cy="308" r="6.5" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
-      <circle cx="204" cy="319" r="10" fill="#D62828" stroke="#333333" stroke-width="1.5"/>
-      <circle cx="256" cy="371" r="10" fill="#D62828" stroke="#333333" stroke-width="1.5"/>
+      <circle cx="40" cy="308" r="7" fill="#FFFFFF" stroke="#333333" stroke-width="1.4"/>
+      <circle cx="420" cy="308" r="6.5" fill="#FFFFFF" stroke="#333333" stroke-width="1.4"/>
+      <circle cx="204" cy="319" r="11" fill="#D62828" stroke="#333333" stroke-width="1.6"/>
+      <circle cx="256" cy="371" r="11" fill="#D62828" stroke="#333333" stroke-width="1.6"/>
 
-      <circle cx="420" cy="278" r="10" fill="#2166AC" stroke="#333333" stroke-width="1.5"/>
-      <text x="420" y="282.5" fill="#FFFFFF" font-size="13" font-weight="700" text-anchor="middle">D</text>
+      <circle cx="420" cy="278" r="12.5" fill="#2166AC" stroke="#333333" stroke-width="1.6"/>
+      <text x="420" y="284.5" fill="#FFFFFF" font-size="18.5" font-weight="700" text-anchor="middle">D</text>
 
-      <circle cx="420" cy="382" r="10" fill="#D9D9D9" stroke="#333333" stroke-width="1.5"/>
-      <text x="420" y="386.5" fill="#1A1A1A" font-size="13" font-weight="700" text-anchor="middle">E</text>
+      <circle cx="420" cy="382" r="12.5" fill="#D9D9D9" stroke="#333333" stroke-width="1.6"/>
+      <text x="420" y="388.5" fill="#1A1A1A" font-size="18.5" font-weight="700" text-anchor="middle">E</text>
 
-      <circle cx="420" cy="434" r="10" fill="#F4A582" stroke="#333333" stroke-width="1.5"/>
-      <text x="420" y="438.5" fill="#1A1A1A" font-size="13" font-weight="700" text-anchor="middle">F</text>
+      <circle cx="420" cy="434" r="12.5" fill="#F4A582" stroke="#333333" stroke-width="1.6"/>
+      <text x="420" y="440.5" fill="#1A1A1A" font-size="18.5" font-weight="700" text-anchor="middle">F</text>
     </g>
 
-    <g stroke-width="1.4">
-      <line x1="434" y1="378.5" x2="434" y2="282.5" stroke="#2166AC" marker-end="url(#arr-comp)"/>
-      <line x1="443" y1="311.5" x2="443" y2="377.5" stroke="#333333" marker-end="url(#arr-dark)"/>
-      <line x1="434" y1="385.5" x2="434" y2="429.5" stroke="#D4633B" marker-end="url(#arr-wneg)"/>
+    <g stroke-width="1.7">
+      <line x1="438" y1="378" x2="438" y2="283" stroke="#2166AC" marker-end="url(#arr-comp)"/>
+      <line x1="448" y1="312" x2="448" y2="377" stroke="#333333" marker-end="url(#arr-dark)"/>
+      <line x1="438" y1="386" x2="438" y2="429" stroke="#D4633B" marker-end="url(#arr-wneg)"/>
     </g>
 
     <g>
-      <text x="440" y="298" fill="#2166AC" text-anchor="start">δΔΔG</text>
-      <text x="483" y="341" fill="#333333" text-anchor="middle">ΔΔG</text>
-      <text x="483" y="357" fill="#333333" text-anchor="middle">additive</text>
-      <text x="440" y="413" fill="#D4633B" text-anchor="start">δΔΔG</text>
+      <text x="446" y="300" fill="#2166AC" font-weight="600" text-anchor="start">δΔΔG</text>
+      <text x="456" y="350" fill="#333333" text-anchor="start">ΔΔG<tspan dy="4" font-size="14.5">add</tspan></text>
+      <text x="446" y="416" fill="#D4633B" font-weight="600" text-anchor="start">δΔΔG</text>
     </g>
   </g>
 </svg>

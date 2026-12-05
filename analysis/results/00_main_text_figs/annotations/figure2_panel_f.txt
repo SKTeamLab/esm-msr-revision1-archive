@@ -1,0 +1,4 @@
+Figure 2, Panel f — Level 3: Site-pair epistasis benchmark and decomposition (coarsest)
+=======================================================================================
+
+Left: pooled Spearman's rho across position-pair matrices (>= 20 measured doubles; 45 site pairs across 13 test domains, B = 10,000; vertical black ticks: ΔG_add > 0 subset) comparing predicted versus observed mean floor-corrected epistasis per site pair. Right: schematic of averaging each floor-corrected site-pair matrix into its scalar mean m_p, accounting for 21.9% of total epistasis variance.

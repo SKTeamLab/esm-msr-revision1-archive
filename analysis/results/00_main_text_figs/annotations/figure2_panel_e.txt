@@ -1,4 +1,4 @@
-Figure 2, Panel e — Five-level epistasis 2-way OLS variance and residual decomposition schematic
-===============================================================================================
+Figure 2, Panel e — Level 2: Floor-corrected epistasis benchmark and decomposition
+==================================================================================
 
-Schematic of the five-level epistasis residual decomposition and nested 2-way OLS variance partition on Homology-Restricted MegaScale test doubles (n = 12,455 across 13 domains), aligned row-for-row to the right of Panel d: (1) raw non-additivity (unadjusted δΔΔG; 53.5% global floor variance), (2) floor-corrected epistasis removing the global ΔG_add assay-floor trend (46.5% residual), (3) site-pair-level mean epistasis across position-pair matrices (21.9%), (4) partner-level site-pair-centered row/column main effects via exact 2-way OLS (17.4%), and (5) mutant-interaction-level NaN-aware double-centered mutant-pair-specific residuals (7.2% interaction + noise).
+Left: pooled Spearman's rho on floor-corrected epistasis residuals r = δΔΔG - E[δΔΔG | ΔG_add] (25-quantile-bin smoother removing the global additive-stability assay-floor trend on both predictions and labels; n = 12,455 doubles across 13 domains, B = 10,000; vertical black ticks: ΔG_add > 0 subset). Right: schematic of global floor-curve subtraction yielding flattened residuals r that retain the remaining 46.5% non-floor variance.
