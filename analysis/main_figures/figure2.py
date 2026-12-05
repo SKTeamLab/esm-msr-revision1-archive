@@ -244,29 +244,29 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     img_a = _render_svg_to_rgb(REPO_ROOT / '_assets' / 'epistasis_cycles_split.svg', scale=cycles_scale)
     img_rhs = _render_svg_to_rgb(REPO_ROOT / '_assets' / 'epistasis_levels_unified_5row.svg', scale=levels_scale)
 
-    # Expanded canvas (23.0 x 19.4 in) with generous b->f gutter and inner left card margin
-    fig = plt.figure(figsize=(23.0, 19.4), facecolor='white')
+    # Tight near-square canvas (19.8 x 19.2 in -> aspect 1.03:1) enabled by clean model-only bar labels
+    fig = plt.figure(figsize=(19.8, 19.2), facecolor='white')
 
-    # --- Left column (a, b, c stacked vertically): x in [0.008, 0.266] ---
-    gs_a = fig.add_gridspec(1, 1, left=0.008, right=0.266, top=0.985, bottom=0.728)
+    # --- Left column (a, b, c stacked vertically): x in [0.008, 0.286] ---
+    gs_a = fig.add_gridspec(1, 1, left=0.008, right=0.286, top=0.985, bottom=0.728)
     ax_a = fig.add_subplot(gs_a[0, 0])
     ax_a.imshow(img_a, interpolation='lanczos')
     ax_a.set_axis_off()
 
     gs_b = fig.add_gridspec(1, 2, width_ratios=[1.0, 0.056], wspace=0.055,
-                            left=0.044, right=0.218, top=0.694, bottom=0.458)
+                            left=0.050, right=0.240, top=0.694, bottom=0.458)
     ax_b = fig.add_subplot(gs_b[0, 0])
     cax_b = fig.add_subplot(gs_b[0, 1])
     n_epi = _draw_panel_b_scatter(ax_b, cax_b, split=split)
 
     gs_c = fig.add_gridspec(2, 1, height_ratios=[3.6, 1.0], hspace=0.08,
-                            left=0.044, right=0.262, top=0.376, bottom=0.068)
+                            left=0.050, right=0.282, top=0.376, bottom=0.068)
     ax_c_top = fig.add_subplot(gs_c[0, 0])
     ax_c_bot = fig.add_subplot(gs_c[1, 0], sharex=ax_c_top)
     floor_share = _draw_panel_c_types(ax_c_top, ax_c_bot, split=split)
 
-    # --- Right column (d, e, f, g, h unified cards): epistasis_levels_unified_5row.svg (1545 x 1767) ---
-    gs_rhs = fig.add_gridspec(1, 1, left=0.304, right=0.996, top=0.986, bottom=0.036)
+    # --- Right column (d, e, f, g, h unified cards): epistasis_levels_unified_5row.svg (1300 x 1767) ---
+    gs_rhs = fig.add_gridspec(1, 1, left=0.318, right=0.996, top=0.986, bottom=0.036)
     ax_rhs = fig.add_subplot(gs_rhs[0, 0])
     ax_rhs.imshow(img_rhs, interpolation='lanczos')
     ax_rhs.set_axis_off()
@@ -275,11 +275,11 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     fig.canvas.draw()
     pr_box = ax_rhs.get_position()
 
-    # Place the 5 horizontal bar axes cleanly inside each unified card's left slot with generous left margin
-    svg_w, svg_h = 1545.0, 1767.0
+    # Place the 5 horizontal bar axes cleanly inside each unified card's left slot (290 px bar graph > 170 px label stack)
+    svg_w, svg_h = 1300.0, 1767.0
     svg_cards_y = [(6.0, 320.0), (352.0, 320.0), (698.0, 320.0), (1044.0, 320.0), (1390.0, 320.0)]
-    ax_x0 = pr_box.x0 + pr_box.width * (364.0 / svg_w)
-    ax_w = pr_box.width * (382.0 / svg_w)
+    ax_x0 = pr_box.x0 + pr_box.width * (210.0 / svg_w)
+    ax_w = pr_box.width * (288.0 / svg_w)
     axes_dh = np.empty(5, dtype=object)
     for i, (cy, ch) in enumerate(svg_cards_y):
         ax_y_top = pr_box.y1 - pr_box.height * ((cy + 52.0) / svg_h)
@@ -289,7 +289,7 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
         axes_dh[i].sharex(axes_dh[0])
     p06._draw_hierarchy_axes_horizontal(
         axes_dh, T_p0, p0_entries, p06.LEVELS_CELL_MAG,
-        overlay_sub0=True, yt_fontsize=11.2, annotate_values=False,
+        overlay_sub0=True, yt_fontsize=11.6, annotate_values=False,
         show_titles=False, transparent_bg=True, legend_in_header=True,
     )
 
@@ -329,7 +329,7 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
         f'c. Share of measured epistasis types across label additive expectation bins dG_add = dG_wt + ddG_A + ddG_B (hatched: floor-influenced doubles with dG_add < 0, {100.0 * floor_share:.0f}%; bottom: log-scale counts split by sign of singles\' summed ddG).\n'
         f'd–h. Five-level pooled epistasis residual hierarchy benchmarks (left of each panel; B = {B_val:,} joint domain x replicate bootstrap; vertical black ticks: unsaturated subset dG_add > 0; vertical red dotted line in d: -dG_add floor ceiling; 0-shot = Zero-shot, Transfer = MegaScale-retrained, Sup. = Supervised not trained on MegaScale) paired with nested 2-way OLS variance and residual decomposition schematics (right of each panel): '
         f'(d) raw non-additivity (53.5% global floor variance), (e) floor-corrected epistasis removing the global dG_add trend (46.5% remaining variance), (f) site-pair level across position-pair matrices >= 20 doubles (21.9%), (g) partner level across site-pair-centered row/column main effects >= 3 doubles (17.4%), and (h) mutant interaction level pooled over all NaN-aware double-centered mutant-pair residual cells (7.2% interaction + noise). '
-        f'*ESM-MSR (Dual-WT adapters) is the context-only control scoring the mutated sequence with the WT-trained adapter (never trained on doubles); '
+        f'ESM-MSR (Dual-WT) is the context-only control scoring the mutated sequence with the WT-trained adapter (never trained on doubles); '
         f'see Supplementary Fig. 5a for within-model epistasis (Dual_AB - Dual_add and SPURS -multi epistasis head).\n'
     )
     from msr_analysis.paths import atomic_write_text

@@ -1015,18 +1015,18 @@ def _draw_hierarchy_axes(axes, T: pd.DataFrame, model_entries: list[tuple[str, s
 
 
 def hier_entries_deployed_compact() -> list[tuple[str, str, str, str]]:
-    """Compact single-line labels for horizontal Figure 2 d-h bars (deployed double_AB − single_add)."""
+    """Clean model-only labels for horizontal Figure 2 d-h bars (epistasis strategy detailed in caption)."""
     return [
-        _hier_entry('ProSST', 'ProSST', 'ProSST (Dual − WT)'),
-        _hier_entry('ProteinMPNN', 'ProteinMPNN', 'ProteinMPNN (Two- − One-shot)'),
-        _hier_entry('ESM3-small-open', 'ESM3-small-open', 'ESM3-small-open (Indep. − Mask.)'),
-        _hier_entry(P0_EPI_NAME, 'ESM-MSR', 'ESM-MSR (Dual − WT)'),
-        _hier_entry(P0_CTX_NAME, 'ESM-MSR', 'ESM-MSR (Dual-WT adapters*)', M.VARIANT_COLOR['ESM-MSR ctx ctrl']),
-        _hier_entry('ME stage 2', 'MutateEverything', 'Mutate Everything (Stg. 2 − 1)'),
-        _hier_entry('ThermoMPNN-D', 'ThermoMPNN', 'ThermoMPNN (−D − 1)'),
-        _hier_entry('SPURS multi', 'SPURS', 'SPURS (−multi − 1)'),
-        _hier_entry('GeoDDG-3D', 'GeoDDG-3D', 'GeoDDG-3D (AB − add)'),
-        _hier_entry('Rosetta', 'Rosetta', 'Rosetta (AB − add)'),
+        _hier_entry('ProSST', 'ProSST', 'ProSST'),
+        _hier_entry('ProteinMPNN', 'ProteinMPNN', 'ProteinMPNN'),
+        _hier_entry('ESM3-small-open', 'ESM3-small-open', 'ESM3-small-open'),
+        _hier_entry(P0_EPI_NAME, 'ESM-MSR', 'ESM-MSR'),
+        _hier_entry(P0_CTX_NAME, 'ESM-MSR', 'ESM-MSR (Dual-WT)', M.VARIANT_COLOR['ESM-MSR ctx ctrl']),
+        _hier_entry('ME stage 2', 'MutateEverything', 'Mutate Everything'),
+        _hier_entry('ThermoMPNN-D', 'ThermoMPNN', 'ThermoMPNN'),
+        _hier_entry('SPURS multi', 'SPURS', 'SPURS'),
+        _hier_entry('GeoDDG-3D', 'GeoDDG-3D', 'GeoDDG-3D'),
+        _hier_entry('Rosetta', 'Rosetta', 'Rosetta'),
     ]
 
 

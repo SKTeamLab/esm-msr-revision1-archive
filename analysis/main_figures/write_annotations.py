@@ -151,7 +151,7 @@ ANNOTATIONS: dict[str, str] = {
         "on MegaScale) under the deployed cross-view epistasis definition (Dual_AB - WT_add for ProSST and ESM-MSR; "
         "Two-shot_AB - One-shot_add for ProteinMPNN; Indep._AB - Masked_add for ESM3-small-open; Stage 2_AB - Stage 1_add "
         "for Mutate Everything; -D_AB - 1_add for ThermoMPNN; -multi_AB - 1_add for SPURS; AB - add for GeoDDG-3D and "
-        "Rosetta; *ESM-MSR Dual-WT adapters is the context-only control). Vertical black ticks show the unsaturated "
+        "Rosetta; ESM-MSR (Dual-WT) is the context-only control). Vertical black ticks show the unsaturated "
         "subset (ΔG_add > 0); the vertical red dotted line marks the -ΔG_add floor ceiling. Right: schematic of raw "
         "departure from additivity pooled across domains and nested 2-way OLS total variance partition (53.5% global "
         "floor trend, 21.9% site-pair, 17.4% partner, 7.2% mutant interaction + noise).\n"
