@@ -851,20 +851,20 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     #   Rows 2-3 (right):   d (External Thermostability vs Non-Stability ProteinGym continuous 2-way Pareto)
     #   No in-figure footnote.)
     assert pg_main is not None
-    fig3 = plt.figure(figsize=(17.8, 16.0), facecolor='white')
-    axa = fig3.add_axes([0.050, 0.728, 0.940, 0.246])
-    axb = fig3.add_axes([0.050, 0.402, 0.572, 0.256])
-    axc = fig3.add_axes([0.050, 0.058, 0.572, 0.244])
-    axd = fig3.add_axes([0.688, 0.058, 0.302, 0.600])
+    fig3 = plt.figure(figsize=(22.2, 16.0), facecolor='white')
+    axa = fig3.add_axes([0.042, 0.732, 0.950, 0.242])
+    axb = fig3.add_axes([0.042, 0.408, 0.570, 0.248])
+    axc = fig3.add_axes([0.042, 0.062, 0.570, 0.236])
+    axd = fig3.add_axes([0.666, 0.062, 0.326, 0.594])
 
-    hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.16))
+    hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.20))
     axa.set_yticks([t for t in np.arange(np.ceil(th['ymin'] * 5) / 5, 1.0001, 0.2)])
     axa.legend(
         handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.994), ncol=7, fontsize=7.4,
         frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.80, handletextpad=0.26, borderpad=0.32, labelspacing=0.26,
     )
     _draw_pg_left(
-        axb, pg_main, ylim=(0.04, 1.08),
+        axb, pg_main, ylim=(0.04, 1.12),
         leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=3, leg_fs=6.9,
     )
     axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
@@ -901,10 +901,10 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
 
     fig3.canvas.draw()
     for ax_x, lt, dx, dy in (
-        (axa, 'a', -0.044, 0.020),
-        (axb, 'b', -0.044, 0.022),
-        (axc, 'c', -0.044, 0.050),
-        (axd, 'd', -0.054, 0.022),
+        (axa, 'a', -0.038, 0.022),
+        (axb, 'b', -0.038, 0.024),
+        (axc, 'c', -0.038, 0.056),
+        (axd, 'd', -0.048, 0.024),
     ):
         pos = ax_x.get_position()
         fig3.text(pos.x0 + dx, pos.y1 + dy, lt, ha='left', va='top', fontsize=15, fontweight='bold')
