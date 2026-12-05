@@ -457,156 +457,96 @@ def _boot_pgym(cat_u: dict[str, np.ndarray], B: int, seed: int = 777) -> np.ndar
 
 
 # --------------------------------------------------------------------------------------------------
-# Plotting (Clean 1x2 figure: Panel a = Top 2-way ensembles; Panel b = Biophys-2 vs Func-3 Pareto)
+# Plotting (Standalone single-panel figure: Biophysical-2 vs Functional-3 2-way Pareto frontier)
 # --------------------------------------------------------------------------------------------------
 def _render_figure(df_singles: pd.DataFrame, df_pairs: pd.DataFrame, B: int, out_si: Path, out_work: Path) -> None:
     def _build():
-        fig = plt.figure(figsize=(17.4, 8.2), facecolor='white')
-        gs = fig.add_gridspec(1, 2, width_ratios=[1.10, 1.0], wspace=0.28, left=0.195, right=0.98, top=0.87, bottom=0.10)
-        axa = fig.add_subplot(gs[0, 0])
-        axb = fig.add_subplot(gs[0, 1])
+        fig, axb = plt.subplots(figsize=(9.6, 6.3), facecolor='white')
 
-        # ---- Panel a: Top 10 overall + Top 6 alignment-free (no-MSA) 2-way ensembles ----
-        top_all = df_pairs[~df_pairs['has_overlap']].head(10).copy()
-        top_nomsa = df_pairs[(~df_pairs['has_overlap']) & (~df_pairs['uses_msa'])].head(6).copy()
-        # Combine with a clean gap row between Overall and No-MSA sections
-        rows_a = []
-        for _, r in top_all.iterrows():
-            rows_a.append(('overall', r))
-        rows_a.append(('gap', None))
-        for _, r in top_nomsa.iterrows():
-            rows_a.append(('nomsa', r))
-
-        best_single_all = float(df_singles[~df_singles['has_overlap']]['PG_avg'].max())
-        best_single_all_nm = str(df_singles[~df_singles['has_overlap']].sort_values('PG_avg', ascending=False).iloc[0]['model'])
-        best_single_nomsa = float(df_singles[(~df_singles['has_overlap']) & (~df_singles['uses_msa'])]['PG_avg'].max())
-        best_single_nomsa_nm = str(df_singles[(~df_singles['has_overlap']) & (~df_singles['uses_msa'])].sort_values('PG_avg', ascending=False).iloc[0]['model'])
-
-        axa.axvline(best_single_all, color='#b9770e', ls='--', lw=1.45, zorder=2, label=f'Best single (MSA): {best_single_all_nm} ({best_single_all:.3f})')
-        axa.axvline(best_single_nomsa, color='#1b4f72', ls=':', lw=1.55, zorder=2, label=f'Best single (no-MSA): {best_single_nomsa_nm} ({best_single_nomsa:.3f})')
-
-        pal = {
-            'MSA + Stability-supervised': '#b03a2e',
-            'MSA / Retrieval': '#d68910',
-            'No-MSA + Stability-supervised': '#1f618d',
-            'Structure + Seq. (no MSA)': '#2e86c1',
-            'Sequence-only': '#7f8c8d',
-        }
-
-        y_ticks, y_labels = [], []
-        n_tot = len(rows_a)
-        for idx, (sec, r) in enumerate(rows_a):
-            yp = n_tot - 1 - idx
-            if sec == 'gap':
-                axa.axhline(yp, color='#cccccc', lw=0.9, ls='-', zorder=1)
-                axa.text(0.502, yp + 0.12, 'Top Alignment-Free (no-MSA) 2-way ensembles', fontsize=8.0, fontweight='bold', color='#1b4f72', va='bottom', ha='left')
-                continue
-            col = pal.get(r['pair_modality'], '#333333')
-            is_top = (idx == 0) or (sec == 'nomsa' and rows_a[idx - 1][0] == 'gap')
-            axa.plot([r['lo'], r['hi']], [yp, yp], color=col, lw=2.0, alpha=0.55, zorder=3)
-            axa.scatter(
-                r['PG_avg'], yp, s=56 if is_top else 38,
-                marker='D' if is_top else 'o',
-                facecolor=col, edgecolor='#111111' if is_top else '#ffffff',
-                linewidth=0.9 if is_top else 0.5, zorder=5,
-            )
-            lbl = f"{r['model_a']} + {r['model_b']}"
-            y_ticks.append(yp)
-            y_labels.append(lbl)
-            p_str = f"p<{1.0/B:.0e}" if (B >= 1000 and r['p_vs_best_const'] <= 1.0/(B+1)+1e-9) else (
-                'p<.01' if r['p_vs_best_const'] <= 1.0/(B+1)+1e-9 else f"p={r['p_vs_best_const']:.2f}"
-            )
-            axa.text(
-                r['hi'] + 0.0022, yp, f"{r['PG_avg']:.3f} ({p_str})",
-                va='center', ha='left', fontsize=7.6,
-                fontweight='bold' if is_top else 'normal', color='#111111' if is_top else '#333333',
-            )
-
-        axa.set_yticks(y_ticks)
-        axa.set_yticklabels(y_labels, fontsize=8.2)
-        for t_idx, t_lbl in enumerate(axa.get_yticklabels()):
-            if t_idx in (0, 10):
-                t_lbl.set_fontweight('bold')
-        axa.set_xlim(0.500, 0.618)
-        axa.set_ylim(-0.7, n_tot - 0.2)
-        axa.set_xlabel("Held-out ProteinGym (176 unseen assays): 5-category macro Spearman's ρ", fontsize=9.8)
-        axa.grid(axis='x', color=style.GRID, lw=0.6, zorder=0)
-        axa.spines['top'].set_visible(False)
-        axa.spines['right'].set_visible(False)
-
-        leg_h = [
-            Line2D([0], [0], color='#b9770e', ls='--', lw=1.45, label=f'Best single (all): {best_single_all_nm} ({best_single_all:.3f})'),
-            Line2D([0], [0], color='#1b4f72', ls=':', lw=1.55, label=f'Best single (no-MSA): {best_single_nomsa_nm} ({best_single_nomsa:.3f})'),
-            Line2D([0], [0], marker='o', color='none', mfc='#b03a2e', ms=6, label='MSA + Stability-supervised'),
-            Line2D([0], [0], marker='o', color='none', mfc='#d68910', ms=6, label='MSA / Retrieval only'),
-            Line2D([0], [0], marker='o', color='none', mfc='#1f618d', ms=6, label='No-MSA + Stability-supervised'),
-        ]
-        axa.legend(
-            handles=leg_h, loc='lower left', bbox_to_anchor=(0.0, 1.015), ncol=2,
-            fontsize=7.4, frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=1.0,
-        )
-        axa.text(-0.34, 1.07, 'a', transform=axa.transAxes, fontsize=14, fontweight='bold', va='bottom', ha='left')
-
-        # ---- Panel b: Biophys-2 vs Func-3 Pareto Frontier (Single models vs 2-way ensembles) ----
         s_clean = df_singles[~df_singles['has_overlap']].copy()
         p_clean = df_pairs[~df_pairs['has_overlap']].copy()
 
         # Single models muted background
-        for mod, col, mk, sz, al in (
-            ('Sequence-only', '#c5ccd3', 'o', 22, 0.50),
-            ('Structure + Sequence (no MSA)', '#85b8d9', 's', 26, 0.62),
-            ('MSA / Retrieval', '#f0b27a', '^', 28, 0.65),
-            ('Stability baseline (clean)', '#7dcea0', 'D', 28, 0.72),
-            ('ESM-MSR', '#222222', 's', 44, 0.95),
-        ):
+        mod_specs = [
+            ('Sequence-only', '#c5ccd3', 'o', 24, 0.55, 'Single: Sequence-only'),
+            ('Structure + Sequence (no MSA)', '#85b8d9', 's', 28, 0.65, 'Single: Structure + Seq., no MSA'),
+            ('MSA / Retrieval', '#f0b27a', '^', 30, 0.68, 'Single: MSA / Retrieval'),
+            ('Stability baseline (clean)', '#7dcea0', 'D', 30, 0.76, 'Single: Stability baseline'),
+            ('ESM-MSR', '#222222', 's', 48, 0.95, 'Single: ESM-MSR (σ = 0.5, 1.0)'),
+        ]
+        mod_counts: dict[str, int] = {}
+        for mod, col, mk, sz, al, _ in mod_specs:
             sub = s_clean[s_clean['modality'] == mod]
+            mod_counts[mod] = len(sub)
             if len(sub):
-                axb.scatter(sub['Biophys2_macro'], sub['Func3_macro'], c=col, marker=mk, s=sz, alpha=al, edgecolors='none', zorder=2)
+                axb.scatter(
+                    sub['Biophys2_macro'], sub['Func3_macro'],
+                    c=col, marker=mk, s=sz, alpha=al, edgecolors='none', zorder=2,
+                )
 
         def _pareto_pts(df_in: pd.DataFrame) -> pd.DataFrame:
             A = df_in[['Biophys2_macro', 'Func3_macro']].to_numpy(float)
             nd = [
                 i for i in range(len(A))
                 if np.all(np.isfinite(A[i])) and not any(
-                    np.all(A[j] >= A[i]) and np.any(A[j] > A[i]) for j in range(len(A)) if j != i and np.all(np.isfinite(A[j]))
+                    np.all(A[j] >= A[i]) and np.any(A[j] > A[i])
+                    for j in range(len(A)) if j != i and np.all(np.isfinite(A[j]))
                 )
             ]
             return df_in.iloc[nd].sort_values('Biophys2_macro', ascending=False)
 
-        def _draw_staircase(df_pf: pd.DataFrame, color: str, ls: str, lw: float, label: str, z: int):
+        def _draw_staircase(df_pf: pd.DataFrame, color: str, ls: str, lw: float, z: int):
             px = df_pf['Biophys2_macro'].to_numpy(float)
             py = df_pf['Func3_macro'].to_numpy(float)
             sx, sy = [px[0]], [py[0]]
             for k in range(len(px) - 1):
                 sx.extend([px[k + 1], px[k + 1]])
                 sy.extend([py[k], py[k + 1]])
-            axb.plot(sx, sy, color=color, ls=ls, lw=lw, zorder=z, label=label)
+            axb.plot(sx, sy, color=color, ls=ls, lw=lw, zorder=z)
 
         pf_s = _pareto_pts(s_clean)
-        _draw_staircase(pf_s, '#444444', '--', 1.4, f'Single-model Pareto ({len(pf_s)} of {len(s_clean)})', 4)
+        _draw_staircase(pf_s, '#444444', '--', 1.45, 4)
 
-        # Plot top 2-way ensembles (no-MSA and overall) + 2-way Pareto frontier
+        # Candidate 2-way ensembles (disjoint MSA vs no-MSA scatter) + 2-way Pareto frontiers
+        p_msa = p_clean[p_clean['uses_msa']]
         p_nomsa = p_clean[~p_clean['uses_msa']]
-        axb.scatter(p_clean['Biophys2_macro'], p_clean['Func3_macro'], c='#e6b0aa', marker='^', s=14, alpha=0.22, edgecolors='none', zorder=3)
-        axb.scatter(p_nomsa['Biophys2_macro'], p_nomsa['Func3_macro'], c='#a9cce3', marker='s', s=14, alpha=0.25, edgecolors='none', zorder=3)
+        axb.scatter(
+            p_msa['Biophys2_macro'], p_msa['Func3_macro'],
+            c='#e6b0aa', marker='^', s=15, alpha=0.26, edgecolors='none', zorder=3,
+        )
+        axb.scatter(
+            p_nomsa['Biophys2_macro'], p_nomsa['Func3_macro'],
+            c='#a9cce3', marker='s', s=15, alpha=0.28, edgecolors='none', zorder=3,
+        )
 
         pf_p = _pareto_pts(p_clean)
+        pf_p_msa = pf_p[pf_p['uses_msa']]
         pf_p_nomsa = _pareto_pts(p_nomsa)
-        _draw_staircase(pf_p, '#b03a2e', '-', 1.8, f'2-way ensemble Pareto (all, {len(pf_p)} pts)', 6)
-        _draw_staircase(pf_p_nomsa, '#1f618d', '-', 1.6, f'2-way ensemble Pareto (no-MSA, {len(pf_p_nomsa)} pts)', 6)
+        _draw_staircase(pf_p, '#b03a2e', '-', 1.85, 6)
+        _draw_staircase(pf_p_nomsa, '#1f618d', '-', 1.65, 6)
 
-        # Highlight key points
-        axb.scatter(pf_p['Biophys2_macro'], pf_p['Func3_macro'], c='#b03a2e', marker='^', s=54, edgecolor='#111111', lw=0.8, zorder=8)
-        axb.scatter(pf_p_nomsa['Biophys2_macro'], pf_p_nomsa['Func3_macro'], c='#1f618d', marker='s', s=48, edgecolor='#111111', lw=0.8, zorder=8)
+        # Highlight Pareto frontier vertices by modality (▲ MSA, ■ no-MSA) without overlapping shapes
+        axb.scatter(
+            pf_p_msa['Biophys2_macro'], pf_p_msa['Func3_macro'],
+            c='#b03a2e', marker='^', s=58, edgecolor='#111111', lw=0.8, zorder=8,
+        )
+        axb.scatter(
+            pf_p_nomsa['Biophys2_macro'], pf_p_nomsa['Func3_macro'],
+            c='#1f618d', marker='s', s=50, edgecolor='#111111', lw=0.8, zorder=8,
+        )
 
-        # Annotate distinct Pareto-frontier 2-way ensembles and key single models cleanly
+        # Annotate key 2-way Pareto ensembles and reference single models cleanly
         pf_ann_specs = [
-            ('ProSST-4096', 'ESM-MSR', 'ProSST-4096 + ESM-MSR\n(top overall & no-MSA)', (10, -24), '#154360'),
-            ('ProSST-4096', 'ESM-MSR σ = 0.5', 'ProSST-4096 +\nESM-MSR σ = 0.5', (14, 12), '#1f618d'),
-            ('ProSST-4096', 'S3F_MSA', 'ProSST-4096 + S3F_MSA\n(top functional)', (-14, 12), '#7b241c'),
+            ('ProSST-4096', 'ESM-MSR', 'ProSST-4096 + ESM-MSR\n(top overall & no-MSA)', (12, -22), '#154360'),
+            ('ProSST-4096', 'ESM-MSR σ = 0.5', 'ProSST-4096 +\nESM-MSR σ = 0.5', (16, 8), '#1f618d'),
+            ('ProSST-4096', 'ESM3-large', 'ProSST-4096 + ESM3-large\n(173/176)', (12, 22), '#1f618d'),
+            ('ProSST-4096', 'S3F_MSA', 'ProSST-4096 + S3F_MSA\n(top functional)', (-14, 10), '#7b241c'),
         ]
         for ma, mb, lbl, (dx, dy), col_t in pf_ann_specs:
-            sub_p = p_clean[((p_clean['model_a'] == ma) & (p_clean['model_b'] == mb)) | ((p_clean['model_a'] == mb) & (p_clean['model_b'] == ma))]
+            sub_p = p_clean[
+                ((p_clean['model_a'] == ma) & (p_clean['model_b'] == mb))
+                | ((p_clean['model_a'] == mb) & (p_clean['model_b'] == ma))
+            ]
             if len(sub_p):
                 rp = sub_p.iloc[0]
                 axb.annotate(
@@ -617,10 +557,11 @@ def _render_figure(df_singles: pd.DataFrame, df_pairs: pd.DataFrame, B: int, out
                     bbox=dict(fc='white', ec='none', alpha=0.84, pad=0.4), zorder=10,
                 )
         for s_nm, dx, dy, col_t in (
-            ('VenusREM', -16, 10, '#8a4b00'),
+            ('S3F_MSA', -14, 10, '#8a4b00'),
+            ('VenusREM', -18, 8, '#8a4b00'),
             ('ProSST-2048', -16, -16, '#1b4f72'),
-            ('ESM-MSR', 10, -14, '#111111'),
-            ('ESM-MSR σ = 0.5', 10, 6, '#444444'),
+            ('ESM-MSR', 12, -14, '#111111'),
+            ('ESM-MSR σ = 0.5', 12, 6, '#444444'),
         ):
             sub_s = s_clean[s_clean['model'] == s_nm]
             if len(sub_s):
@@ -635,13 +576,38 @@ def _render_figure(df_singles: pd.DataFrame, df_pairs: pd.DataFrame, B: int, out
 
         axb.set_xlabel("Biophysical properties: mean Spearman's ρ\n(Stability [n = 37] & Expression [n = 18])", fontsize=9.8)
         axb.set_ylabel("Functional properties: mean Spearman's ρ\n(Activity [38], Binding [13], Org. fitness [70])", fontsize=9.8)
-        axb.set_xlim(0.32, 0.805)
+        axb.set_xlim(0.32, 0.788)
         axb.set_ylim(0.24, 0.555)
         axb.grid(color=style.GRID, lw=0.6, zorder=0)
         axb.spines['top'].set_visible(False)
         axb.spines['right'].set_visible(False)
-        axb.legend(loc='lower left', fontsize=7.6, frameon=True, facecolor='white', edgecolor='#cccccc')
-        axb.text(-0.15, 1.07, 'b', transform=axb.transAxes, fontsize=14, fontweight='bold', va='bottom', ha='left')
+
+        leg_handles = [
+            Line2D([0], [0], color='#b03a2e', ls='-', lw=1.85, marker='^', mfc='#b03a2e', mec='#111111', mew=0.7, ms=6.0,
+                   label=f'2-way Pareto, all ({len(pf_p)} pts; ▲ MSA)'),
+            Line2D([0], [0], color='#1f618d', ls='-', lw=1.65, marker='s', mfc='#1f618d', mec='#111111', mew=0.7, ms=5.6,
+                   label=f'2-way Pareto, no-MSA ({len(pf_p_nomsa)} pts; ■)'),
+            Line2D([0], [0], color='#444444', ls='--', lw=1.45,
+                   label=f'Single-model Pareto ({len(pf_s)} of {len(s_clean)})'),
+            Line2D([0], [0], color='none', marker='s', mfc='#a9cce3', mec='none', ms=5.0,
+                   label='Candidate 2-way pair (■ no-MSA, ▲ MSA)'),
+            Line2D([0], [0], color='none', marker='s', mfc='#222222', mec='none', ms=5.8,
+                   label=f"Single: ESM-MSR ({mod_counts['ESM-MSR']})"),
+            Line2D([0], [0], color='none', marker='D', mfc='#7dcea0', mec='none', ms=5.2,
+                   label=f"Single: Stability baseline ({mod_counts['Stability baseline (clean)']})"),
+            Line2D([0], [0], color='none', marker='s', mfc='#85b8d9', mec='none', ms=5.2,
+                   label=f"Single: Structure + Seq., no MSA ({mod_counts['Structure + Sequence (no MSA)']})"),
+            Line2D([0], [0], color='none', marker='^', mfc='#f0b27a', mec='none', ms=5.6,
+                   label=f"Single: MSA / Retrieval ({mod_counts['MSA / Retrieval']})"),
+            Line2D([0], [0], color='none', marker='o', mfc='#c5ccd3', mec='none', ms=5.2,
+                   label=f"Single: Sequence-only ({mod_counts['Sequence-only']})"),
+        ]
+        axb.legend(
+            handles=leg_handles, loc='lower right', ncol=2, fontsize=7.0,
+            frameon=True, facecolor='white', edgecolor='#cccccc', framealpha=0.95,
+            columnspacing=0.9, handletextpad=0.4, borderpad=0.4, labelspacing=0.28,
+        )
+        fig.tight_layout()
         return fig
 
     style.save(_build(), out_si)
@@ -668,6 +634,8 @@ def main(argv: list[str] | None = None) -> int:
 
     bundle_pkl = work_dir / f'pgym_all105_2way_bundle_B{B}.pkl'
     stage2_pkl = work_dir / 'pgym_all105_2way_stage2_exact.pkl'
+    singles_csv = work_dir / 'pgym_all105_singles_exact.csv'
+    pairs_csv = work_dir / 'pgym_all105_2way_exact.csv'
 
     ref176 = pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)
     dms_ids = list(ref176.index)
@@ -680,6 +648,10 @@ def main(argv: list[str] | None = None) -> int:
         df_singles = bundle['df_singles']
         df_pairs = bundle['df_pairs']
         B = int(bundle['B'])
+    elif args.plot_only and singles_csv.exists() and pairs_csv.exists():
+        df_singles = pd.read_csv(singles_csv)
+        df_pairs = pd.read_csv(pairs_csv)
+        B = int(df_pairs['B'].iloc[0]) if 'B' in df_pairs.columns and len(df_pairs) else B
     else:
         if stage2_pkl.exists() and not args.refresh:
             print(f'[Cache] Loading exact Stage-2 per-assay results from {stage2_pkl.name}...', flush=True)
@@ -893,27 +865,57 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     # Write companion plain-text annotation
+    s_clean = df_singles[~df_singles['has_overlap']]
     p_clean = df_pairs[~df_pairs['has_overlap']]
     p_nomsa = p_clean[~p_clean['uses_msa']]
     p_seq = p_clean[p_clean['is_seq_only']]
     p_msr = p_clean[p_clean['has_esm_msr']]
 
+    def _pf_table(df_in: pd.DataFrame) -> pd.DataFrame:
+        A = df_in[['Biophys2_macro', 'Func3_macro']].to_numpy(float)
+        nd = [
+            i for i in range(len(A))
+            if np.all(np.isfinite(A[i])) and not any(
+                np.all(A[j] >= A[i]) and np.any(A[j] > A[i])
+                for j in range(len(A)) if j != i and np.all(np.isfinite(A[j]))
+            )
+        ]
+        return df_in.iloc[nd].sort_values('Biophys2_macro', ascending=False)
+
+    pf_p_all = _pf_table(p_clean)
+    pf_p_nm = _pf_table(p_nomsa)
+
     ann = [
-        f'Supplementary Figure — Best 2-way ensembles across all 105 ProteinGym models (176 unseen assays; B = {B:,})',
-        '=========================================================================================================',
+        f'Supplementary Figure — Biophysical vs. Functional 2-way ensemble Pareto frontier across all 104 clean ProteinGym models (176 unseen assays; B = {B:,})',
+        '=====================================================================================================================================================',
         '',
-        'Exhaustive 2-way unsupervised within-assay z-score ensemble search (0.5 * (z_i + z_j)) across all 95',
-        'published ProteinGym v1.3 zero-shot models plus 10 evaluated models (ESM-MSR, ESM-MSR sigma = 0.5,',
-        'Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta [1/2.94], ESM3ΔG*, ESM3-medium [173/176],',
-        'ESM3-large [173/176]; 105 models total, 5,460 pairs) on the 176 unseen ProteinGym assays (four-part',
-        'sequence + structure homology filter; 162 unique (UniProt_ID, Selection Type) units; 5-category macro',
-        'average). Stage 1 screens all 5,460 pairs via exact closed-form BLAS correlation; Stage 2 computes',
-        '100% exact Spearman\'s rho (scipy.stats.rankdata) on all candidate pairs across all 176 assays.',
+        'Standalone 2D Pareto frontier of Biophysical properties (mean Spearman\'s rho across Stability [n = 37] and',
+        'Expression [n = 18]) versus Functional properties (mean Spearman\'s rho across Activity [n = 38], Binding',
+        '[n = 13], and Organismal fitness [n = 70]) across all 104 clean single models (95 published ProteinGym v1.3',
+        'zero-shot models plus 9 clean evaluated models: ESM-MSR, ESM-MSR sigma = 0.5, Mutate Everything, ThermoMPNN,',
+        'SPURS, GeoDDG-3D, Rosetta [1/2.94], ESM3-medium [173/176], ESM3-large [173/176]; training-leaked ESM3ΔG*',
+        'excluded) and their unsupervised 2-way within-assay z-score ensembles (0.5 * (z_i + z_j); 5,356 clean pairs)',
+        'on the 176 unseen ProteinGym assays (four-part sequence + structure homology filter; 162 unique (UniProt_ID,',
+        'Selection Type) units). Stage 1 screens all pairs via exact closed-form BLAS correlation; Stage 2 computes',
+        '100% exact Spearman\'s rho (scipy.stats.rankdata) across all 176 assays.',
         f'Bootstrap: category-stratified (UniProt_ID, Selection Type) unit bootstrap (B = {B:,}); Bonferroni',
         'normal-tail p-values adjust over all 5,460 pairs.',
         '',
-        'Top 10 Overall 2-way ensembles (clean):',
+        f'2-way Ensemble Pareto Frontier — All Clean Models ({len(pf_p_all)} vertices):',
     ]
+    for _, r in pf_p_all.iterrows():
+        msa_tag = 'MSA' if r['uses_msa'] else 'no-MSA'
+        ann.append(
+            f"  - {r['model_a']} + {r['model_b']} [{msa_tag}; {r['pair_modality']}]: "
+            f"Biophys2={r['Biophys2_macro']:.4f}, Func3={r['Func3_macro']:.4f}, PG_avg={r['PG_avg']:.4f}"
+        )
+    ann += ['', f'2-way Ensemble Pareto Frontier — Alignment-Free no-MSA ({len(pf_p_nm)} vertices):']
+    for _, r in pf_p_nm.iterrows():
+        ann.append(
+            f"  - {r['model_a']} + {r['model_b']} [{r['pair_modality']}]: "
+            f"Biophys2={r['Biophys2_macro']:.4f}, Func3={r['Func3_macro']:.4f}, PG_avg={r['PG_avg']:.4f}"
+        )
+    ann += ['', 'Top 10 Overall 2-way ensembles by 5-category macro Spearman\'s rho (clean):']
     for _, r in p_clean.head(10).iterrows():
         ann.append(
             f"  - {r['model_a']} + {r['model_b']} [{r['pair_modality']}]: PG_avg={r['PG_avg']:.4f} "
