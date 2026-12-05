@@ -147,7 +147,7 @@ ANNOTATIONS: dict[str, str] = {
         "Left: pooled Spearman's rho on raw pairwise epistasis (δΔΔG = ΔΔG_AB - ΔΔG_A - ΔΔG_B) across Homology-Restricted "
         "MegaScale test doubles with both singles measured (n = 12,455 across 13 domains; B = 10,000 joint domain x "
         "replicate bootstrap; 3 replicates averaged for transfer models, 3-iter Rosetta, and ProteinMPNN's 3 stochastic "
-        "decoding-order replicate seeds; ZS = Zero-shot, Transfer = MegaScale-retrained, Sup. = Supervised not trained "
+        "decoding-order replicate seeds; 0-shot = Zero-shot, Transfer = MegaScale-retrained, Sup. = Supervised not trained "
         "on MegaScale) under the deployed cross-view epistasis definition (Dual_AB - WT_add for ProSST and ESM-MSR; "
         "Two-shot_AB - One-shot_add for ProteinMPNN; Indep._AB - Masked_add for ESM3-small-open; Stage 2_AB - Stage 1_add "
         "for Mutate Everything; -D_AB - 1_add for ThermoMPNN; -multi_AB - 1_add for SPURS; AB - add for GeoDDG-3D and "

@@ -1055,7 +1055,7 @@ def _draw_hierarchy_axes_horizontal(
     x_pad = 0.022 * (xlim[1] - xlim[0])
     dash_hw = 0.44
     level_colors = ['#0f172a', '#1d4ed8', '#c2410c', '#047857', '#6d28d9']
-    horiz_cats = {'zeroshot': 'ZS', 'transfer': 'Transfer', 'supervised': 'Sup.'}
+    horiz_cats = {'zeroshot': '0-shot', 'transfer': 'Transfer', 'supervised': 'Sup.'}
 
     for idx, (ax, (metric, level_title)) in enumerate(zip(axes, levels)):
         if transparent_bg:

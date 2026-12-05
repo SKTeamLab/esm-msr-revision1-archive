@@ -1163,8 +1163,8 @@ def make_epistasis_levels_unified_5row() -> str:
     All text is >= 18.5 px (>= 5.07 apparent pt), and 100% of visual elements from epistasis_levels_5panel_anova.svg
     are preserved without simplification.
     """
-    W, H = 1517, 1767
-    cx, cw, ch, hh = 4, 1509, 320, 44
+    W, H = 1545, 1767
+    cx, cw, ch, hh = 4, 1537, 320, 44
     ys = [6, 352, 698, 1044, 1390]
 
     # Exact 33 scatter points from Panel 1 (scaled 184/192 to 184x184 square box)
@@ -1291,9 +1291,9 @@ def make_epistasis_levels_unified_5row() -> str:
     <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-1"/>
     <text x="18" y="30" class="title-text">Raw non-additivity</text>
     <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Raw correlation across double mutants</text>
-    <line x1="754" y1="54" x2="754" y2="310" class="divider"/>
+    <line x1="782" y1="54" x2="782" y2="310" class="divider"/>
 
-    <g transform="translate(246, 0)">
+    <g transform="translate(274, 0)">
     <!-- Square scatter plot (184 x 184) -->
     <g transform="translate(562, 66)">
       <rect x="0" y="0" width="184" height="184" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="5"/>
@@ -1332,9 +1332,9 @@ def make_epistasis_levels_unified_5row() -> str:
     <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-2"/>
     <text x="18" y="30" class="title-text" fill="#1d4ed8">Floor-corrected epistasis</text>
     <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Correction for assay floor distortion</text>
-    <line x1="754" y1="54" x2="754" y2="310" class="divider"/>
+    <line x1="782" y1="54" x2="782" y2="310" class="divider"/>
 
-    <g transform="translate(246, 0)">
+    <g transform="translate(274, 0)">
     <!-- Square Global curve box (172 x 172) with exact curve-anchored colored sticks -->
     <g transform="translate(546, 86)">
       <text x="86" y="-12" text-anchor="middle" class="box-title">Global E[δΔΔG | ΔG<tspan dy="4" font-size="14">add</tspan><tspan dy="-4">]</tspan></text>
@@ -1383,9 +1383,9 @@ def make_epistasis_levels_unified_5row() -> str:
     <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-3"/>
     <text x="18" y="30" class="title-text" fill="#c2410c">Site-pair level (coarsest)</text>
     <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Average magnitude and sign per site pair</text>
-    <line x1="754" y1="54" x2="754" y2="310" class="divider"/>
+    <line x1="782" y1="54" x2="782" y2="310" class="divider"/>
 
-    <g transform="translate(246, 0)">
+    <g transform="translate(274, 0)">
     <!-- Starting point pill receiving arrow from Level 2 -->
     <g transform="translate(546, 54)">
       <rect x="0" y="0" width="228" height="36" class="step-box" fill="#eff6ff" stroke="#93c5fd"/>
@@ -1480,9 +1480,9 @@ def make_epistasis_levels_unified_5row() -> str:
     <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-4"/>
     <text x="18" y="30" class="title-text" fill="#047857">Partner level</text>
     <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Average offset caused by partner identity</text>
-    <line x1="754" y1="54" x2="754" y2="310" class="divider"/>
+    <line x1="782" y1="54" x2="782" y2="310" class="divider"/>
 
-    <g transform="translate(246, 0)">
+    <g transform="translate(274, 0)">
     <!-- Starting point box on left receiving merged orange arrows from Level 3 -->
     <g transform="translate(526, 54)">
       <rect x="0" y="0" width="144" height="84" class="step-box" fill="#ecfdf5" stroke="#6ee7b7"/>
@@ -1597,9 +1597,9 @@ def make_epistasis_levels_unified_5row() -> str:
     <path d="M 0,{hh} L 0,12 Q 0,0 12,0 L {cw-12},0 Q {cw},0 {cw},12 L {cw},{hh} Z" class="hdr-5"/>
     <text x="18" y="30" class="title-text" fill="#6d28d9">Mutant interaction level (finest)</text>
     <text x="{cw-18}" y="30" text-anchor="end" class="desc-text">Isolate mutant-pair-specific effects</text>
-    <line x1="754" y1="54" x2="754" y2="310" class="divider"/>
+    <line x1="782" y1="54" x2="782" y2="310" class="divider"/>
 
-    <g transform="translate(246, 0)">
+    <g transform="translate(274, 0)">
     <!-- Starting point pill receiving merged green arrows from Level 4 -->
     <g transform="translate(534, 52)">
       <rect x="0" y="0" width="320" height="34" class="step-box" fill="#f5f3ff" stroke="#c4b5fd"/>
@@ -1707,7 +1707,7 @@ def make_epistasis_levels_unified_5row() -> str:
   </g>
 
   <!-- ================= UNLABELLED INTER-SUBFIGURE ARROWS (ON TOP OF CARDS) ================= -->
-  <g transform="translate(246, 0)">
+  <g transform="translate(274, 0)">
   <!-- e (Flattened residuals bottom: x=853, y=590) -> f (Floor-corrected data top: x=664, y=752) -->
   <path d="M 853 590 L 853 685 L 664 685 L 664 744" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/>
   <polygon points="659,742 669,742 664,752" fill="#2563eb"/>
