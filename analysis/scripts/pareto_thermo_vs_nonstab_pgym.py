@@ -48,7 +48,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
-from scipy.stats import spearmanr
+from scipy.stats import rankdata, spearmanr
 
 from msr_analysis import models as M
 from msr_analysis import style
@@ -144,6 +144,7 @@ ESM3_INDIGO = {
 
 _THERMO_STATE: dict = {}
 _PGYM_VALSD_STATE: dict = {}
+_CONT_STATE: dict = {}
 
 
 def fit_all_val_zmatch(
@@ -1327,9 +1328,458 @@ Key Takeaways:
     return png_path, pdf_path, ann_path, sd_path
 
 
+# --------------------------------------------------------------------------------------------------
+# 5b. Continuous 2-Way Linear Interpolation Curves (1 - w) * A + w * B Across All 36 Clean Pairs
+# --------------------------------------------------------------------------------------------------
+def _cont_curves_cache_path() -> Path:
+    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'continuous_2way_curves_valsd.pkl'
+
+
+def _fast_spearman_ry(
+    x: np.ndarray,
+    ry_full: np.ndarray,
+    ry_norm: float,
+    y_raw: np.ndarray,
+    all_y_fin: bool,
+    min_n: int = 3,
+) -> float:
+    x_fin = np.isfinite(x)
+    if all_y_fin and bool(x_fin.all()):
+        if np.all(x == x[0]):
+            return np.nan
+        rx = rankdata(x)
+        rx -= rx.mean()
+        nx = float(np.sqrt(np.dot(rx, rx)))
+        return float(np.dot(rx, ry_full) / (nx * ry_norm)) if (nx > 0.0 and ry_norm > 0.0) else np.nan
+    m = x_fin & np.isfinite(y_raw)
+    if int(m.sum()) < min_n:
+        return np.nan
+    xm, ym = x[m], y_raw[m]
+    if np.all(xm == xm[0]) or np.all(ym == ym[0]):
+        return np.nan
+    rx = rankdata(xm)
+    ry = rankdata(ym)
+    rx -= rx.mean()
+    ry -= ry.mean()
+    denom = float(np.sqrt(np.dot(rx, rx) * np.dot(ry, ry)))
+    return float(np.dot(rx, ry) / denom) if denom > 0.0 else np.nan
+
+
+def _prep_y_ranks(y: np.ndarray) -> tuple[np.ndarray, float, bool]:
+    all_fin = bool(np.isfinite(y).all())
+    if all_fin and len(y) > 0:
+        ry = rankdata(y)
+        ry -= ry.mean()
+        rn = float(np.sqrt(np.dot(ry, ry)))
+        return ry, rn, True
+    return np.empty(0, dtype=np.float64), 0.0, False
+
+
+def _blend_with_fallback(pi: np.ndarray, pj: np.ndarray, w: float) -> np.ndarray:
+    """Convex blend (1 - w) * pi + w * pj with 100% variant fallback when one model is NaN."""
+    fi = np.isfinite(pi)
+    fj = np.isfinite(pj)
+    if bool(fi.all()) and bool(fj.all()):
+        return (1.0 - w) * pi + w * pj
+    return np.where(fi & fj, (1.0 - w) * pi + w * pj, np.where(fi, pi, pj))
+
+
+def _eval_pair_weights(
+    Ai: np.ndarray,
+    Aj: np.ndarray,
+    ry: np.ndarray,
+    rn: float,
+    y_raw: np.ndarray,
+    all_y_fin: bool,
+    weights: np.ndarray,
+    min_n: int = 3,
+    s_rho_i: float | None = None,
+    s_rho_j: float | None = None,
+) -> np.ndarray:
+    out = np.empty(len(weights), dtype=np.float64)
+    si_n, sj_n = Ai.shape[0], Aj.shape[0]
+    for wi, w in enumerate(weights):
+        if w == 0.0:
+            out[wi] = s_rho_i if s_rho_i is not None else float(
+                np.nanmean([_fast_spearman_ry(Ai[s], ry, rn, y_raw, all_y_fin, min_n) for s in range(si_n)])
+            )
+        elif w == 1.0:
+            out[wi] = s_rho_j if s_rho_j is not None else float(
+                np.nanmean([_fast_spearman_ry(Aj[s], ry, rn, y_raw, all_y_fin, min_n) for s in range(sj_n)])
+            )
+        else:
+            vals = []
+            for si in range(si_n):
+                pi = Ai[si]
+                for sj in range(sj_n):
+                    comb = _blend_with_fallback(pi, Aj[sj], float(w))
+                    vals.append(_fast_spearman_ry(comb, ry, rn, y_raw, all_y_fin, min_n))
+            out[wi] = float(np.nanmean(vals))
+    return out
+
+
+def _load_pgym_valsd_preds(dms: str, models, cal_s, cal_a, ro_by_i, dms_to_i) -> tuple[np.ndarray, list[np.ndarray]]:
+    tmp_sa1 = RETRAINED / 'thermompnn/predictions/single_additive/seed1/proteingym' / f'{dms}.csv'
+    dt = pd.read_csv(tmp_sa1, usecols=['mut_type_renumbered', 'mutant', 'n_mut', 'pred_single_additive', 'DMS_score'])
+    n_rows = len(dt)
+    y = dt['DMS_score'].to_numpy(dtype=np.float64)
+    has_mm = bool((dt['n_mut'] > 1).any())
+    has_dbl = bool((dt['n_mut'] == 2).any())
+    mut_s = dt['mutant'].astype(str)
+    ren_s = dt['mut_type_renumbered'].astype(str)
+    cal = cal_a if has_mm else cal_s
+
+    def _map_col(fp: Path, key_col: str, val_col: str, target_s: pd.Series, negate: bool = False) -> np.ndarray:
+        d = pd.read_csv(fp, usecols=[key_col, val_col]).drop_duplicates(key_col)
+        s = d.set_index(key_col)[val_col]
+        v = target_s.map(s).to_numpy(dtype=np.float64)
+        return -v if negate else v
+
+    preds_list: list[np.ndarray] = []
+    for m_name in models:
+        if m_name == 'ProSST':
+            pm_f = PUBLIC / 'prosst_multi/dual_unmasked/proteingym_multi' / f'{dms}.csv.gz'
+            if has_mm and pm_f.exists():
+                v = _map_col(pm_f, 'mutant', 'comb_pred', mut_s)
+            else:
+                v = _map_col(PUBLIC / 'proteingym_published' / f'{dms}.csv', 'mutant', 'ProSST-2048', mut_s)
+            arr = v[None, :]
+        elif m_name == 'ProteinMPNN':
+            arrs = []
+            for rdir in ('fast', 'fast_seed1', 'fast_seed2'):
+                fp = PUBLIC / 'proteinmpnn/proteingym' / rdir / f'{dms}.csv'
+                arrs.append(_map_col(fp, 'mutant', 'mpnn_score', mut_s) if fp.exists() else np.full(n_rows, np.nan))
+            arr = np.vstack(arrs)
+        elif m_name == 'ESM3-small-open':
+            e3_cb = ESM3_S0_PGYM_COMB / f'{dms}.csv'
+            e3_wt = ESM3_S0_PGYM_WT / f'{dms}.csv'
+            if has_mm and e3_cb.exists():
+                v = _map_col(e3_cb, 'mut_type_renumbered', 'combined_pred', ren_s)
+            elif e3_wt.exists():
+                v = _map_col(e3_wt, 'mut_type_renumbered', 'wt_lora_pred', ren_s)
+            else:
+                v = np.full(n_rows, np.nan)
+            arr = v[None, :]
+        elif m_name in ('ESM-MSR σ=0.5', 'ESM-MSR'):
+            sigma = 0.5 if '0.5' in m_name else 1.0
+            arrs = []
+            for k in SEEDS:
+                fc = _comb_csv_path('FINAL_p0', k, dms, sigma) if has_mm else None
+                if fc is not None and fc.exists():
+                    v = _map_col(fc, 'mut_type_renumbered', 'combined_pred', ren_s)
+                else:
+                    fw = _wt_csv_path('FINAL_p0', k, dms, sigma, include_fallback_small=True)
+                    v = _map_col(fw, 'mut_type_renumbered', 'wt_lora_pred', ren_s) if (fw is not None and fw.exists()) else np.full(n_rows, np.nan)
+                arrs.append(v)
+            arr = np.vstack(arrs)
+        elif m_name == 'MutateEverything':
+            arrs = []
+            for k in SEEDS:
+                if has_mm:
+                    fp = RETRAINED / f'mutate_everything/predictions/stage2/seed{k}/proteingym' / f'{dms}.csv'
+                    if fp.exists():
+                        dme = pd.read_csv(fp, usecols=['mut_info', 'ddg_pred'])
+                        t_s = ren_s if dme['mut_info'].isin(set(ren_s)).mean() >= dme['mut_info'].isin(set(mut_s)).mean() else mut_s
+                        s_map = dme.drop_duplicates('mut_info').set_index('mut_info')['ddg_pred']
+                        v = -t_s.map(s_map).to_numpy(dtype=np.float64)
+                    else:
+                        v = np.full(n_rows, np.nan)
+                else:
+                    fp = RETRAINED / f'mutate_everything/predictions/stage1/seed{k}/proteingym' / f'{dms}.csv'
+                    v = _map_col(fp, 'mut_type_renumbered', 'pred_combined', ren_s) if fp.exists() else np.full(n_rows, np.nan)
+                arrs.append(v)
+            arr = np.vstack(arrs)
+        elif m_name == 'ThermoMPNN':
+            arrs = []
+            for k in SEEDS:
+                if has_dbl:
+                    fp = RETRAINED / f'thermompnn/predictions/epistatic_corrected/seed{k}/proteingym' / f'{dms}.csv'
+                    if fp.exists():
+                        dtd = pd.read_csv(fp, usecols=['mut_type_renumbered', 'n_mut', 'pred_single_additive', 'pred_combined']).drop_duplicates('mut_type_renumbered')
+                        dtd['v'] = np.where(dtd['n_mut'] == 2, dtd['pred_combined'], dtd['pred_single_additive'])
+                        v = ren_s.map(dtd.set_index('mut_type_renumbered')['v']).to_numpy(dtype=np.float64)
+                    else:
+                        v = np.full(n_rows, np.nan)
+                else:
+                    fp = RETRAINED / f'thermompnn/predictions/single_additive/seed{k}/proteingym' / f'{dms}.csv'
+                    v = _map_col(fp, 'mut_type_renumbered', 'pred_single_additive', ren_s) if fp.exists() else np.full(n_rows, np.nan)
+                arrs.append(v)
+            arr = np.vstack(arrs)
+        elif m_name == 'SPURS':
+            scol = 'SPURS_multi' if has_mm else 'SPURS_single_additive'
+            arrs = []
+            for k in SEEDS:
+                fp = RETRAINED / f'spurs/predictions/seed{k}/proteingym' / f'{dms}.csv'
+                v = _map_col(fp, 'mut_type_renumbered', scol, ren_s) if fp.exists() else np.full(n_rows, np.nan)
+                arrs.append(v)
+            arr = np.vstack(arrs)
+        elif m_name == 'Rosetta':
+            idx_i = dms_to_i.get(dms, -1)
+            rmaps = ro_by_i.get(idx_i)
+            arrs = []
+            for s_idx in range(3):
+                if rmaps is None:
+                    arrs.append(np.full(n_rows, np.nan, dtype=np.float64))
+                    continue
+                rmap = rmaps[s_idx]
+                if not has_mm:
+                    v = mut_s.str[1:].map(rmap).to_numpy(dtype=np.float64)
+                else:
+                    v = np.empty(n_rows, dtype=np.float64)
+                    for r_i, m_str in enumerate(mut_s):
+                        tot = 0.0
+                        ok_m = True
+                        for tok in m_str.split(':'):
+                            val = rmap.get(tok[1:])
+                            if val is None:
+                                ok_m = False
+                                break
+                            tot += val
+                        v[r_i] = tot if ok_m else np.nan
+                arrs.append(v)
+            arr = np.vstack(arrs)
+        else:
+            raise ValueError(f'Unknown model: {m_name}')
+        a, b = cal[m_name]
+        preds_list.append(a * arr + b)
+    return y, preds_list
+
+
+def _cont_small_assay_worker(dms: str) -> tuple[str, dict[tuple[int, int], np.ndarray]]:
+    models = _CONT_STATE['models']
+    pair_weights = _CONT_STATE['pair_weights']
+    y, preds_list = _load_pgym_valsd_preds(
+        dms, models, _CONT_STATE['cal_s'], _CONT_STATE['cal_a'], _CONT_STATE['ro_by_i'], _CONT_STATE['dms_to_i'],
+    )
+    ry, rn, all_y_fin = _prep_y_ranks(y)
+    n = len(models)
+    s_rho = [
+        float(np.nanmean([_fast_spearman_ry(preds_list[i][s], ry, rn, y, all_y_fin, 3) for s in range(preds_list[i].shape[0])]))
+        for i in range(n)
+    ]
+    res: dict[tuple[int, int], np.ndarray] = {}
+    for (i, j), ws in pair_weights.items():
+        res[(i, j)] = _eval_pair_weights(
+            preds_list[i], preds_list[j], ry, rn, y, all_y_fin, ws, min_n=3, s_rho_i=s_rho[i], s_rho_j=s_rho[j],
+        )
+    return dms, res
+
+
+def _cont_large_pair_worker(pair_ij: tuple[int, int]) -> tuple[tuple[int, int], np.ndarray]:
+    i, j = pair_ij
+    ws = _CONT_STATE['pair_weights'][(i, j)]
+    s_rho = _CONT_STATE['large_s_rho']
+    arr = _eval_pair_weights(
+        _CONT_STATE['large_preds'][i], _CONT_STATE['large_preds'][j],
+        _CONT_STATE['large_ry'], _CONT_STATE['large_rn'],
+        _CONT_STATE['large_y'], _CONT_STATE['large_all_fin'],
+        ws, min_n=3, s_rho_i=s_rho[i], s_rho_j=s_rho[j],
+    )
+    return (i, j), arr
+
+
+def compute_continuous_2way_curves(
+    *,
+    workers: int = 12,
+    refresh: bool = False,
+) -> dict:
+    """Compute (or load cached) continuous linear interpolation curves (1 - w) * A + w * B
+    across ALL 36 clean 2-way pairs (100% variant fallback; zero missing-variant selection bias).
+
+    Evaluates all 36 pairs on a 0.05 weight grid (21 weights), and refines the frontier contenders
+    on a 0.02 weight grid (51 weights) so the continuous Pareto frontier curves are silky-smooth.
+    """
+    cache_pkl = _cont_curves_cache_path()
+    models = list(CLEAN9_MODELS)
+    if cache_pkl.exists() and not refresh:
+        with open(cache_pkl, 'rb') as fh:
+            c = pickle.load(fh)
+        if c.get('models') == models and c.get('fallback_100pct') is True:
+            return c
+
+    print('  Computing continuous 2-way Val-SD interpolation curves across all 36 clean pairs...', flush=True)
+    fr_val = load_frame('tsuboyama_capped_val', heldout=True)
+    cal_s = fit_all_val_zmatch(fr_val, models, singles_only=True)
+    cal_a = fit_all_val_zmatch(fr_val, models, singles_only=False)
+
+    n = len(models)
+    coarse_w = np.round(np.linspace(0.0, 1.0, 21), 4)
+    fine_w = np.round(np.linspace(0.0, 1.0, 51), 4)
+    fine_pairs = {
+        ('ProSST', 'ESM-MSR σ=0.5'),
+        ('ProSST', 'ESM-MSR'),
+        ('ProSST', 'MutateEverything'),
+        ('ESM-MSR σ=0.5', 'MutateEverything'),
+        ('ESM-MSR', 'MutateEverything'),
+    }
+    pair_weights: dict[tuple[int, int], np.ndarray] = {}
+    for i in range(n):
+        for j in range(i + 1, n):
+            is_fine = ((models[i], models[j]) in fine_pairs) or ((models[j], models[i]) in fine_pairs)
+            pair_weights[(i, j)] = fine_w if is_fine else coarse_w
+
+    # 1. External Thermostability (8 clean sets pooled & deduplicated)
+    frames = {ds: load_frame(ds, heldout=True) for ds in EXT8}
+    n_seeds = [int(frames['s461'].preds[M.BY_NAME[m].single].shape[0]) for m in models]
+    meta_parts = []
+    seed_parts = {(m, s): [] for m, ns in zip(models, n_seeds) for s in range(ns)}
+    for ds in EXT8:
+        fr = frames[ds]
+        sp = fr.spine
+        use = sp['use'].to_numpy() & np.isfinite(sp['y'].to_numpy(dtype=np.float64))
+        meta_parts.append(pd.DataFrame({'id': sp['id'].astype(str).to_numpy()[use], 'y': sp['y'].to_numpy(dtype=np.float64)[use]}))
+        for m, ns in zip(models, n_seeds):
+            arr = _extract_model_seeds(fr, m, singles_only=(ds != 'ptmul'), tobit_msr=False)[:, use]
+            a, b = cal_a[m]
+            arr = a * arr + b
+            for s in range(ns):
+                seed_parts[(m, s)].append(arr[s])
+    meta_df = pd.concat(meta_parts, ignore_index=True)
+    for (m, s), lst in seed_parts.items():
+        meta_df[f'__{m}__s{s}'] = np.concatenate(lst)
+    agg = {'y': ('y', 'mean')}
+    for m, ns in zip(models, n_seeds):
+        for s in range(ns):
+            c = f'__{m}__s{s}'
+            agg[c] = (c, 'mean')
+    dedup = meta_df.groupby('id', sort=False).agg(**agg).reset_index()
+    y_th = dedup['y'].to_numpy(dtype=np.float64)
+    ry_th, rn_th, fin_th = _prep_y_ranks(y_th)
+    th_preds = [
+        np.vstack([dedup[f'__{m}__s{s}'].to_numpy(dtype=np.float64) for s in range(ns)])
+        for m, ns in zip(models, n_seeds)
+    ]
+    th_s_rho = [
+        float(np.nanmean([_fast_spearman_ry(th_preds[i][s], ry_th, rn_th, y_th, fin_th, 5) for s in range(th_preds[i].shape[0])]))
+        for i in range(n)
+    ]
+    th_curves: dict[tuple[int, int], np.ndarray] = {}
+    for (i, j), ws in pair_weights.items():
+        th_curves[(i, j)] = _eval_pair_weights(
+            th_preds[i], th_preds[j], ry_th, rn_th, y_th, fin_th, ws, min_n=5, s_rho_i=th_s_rho[i], s_rho_j=th_s_rho[j],
+        )
+
+    # 2. Non-Stability ProteinGym (139 unseen assays, 4-category macro avg)
+    ref176 = pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)
+    ref_ns = ref176[ref176['category'].isin(NONSTAB_CATS)]
+    dms_ids = list(ref_ns.index)
+    cats = ref_ns['category'].astype(str)
+    unips = ref_ns['uniprot'].astype(str)
+
+    small_dms, large_dms = [], []
+    for dms in dms_ids:
+        fp = RETRAINED / 'thermompnn/predictions/single_additive/seed1/proteingym' / f'{dms}.csv'
+        if fp.stat().st_size > 2_000_000:
+            large_dms.append(dms)
+        else:
+            small_dms.append(dms)
+
+    ref_full = pd.read_csv(PGYM_REF_CSV)
+    dms_to_i = {str(d): int(i) for i, d in enumerate(ref_full['DMS_id'])}
+    ro_raw = pd.read_csv(PUBLIC / 'rosetta/raw_narval/proteingym_cartesian_preds_3iter.csv')
+    if 'Unnamed: 0' in ro_raw.columns and 'protein' not in ro_raw.columns:
+        ro_raw = ro_raw.rename(columns={'Unnamed: 0': 'protein'})
+    kp = ro_raw['protein'].astype(str).str.extract(r'^P(?P<i>\d+)_(?P<pm>.+)$')
+    ro_raw = ro_raw.assign(i=kp['i'].astype(int), pm=kp['pm'])
+    need_is = {dms_to_i[d] for d in dms_ids if d in dms_to_i}
+    ro_sub = ro_raw[ro_raw['i'].isin(need_is)]
+    ro_by_i: dict[int, list[dict[str, float]]] = {}
+    for idx_i, g in ro_sub.groupby('i', sort=False):
+        g_ded = g.drop_duplicates('pm')
+        pms = g_ded['pm'].to_numpy()
+        maps = []
+        for k in (1, 2, 3):
+            vals = g_ded[f'cartesian_ddg_{k}'].to_numpy(dtype=np.float64) / 2.94
+            maps.append({pm: float(v) for pm, v in zip(pms, vals) if np.isfinite(v)})
+        ro_by_i[int(idx_i)] = maps
+
+    _CONT_STATE['models'] = models
+    _CONT_STATE['cal_s'] = cal_s
+    _CONT_STATE['cal_a'] = cal_a
+    _CONT_STATE['ro_by_i'] = ro_by_i
+    _CONT_STATE['dms_to_i'] = dms_to_i
+    _CONT_STATE['pair_weights'] = pair_weights
+
+    assay_res: dict[str, dict[tuple[int, int], np.ndarray]] = {}
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        for dms, res in ex.map(_cont_small_assay_worker, small_dms):
+            assay_res[dms] = res
+
+    all_pairs = list(pair_weights.keys())
+    for dms in large_dms:
+        y, preds_list = _load_pgym_valsd_preds(dms, models, cal_s, cal_a, ro_by_i, dms_to_i)
+        ry, rn, all_y_fin = _prep_y_ranks(y)
+        s_rho = [
+            float(np.nanmean([_fast_spearman_ry(preds_list[i][s], ry, rn, y, all_y_fin, 3) for s in range(preds_list[i].shape[0])]))
+            for i in range(n)
+        ]
+        _CONT_STATE['large_y'] = y
+        _CONT_STATE['large_ry'] = ry
+        _CONT_STATE['large_rn'] = rn
+        _CONT_STATE['large_all_fin'] = all_y_fin
+        _CONT_STATE['large_preds'] = preds_list
+        _CONT_STATE['large_s_rho'] = s_rho
+        res_lg: dict[tuple[int, int], np.ndarray] = {}
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            for pair_ij, arr in ex.map(_cont_large_pair_worker, all_pairs):
+                res_lg[pair_ij] = arr
+        assay_res[dms] = res_lg
+
+    pg_curves: dict[tuple[int, int], np.ndarray] = {}
+    for pair_ij in all_pairs:
+        arr = np.stack([assay_res[d][pair_ij] for d in dms_ids], axis=0)
+        cat_means = []
+        for c_nm in NONSTAB_CATS:
+            mask = np.flatnonzero((cats == c_nm).to_numpy())
+            u_df = pd.DataFrame({'u': unips.iloc[mask].to_numpy(), 'idx': mask})
+            u_means = [np.nanmean(arr[sub['idx'].to_numpy()], axis=0) for _, sub in u_df.groupby('u', sort=False)]
+            cat_means.append(np.nanmean(np.stack(u_means, axis=0), axis=0))
+        pg_curves[pair_ij] = np.mean(np.stack(cat_means, axis=0), axis=0)
+
+    # Assemble tidy continuous curve dict keyed by '{mi}__{mj}'
+    curves: dict[str, dict] = {}
+    all_pts_x, all_pts_y, all_meta = [], [], []
+    for (i, j), ws in pair_weights.items():
+        pkey = f'{models[i]}__{models[j]}'
+        tx = th_curves[(i, j)]
+        py = pg_curves[(i, j)]
+        curves[pkey] = dict(
+            model_a=models[i],
+            model_b=models[j],
+            weights=ws,
+            thermo=tx,
+            nonstab=py,
+        )
+        for wi in range(len(ws)):
+            all_pts_x.append(float(tx[wi]))
+            all_pts_y.append(float(py[wi]))
+            all_meta.append((pkey, wi))
+
+    pf_mask = _pareto_mask(np.array(all_pts_x, dtype=np.float64), np.array(all_pts_y, dtype=np.float64))
+    for pkey, d in curves.items():
+        d['is_pareto'] = np.zeros(len(d['weights']), dtype=bool)
+    for is_p, (pkey, wi) in zip(pf_mask, all_meta):
+        if is_p:
+            curves[pkey]['is_pareto'][wi] = True
+
+    out = dict(
+        models=models,
+        fallback_100pct=True,
+        curves=curves,
+    )
+    atomic_pickle_dump(out, cache_pkl)
+    print(f'  Saved continuous 2-way curve cache: {cache_pkl}', flush=True)
+    return out
+
+
 def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6, seed: int = 42) -> dict:
-    """Draw External Thermostability vs. Non-Stability ProteinGym (Singles + 2-Way Pairwise Pareto)
+    """Draw External Thermostability vs. Non-Stability ProteinGym (Singles + Continuous 2-Way Pareto)
     tuned for Main-Text Figure 3 Panel d (wide ~2.2:1 aspect ratio).
+
+    Evaluates continuous convex blends (1 - w) * A + w * B for w in [0, 1] across all C(9, 2) = 36
+    clean pairs (100% variant fallback, scale-invariant under Spearman's rho), plotting the exact
+    continuous 2-way Pareto frontier curves (colored by MSA-free vs. MSA) alongside 50/50 anchors
+    with light 95% bootstrap CIs and subtle background 50/50 non-frontier pairs.
     """
     misc_dir = results_dir('99_misc/pareto_thermo_nonstab', create=True)
     bundle_path = misc_dir / f'pareto_thermo_vs_nonstab_bundle_valsd_B{B}.pkl'
@@ -1345,40 +1795,60 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         bundle = dict(B=B, scaling='val_sd_all', thermo=thermo, pgym=pgym)
         atomic_pickle_dump(bundle, bundle_path)
 
+    cont = compute_continuous_2way_curves(workers=max(6, workers))
+    curves = cont['curves']
+
     single_df, pair_df = build_tables(bundle)
     c9_df = single_df[single_df['group'] == 'canonical_clean9']
     pf_s = c9_df[c9_df['is_pareto_clean9']].sort_values('thermo', ascending=False)
-    pf_p = pair_df[pair_df['is_pareto_pairs']].sort_values('thermo', ascending=False)
+
+    # Identify the exact pairs surviving on the continuous 2-way Pareto frontier across all 36 pairs
+    cont_pf_keys = [pkey for pkey, d in curves.items() if bool(d['is_pareto'].any())]
+    cont_pf_set = set(cont_pf_keys)
 
     ax.grid(color=style.GRID, lw=0.6, zorder=0)
 
-    # 1. Single-model Pareto staircase (dashed) & Pairwise 2-way Pareto staircase (solid crimson)
+    # 1. Single-model Pareto staircase (dashed) & ESM-MSR LoRA-scale sigma trajectory (dotted)
     sx_s, sy_s = _staircase_coords(pf_s['thermo'].to_numpy(), pf_s['nonstab'].to_numpy())
-    sx_p, sy_p = _staircase_coords(pf_p['thermo'].to_numpy(), pf_p['nonstab'].to_numpy())
-    ax.plot(sx_s, sy_s, color='#333333', lw=1.6, ls='--', alpha=0.82, zorder=5)
-    ax.plot(sx_p, sy_p, color='#b03a2e', lw=2.1, ls='-', alpha=0.92, zorder=6)
+    ax.plot(sx_s, sy_s, color='#444444', lw=1.1, ls='--', alpha=0.62, zorder=5)
 
-    # 2. Dotted ESM-MSR LoRA-scale sigma trajectory (σ = 0 -> 0.5 -> 1.0) bridging Panel c -> Panel d
     traj_keys = ['ESM-MSR σ=0', 'ESM-MSR σ=0.5', 'ESM-MSR']
     ax.plot(
         [float(single_df.loc[k, 'thermo']) for k in traj_keys],
         [float(single_df.loc[k, 'nonstab']) for k in traj_keys],
-        color='#555555', lw=1.6, ls=':', alpha=0.88, zorder=5,
+        color='#555555', lw=1.1, ls=':', alpha=0.68, zorder=5,
     )
     s0 = single_df.loc['ESM-MSR σ=0']
     ax.scatter(
-        float(s0['thermo']), float(s0['nonstab']), s=54, marker='s',
-        facecolor='#7f8c8d', edgecolor='#ffffff', linewidth=0.75, zorder=8,
+        float(s0['thermo']), float(s0['nonstab']), s=28, marker='s',
+        facecolor='#7f8c8d', edgecolor='#ffffff', linewidth=0.5, zorder=8,
     )
 
-    # 3. Non-Pareto 2-way ensembles (subtle diamonds)
-    non_pf = pair_df[~pair_df['is_pareto_pairs']]
-    for _, row in non_pf.iterrows():
-        col, alph = ('#a569bd', 0.60) if row['has_prosst'] else (('#5d6d7e', 0.54) if row['has_msr'] else ('#aeb6bf', 0.46))
+    # 2. Subtle background 50/50 dots for the 32 non-frontier pairs (shows full 36-pair sweep)
+    for pkey, row in pair_df.iterrows():
+        if pkey in cont_pf_set:
+            continue
+        col, alph = ('#a569bd', 0.38) if row['has_prosst'] else (('#5d6d7e', 0.34) if row['has_msr'] else ('#aeb6bf', 0.30))
         ax.scatter(
-            float(row['thermo']), float(row['nonstab']), s=38, marker='D',
-            facecolor=col, edgecolor='#ffffff', linewidth=0.45, alpha=alph, zorder=4,
+            float(row['thermo']), float(row['nonstab']), s=18, marker='D',
+            facecolor=col, edgecolor='#ffffff', linewidth=0.3, alpha=alph, zorder=3,
         )
+
+    # 3. Continuous 2-way linear interpolation curves (1 - w) * A + w * B for the frontier pairs:
+    #    - faint full w in [0, 1] trajectory connecting the two endpoints
+    #    - crisp solid curve along the exact Pareto-undominated segment (crimson = MSA-free, green = MSA)
+    COL_NO_MSA = '#b03a2e'
+    COL_MSA = '#1e8449'
+    for pkey in cont_pf_keys:
+        d = curves[pkey]
+        tx, py, is_p = d['thermo'], d['nonstab'], d['is_pareto']
+        uses_msa = ('MutateEverything' in (d['model_a'], d['model_b']))
+        col = COL_MSA if uses_msa else COL_NO_MSA
+        # Faint full convex interpolation arc between endpoints
+        ax.plot(tx, py, color=col, lw=0.85, ls='-', alpha=0.22, zorder=4)
+        # Bold Pareto-undominated segment
+        idx = np.flatnonzero(is_p)
+        ax.plot(tx[idx], py[idx], color=col, lw=1.85, ls='-', alpha=0.90, solid_capstyle='round', zorder=8)
 
     # 4. 9 clean canonical single models (canonical colors & modality shapes)
     for key, row in c9_df.iterrows():
@@ -1387,61 +1857,78 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         mk = MODALITY_MARKER[key]
         is_pf_s = bool(row['is_pareto_clean9'])
         ax.scatter(
-            xv, yv, s=74 if is_pf_s else 58, marker=mk, facecolor=col,
-            edgecolor='#111111' if (is_pf_s and key != 'ESM-MSR') else '#ffffff',
-            linewidth=1.0 if is_pf_s else 0.7, alpha=0.95 if is_pf_s else 0.88,
-            zorder=8 if is_pf_s else 7,
+            xv, yv, s=38 if is_pf_s else 28, marker=mk, facecolor=col,
+            edgecolor='#222222' if (is_pf_s and key != 'ESM-MSR') else '#ffffff',
+            linewidth=0.7 if is_pf_s else 0.5, alpha=0.92 if is_pf_s else 0.85,
+            zorder=9 if is_pf_s else 7,
         )
 
-    # 5. 5 Pareto-optimal 2-way ensembles (crimson diamonds + 95% bootstrap whiskers)
-    for _, row in pf_p.iterrows():
+    # 5. Representative 50/50 anchor markers + light 95% bootstrap CIs on each continuous frontier pair
+    for pkey in cont_pf_keys:
+        row = pair_df.loc[pkey]
         xv, yv = float(row['thermo']), float(row['nonstab'])
         xlo, xhi = float(row['thermo_lo']), float(row['thermo_hi'])
         ylo, yhi = float(row['nonstab_lo']), float(row['nonstab_hi'])
+        uses_msa = bool(row['has_me'])
+        col = COL_MSA if uses_msa else COL_NO_MSA
+        fc = '#239b56' if uses_msa else '#c0392b'
+        mk = '^' if uses_msa else 'D'
+        sz = 38 if uses_msa else 34
         ax.errorbar(
             xv, yv,
             xerr=[[max(0.0, xv - xlo)], [max(0.0, xhi - xv)]],
             yerr=[[max(0.0, yv - ylo)], [max(0.0, yhi - yv)]],
-            fmt='none', ecolor='#b03a2e', elinewidth=1.3, alpha=0.45, capsize=0, zorder=9,
+            fmt='none', ecolor=col, elinewidth=0.80, alpha=0.22, capsize=0, zorder=9,
         )
         ax.scatter(
-            xv, yv, s=86, marker='D', facecolor='#c0392b',
-            edgecolor='#111111', linewidth=1.05, zorder=11,
+            xv, yv, s=sz, marker=mk, facecolor=fc,
+            edgecolor='#222222', linewidth=0.70, zorder=11,
         )
 
-    # 6. Wide-aspect non-overlapping annotations for the Val-SD pairwise Pareto frontier models
-    pair_label_specs = {
-        'ProSST__ESM-MSR σ=0.5': ('ProSST + ESM-MSR σ = 0.5', (0.506, 0.514), 'right', 'bottom'),
-        'ProSST__ESM-MSR': ('ProSST + ESM-MSR', (0.585, 0.520), 'center', 'bottom'),
-        'ProSST__MutateEverything': ('ProSST + Mutate Everything', (0.654, 0.500), 'left', 'bottom'),
-        'ESM3-small-open__MutateEverything': ('ESM3-small-open +\nMutate Everything', (0.532, 0.456), 'right', 'bottom'),
-        'ESM-MSR σ=0.5__MutateEverything': ('ESM-MSR σ = 0.5 +\nMutate Everything', (0.686, 0.466), 'left', 'center'),
-        'ESM-MSR__MutateEverything': ('ESM-MSR +\nMutate Everything', (0.696, 0.427), 'left', 'center'),
+    # 6. Spacious non-overlapping annotations for the 4 continuous Pareto frontier curves
+    cont_label_specs = {
+        'ProSST__ESM-MSR σ=0.5': (
+            'ProSST ↔ ESM-MSR σ = 0.5', (0.505, 0.514), 'right', 'bottom', COL_NO_MSA, None,
+        ),
+        'ProSST__ESM-MSR': (
+            'ProSST ↔ ESM-MSR', (0.625, 0.512), 'left', 'bottom', COL_NO_MSA, 0.50,
+        ),
+        'ESM-MSR σ=0.5__MutateEverything': (
+            'ESM-MSR σ = 0.5 ↔\nMutate Everything', (0.684, 0.468), 'left', 'center', COL_MSA, 0.50,
+        ),
+        'ESM-MSR__MutateEverything': (
+            'ESM-MSR ↔\nMutate Everything', (0.696, 0.427), 'left', 'center', COL_MSA, 0.50,
+        ),
     }
-    for pkey, (txt, (tx, ty), ha, va) in pair_label_specs.items():
-        if pkey not in pair_df.index or not bool(pair_df.loc[pkey, 'is_pareto_pairs']):
+    for pkey, (txt, (tx, ty), ha, va, col_t, w_pt) in cont_label_specs.items():
+        if pkey not in cont_pf_set:
             continue
-        xv, yv = float(pair_df.loc[pkey, 'thermo']), float(pair_df.loc[pkey, 'nonstab'])
+        if w_pt is None:
+            xv, yv = float(pair_df.loc[pkey, 'thermo']), float(pair_df.loc[pkey, 'nonstab'])
+        else:
+            d = curves[pkey]
+            wi = int(np.argmin(np.abs(d['weights'] - w_pt)))
+            xv, yv = float(d['thermo'][wi]), float(d['nonstab'][wi])
         ax.annotate(
             txt, (xv, yv), xytext=(tx, ty), textcoords='data',
-            fontsize=7.9, fontweight='bold', color='#922b21', ha=ha, va=va,
-            arrowprops=dict(arrowstyle='-', color='#b03a2e', lw=0.8, shrinkA=1.2, shrinkB=5.0),
-            bbox=dict(fc='white', ec='none', alpha=0.86, pad=0.4),
+            fontsize=7.9, fontweight='bold', color=col_t, ha=ha, va=va,
+            arrowprops=dict(arrowstyle='-', color=col_t, lw=0.68, alpha=0.78, shrinkA=1.2, shrinkB=3.6),
+            bbox=dict(fc='white', ec='none', alpha=0.86, pad=0.35),
             zorder=13,
         )
 
     # 7. Clean non-overlapping annotations for the single models + ESM-MSR σ = 0
     single_label_specs = {
         'ProSST': ('ProSST', (0.411, 0.482), 'center', 'bottom', 'bold', _model_color('ProSST')),
-        'ESM3-small-open': ('ESM3-small-open', (0.402, 0.427), 'right', 'center', 'semibold', _model_color('ESM3-small-open')),
-        'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.376, 0.392), 'right', 'top', 'bold', '#555555'),
-        'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.524, 0.422), 'right', 'top', 'bold', '#333333'),
-        'ESM-MSR': ('ESM-MSR', (0.652, 0.403), 'left', 'top', 'bold', '#000000'),
+        'ESM3-small-open': ('ESM3-small-open', (0.365, 0.433), 'center', 'center', 'semibold', _model_color('ESM3-small-open')),
+        'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.386, 0.378), 'center', 'top', 'bold', '#555555'),
+        'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.514, 0.405), 'right', 'top', 'bold', '#333333'),
+        'ESM-MSR': ('ESM-MSR', (0.652, 0.402), 'left', 'top', 'bold', '#000000'),
         'MutateEverything': ('Mutate Everything', (0.664, 0.376), 'left', 'center', 'semibold', _model_color('MutateEverything')),
         'SPURS': ('SPURS', (0.558, 0.377), 'right', 'center', 'semibold', _model_color('SPURS')),
         'ThermoMPNN': ('ThermoMPNN', (0.620, 0.344), 'left', 'top', 'semibold', _model_color('ThermoMPNN')),
         'ProteinMPNN': ('ProteinMPNN', (0.480, 0.354), 'left', 'center', 'semibold', _model_color('ProteinMPNN')),
-        'Rosetta': ('Rosetta', (0.688, 0.314), 'left', 'center', 'semibold', _model_color('Rosetta')),
+        'Rosetta': ('Rosetta', (0.624, 0.305), 'left', 'center', 'semibold', _model_color('Rosetta')),
     }
     for key, (txt, (tx, ty), ha, va, fw, col_t) in single_label_specs.items():
         row_s = single_df.loc[key]
@@ -1449,33 +1936,35 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         ax.annotate(
             txt, (xv, yv), xytext=(tx, ty), textcoords='data',
             fontsize=7.7, fontweight=fw, color=col_t, ha=ha, va=va,
-            arrowprops=dict(arrowstyle='-', color='#888888', lw=0.65, shrinkA=1.2, shrinkB=4.2),
+            arrowprops=dict(arrowstyle='-', color='#888888', lw=0.60, shrinkA=1.2, shrinkB=3.4),
             bbox=dict(fc='white', ec='none', alpha=0.84, pad=0.35),
             zorder=12,
         )
 
+    n_no_msa_pf = sum(1 for k in cont_pf_keys if 'MutateEverything' not in k)
+    n_msa_pf = len(cont_pf_keys) - n_no_msa_pf
     legend_handles = [
-        Line2D([0], [0], color='#b03a2e', lw=2.0, ls='-', label=f'2-way Pareto frontier ({len(pf_p)} of {len(pair_df)} pairs)'),
-        Line2D([0], [0], color='#333333', lw=1.55, ls='--', label=f'Single-model frontier ({len(pf_s)} of {len(c9_df)} clean)'),
-        Line2D([0], [0], color='#555555', lw=1.55, ls=':', label='ESM-MSR σ = 0 → 0.5 → 1.0'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#c0392b', markeredgecolor='#111111', markeredgewidth=0.9, markersize=6.4, label='Pareto 2-way ensemble'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#a569bd', markeredgecolor='none', markersize=5.6, alpha=0.72, label='Other pair (incl. ProSST)'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#5d6d7e', markeredgecolor='none', markersize=5.6, alpha=0.65, label='Other pair (incl. ESM-MSR / other)'),
-        Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='none', markersize=5.6, label='Single model (no MSA; △ = MSA)'),
+        Line2D([0], [0], color=COL_NO_MSA, lw=1.85, ls='-', label=f'2-way Pareto, no MSA ({n_no_msa_pf} pairs; w ∈ [0, 1])'),
+        Line2D([0], [0], color=COL_MSA, lw=1.85, ls='-', label=f'2-way Pareto, with MSA ({n_msa_pf} pairs; w ∈ [0, 1])'),
+        Line2D([0], [0], color='#444444', lw=1.1, ls='--', alpha=0.72, label=f'Single-model frontier ({len(pf_s)} of {len(c9_df)} clean)'),
+        Line2D([0], [0], color='#555555', lw=1.1, ls=':', alpha=0.75, label='ESM-MSR σ = 0 → 0.5 → 1.0'),
+        Line2D([0], [0], marker='D', color='none', markerfacecolor='#c0392b', markeredgecolor='#222222', markeredgewidth=0.65, markersize=4.6, label='50/50 anchor + 95% CI (no MSA; ▲ = MSA)'),
+        Line2D([0], [0], marker='D', color='none', markerfacecolor='#8e7fa3', markeredgecolor='none', markersize=3.8, alpha=0.48, label=f'Other 2-way pair, 50/50 ({len(pair_df) - len(cont_pf_keys)} of {len(pair_df)})'),
+        Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='none', markersize=4.4, label='Single model (no MSA; ▲ = MSA)'),
     ]
     ax.legend(
         handles=legend_handles, loc='lower left', ncol=2, frameon=True,
         facecolor='white', edgecolor='#cccccc', framealpha=0.96,
-        fontsize=6.9, handlelength=1.35, columnspacing=0.65, handletextpad=0.35, borderpad=0.34, labelspacing=0.26,
+        fontsize=6.8, handlelength=1.35, columnspacing=0.65, handletextpad=0.35, borderpad=0.34, labelspacing=0.26,
     )
 
     ax.set_xlabel("External thermostability: pooled Spearman's ρ (8 clean sets, n = 9,410)", fontsize=9.2)
     ax.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=9.0)
     ax.set_xlim(0.310, 0.795)
-    ax.set_ylim(0.246, 0.548)
+    ax.set_ylim(0.246, 0.540)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
-    return dict(n_singles=len(c9_df), n_pairs=len(pair_df), pareto_pairs=list(pf_p['label']))
+    return dict(n_singles=len(c9_df), n_pairs=len(pair_df), pareto_pairs=cont_pf_keys)
 
 
 # --------------------------------------------------------------------------------------------------
