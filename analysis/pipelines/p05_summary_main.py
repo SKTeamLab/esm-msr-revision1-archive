@@ -844,30 +844,32 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     D_th = th['S'].assign(order=th['S']['dataset'].map(order_map), msr_p0_seed_mean=th['S']['dataset'].map(th['val'])).sort_values(['order', 'model'])
     atomic_to_csv(D_th, out_sum / 'thermostability_sets.csv', index=False, float_format='%.4f')
 
-    # Main-text Figure 3 (near-square 4-panel semi-reverted layout:
+    # Main-text Figure 3 (portrait 3-row layout:
     #   Row 1 (full width): a (External thermostability, 8 datasets)
-    #   Row 2 (left):       b (All 4 held-out benchmarks: MGnify, Rocklin, ProteinGym, Domainome)
-    #   Row 3 (left):       c (ProteinGym 5-category LoRA-scale sigma sweep)
-    #   Rows 2-3 (right):   d (External Thermostability vs Non-Stability ProteinGym continuous 2-way Pareto)
+    #   Row 2 (side-by-side): b (All 4 held-out benchmarks) | c (ProteinGym 5-category LoRA-scale sigma sweep)
+    #   Row 3 (full width): d (External Thermostability vs Non-Stability ProteinGym continuous 2-way Pareto)
     #   No in-figure footnote.)
     assert pg_main is not None
-    fig3 = plt.figure(figsize=(22.2, 16.0), facecolor='white')
-    axa = fig3.add_axes([0.042, 0.732, 0.950, 0.242])
-    axb = fig3.add_axes([0.042, 0.408, 0.570, 0.248])
-    axc = fig3.add_axes([0.042, 0.062, 0.570, 0.236])
-    axd = fig3.add_axes([0.666, 0.062, 0.326, 0.594])
+    fig3 = plt.figure(figsize=(16.2, 19.4), facecolor='white')
+    axa = fig3.add_axes([0.056, 0.744, 0.934, 0.232])
+    axb = fig3.add_axes([0.056, 0.422, 0.467, 0.244])
+    axc = fig3.add_axes([0.571, 0.422, 0.419, 0.244])
+    axd = fig3.add_axes([0.064, 0.044, 0.926, 0.296])
 
-    hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.20))
+    hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.18))
     axa.set_yticks([t for t in np.arange(np.ceil(th['ymin'] * 5) / 5, 1.0001, 0.2)])
     axa.legend(
         handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.994), ncol=7, fontsize=7.4,
         frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.80, handletextpad=0.26, borderpad=0.32, labelspacing=0.26,
     )
     _draw_pg_left(
-        axb, pg_main, ylim=(0.04, 1.12),
-        leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=3, leg_fs=6.9,
+        axb, pg_main, ylim=(0.04, 1.10),
+        leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=2, leg_fs=6.8,
     )
     axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
+    axb.tick_params(axis='x', labelsize=6.6)
+    for lbl in axb.get_xticklabels():
+        lbl.set_fontsize(6.6)
     # Audit check: MutateEverything on MGnify uses Stage 2 (Stage 1 singles predictions still missing)
     _mg_tbl = results_dir('mgnify', create=False) / 'mgnify_models_per_scaffold.csv'
     _me_mg_partial = True
@@ -884,12 +886,13 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
             else:
                 _me_mg_note = f'ME MGnify St2\n({_cov * 100:.1f}% WTs)'
     if _me_mg_partial:
-        _add_partial_watermark(axb, _me_mg_note, xy=(0.14, 0.20), fontsize=11.0)
+        _add_partial_watermark(axb, _me_mg_note, xy=(0.14, 0.20), fontsize=10.2)
 
     draw_property_sigma_panel(
         axc, pg_main['t_all'], pg_main['Rp'],
         mark_leaks=True, stats_without_leaks=True, compact=False,
         p_stars=True, two_line_headers=True, short_sigma_ticks=True,
+        show_medians=False, bracket_uniform_stars=True,
     )
     import sys as _sys
     from pathlib import Path as _Path
@@ -897,14 +900,14 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     if _scripts_dir not in _sys.path:
         _sys.path.insert(0, _scripts_dir)
     from pareto_thermo_vs_nonstab_pgym import draw_fig3d_thermo_vs_nonstab_pairwise
-    draw_fig3d_thermo_vs_nonstab_pairwise(axd, B=B, layout='tall')
+    draw_fig3d_thermo_vs_nonstab_pairwise(axd, B=B, layout='wide')
 
     fig3.canvas.draw()
     for ax_x, lt, dx, dy in (
-        (axa, 'a', -0.038, 0.022),
-        (axb, 'b', -0.038, 0.024),
-        (axc, 'c', -0.038, 0.056),
-        (axd, 'd', -0.048, 0.024),
+        (axa, 'a', -0.048, 0.020),
+        (axb, 'b', -0.048, 0.046),
+        (axc, 'c', -0.048, 0.046),
+        (axd, 'd', -0.056, 0.024),
     ):
         pos = ax_x.get_position()
         fig3.text(pos.x0 + dx, pos.y1 + dy, lt, ha='left', va='top', fontsize=15, fontweight='bold')

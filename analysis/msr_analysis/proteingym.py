@@ -1049,6 +1049,8 @@ def draw_property_sigma_panel(
     p_stars: bool = False,
     two_line_headers: bool = False,
     short_sigma_ticks: bool = False,
+    show_medians: bool = True,
+    bracket_uniform_stars: bool = False,
 ) -> None:
     """Draw the paired ``sigma`` sweep box/trajectory panel onto ``ax`` without mutating global rcParams."""
     from . import style
@@ -1065,7 +1067,7 @@ def draw_property_sigma_panel(
         f_tick = 4.8 if dense else 6.0
         ms = 2.0 if dense else 2.5
     else:
-        gap = 0.52 if (dense and short_sigma_ticks) else (0.72 if dense else 0.78)
+        gap = 0.46 if (dense and short_sigma_ticks) else (0.72 if dense else 0.78)
         w = 0.74 if (dense and short_sigma_ticks) else (0.76 if dense else 0.82)
         f_mean = 7.2 if dense else 8.0
         f_head = 10.5
@@ -1135,7 +1137,7 @@ def draw_property_sigma_panel(
             if use_k.any():
                 med = float(np.median(y[use_k]))
                 ax.plot([c - w / 2, c + w / 2], [med, med], color='#333333', lw=1.7, zorder=5)
-                if k > 0:
+                if k > 0 and show_medians:
                     if not compact:
                         # Place median Δρ values cleanly in two staggered sub-rows just inside the bottom x-axis
                         # so adjacent labels stay well separated even at the Nature 5 pt printed floor,
@@ -1163,7 +1165,7 @@ def draw_property_sigma_panel(
                             bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.05),
                         )
         tr = ax.get_xaxis_transform()
-        if not compact and i == 0:
+        if not compact and show_medians and i == 0:
             ax.text(
                 pos[(cat, 0)], 0.014, 'Med.', transform=tr,
                 ha='center', va='bottom', fontsize=f_mean, fontweight='bold',
@@ -1176,50 +1178,83 @@ def draw_property_sigma_panel(
 
     ax.axhline(0, color='#8a8982', lw=1.0, zorder=1)
     xticks, xlabels = [], []
+    bracket_cats: list[tuple[str, str]] = []
     B_p = int(pval_df['B'].iloc[0]) if (len(pval_df) and 'B' in pval_df.columns and pd.notna(pval_df['B'].iloc[0])) else None
     for cat in PG_CATEGORIES:
         r_cat = pval_df[pval_df['category'] == cat].set_index('sigma') if len(pval_df) else pd.DataFrame()
+        cat_p_strs: list[str] = []
+        for k, sg_k in enumerate(sigs_plot):
+            if sg_k == 0.0:
+                cat_p_strs.append('')
+                continue
+            if sg_k in r_cat.index:
+                p_val = float(r_cat.loc[sg_k, 'p_boot'])
+                if p_stars:
+                    if not np.isfinite(p_val):
+                        p_str = ''
+                    elif p_val < 1e-4:
+                        p_str = '****'
+                    elif p_val < 1e-3:
+                        p_str = '***'
+                    elif p_val < 1e-2:
+                        p_str = '**'
+                    elif p_val < 0.05:
+                        p_str = '*'
+                    else:
+                        p_str = 'ns'
+                else:
+                    p_str = fmt_p(p_val, B=B_p, prefix='p=' if not dense else '')
+                    if dense:
+                        p_str = (
+                            p_str.replace('< 1.0e-03', '<1e-3')
+                            .replace('<1.0e-03', '<1e-3')
+                            .replace('< 0.001', '<1e-3')
+                            .replace('<0.001', '<1e-3')
+                            .replace('< 1.0e-04', '<1e-4')
+                            .replace('<1.0e-04', '<1e-4')
+                        )
+            else:
+                p_str = ''
+            cat_p_strs.append(p_str)
+        nz_stars = [s for s in cat_p_strs[1:] if s]
+        use_bracket = (
+            bracket_uniform_stars
+            and p_stars
+            and len(nz_stars) == len(sigs_plot) - 1
+            and len(set(nz_stars)) == 1
+            and nz_stars[0] == '****'
+        )
+        if use_bracket:
+            bracket_cats.append((cat, nz_stars[0]))
         for k, sg_k in enumerate(sigs_plot):
             xticks.append(pos[(cat, k)])
             if sg_k == 0.0:
                 xlabels.append('0')
             else:
-                if sg_k in r_cat.index:
-                    p_val = float(r_cat.loc[sg_k, 'p_boot'])
-                    if p_stars:
-                        if not np.isfinite(p_val):
-                            p_str = ''
-                        elif p_val < 1e-4:
-                            p_str = '****'
-                        elif p_val < 1e-3:
-                            p_str = '***'
-                        elif p_val < 1e-2:
-                            p_str = '**'
-                        elif p_val < 0.05:
-                            p_str = '*'
-                        else:
-                            p_str = 'ns'
-                    else:
-                        p_str = fmt_p(p_val, B=B_p, prefix='p=' if not dense else '')
-                        if dense:
-                            p_str = (
-                                p_str.replace('< 1.0e-03', '<1e-3')
-                                .replace('<1.0e-03', '<1e-3')
-                                .replace('< 0.001', '<1e-3')
-                                .replace('<0.001', '<1e-3')
-                                .replace('< 1.0e-04', '<1e-4')
-                                .replace('<1.0e-04', '<1e-4')
-                            )
-                else:
-                    p_str = ''
                 if short_sigma_ticks:
                     s_lbl = {0.25: '.25', 0.5: '.5', 0.75: '.75', 1.0: '1'}.get(float(sg_k), f'{sg_k:g}')
                 else:
                     s_lbl = f'{sg_k:.1f}' if sg_k in (0.5, 1.0) else f'{sg_k:g}'
+                p_str = '' if use_bracket else cat_p_strs[k]
                 xlabels.append(f'{s_lbl}\n{p_str}'.rstrip())
     ax.set_xticks(xticks)
     ax.set_xticklabels(xlabels, fontsize=f_tick)
     ax.set_xlim(-0.56 if short_sigma_ticks else -0.8, x - gap - (0.44 if short_sigma_ticks else 0.2))
+    if bracket_cats:
+        tr_b = ax.get_xaxis_transform()
+        yb = -0.080
+        bh = 0.014
+        for cat_b, star_b in bracket_cats:
+            bx0 = pos[(cat_b, 1)] - 0.26
+            bx1 = pos[(cat_b, len(sigs_plot) - 1)] + 0.26
+            ax.plot(
+                [bx0, bx0, bx1, bx1], [yb + bh, yb, yb, yb + bh],
+                transform=tr_b, color='#333333', lw=1.0, solid_capstyle='butt', clip_on=False, zorder=8,
+            )
+            ax.text(
+                (bx0 + bx1) / 2, yb - 0.006, star_b,
+                transform=tr_b, ha='center', va='top', fontsize=f_tick, color='#000000', clip_on=False, zorder=8,
+            )
     lbl_fs = 10.2 if not compact else 9.0
     if p_stars and short_sigma_ticks:
         xlbl = 'σ (LoRA scale; * p<0.05, ** <1e-2, *** <1e-3, **** <1e-4, ns ≥0.05)'
@@ -1229,7 +1264,7 @@ def draw_property_sigma_panel(
         xlbl = 'σ (LoRA scale; two-sided p below each σ)'
     else:
         xlbl = 'σ (LoRA scale)'
-    ax.set_xlabel(xlbl, fontsize=lbl_fs)
+    ax.set_xlabel(xlbl, fontsize=lbl_fs, labelpad=12 if bracket_cats else 4)
     ax.set_ylabel('Δρ versus ESM3-small-open', fontsize=lbl_fs)
     if not compact:
         ylo, yhi = ax.get_ylim()
