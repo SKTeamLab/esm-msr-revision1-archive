@@ -73,6 +73,11 @@ from pareto_thermo_vs_nonstab_pgym import (
     compute_clean_thermostability,
     fit_all_val_zmatch,
 )
+from _pareto_view_companions import (
+    draw_wt_combined_pair,
+    load_wt_vs_combined_companions,
+    wt_combined_legend_handles,
+)
 
 # 8 clean models with full coverage across External Thermostability, Held-out Domainome, and ProteinGym
 CLEAN8_MODELS = [
@@ -728,7 +733,13 @@ def _draw_2d_slice(
     single_labels: dict[str, tuple[str, tuple[float, float], str, str]],
     panel_letter: str,
 ) -> None:
+    ax.set_xlim(*xlim)
+    ax.set_ylim(*ylim)
     ax.grid(True, linestyle=':', linewidth=0.55, color='#d5d8dc', alpha=0.85, zorder=0)
+
+    comp = load_wt_vs_combined_companions()
+    col_map_comp = {'thermo': 'thermo', 'dom': 'dom', 'func3': 'func3_rhomean'}
+    wt_comb_keys = {'ProSST', 'ESM-MSR σ=0.5', 'ESM-MSR'}
 
     # 1. Single-model 2D marginal Pareto staircase (thin dashed dark grey)
     pf_s = sdf[sdf[pf_col]].sort_values(xcol, ascending=False)
@@ -766,18 +777,33 @@ def _draw_2d_slice(
         idx = np.flatnonzero(is_p)
         ax.plot(tx[idx], ty[idx], color=col, lw=1.85, ls='-', alpha=0.90, solid_capstyle='round', zorder=8)
 
-    # 4. All 8 clean single models (canonical colors & modality shapes)
+    # 4. All 8 clean single models (canonical colors & modality shapes; WT-view hollow vs Combined solid for ProSST & ESM-MSR)
     for key, row in sdf.iterrows():
         xv, yv = float(row[xcol]), float(row[ycol])
         col = _model_color(key)
         mk = MODALITY_MARKER[key]
         is_p2 = bool(row[pf_col])
-        ax.scatter(
-            xv, yv, s=38 if is_p2 else 28, marker=mk, facecolor=col,
-            edgecolor='#222222' if (is_p2 and key != 'ESM-MSR') else '#ffffff',
-            linewidth=0.7 if is_p2 else 0.5, alpha=0.92 if is_p2 else 0.85,
-            zorder=9 if is_p2 else 6,
-        )
+        sz = 38 if is_p2 else 28
+        ec = '#222222' if (is_p2 and key != 'ESM-MSR') else '#ffffff'
+        lw = 0.7 if is_p2 else 0.5
+        if key in wt_comb_keys:
+            xw = float(comp.loc[(key, 'wt'), col_map_comp[xcol]])
+            yw = float(comp.loc[(key, 'wt'), col_map_comp[ycol]])
+            # On Thermo x Domainome (Panel b), ProSST uses WT-view on both axes -> render as hollow WT-view square
+            only_wt = (key == 'ProSST' and xcol == 'thermo' and ycol == 'dom')
+            draw_wt_combined_pair(
+                ax, xw, yw, xv, yv,
+                color=col, s_solid=sz, s_hollow=34, marker=mk,
+                solid_edge=ec, solid_lw=lw, hollow_lw=1.20,
+                z_link=6, z_hollow=7, z_solid=9 if is_p2 else 8,
+                draw_solid=not only_wt, draw_hollow=True,
+            )
+        else:
+            ax.scatter(
+                xv, yv, s=sz, marker=mk, facecolor=col,
+                edgecolor=ec, linewidth=lw, alpha=0.92 if is_p2 else 0.85,
+                zorder=9 if is_p2 else 6,
+            )
 
     # 5. Representative 50/50 anchor markers + feather-light 95% CIs on continuous 2D frontier pairs
     for pkey in cont_2d_keys:
@@ -846,8 +872,6 @@ def _draw_2d_slice(
     ax.set_xlabel(xlabel, fontsize=9.2)
     ax.set_ylabel(ylabel, fontsize=9.2)
     ax.tick_params(axis='both', labelsize=8.3)
-    ax.set_xlim(*xlim)
-    ax.set_ylim(*ylim)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
     ax.text(-0.115, 1.035, panel_letter, transform=ax.transAxes, fontsize=13.5, fontweight='bold', va='bottom', ha='left')
@@ -883,7 +907,7 @@ def render_3obj_figure(
             'ESM-MSR__MutateEverything': ('ESM-MSR ↔\nMutate Everything', (0.688, 0.402), 'left', 'center', 0.50),
         },
         single_labels={
-            'ProSST': ('ProSST', (0.411, 0.453), 'center', 'bottom'),
+            'ProSST': ('ProSST', (0.392, 0.460), 'right', 'bottom'),
             'ESM3-small-open': ('ESM3-small-open', (0.418, 0.386), 'center', 'top'),
             'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.520, 0.398), 'right', 'top'),
             'ESM-MSR': ('ESM-MSR', (0.649, 0.376), 'center', 'top'),
@@ -950,7 +974,7 @@ def render_3obj_figure(
         panel_letter='c',
     )
 
-    # Shared concise, symmetric 4-column top legend
+    # Shared concise, symmetric 5-column top legend
     n_p3d = sum(1 for d in curves.values() if bool(d['is_pareto_3d'].any()))
     n_dom = len(curves) - n_p3d
     legend_handles = [
@@ -963,14 +987,16 @@ def render_3obj_figure(
         # Col 3: Single models
         Line2D([0], [0], color='#444444', lw=1.1, ls='--', alpha=0.72, label='Single-model 2D Pareto'),
         Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='none', markersize=4.8, label='Single model (■ no MSA, ▲ MSA)'),
-        # Col 4: Other 50/50 pairs
+        # Col 4: WT-view vs Combined
+        *wt_combined_legend_handles(markersize=4.8),
+        # Col 5: Other 50/50 pairs
         Line2D([0], [0], marker='D', color='none', markerfacecolor='#e67e22', markeredgecolor='#873600', markeredgewidth=0.55, markersize=4.6, label=f'3D-Pareto interior 50/50 ({n_p3d}/{len(curves)} in 3D)'),
         Line2D([0], [0], marker='D', color='none', markerfacecolor='#aeb6bf', markeredgecolor='none', markersize=4.2, alpha=0.55, label=f'Dominated 50/50 pair ({n_dom}/{len(curves)})'),
     ]
     fig.legend(
         handles=legend_handles, loc='upper center', bbox_to_anchor=(0.515, 0.985),
-        ncol=4, frameon=True, facecolor='white', edgecolor='#d5d8dc', framealpha=0.96,
-        fontsize=8.2, handlelength=1.65, columnspacing=1.25, handletextpad=0.42, borderpad=0.46, labelspacing=0.36,
+        ncol=5, frameon=True, facecolor='white', edgecolor='#d5d8dc', framealpha=0.96,
+        fontsize=7.7, handlelength=1.50, columnspacing=1.05, handletextpad=0.38, borderpad=0.44, labelspacing=0.34,
     )
 
     png_path = out_dir / '_pareto_3obj_thermo_dom_func3.png'
@@ -1050,6 +1076,11 @@ Benchmark & Uncertainty Definitions (B = {bundle['B']:,} bootstrap replicates at
 
 Single-Model 3D Pareto Frontier ({len(s_pf)} of 8 clean models — all other single models strictly 3D-dominated):
 {s_lines}
+
+WT-view (Additive, Open Markers) vs. Combined / Dual-view (Filled Markers):
+  - ProSST (ProSST-2048): WT-view = (Thermo 0.4113, Domainome 0.5267, Func-3 0.4482) vs. Dual-view on PGym = (Thermo 0.4113 [raw PTMUL Dual: 0.4089], Domainome 0.5267, Func-3 0.4324); on Panel b (Thermo x Domainome), ProSST uses WT-view on both axes (open square).
+  - ESM-MSR σ = 0.5: WT-view = (Thermo 0.5633, Domainome 0.5676, Func-3 0.4201) vs. Combined = (Thermo 0.5733, Domainome 0.5676, Func-3 0.4175).
+  - ESM-MSR (σ = 1.0): WT-view = (Thermo 0.6480, Domainome 0.5395, Func-3 0.4015) vs. Combined = (Thermo 0.6488, Domainome 0.5395, Func-3 0.3964).
 
 Continuous 2-Way 3D Pareto Frontier ({n_p3d} of 28 clean pairs; 0 of 8 single models survive the joint 3D frontier; 0 pairs include ThermoMPNN or SPURS):
 {c3_block}

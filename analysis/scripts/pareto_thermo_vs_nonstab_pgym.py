@@ -75,6 +75,11 @@ from _si_esm3_loaders import (
     MSR_S0_NAME,
     load_model_on_frame,
 )
+from _pareto_view_companions import (
+    draw_wt_combined_pair,
+    load_wt_vs_combined_companions,
+    wt_combined_legend_handles,
+)
 from pairwise_ensemble_heatmap import (
     ALL11_MODELS,
     EXT8,
@@ -969,7 +974,14 @@ def render_single_pareto(
     tys = [float(single_df.loc[k, 'nonstab']) for k in traj_keys]
     ax.plot(txs, tys, color='#444444', lw=1.8, ls=':', alpha=0.92, zorder=6)
 
-    # 3. 95% bootstrap whiskers + scatter markers for all 12 clean models
+    # Set final axis limits upfront so point-space marker separation is exact
+    ax.set_xlim(0.205, 0.770)
+    ax.set_ylim(0.255, 0.515)
+
+    comp = load_wt_vs_combined_companions()
+    wt_comb_keys = {'ProSST', 'ESM-MSR σ=0', 'ESM-MSR σ=0.5', 'ESM-MSR'}
+
+    # 3. 95% bootstrap whiskers + scatter markers for all 12 clean models (+ unannotated WT-view hollow companions)
     for key, row in single_df.iterrows():
         xv, yv = float(row['thermo']), float(row['nonstab'])
         xlo, xhi = float(row['thermo_lo']), float(row['thermo_hi'])
@@ -991,20 +1003,30 @@ def render_single_pareto(
         sz = 84 if is_pf else (76 if mk == '^' else 68)
         ec = '#111111' if (is_pf and key != 'ESM-MSR') else '#ffffff'
         lw = 1.15 if (is_pf and key != 'ESM-MSR') else 0.85
-        ax.scatter(
-            xv, yv, s=sz, marker=mk, facecolor=col,
-            edgecolor=ec, linewidth=lw, zorder=10 if (is_pf or is_msr) else 9,
-        )
+        if key in wt_comb_keys:
+            xw = float(comp.loc[(key, 'wt'), 'thermo'])
+            yw = float(comp.loc[(key, 'wt'), 'nonstab_rhomean'])
+            draw_wt_combined_pair(
+                ax, xw, yw, xv, yv,
+                color=col, s_solid=sz, s_hollow=68, marker=mk,
+                solid_edge=ec, solid_lw=lw, hollow_lw=1.40,
+                z_link=8, z_hollow=9, z_solid=10,
+            )
+        else:
+            ax.scatter(
+                xv, yv, s=sz, marker=mk, facecolor=col,
+                edgecolor=ec, linewidth=lw, zorder=10 if (is_pf or is_msr) else 9,
+            )
 
     # 4. Crisp non-overlapping annotations in data coordinates
     label_specs = {
-        'ProSST': ('ProSST', (0.411, 0.488), 'center', 'bottom', 'bold', _model_color('ProSST')),
-        'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.573, 0.476), 'center', 'bottom', 'bold', '#333333'),
-        'ESM-MSR': ('ESM-MSR (σ = 1.0)', (0.655, 0.466), 'center', 'bottom', 'bold', '#000000'),
+        'ProSST': ('ProSST', (0.372, 0.484), 'right', 'bottom', 'bold', _model_color('ProSST')),
+        'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.580, 0.476), 'center', 'bottom', 'bold', '#333333'),
+        'ESM-MSR': ('ESM-MSR (σ = 1.0)', (0.684, 0.466), 'center', 'bottom', 'bold', '#000000'),
         'ESM3-medium': ('ESM3-medium\n(136/139)', (0.468, 0.458), 'left', 'bottom', 'semibold', _model_color('ESM3-medium')),
         'ESM3-small-open': ('ESM3-small-open', (0.376, 0.438), 'right', 'bottom', 'semibold', _model_color('ESM3-small-open')),
         'ESM3-large': ('ESM3-large\n(136/139)', (0.265, 0.386), 'center', 'top', 'semibold', _model_color('ESM3-large')),
-        'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.390, 0.370), 'center', 'top', 'bold', '#555555'),
+        'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.394, 0.368), 'center', 'top', 'bold', '#555555'),
         'ProteinMPNN': ('ProteinMPNN', (0.448, 0.332), 'right', 'top', 'semibold', _model_color('ProteinMPNN')),
         'SPURS': ('SPURS', (0.545, 0.390), 'right', 'center', 'semibold', _model_color('SPURS')),
         'MutateEverything': ('Mutate Everything', (0.662, 0.383), 'left', 'center', 'semibold', _model_color('MutateEverything')),
@@ -1027,17 +1049,16 @@ def render_single_pareto(
         Line2D([0], [0], color='#444444', lw=1.8, ls=':', label='ESM-MSR LoRA scale (σ = 0 → 0.5 → 1.0)'),
         Line2D([0], [0], marker='s', color='none', markerfacecolor='#555555', markeredgecolor='none', markersize=6.8, label='Structure + Sequence (no MSA)'),
         Line2D([0], [0], marker='^', color='none', markerfacecolor=M.BY_NAME['MutateEverything'].color, markeredgecolor='none', markersize=7.4, label='MSA / Retrieval (Mutate Everything)'),
+        *wt_combined_legend_handles(markersize=6.2),
     ]
     ax.legend(
         handles=legend_handles, loc='lower left', frameon=True,
         facecolor='white', edgecolor='#d5d8dc', framealpha=0.95,
-        fontsize=8.0, handlelength=2.2, borderpad=0.55, labelspacing=0.42,
+        fontsize=7.6, handlelength=2.1, borderpad=0.50, labelspacing=0.34,
     )
 
     ax.set_xlabel("External thermostability: pooled Spearman's ρ\n(8 datasets, n = 9,410 unique mutations; 403 clusters)", fontsize=10.0)
     ax.set_ylabel("Non-stability ProteinGym: 4-category macro Spearman's ρ\n(Expression [18], Activity [38], Binding [13], Org. fitness [70])", fontsize=10.0)
-    ax.set_xlim(0.205, 0.770)
-    ax.set_ylim(0.255, 0.515)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
 
@@ -1097,6 +1118,12 @@ Model Roster (12 clean models):
 
 2D Pareto Frontier (3 of 12 clean single models):
 {pf_lines}
+
+WT-view (Additive, Open Markers) vs. Combined / Dual-view (Filled Markers):
+  - ProSST (ProSST-2048): WT-view = ({comp.loc[('ProSST', 'wt'), 'thermo']:.4f}, {comp.loc[('ProSST', 'wt'), 'nonstab_rhomean']:.4f}) vs. Dual-view on PGym = ({single_df.loc['ProSST', 'thermo']:.4f}, {single_df.loc['ProSST', 'nonstab']:.4f}); raw PTMUL Dual-view pooled thermo = {comp.loc[('ProSST', 'combined'), 'thermo_raw_ptmul_comb']:.4f}
+  - ESM-MSR σ = 0: WT-view = ({comp.loc[('ESM-MSR σ=0', 'wt'), 'thermo']:.4f}, {comp.loc[('ESM-MSR σ=0', 'wt'), 'nonstab_rhomean']:.4f}) vs. Combined = ({single_df.loc['ESM-MSR σ=0', 'thermo']:.4f}, {single_df.loc['ESM-MSR σ=0', 'nonstab']:.4f})
+  - ESM-MSR σ = 0.5: WT-view = ({comp.loc[('ESM-MSR σ=0.5', 'wt'), 'thermo']:.4f}, {comp.loc[('ESM-MSR σ=0.5', 'wt'), 'nonstab_rhomean']:.4f}) vs. Combined = ({single_df.loc['ESM-MSR σ=0.5', 'thermo']:.4f}, {single_df.loc['ESM-MSR σ=0.5', 'nonstab']:.4f})
+  - ESM-MSR (σ = 1.0): WT-view = ({comp.loc[('ESM-MSR', 'wt'), 'thermo']:.4f}, {comp.loc[('ESM-MSR', 'wt'), 'nonstab_rhomean']:.4f}) vs. Combined = ({single_df.loc['ESM-MSR', 'thermo']:.4f}, {single_df.loc['ESM-MSR', 'nonstab']:.4f})
 
 Key Takeaways:
   - ESM-MSR strictly Pareto-dominates all other clean stability predictors (Mutate Everything,

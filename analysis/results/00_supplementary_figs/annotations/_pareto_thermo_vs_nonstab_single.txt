@@ -34,6 +34,12 @@ Model Roster (12 clean models):
   - ESM-MSR σ = 0.5: External thermostability ρ = 0.5733 (95% CI [0.5128, 0.6237]), Non-stability ProteinGym ρ = 0.4361 (95% CI [0.4012, 0.4712])
   - ProSST: External thermostability ρ = 0.4113 (95% CI [0.3407, 0.4766]), Non-stability ProteinGym ρ = 0.4574 (95% CI [0.4271, 0.4874])
 
+WT-view (Additive, Open Markers) vs. Combined / Dual-view (Filled Markers):
+  - ProSST (ProSST-2048): WT-view = (0.4113, 0.4687) vs. Dual-view on PGym = (0.4113, 0.4574); raw PTMUL Dual-view pooled thermo = 0.4089
+  - ESM-MSR σ = 0: WT-view = (0.3842, 0.4036) vs. Combined = (0.3940, 0.4007)
+  - ESM-MSR σ = 0.5: WT-view = (0.5633, 0.4379) vs. Combined = (0.5733, 0.4361)
+  - ESM-MSR (σ = 1.0): WT-view = (0.6480, 0.4307) vs. Combined = (0.6488, 0.4271)
+
 Key Takeaways:
   - ESM-MSR strictly Pareto-dominates all other clean stability predictors (Mutate Everything,
     ThermoMPNN, SPURS, Rosetta) and zero-shot baselines (ProteinMPNN, ESM3-small-open) on both
