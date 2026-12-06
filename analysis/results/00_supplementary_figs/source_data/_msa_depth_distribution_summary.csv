@@ -1,0 +1,17 @@
+panel,dataset,label,n_total,n_matched,median,q25,q75,min,max,n_eq_1,n_le_10
+a_thermostability,ssym,Ssym,357,357,4341.0,4069.0,5505.0,718,17182,0,0
+a_thermostability,ptmul,PTMUL,90,90,7314.0,3488.0,12008.0,8,20200,0,1
+a_thermostability,s461,S461†,48,48,2078.0,310.2,12377.2,1,337183,3,5
+a_thermostability,k2369,K2369,181,181,6895.0,3110.0,12547.0,1,22810,1,2
+a_thermostability,q3421,Q3421,149,149,7740.0,3604.0,12761.0,8,21368,0,1
+a_thermostability,s571,S571,39,39,8043.0,3389.0,14536.5,44,20200,0,0
+a_thermostability,s783,S783,55,55,7324.0,3358.5,11734.5,45,20412,0,0
+a_thermostability,s2648,S2648,132,132,7314.0,3564.0,11879.8,8,21368,0,1
+a_thermostability,s8754,S8754,305,305,8221.0,3100.0,13051.0,1,23745,2,5
+b_splits_and_benchmarks,train,Train,172,172,1.0,1.0,1254.8,1,22329,89,115
+b_splits_and_benchmarks,val,Validation,23,23,71.0,1.0,5159.0,1,11882,8,8
+b_splits_and_benchmarks,test,Test,33,33,79.0,1.0,6114.0,1,20556,10,14
+b_splits_and_benchmarks,ProteinGym,ProteinGym*,176,176,8226.0,2484.0,12917.2,33,26643,0,0
+b_splits_and_benchmarks,Domainome,Domainome*,436,436,8234.0,4283.0,11601.0,1,25691,1,1
+b_splits_and_benchmarks,MGnify,MGnify*,152680,152680,1888.0,109.0,4237.0,1,13692,10290,21162
+b_splits_and_benchmarks,Rocklin designs,Rocklin designs*,742,742,1.0,1.0,1.0,1,1,742,742

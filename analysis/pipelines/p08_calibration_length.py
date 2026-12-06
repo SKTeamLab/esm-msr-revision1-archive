@@ -1376,7 +1376,7 @@ Statistical Test & Resampling Procedure:
 
 def main(argv: list[str] | None = None) -> int:
     ap = base_parser(STAGE, DESCRIPTION)
-    ap.add_argument('--only', choices=('all', 'supp_figure6', 'sequence_length', 'ssym_antisym', 'thermo_rmse'), default='all', help='Optional substage selector')
+    ap.add_argument('--only', choices=('all', 'supp_figure6', 'sequence_length', 'msa_depth', 'ssym_antisym', 'thermo_rmse'), default='all', help='Optional substage selector')
     args = ap.parse_args(argv)
     B = resolve_b(args)
 
@@ -1395,13 +1395,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f'[p08:calibration_length] Saved {out}.{{png,pdf}}')
         return 0
 
+    if args.only == 'msa_depth':
+        from scripts.build_msa_depth_figure import build_supp_msa_depth
+        out = build_supp_msa_depth(B=B)
+        print(f'[p08:calibration_length] Saved {out}.{{png,pdf}}')
+        return 0
+
     if args.only == 'supp_figure6':
         out = build_supp_figure6()
         print(f'[p08:calibration_length] Saved {out}.{{png,pdf}}')
         return 0
 
+    from scripts.build_msa_depth_figure import build_supp_msa_depth
     run_sequence_length(B=B)
     build_supp_sequence_length_combined()
+    build_supp_msa_depth(B=B)
     build_supp_ssym_antisymmetry_bias(B=B)
     build_supp_thermostability_rmse(B=B)
     return 0
