@@ -801,7 +801,7 @@ def build_supp_msa_depth(B: int = 100) -> Path:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument('--B', type=int, default=100, help='Bootstrap replicates (default 100 draft)')
+    ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (default 1000 pre-publication)')
     args = ap.parse_args()
     build_supp_msa_depth(B=args.B)
     return 0
