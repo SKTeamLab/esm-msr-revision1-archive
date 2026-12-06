@@ -39,7 +39,7 @@ for _p in (str(_REPO_ROOT / 'src'), str(_REPO_ROOT / 'analysis'), str(_REPO_ROOT
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from audits.homology_and_splits.lib import MMSEQS_BIN, OUT_DIR, WORK_DATA_DIR, repo_data
+from audits.homology_and_splits.lib import FOLDSEEK_BIN, MMSEQS_BIN, OUT_DIR, WORK_DATA_DIR, repo_data
 from msr_analysis.paths import DATA_DIR, FINAL_MGNIFY, TASKS, atomic_to_csv, results_dir
 from pipelines.p10_splits_and_leakage import resolve_homology_pairs_csv
 
@@ -183,6 +183,7 @@ def compute_bench_flags(tv: set[str], threads: int = 12) -> pd.DataFrame:
         print(f'[mega_holdout] MMseqs2 fwd+rev complete ({len(best_me):,} hits)')
 
     # 2. Foldseek forward (exhaustive bench -> corpus in foldseek_fwd_v2.m8, filtered to t in tv_lib)
+    #    + fresh exhaustive reverse (270 mega_tv -> target_bench) for exact symmetry with tsuboyama_rule_flags.py
     best_fe: dict[str, float] = {}
     best_ft: dict[str, float] = {}
     for ch in pd.read_csv(WD / 'foldseek_fwd_v2.m8', sep='\t', names=['q', 't', 'e', 'qtm', 'ttm'], chunksize=2_000_000):
@@ -197,6 +198,58 @@ def compute_bench_flags(tv: set[str], threads: int = 12) -> pd.DataFrame:
         for k, v in ch.groupby('q')['tm'].max().items():
             best_ft[k] = max(best_ft.get(k, 0.0), float(v))
     print(f'[mega_holdout] Foldseek exhaustive fwd complete ({len(best_fe):,} hits)')
+
+    if Path(FOLDSEEK_BIN).exists():
+        corpus_pdb_dir = WD / 'structs_corpus'
+        bench_pdb_dir = WD / 'structs_bench'
+        with tempfile.TemporaryDirectory(prefix='mega_fs_rev_') as td:
+            td_p = Path(td)
+            q_dir = td_p / 'q_tv'
+            t_dir = td_p / 't_bench'
+            q_dir.mkdir()
+            t_dir.mkdir()
+            missing_q, missing_t = 0, 0
+            for k in sorted(tv_lib):
+                src_p = corpus_pdb_dir / (k.replace('::', '__') + '.pdb')
+                if src_p.exists():
+                    (q_dir / src_p.name).symlink_to(src_p.resolve())
+                else:
+                    missing_q += 1
+            t_res_total = 0
+            for k in sorted(target_bench_keys):
+                src_p = bench_pdb_dir / (k.replace('::', '__') + '.pdb')
+                if src_p.exists():
+                    (t_dir / src_p.name).symlink_to(src_p.resolve())
+                    t_res_total += len(bench_seqs[k])
+                else:
+                    missing_t += 1
+            if missing_q or missing_t:
+                print(f'[mega_holdout] WARN: missing PDBs for Foldseek rev: q={missing_q}, t={missing_t}')
+            rev_fs_m8 = td_p / 'foldseek_rev.m8'
+            subprocess.run(
+                [FOLDSEEK_BIN, 'easy-search', str(q_dir), str(t_dir), str(rev_fs_m8), str(td_p / 'tmp'),
+                 '--exhaustive-search', '1', '-e', '10', '--threads', str(threads),
+                 '--format-output', 'query,target,evalue,qtmscore,ttmscore'],
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            scale_fs = sum(len(corpus_seqs[k]) for k in corpus_seqs) / max(1, t_res_total)
+            n_rev_rows = 0
+            for ch in pd.read_csv(rev_fs_m8, sep='\t', names=['q', 't', 'e', 'qtm', 'ttm'], chunksize=2_000_000):
+                ch['q'] = ch['q'].str.replace('__', '::', n=1, regex=False)
+                ch['t'] = ch['t'].str.replace('__', '::', n=1, regex=False)
+                ch = ch[ch['t'].isin(target_bench_set)]
+                if len(ch) == 0:
+                    continue
+                n_rev_rows += len(ch)
+                ch['e_scaled'] = ch['e'] * scale_fs
+                ch['tm'] = ch[['qtm', 'ttm']].max(axis=1)
+                for k, v in ch.groupby('t')['e_scaled'].min().items():
+                    best_fe[k] = min(best_fe.get(k, np.inf), float(v))
+                for k, v in ch.groupby('t')['tm'].max().items():
+                    best_ft[k] = max(best_ft.get(k, 0.0), float(v))
+        print(f'[mega_holdout] Foldseek exhaustive rev complete ({n_rev_rows:,} pairs; scale={scale_fs:.5f})')
+    else:
+        raise RuntimeError(f'FOLDSEEK_BIN not found: {FOLDSEEK_BIN}')
 
     # 3. Exact BLOSUM62 local identity (matches / shorter chain) against all 270 mega_tv domains
     #    Skip items already flagged by E, S, or T? Wait: only ~7,800 items total; computing exact max identity

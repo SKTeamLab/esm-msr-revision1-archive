@@ -1,17 +1,17 @@
 benchmark,model,rho,lo,hi,hollow,overlap
-x0,ESM-MSR,0.61108,0.60146,0.61995,False,False
-x0,ProSST,0.34249,0.33379,0.35366,False,False
-x0,ProteinMPNN,0.32785,0.31977,0.34028,False,False
-x0,ESM3-small-open,0.33749,0.32724,0.34968,False,False
-x0,GeoDDG-3D,0.42989,0.42060,0.43799,False,False
-x0,ESM3ΔG,0.67756,0.66919,0.68416,False,True
-x1,ESM-MSR,0.28950,0.27026,0.31016,False,False
-x1,ProSST,0.08036,0.05932,0.09567,False,False
-x1,ProteinMPNN,0.07190,0.05177,0.09228,False,False
-x1,ESM3-small-open,0.07399,0.05846,0.09232,False,False
-x1,GeoDDG-3D,0.19459,0.17945,0.21440,False,False
-x1,ESM3ΔG,0.36394,0.34153,0.38531,False,True
-x1,Rosetta,0.15083,0.13420,0.16753,False,False
+x0,ESM-MSR,0.60844,0.59941,0.61744,False,False
+x0,ProSST,0.34037,0.33211,0.34944,False,False
+x0,ProteinMPNN,0.32595,0.31680,0.33667,False,False
+x0,ESM3-small-open,0.33565,0.32617,0.34491,False,False
+x0,GeoDDG-3D,0.42773,0.42037,0.43476,False,False
+x0,ESM3ΔG,0.67544,0.66688,0.68270,False,True
+x1,ESM-MSR,0.28972,0.26698,0.31518,False,False
+x1,ProSST,0.08071,0.06294,0.09847,False,False
+x1,ProteinMPNN,0.07235,0.05333,0.08891,False,False
+x1,ESM3-small-open,0.07435,0.05404,0.09195,False,False
+x1,GeoDDG-3D,0.19548,0.17617,0.21338,False,False
+x1,ESM3ΔG,0.36523,0.34147,0.38680,False,True
+x1,Rosetta,0.14999,0.13087,0.17177,False,False
 PG avg,ProSST,0.45274,0.41590,0.50020,False,False
 PG avg,ProteinMPNN,0.38410,0.35026,0.41816,False,False
 PG avg,ESM3-small-open,0.43367,0.39625,0.47229,False,False
@@ -22,12 +22,12 @@ PG avg,ESM-MSR,0.46781,0.41420,0.51759,True,False
 PG avg,MutateEverything,0.42581,0.38400,0.45846,False,False
 PG avg,ThermoMPNN,0.40459,0.35767,0.44499,False,False
 PG avg,SPURS,0.42281,0.38036,0.46732,False,False
-Domainome,ProSST,0.50937,0.49475,0.52512,True,False
-Domainome,ProteinMPNN,0.52920,0.51714,0.54258,False,False
-Domainome,ESM3-small-open,0.54223,0.52811,0.55600,True,False
-Domainome,ESM-MSR,0.52395,0.50849,0.53927,True,False
-Domainome,MutateEverything,0.49576,0.48310,0.51185,True,False
-Domainome,ThermoMPNN,0.38328,0.35265,0.40599,True,False
-Domainome,SPURS,0.43085,0.40340,0.46026,True,False
-Domainome,GeoDDG-3D,0.39040,0.37841,0.40389,False,False
-Domainome,ESM3ΔG,0.44866,0.42996,0.47618,False,False
+Domainome,ProSST,0.50947,0.48957,0.52690,True,False
+Domainome,ProteinMPNN,0.52932,0.50882,0.54730,False,False
+Domainome,ESM3-small-open,0.54248,0.52127,0.55980,True,False
+Domainome,ESM-MSR,0.52396,0.50248,0.54379,True,False
+Domainome,MutateEverything,0.49574,0.47411,0.51705,True,False
+Domainome,ThermoMPNN,0.38310,0.34939,0.41294,True,False
+Domainome,SPURS,0.43063,0.39697,0.46013,True,False
+Domainome,GeoDDG-3D,0.39061,0.37222,0.40403,False,False
+Domainome,ESM3ΔG,0.44918,0.42737,0.47547,False,False

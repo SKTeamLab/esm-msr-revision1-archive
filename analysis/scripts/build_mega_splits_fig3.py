@@ -915,9 +915,9 @@ def _draw_panel_d_mega(ax, pd_data: dict) -> None:
 
     # Label top anchor ensembles (ProSST <-> ESM-MSR, ProSST <-> ME, ESM-MSR <-> ME)
     for pair, lbl, offs in (
-        (('ProSST', 'ESM-MSR'), 'ProSST ↔ ESM-MSR', (-14, 18)),
-        (('ProSST', 'MutateEverything'), 'ProSST ↔ Mutate Everything', (20, 26)),
-        (('ESM-MSR', 'MutateEverything'), 'ESM-MSR ↔ Mutate Everything', (18, 12)),
+        (('ProSST', 'ESM-MSR'), 'ProSST ↔ ESM-MSR', (-10, 16)),
+        (('ProSST', 'MutateEverything'), 'ProSST ↔ Mutate Everything', (14, 24)),
+        (('ESM-MSR', 'MutateEverything'), 'ESM-MSR ↔ Mutate Everything', (16, 12)),
     ):
         if pair in anchor_cis:
             ac = anchor_cis[pair]
@@ -925,7 +925,7 @@ def _draw_panel_d_mega(ax, pd_data: dict) -> None:
             ax.annotate(
                 lbl, (ac['x'], ac['y']), xytext=offs, textcoords='offset points',
                 fontsize=12.0, fontweight='bold', color=col_c,
-                ha='center' if offs[0] == 0 else 'left', va='bottom',
+                ha='right' if offs[0] < 0 else ('center' if offs[0] == 0 else 'left'), va='bottom',
                 arrowprops=dict(arrowstyle='-', color=col_c, lw=0.8, shrinkA=1, shrinkB=4),
                 bbox=dict(fc='white', ec='none', alpha=0.85, pad=0.4), zorder=12,
             )
