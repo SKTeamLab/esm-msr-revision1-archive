@@ -2920,6 +2920,114 @@ def build_table_s0_dataset_summary() -> Path:
         r'\end{table}',
         '',
     ])
+
+    # Second subtable: Natural vs. de novo domain & mutation composition across MegaScale splits
+    # (exact counts verified directly from Tsuboyama2023 + MegaScaleDatasetPreprocessor matching Table S0 above)
+    def _origin_row(label: str, d_nat: int, d_dn: int, m_nat: int, m_dn: int, bold: bool = False, italic: bool = False) -> str:
+        d_tot = d_nat + d_dn
+        m_tot = m_nat + m_dn
+        cells = [
+            label,
+            f'{d_tot:,}',
+            f'{d_nat:,} ({100.0 * d_nat / d_tot:.1f}\\%)',
+            f'{d_dn:,} ({100.0 * d_dn / d_tot:.1f}\\%)',
+            f'{m_tot:,}',
+            f'{m_nat:,} ({100.0 * m_nat / m_tot:.1f}\\%)',
+            f'{m_dn:,} ({100.0 * m_dn / m_tot:.1f}\\%)',
+        ]
+        if bold:
+            cells = [f'\\textbf{{{c}}}' for c in cells]
+        elif italic:
+            cells = [f'\\textit{{{c}}}' for c in cells]
+        return ' & '.join(cells) + r' \\'
+
+    hr_rows = [
+        (r'Homology-Restricted -- Train$^\dagger$', 63, 109, 128282, 93056),
+        ('Homology-Restricted -- Validation', 15, 8, 27906, 7051),
+        ('Homology-Restricted -- Test', 20, 13, 37542, 11198),
+    ]
+    hr_ex = (r'Homology-Restricted -- Excluded$^\ddagger$', 126, 16, 236038, 14732)
+    fs_rows = [
+        (r'Full Split -- Train$^\dagger$', 148, 91, 281968, 76793),
+        ('Full Split -- Validation', 20, 11, 27493, 10117),
+        ('Full Split -- Test', 21, 7, 42721, 6327),
+    ]
+    fs_un = (r'Full Split -- Unassigned$^\ddagger$', 35, 37, 74859, 32811)
+
+    # Exact consistency assertions against tab:complexity_final above
+    assert sum(r[1] + r[2] for r in hr_rows) + (hr_ex[1] + hr_ex[2]) == 370
+    assert sum(r[1] + r[2] for r in fs_rows) + (fs_un[1] + fs_un[2]) == 370
+    assert sum(r[1] for r in hr_rows) + hr_ex[1] == sum(r[1] for r in fs_rows) + fs_un[1] == 224
+    assert sum(r[2] for r in hr_rows) + hr_ex[2] == sum(r[2] for r in fs_rows) + fs_un[2] == 146
+    assert hr_rows[0][3] + hr_rows[0][4] == 221338
+    assert hr_rows[1][3] + hr_rows[1][4] == 34957
+    assert hr_rows[2][3] + hr_rows[2][4] == 48740
+    assert hr_ex[3] + hr_ex[4] == 250770
+    assert fs_rows[0][3] + fs_rows[0][4] == 358761
+    assert fs_rows[1][3] + fs_rows[1][4] == 37610
+    assert fs_rows[2][3] + fs_rows[2][4] == 49048
+    assert fs_un[3] + fs_un[4] == 107670
+
+    origin_body: list[str] = []
+    for lbl, dn, dd, mn, md in hr_rows:
+        origin_body.append(_origin_row(lbl, dn, dd, mn, md))
+    origin_body.append(_origin_row(
+        'Homology-Restricted -- Total (Train+Val+Test)',
+        sum(r[1] for r in hr_rows), sum(r[2] for r in hr_rows),
+        sum(r[3] for r in hr_rows), sum(r[4] for r in hr_rows),
+        bold=True,
+    ))
+    origin_body.append(_origin_row(*hr_ex, italic=True))
+    origin_body.append(r'\midrule')
+    for lbl, dn, dd, mn, md in fs_rows:
+        origin_body.append(_origin_row(lbl, dn, dd, mn, md))
+    origin_body.append(_origin_row(
+        'Full Split -- Total (Train+Val+Test)',
+        sum(r[1] for r in fs_rows), sum(r[2] for r in fs_rows),
+        sum(r[3] for r in fs_rows), sum(r[4] for r in fs_rows),
+        bold=True,
+    ))
+    origin_body.append(_origin_row(*fs_un, italic=True))
+
+    origin_caption = (
+        r'\textbf{Natural vs.\ \textit{De Novo} Composition of MegaScale Training, Validation, and Test Splits}. '
+        r'Breakdown of the 370 parent wild-type domains (224 natural, 146 \textit{de novo}) and retained unique mutations into natural PDB domains '
+        r'(including trimmed/stabilized \texttt{v2} PDB constructs: 59 PDB + 4 \texttt{v2} in Homology-Restricted Train; 13 + 2 in Validation; 19 + 1 in Test) '
+        r'versus \textit{de novo} designed domains (Rocklin mini-proteins [\texttt{EEHEE}/\texttt{EHEE}/\texttt{HHH}/\texttt{HEEH}], '
+        r'Baker/Tsuboyama designs [\texttt{XX}/\texttt{GG}/\texttt{EA}], and trRosetta hallucinations: 60 + 36 + 13 in Homology-Restricted Train). '
+        r'Although external-benchmark homology quarantine removes predominantly natural domains (126 natural vs.\ 16 \textit{de novo} excluded), '
+        r'leaving Homology-Restricted Train 63.4\% \textit{de novo} by domain count, natural domains remain the majority (58.0\%) by mutation count '
+        r'because they are longer on average and carry 96.2\% of training double mutants (58,957 natural vs.\ 2,334 \textit{de novo}; singles are 43.3\% natural vs.\ 56.7\% \textit{de novo}). '
+        r'On the original Full Split (\texttt{mega\_splits}), all 37 \texttt{XX}/\texttt{GG}/\texttt{EA} designs fall among the 72 unassigned domains, leaving Full Split Train 61.9\% natural by domain and 78.6\% natural by mutation count. '
+        r'$^\dagger$Train retains all range-censored variants for Tobit likelihood training '
+        r'(uncensored Homology-Restricted Train: 117,129 natural [56.4\%] vs.\ 90,417 \textit{de novo} [43.6\%]; '
+        r'uncensored Full Split Train: 254,633 natural [77.5\%] vs.\ 73,916 \textit{de novo} [22.5\%]), '
+        r'whereas Validation and Test report uncensored evaluation variants (matching Table~\ref{tab:complexity_final}). '
+        r'$^\ddagger$Excluded (Homology-Restricted) and Unassigned (Full Split) report all unique mutations prior to censoring '
+        r'(uncensored: 214,147 natural [93.7\%] vs.\ 14,424 \textit{de novo} [6.3\%] for Excluded; '
+        r'71,877 natural [68.7\%] vs.\ 32,730 \textit{de novo} [31.3\%] for Unassigned).'
+    )
+
+    lines.extend([
+        r'\begin{table}[H]',
+        r'    \centering',
+        f'    \\caption{{{origin_caption}}}',
+        r'    \label{tab:si_megascale_origin_composition}',
+        r'    \renewcommand{\arraystretch}{1.3}',
+        r'    \resizebox{\textwidth}{!}{%',
+        r'    \begin{tabular}{@{}lrrrrrr}\toprule',
+        r'        Split & Domains & Natural Domains & \textit{De Novo} Domains & Retained Mutations & Natural Mutations & \textit{De Novo} Mutations \\\midrule',
+    ])
+    for row in origin_body:
+        lines.append('        ' + row)
+    lines.extend([
+        r'    \bottomrule',
+        r'    \end{tabular}',
+        r'    }',
+        r'    \par\bigskip',
+        r'\end{table}',
+        '',
+    ])
     return write_tex('table_S0_dataset_summary.tex', '\n'.join(lines))
 
 

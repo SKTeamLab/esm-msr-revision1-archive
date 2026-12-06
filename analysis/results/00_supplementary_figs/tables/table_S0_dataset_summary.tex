@@ -37,3 +37,28 @@
     }
     \par\bigskip
 \end{table}
+
+\begin{table}[H]
+    \centering
+    \caption{\textbf{Natural vs.\ \textit{De Novo} Composition of MegaScale Training, Validation, and Test Splits}. Breakdown of the 370 parent wild-type domains (224 natural, 146 \textit{de novo}) and retained unique mutations into natural PDB domains (including trimmed/stabilized \texttt{v2} PDB constructs: 59 PDB + 4 \texttt{v2} in Homology-Restricted Train; 13 + 2 in Validation; 19 + 1 in Test) versus \textit{de novo} designed domains (Rocklin mini-proteins [\texttt{EEHEE}/\texttt{EHEE}/\texttt{HHH}/\texttt{HEEH}], Baker/Tsuboyama designs [\texttt{XX}/\texttt{GG}/\texttt{EA}], and trRosetta hallucinations: 60 + 36 + 13 in Homology-Restricted Train). Although external-benchmark homology quarantine removes predominantly natural domains (126 natural vs.\ 16 \textit{de novo} excluded), leaving Homology-Restricted Train 63.4\% \textit{de novo} by domain count, natural domains remain the majority (58.0\%) by mutation count because they are longer on average and carry 96.2\% of training double mutants (58,957 natural vs.\ 2,334 \textit{de novo}; singles are 43.3\% natural vs.\ 56.7\% \textit{de novo}). On the original Full Split (\texttt{mega\_splits}), all 37 \texttt{XX}/\texttt{GG}/\texttt{EA} designs fall among the 72 unassigned domains, leaving Full Split Train 61.9\% natural by domain and 78.6\% natural by mutation count. $^\dagger$Train retains all range-censored variants for Tobit likelihood training (uncensored Homology-Restricted Train: 117,129 natural [56.4\%] vs.\ 90,417 \textit{de novo} [43.6\%]; uncensored Full Split Train: 254,633 natural [77.5\%] vs.\ 73,916 \textit{de novo} [22.5\%]), whereas Validation and Test report uncensored evaluation variants (matching Table~\ref{tab:complexity_final}). $^\ddagger$Excluded (Homology-Restricted) and Unassigned (Full Split) report all unique mutations prior to censoring (uncensored: 214,147 natural [93.7\%] vs.\ 14,424 \textit{de novo} [6.3\%] for Excluded; 71,877 natural [68.7\%] vs.\ 32,730 \textit{de novo} [31.3\%] for Unassigned).}
+    \label{tab:si_megascale_origin_composition}
+    \renewcommand{\arraystretch}{1.3}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lrrrrrr}\toprule
+        Split & Domains & Natural Domains & \textit{De Novo} Domains & Retained Mutations & Natural Mutations & \textit{De Novo} Mutations \\\midrule
+        Homology-Restricted -- Train$^\dagger$ & 172 & 63 (36.6\%) & 109 (63.4\%) & 221,338 & 128,282 (58.0\%) & 93,056 (42.0\%) \\
+        Homology-Restricted -- Validation & 23 & 15 (65.2\%) & 8 (34.8\%) & 34,957 & 27,906 (79.8\%) & 7,051 (20.2\%) \\
+        Homology-Restricted -- Test & 33 & 20 (60.6\%) & 13 (39.4\%) & 48,740 & 37,542 (77.0\%) & 11,198 (23.0\%) \\
+        \textbf{Homology-Restricted -- Total (Train+Val+Test)} & \textbf{228} & \textbf{98 (43.0\%)} & \textbf{130 (57.0\%)} & \textbf{305,035} & \textbf{193,730 (63.5\%)} & \textbf{111,305 (36.5\%)} \\
+        \textit{Homology-Restricted -- Excluded$^\ddagger$} & \textit{142} & \textit{126 (88.7\%)} & \textit{16 (11.3\%)} & \textit{250,770} & \textit{236,038 (94.1\%)} & \textit{14,732 (5.9\%)} \\
+        \midrule
+        Full Split -- Train$^\dagger$ & 239 & 148 (61.9\%) & 91 (38.1\%) & 358,761 & 281,968 (78.6\%) & 76,793 (21.4\%) \\
+        Full Split -- Validation & 31 & 20 (64.5\%) & 11 (35.5\%) & 37,610 & 27,493 (73.1\%) & 10,117 (26.9\%) \\
+        Full Split -- Test & 28 & 21 (75.0\%) & 7 (25.0\%) & 49,048 & 42,721 (87.1\%) & 6,327 (12.9\%) \\
+        \textbf{Full Split -- Total (Train+Val+Test)} & \textbf{298} & \textbf{189 (63.4\%)} & \textbf{109 (36.6\%)} & \textbf{445,419} & \textbf{352,182 (79.1\%)} & \textbf{93,237 (20.9\%)} \\
+        \textit{Full Split -- Unassigned$^\ddagger$} & \textit{72} & \textit{35 (48.6\%)} & \textit{37 (51.4\%)} & \textit{107,670} & \textit{74,859 (69.5\%)} & \textit{32,811 (30.5\%)} \\
+    \bottomrule
+    \end{tabular}
+    }
+    \par\bigskip
+\end{table}
