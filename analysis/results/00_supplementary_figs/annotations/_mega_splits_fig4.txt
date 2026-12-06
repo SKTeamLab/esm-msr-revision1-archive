@@ -1,0 +1,12 @@
+Supplementary Figure — Canonical MegaScale Split (mega_splits) Recreation of Main Figure 4 (Screening & Property Gain)
+========================================================================================================================
+
+Reproduction of Main Figure 4 (panels a–g) using transfer models trained on the canonical MegaScale split (`mega_splits`, 3 seeds each averaged; B = 100 bootstrap). MegaScale panels (a–c) evaluate the exact canonical `mega_splits` test split; external screening panels (d–g) strictly filter out all domains/assays homologous to canonical `mega_splits` train + val (270 domains) under the four-part sequence + structure holdout rule.
+
+a. Per-property rectified stability gain @ k = 96 across Δ hydrophobicity x relative ASA quadrants + Picks (%) strip on canonical `mega_splits` test domains (28 domains with features, 30,436 single mutants).
+b, c. Canonical MegaScale (`mega_splits`) test set [no Cys] single-mutant virtual screening (n = 28 domains): (b) hit rate (> 0.5 kcal/mol), (c) P(at least one hit in top K).
+d, e. Domainome held-out (against `mega_splits` train + val) single-mutant virtual screening (n = 276 of 522 domains retained): (d) hit rate (abundance > wild type), (e) P(at least one hit in top K).
+f, g. ProteinGym Activity held-out (against `mega_splits` train + val) single-mutant virtual screening: (f) all 35 held-out Activity assays (of 43 total), (g) 16 held-out enzymes. A variant hurts when its activity is > 0.5 assay SD below measured WT (lower is better).
+
+Flagged Missing Data (Canonical MegaScale Split):
+  - ESM-MSR sigma = 0.5 WT-view is omitted from panels a–g because intermediate LoRA scales (sigma in {0.25, 0.5, 0.75}) were not evaluated for the canonical `mega_splits` checkpoint. All other models in Main Figure 4 (ProSST, ProteinMPNN, ESM3-small-open, ESM-MSR, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta, ESM3ΔG) are 100% present.

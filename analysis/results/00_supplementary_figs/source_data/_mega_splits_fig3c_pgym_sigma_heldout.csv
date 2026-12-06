@@ -1,0 +1,6 @@
+category,n_kept,n_total,n_uniprot,mean_delta,p_two
+Stability,6,66,6,0.11400,0.01980
+Expression,18,18,18,0.06040,0.01980
+Activity,35,43,35,0.02563,0.01980
+Binding,9,13,9,-0.04131,0.49505
+OrganismalFitness,63,77,52,0.02283,0.13861

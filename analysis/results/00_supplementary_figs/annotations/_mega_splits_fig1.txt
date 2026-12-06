@@ -1,0 +1,10 @@
+Supplementary Figure — Canonical MegaScale Split (mega_splits) Recreation of Main Figure 1b–d
+===============================================================================================
+
+Non-diagrammatic panels of Main Figure 1 (panels b–d; architecture schematic 1a omitted) reproduced on the canonical MegaScale split (`mega_splits`, 28 test domains, 49,048 uncensored test variants) with all transfer models trained on `mega_splits` train (3 seeds each, averaged; B = 100 paired domain-cluster x replicate bootstrap).
+
+a. Mean per-domain Spearman's rho across stabilizing (ddG > 0, n = 8,791), destabilizing (ddG < 0, n = 40,257), and overall (horizontal bars, n = 49,048) test variants. Symbols below bars report one-sided paired bootstrap superiority of ESM-MSR over each comparator on overall rho (- = reference, * p < 0.05, ** p < 1e-2, *** p < 1e-3, **** p < 1e-4, ns p >= 0.05).
+b. Mean per-domain Rectified NDCG@96 across single mutants (n = 30,474), double mutants (n = 16,735), and overall (horizontal bars). Symbols below bars report one-sided paired bootstrap superiority of ESM-MSR on overall Rectified NDCG@96.
+c. Mean per-domain Spearman's rho on double mutants (n = 18,574) comparing additive summed single-mutant predictions (hatched) versus direct epistatic double-mutant predictions (solid), with paired one-sided bootstrap p-value brackets (H1: epistatic > additive).
+
+Data completeness: Complete for all 9 benchmarked models (ProSST, ProteinMPNN, ESM3-small-open, ESM-MSR, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta). ESM3ΔG is omitted on MegaScale as in Main Figure 1 due to homologous overlap with its MGnify training set.
