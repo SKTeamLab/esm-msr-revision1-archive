@@ -850,21 +850,21 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     #   Row 3 (full width): d (External Thermostability vs Non-Stability ProteinGym continuous 2-way Pareto)
     #   No in-figure footnote.)
     assert pg_main is not None
-    fig3 = plt.figure(figsize=(16.2, 19.4), facecolor='white')
-    axa = fig3.add_axes([0.062, 0.746, 0.928, 0.230])
-    axb = fig3.add_axes([0.062, 0.422, 0.464, 0.242])
-    axc = fig3.add_axes([0.576, 0.422, 0.414, 0.242])
-    axd = fig3.add_axes([0.072, 0.048, 0.918, 0.284])
+    fig3 = plt.figure(figsize=(16.8, 20.4), facecolor='white')
+    axa = fig3.add_axes([0.066, 0.752, 0.920, 0.220])
+    axb = fig3.add_axes([0.066, 0.424, 0.460, 0.232])
+    axc = fig3.add_axes([0.598, 0.424, 0.388, 0.232])
+    axd = fig3.add_axes([0.078, 0.048, 0.908, 0.276])
 
     hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.24))
     axa.set_yticks([t for t in np.arange(np.ceil(th['ymin'] * 5) / 5, 1.0001, 0.2)])
     axa.legend(
-        handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.994), ncol=6, fontsize=12.6,
+        handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.994), ncol=6, fontsize=13.0,
         frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.75, handletextpad=0.25, borderpad=0.30, labelspacing=0.24,
     )
     _draw_pg_left(
         axb, pg_main, ylim=(0.04, 1.16),
-        leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=2, leg_fs=12.6,
+        leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=2, leg_fs=13.0,
     )
     axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
     # Wrap Panel b x-tick parentheticals cleanly onto 3 lines so labels reach ~5.8 pt printed without touching
@@ -889,7 +889,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
             else:
                 _me_mg_note = f'ME MGnify St2\n({_cov * 100:.1f}% WTs)'
     if _me_mg_partial:
-        _add_partial_watermark(axb, _me_mg_note, xy=(0.14, 0.20), fontsize=11.8)
+        _add_partial_watermark(axb, _me_mg_note, xy=(0.14, 0.20), fontsize=12.2)
 
     draw_property_sigma_panel(
         axc, pg_main['t_all'], pg_main['Rp'],
@@ -905,55 +905,56 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     from pareto_thermo_vs_nonstab_pgym import draw_fig3d_thermo_vs_nonstab_pairwise
     draw_fig3d_thermo_vs_nonstab_pairwise(axd, B=B, layout='wide')
 
-    # Apply Nature-standard printed typography hierarchy on the 16.2 x 19.4 in canvas (scale ~0.435x at 180 mm):
-    #   - Panel letters (a-d): 18.5 pt canvas (~8.05 pt bold printed; Nature exact 8 pt spec)
-    #   - Axis titles: 15.0-15.6 pt canvas (~6.5-6.8 pt printed; Nature 6-7 pt ideal)
-    #   - Ticks, category headers, Pareto callouts, legends: 12.6-14.2 pt canvas (~5.5-6.2 pt printed)
-    #   - Dense 25-column Panel c x-tick stars: 11.7 pt canvas (~5.10 pt printed; safely above 5.0 pt floor without overlap)
-    axa.yaxis.label.set_fontsize(15.6)
-    axa.tick_params(axis='both', labelsize=13.8)
+    # Apply Nature-standard printed typography hierarchy on the 16.8 x 20.4 in canvas (scale ~0.420x at 180 mm):
+    #   - Panel letters (a-d): 19.2 pt canvas (~8.06 pt bold printed; Nature exact 8 pt spec)
+    #   - Axis titles: 15.6-16.2 pt canvas (~6.5-6.8 pt printed; Nature 6-7 pt ideal)
+    #   - Ticks, category headers, Pareto callouts, legends: 13.0-14.5 pt canvas (~5.5-6.1 pt printed)
+    #   - Dense 25-column Panel c x-tick stars: 12.2 pt canvas (~5.12 pt printed; safely above 5.0 pt floor without overlap)
+    axa.yaxis.label.set_fontsize(16.2)
+    axa.tick_params(axis='both', labelsize=14.4)
     for t in axa.texts:
-        t.set_fontsize(12.6)
+        t.set_fontsize(13.0)
 
-    axb.yaxis.label.set_fontsize(15.0)
-    axb.tick_params(axis='y', labelsize=13.8)
-    axb.tick_params(axis='x', labelsize=13.2)
+    axb.yaxis.label.set_fontsize(15.6)
+    axb.tick_params(axis='y', labelsize=14.4)
+    axb.tick_params(axis='x', labelsize=13.7)
     for lbl in axb.get_xticklabels():
-        lbl.set_fontsize(13.2)
+        lbl.set_fontsize(13.7)
     for t in axb.texts:
         if 'PARTIAL DATA' not in t.get_text():
-            t.set_fontsize(12.6)
+            t.set_fontsize(13.0)
 
-    axc.yaxis.label.set_fontsize(15.0)
-    axc.xaxis.label.set_fontsize(13.0)
-    axc.tick_params(axis='y', labelsize=13.8)
-    axc.tick_params(axis='x', labelsize=11.7)
+    axc.yaxis.label.set_fontsize(15.6)
+    axc.xaxis.label.set_fontsize(13.5)
+    axc.xaxis.labelpad = 12
+    axc.tick_params(axis='y', labelsize=14.4)
+    axc.tick_params(axis='x', labelsize=12.2)
     for lbl in axc.get_xticklabels():
-        lbl.set_fontsize(11.7)
+        lbl.set_fontsize(12.2)
     for t in axc.texts:
         if t.get_text().strip() == '****':
-            t.set_fontsize(11.7)
+            t.set_fontsize(12.2)
         else:
-            t.set_fontsize(13.6)
+            t.set_fontsize(14.0)
 
-    axd.xaxis.label.set_fontsize(15.6)
-    axd.yaxis.label.set_fontsize(15.2)
-    axd.tick_params(axis='both', labelsize=13.8)
+    axd.xaxis.label.set_fontsize(16.2)
+    axd.yaxis.label.set_fontsize(15.8)
+    axd.tick_params(axis='both', labelsize=14.4)
     for t in axd.texts:
-        t.set_fontsize(14.0 if '↔' in t.get_text() else 13.4)
+        t.set_fontsize(14.5 if '↔' in t.get_text() else 13.8)
     if axd.get_legend() is not None:
         for t in axd.get_legend().get_texts():
-            t.set_fontsize(12.8)
+            t.set_fontsize(13.2)
 
     fig3.canvas.draw()
     for ax_x, lt, dx, dy in (
-        (axa, 'a', -0.054, 0.022),
-        (axb, 'b', -0.054, 0.050),
-        (axc, 'c', -0.052, 0.050),
-        (axd, 'd', -0.064, 0.026),
+        (axa, 'a', -0.058, 0.022),
+        (axb, 'b', -0.058, 0.050),
+        (axc, 'c', -0.058, 0.050),
+        (axd, 'd', -0.070, 0.026),
     ):
         pos = ax_x.get_position()
-        fig3.text(pos.x0 + dx, pos.y1 + dy, lt, ha='left', va='top', fontsize=18.5, fontweight='bold')
+        fig3.text(pos.x0 + dx, pos.y1 + dy, lt, ha='left', va='top', fontsize=19.2, fontweight='bold')
 
     style.save(fig3, out_main / 'figure3')
 

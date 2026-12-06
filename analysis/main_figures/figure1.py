@@ -213,7 +213,7 @@ def _draw_pair_brackets(
         p_txt = fmt_p(float(p_series[name]), B=B_p, prefix='p=').replace('< 1.0e-04', '<1e-4').replace('<1.0e-04', '<1e-4').replace('p=<', 'p<')
         t_p = ax.text(
             (x0 + x1) / 2, y + 0.012, p_txt,
-            ha='center', va='bottom', fontsize=17.8 if not score_annotated else 15.0, color='#333333', zorder=9,
+            ha='center', va='bottom', fontsize=18.6 if not score_annotated else 15.0, color='#333333', zorder=9,
         )
         if score_annotated:
             t_p._skip_min_text_floor = True
@@ -303,25 +303,25 @@ def build_figure1(
     # Render vertical architecture schematic without its standalone 'a' label
     img_a = _render_vertical_schematic_image(scale=schematic_scale)
 
-    fig = plt.figure(figsize=(23.8, 14.6), facecolor='white')
+    fig = plt.figure(figsize=(25.0, 15.6), facecolor='white')
 
-    # Left panel (a): full-height vertical architecture schematic (1020 x 1340, Nature ~5 pt apparent text)
-    gs_left = fig.add_gridspec(1, 1, left=0.010, right=0.514, top=0.985, bottom=0.015)
+    # Left panel (a): full-height vertical architecture schematic (1020 x 1340) with clean right gutter
+    gs_left = fig.add_gridspec(1, 1, left=0.008, right=0.486, top=0.985, bottom=0.015)
     ax_a = fig.add_subplot(gs_left[0, 0])
     ax_a.imshow(img_a, interpolation='lanczos')
     ax_a.set_axis_off()
 
-    # Right panels stacked vertically with equal heights and symmetric inter-panel spacing:
+    # Right panels stacked vertically with generous horizontal gutter from Panel a and airy inter-panel gaps:
     #   b (top): Stabilizing vs destabilizing Spearman's rho (x-ticks: overall ESM-MSR superiority asterisks)
     #   c (middle): Rectified NDCG@96, singles vs doubles (x-ticks: overall ESM-MSR superiority asterisks)
     #   d (bottom): Additive vs epistatic double-mutant Spearman's rho (x-ticks: model names & readouts)
-    # Explicit Nature-standard canvas font sizes (23.8 in canvas -> scale ~0.294x at 180 mm):
-    #   panel letters 27.5 pt (~8.1 pt), axis/cat headers 20.5-22.0 pt (~6.0-6.5 pt),
-    #   ticks/legends/p-values 17.6-19.0 pt (~5.2-5.6 pt).
-    rx0, rx1 = 0.576, 0.992
-    ax_b = fig.add_axes([rx0, 0.704, rx1 - rx0, 0.228])
-    ax_c = fig.add_axes([rx0, 0.422, rx1 - rx0, 0.228])
-    ax_d = fig.add_axes([rx0, 0.140, rx1 - rx0, 0.228])
+    # Explicit Nature-standard canvas font sizes (25.0 in canvas -> scale ~0.285x at 180 mm):
+    #   panel letters 28.8 pt (~8.2 pt), axis/cat headers 19.6-23.0 pt (~5.6-6.6 pt),
+    #   ticks/legends/p-values 18.6-20.0 pt (~5.3-5.7 pt).
+    rx0, rx1 = 0.578, 0.992
+    ax_b = fig.add_axes([rx0, 0.718, rx1 - rx0, 0.214])
+    ax_c = fig.add_axes([rx0, 0.432, rx1 - rx0, 0.214])
+    ax_d = fig.add_axes([rx0, 0.146, rx1 - rx0, 0.214])
 
     fig1_cats = {
         'zeroshot': 'Zero-shot',
@@ -338,18 +338,18 @@ def build_figure1(
         (f'stabilizing, ΔΔG>0 (n={n_stab:,})', f'destabilizing, ΔΔG<0 (n={n_dest:,})'),
         "Spearman's ρ\n(mean over test domains)", (-0.10, 1.26),
         overall_df=ov2_st, overall_label=f'overall (n={int(ov2_st.n_variants.max()):,})',
-        headers=True, annotate=False, zero_line=True, tick_fs=19.2, cats=fig1_cats,
+        headers=True, annotate=False, zero_line=True, tick_fs=20.0, cats=fig1_cats,
     )
     ax_b.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
     # Center x-ticks between the two bars: style.bar_panel uses offsets (-0.27, +0.05) -> midpoint -0.11 when overall_df is drawn
     ax_b.set_xticks([x - 0.11 for x in xs_b])
     ax_b.set_xticklabels(
         _overall_star_ticklabels(cols2, p_ov_b, name_map),
-        rotation=0, ha='center', rotation_mode='default', fontsize=19.2,
+        rotation=0, ha='center', rotation_mode='default', fontsize=20.0,
     )
     if ax_b.get_legend() is not None:
         leg_b = ax_b.get_legend()
-        ax_b.legend(handles=list(leg_b.legend_handles), labels=[t.get_text() for t in leg_b.get_texts()], ncol=2, loc='upper right', fontsize=18.2, framealpha=0.92, borderpad=0.28, columnspacing=0.85, handlelength=1.35)
+        ax_b.legend(handles=list(leg_b.legend_handles), labels=[t.get_text() for t in leg_b.get_texts()], ncol=2, loc='upper right', fontsize=19.0, framealpha=0.92, borderpad=0.28, columnspacing=0.85, handlelength=1.35)
 
     xs_c, _ = style.bar_panel(
         ax_c, cols2, T1_nd, ('singles', 'doubles'),
@@ -357,24 +357,24 @@ def build_figure1(
         f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.12),
         overall_df=ov1_nd if draw_ov1 else None,
         overall_label=f'overall (n={int(ov1_nd.n_variants.max()):,})',
-        headers=False, annotate=False, tick_fs=19.2,
+        headers=False, annotate=False, tick_fs=20.0,
     )
     ax_c.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
     c_bar_mid = -0.11 if draw_ov1 else 0.0
     ax_c.set_xticks([x + c_bar_mid for x in xs_c])
     ax_c.set_xticklabels(
         _overall_star_ticklabels(cols2, p_ov_c, name_map),
-        rotation=0, ha='center', rotation_mode='default', fontsize=19.2,
+        rotation=0, ha='center', rotation_mode='default', fontsize=20.0,
     )
     if ax_c.get_legend() is not None:
         leg_c = ax_c.get_legend()
-        ax_c.legend(handles=list(leg_c.legend_handles), labels=[t.get_text() for t in leg_c.get_texts()], ncol=3, loc='upper right', fontsize=18.2, framealpha=0.92, borderpad=0.28, columnspacing=0.75, handlelength=1.3)
+        ax_c.legend(handles=list(leg_c.legend_handles), labels=[t.get_text() for t in leg_c.get_texts()], ncol=3, loc='upper right', fontsize=19.0, framealpha=0.92, borderpad=0.28, columnspacing=0.75, handlelength=1.3)
 
     style.bar_panel(
         ax_d, cols3, t3, ('additive', 'epistatic'),
         (f'additive (n={n_dbl3:,})', f'epistatic (n={n_dbl3:,})'),
         "Spearman's ρ,\ndouble mutants", (0.0, 1.28),
-        headers=False, annotate=False, tick_fs=18.8,
+        headers=False, annotate=False, tick_fs=19.6,
     )
     ax_d.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
     if p_spearman_ser is not None:
@@ -383,13 +383,13 @@ def build_figure1(
             ax_d.set_ylim(0.0, top_y + 0.05)
     if ax_d.get_legend() is not None:
         leg_d = ax_d.get_legend()
-        ax_d.legend(handles=list(leg_d.legend_handles), labels=[t.get_text() for t in leg_d.get_texts()], ncol=2, loc='upper left', fontsize=18.2, framealpha=0.92, borderpad=0.28, columnspacing=0.85, handlelength=1.35)
+        ax_d.legend(handles=list(leg_d.legend_handles), labels=[t.get_text() for t in leg_d.get_texts()], ncol=2, loc='upper left', fontsize=19.0, framealpha=0.92, borderpad=0.28, columnspacing=0.85, handlelength=1.35)
 
     for ax_s in (ax_b, ax_c, ax_d):
-        ax_s.yaxis.label.set_fontsize(22.0)
-        ax_s.tick_params(axis='y', labelsize=19.2)
+        ax_s.yaxis.label.set_fontsize(23.0)
+        ax_s.tick_params(axis='y', labelsize=20.0)
     for txt in ax_b.texts:
-        txt.set_fontsize(18.8)
+        txt.set_fontsize(19.6)
     for lbl in ax_d.get_xticklabels():
         lbl.set_rotation(45)
         lbl.set_ha('right')
@@ -402,11 +402,11 @@ def build_figure1(
     pb = ax_b.get_position()
     pc = ax_c.get_position()
     pd_ = ax_d.get_position()
-    y_top_lbl = max(pa.y1, pb.y1 + 0.052)
-    fig.text(0.008, y_top_lbl, 'a', ha='left', va='top', fontsize=27.8, fontweight='bold')
-    fig.text(pb.x0 - 0.062, y_top_lbl, 'b', ha='left', va='top', fontsize=27.8, fontweight='bold')
-    fig.text(pc.x0 - 0.062, pc.y1 + 0.018, 'c', ha='left', va='top', fontsize=27.8, fontweight='bold')
-    fig.text(pd_.x0 - 0.062, pd_.y1 + 0.018, 'd', ha='left', va='top', fontsize=27.8, fontweight='bold')
+    y_top_lbl = max(pa.y1, pb.y1 + 0.054)
+    fig.text(0.008, y_top_lbl, 'a', ha='left', va='top', fontsize=28.8, fontweight='bold')
+    fig.text(pb.x0 - 0.068, y_top_lbl, 'b', ha='left', va='top', fontsize=28.8, fontweight='bold')
+    fig.text(pc.x0 - 0.068, pc.y1 + 0.022, 'c', ha='left', va='top', fontsize=28.8, fontweight='bold')
+    fig.text(pd_.x0 - 0.068, pd_.y1 + 0.022, 'd', ha='left', va='top', fontsize=28.8, fontweight='bold')
 
     out_path = results_dir('main_text_figs') / 'figure1'
     style.save(fig, out_path)

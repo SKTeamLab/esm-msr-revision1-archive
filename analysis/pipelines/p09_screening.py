@@ -2156,22 +2156,22 @@ def build_figure4(
     cw = slot / ncat
     cats_hdr = {'oracle': 'Oracle', **style.GROUP_TITLE}
 
-    fig = plt.figure(figsize=(16.0, 14.8))
+    fig = plt.figure(figsize=(16.8, 16.0))
 
     # --- Top section: Panel a (per-property gain box plots + Picks % strip) ---
-    # Explicit Nature-standard canvas font sizes (16.0 in canvas -> scale ~0.435x at 180 mm):
-    #   panel letters 18.6 pt (~8.1 pt), axis/panel titles 14.5-15.2 pt (~6.3-6.6 pt),
-    #   ticks/legends/numbers 11.8-13.8 pt (~5.1-6.0 pt).
+    # Explicit Nature-standard canvas font sizes (16.8 in canvas -> scale ~0.417x at 180 mm):
+    #   panel letters 19.4 pt (~8.1 pt), axis/panel titles 15.2-16.0 pt (~6.3-6.7 pt),
+    #   ticks/legends/numbers 12.2-14.5 pt (~5.1-6.0 pt).
     gs_a = fig.add_gridspec(
         2, 1, height_ratios=[1.0, 0.145], hspace=0.025,
-        left=0.062, right=0.992, top=0.942, bottom=0.678,
+        left=0.064, right=0.992, top=0.946, bottom=0.702,
     )
     ax_gain = fig.add_subplot(gs_a[0, 0])
     ax_pref = fig.add_subplot(gs_a[1, 0])
 
     V_orc = stats_k[mcols[0]['name']][0]
     top_val = 0.0
-    fs_txt = 12.0 if len(mcols) >= 11 else 12.4
+    fs_txt = 12.6 if len(mcols) >= 11 else 13.0
     for mc, x_col in zip(mcols, xs):
         m = mc['name']
         V_m = stats_k[m][0]
@@ -2185,11 +2185,11 @@ def build_figure4(
                 label_rotation=90.0,
             )
             top_val = max(top_val, float(_symlog_tr(hi[c_idx])), float(_symlog_tr(V_m[:, :, c_idx]).max()))
-    _draw_cat_spans(ax_gain, xs, spans, headers=True, cats=cats_hdr, xpad=xpad_dist, gap=cat_gap, header_fs=15.0)
+    _draw_cat_spans(ax_gain, xs, spans, headers=True, cats=cats_hdr, xpad=xpad_dist, gap=cat_gap, header_fs=15.8)
 
     tk, tl = _symlog_ticks(10 ** (top_val - 1) if top_val > 1 else 1)
     ax_gain.set_yticks(tk)
-    ax_gain.set_yticklabels(tl, fontsize=13.6)
+    ax_gain.set_yticklabels(tl, fontsize=14.2)
     ax_gain.set_ylim(-0.18, top_val + 0.38)
     ax_gain.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
     y_orc = [float(np.mean(np.nanquantile(_symlog_tr(V_orc[:, :, c_idx]), 0.5, axis=1))) for c_idx in range(ncat)]
@@ -2197,13 +2197,13 @@ def build_figure4(
         near_prev = any(abs(y_orc[c_idx] - y_orc[j]) < 0.025 for j in range(c_idx))
         ls = (4.0, (4.0, 4.0)) if near_prev else (0.0, (4.0, 4.0))
         ax_gain.axhline(y_orc[c_idx], color=colors[c_idx], ls=ls, lw=1.15, alpha=0.92, zorder=2)
-    ax_gain.set_ylabel(f'Rectified gain @ k={k} (kcal/mol)', fontsize=15.2)
+    ax_gain.set_ylabel(f'Rectified gain @ k={k} (kcal/mol)', fontsize=16.0)
     ax_gain.set_xticks([])
 
     _draw_cat_spans(ax_pref, xs, spans, headers=False, cats=cats_hdr, xpad=xpad_dist, gap=cat_gap)
     ax_pref.set_ylim(0, 1)
     ax_pref.set_yticks([0.5])
-    ax_pref.set_yticklabels(['Picks (%)'], fontsize=13.4, fontweight='semibold')
+    ax_pref.set_yticklabels(['Picks (%)'], fontsize=14.0, fontweight='semibold')
     ax_pref.tick_params(axis='y', length=0, pad=6)
     for sp_name in ('top', 'right', 'left', 'bottom'):
         ax_pref.spines[sp_name].set_visible(False)
@@ -2224,7 +2224,7 @@ def build_figure4(
                 y_pct = (0.72 if (is_narrow and prev_narrow) else (0.28 if is_narrow and c_idx + 1 < ncat and pcts[c_idx + 1] < 21.5 else 0.50))
                 ax_pref.text(
                     x_cur + w_seg / 2.0, y_pct, f'{pcts[c_idx]:.0f}', ha='center', va='center',
-                    fontsize=12.2 if pcts[c_idx] >= 12.0 else 11.8, fontweight='bold', color='#1a1a1a', zorder=5,
+                    fontsize=12.8 if pcts[c_idx] >= 12.0 else 12.4, fontweight='bold', color='#1a1a1a', zorder=5,
                 )
                 prev_narrow = is_narrow
             else:
@@ -2232,13 +2232,17 @@ def build_figure4(
             x_cur += w_seg
         ax_pref.add_patch(plt.Rectangle((x_col - slot / 2.0, 0.06), slot, 0.88, fc='none', ec='#555555', lw=0.8, zorder=4))
     ax_pref.set_xticks(xs)
-    ax_pref.set_xticklabels([mc['label'] for mc in mcols], fontsize=11.5 if len(mcols) >= 11 else 12.2)
+    _pref_labels = [
+        mc['label'].replace('Mutate Everything\n', 'Mutate\nEverything\n')
+        for mc in mcols
+    ]
+    ax_pref.set_xticklabels(_pref_labels, fontsize=12.2 if len(mcols) >= 11 else 12.8, linespacing=0.95)
 
-    # Panel a category legend (centered directly beneath panel a x-tick labels)
+    # Panel a category legend (centered with clean vertical rhythm below Panel a x-tick labels)
     leg_a = fig.legend(
         handles=[Patch(fc=colors[c_idx], alpha=0.8, label=cat_labels[c_idx]) for c_idx in range(ncat)],
-        loc='upper center', ncol=2, bbox_to_anchor=(0.525, 0.628),
-        fontsize=13.8, frameon=False, columnspacing=2.0,
+        loc='upper center', ncol=2, bbox_to_anchor=(0.528, 0.638),
+        fontsize=14.5, frameon=False, columnspacing=2.2,
     )
     fig.add_artist(leg_a)
 
@@ -2249,7 +2253,7 @@ def build_figure4(
     A_all = act_tables['screening_all_all_models']
     A_enz = act_tables['screening_enzymes_all_models']
 
-    # Shared model legend for panels b-g (3 compact rows so text sits comfortably at ~5.6 pt printed)
+    # Shared model legend for panels b-g (3 compact rows with generous clearance above b/d/f)
     handles_bc = []
     for f in fams:
         if f in D.family.values:
@@ -2258,14 +2262,14 @@ def build_figure4(
     handles_bc.append(Line2D([0], [0], color='#2c3e50', ls=':', lw=2.0, label='oracle'))
     handles_bc.append(Line2D([0], [0], color='#c0392b', ls=(0, (3, 2)), lw=1.8, label='random picks'))
     fig.legend(
-        handles=handles_bc, loc='upper center', bbox_to_anchor=(0.525, 0.562),
-        ncol=5, fontsize=13.0, handlelength=2.2,
-        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=1.2,
+        handles=handles_bc, loc='upper center', bbox_to_anchor=(0.528, 0.576),
+        ncol=5, fontsize=13.6, handlelength=2.2,
+        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=1.25,
     )
 
     gs_bc = fig.add_gridspec(
-        2, 3, left=0.062, right=0.988, top=0.456, bottom=0.068,
-        hspace=0.38, wspace=0.29,
+        2, 3, left=0.066, right=0.988, top=0.450, bottom=0.060,
+        hspace=0.42, wspace=0.37,
     )
     axes_bc = np.array([[fig.add_subplot(gs_bc[r, c]) for c in range(3)] for r in range(2)])
     ax_titles: list[tuple[plt.Axes, str]] = []
@@ -2287,7 +2291,7 @@ def build_figure4(
         else:
             ax_titles.append((axes_bc[0, c], f'MegaScale [no Cys]: hit rate (n={n_prot})'))
             ax_titles.append((axes_bc[1, c], f'MegaScale [no Cys]: hit recovery (n={n_prot})'))
-        axes_bc[1, c].set_xlabel('variants screened per protein (K)', fontsize=14.5)
+        axes_bc[1, c].set_xlabel('variants screened per protein (K)', fontsize=15.2)
 
     for r_i, (A_cur, nm) in enumerate(((A_all, 'all held-out'), (A_enz, 'enzymes'))):
         _draw_curve_panel(
@@ -2296,20 +2300,20 @@ def build_figure4(
         )
         ax_titles.append((axes_bc[r_i, 2], f'PGym Activity: {nm} (n={int(A_cur.n_assays.iloc[0])})'))
         axes_bc[r_i, 2].set_ylim(0, None)
-    axes_bc[1, 2].set_xlabel('variants screened per assay (K)', fontsize=14.5)
+    axes_bc[1, 2].set_xlabel('variants screened per assay (K)', fontsize=15.2)
 
     for ax_sub in axes_bc.ravel():
-        ax_sub.yaxis.label.set_fontsize(14.5)
-        ax_sub.tick_params(axis='both', labelsize=13.0)
+        ax_sub.yaxis.label.set_fontsize(15.2)
+        ax_sub.tick_params(axis='both', labelsize=13.6)
 
     # Fit every b-g panel title cleanly on a single line (shrinking font size only if needed)
     fig.canvas.draw()
     r_rend = fig.canvas.get_renderer()
     for ax_t, raw_t in ax_titles:
         max_w = 0.99 * ax_t.get_window_extent(r_rend).width
-        fs_t = 14.8
+        fs_t = 15.4
         t_obj = ax_t.set_title(raw_t, loc='left', fontsize=fs_t, fontweight='bold', pad=7)
-        while fs_t > 12.0 and t_obj.get_window_extent(r_rend).width > max_w:
+        while fs_t > 12.6 and t_obj.get_window_extent(r_rend).width > max_w:
             fs_t -= 0.2
             t_obj.set_fontsize(fs_t)
 
@@ -2317,13 +2321,13 @@ def build_figure4(
     fig.canvas.draw()
     y_row0 = axes_bc[0, 0].get_position().y1 + 0.036
     y_row1 = axes_bc[1, 0].get_position().y1 + 0.036
-    fig.text(0.008, 0.992, 'a', ha='left', va='top', fontsize=18.6, fontweight='bold')
+    fig.text(0.008, 0.992, 'a', ha='left', va='top', fontsize=19.4, fontweight='bold')
     col_letters = (('b', 'c'), ('d', 'e'), ('f', 'g'))
     for col_i, (top_ltr, bot_ltr) in enumerate(col_letters):
         pos_c = axes_bc[0, col_i].get_position()
-        x_lbl = 0.008 if col_i == 0 else pos_c.x0 - 0.062
-        fig.text(x_lbl, y_row0, top_ltr, ha='left', va='top', fontsize=18.6, fontweight='bold')
-        fig.text(x_lbl, y_row1, bot_ltr, ha='left', va='top', fontsize=18.6, fontweight='bold')
+        x_lbl = 0.008 if col_i == 0 else pos_c.x0 - 0.068
+        fig.text(x_lbl, y_row0, top_ltr, ha='left', va='top', fontsize=19.4, fontweight='bold')
+        fig.text(x_lbl, y_row1, bot_ltr, ha='left', va='top', fontsize=19.4, fontweight='bold')
 
     style.save(fig, out_main / 'figure4')
     ann_dir = out_main / 'annotations'

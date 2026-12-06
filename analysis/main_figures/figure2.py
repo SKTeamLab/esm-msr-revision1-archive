@@ -128,8 +128,8 @@ def _draw_panel_b_scatter(ax: plt.Axes, cax: plt.Axes, split: str = 'capped') ->
     sc = ax.scatter(xv[order], yv[order], c=z[order], s=4.5, alpha=0.45, cmap='plasma', rasterized=True, lw=0)
 
     cb = plt.colorbar(sc, cax=cax)
-    cb.set_label('density', fontsize=16.5, labelpad=4)
-    cb.ax.tick_params(labelsize=14.8)
+    cb.set_label('density', fontsize=17.4, labelpad=4)
+    cb.ax.tick_params(labelsize=15.8)
 
     lo = min(float(np.percentile(xv, 0.2)), -3.6)
     hi = max(float(np.percentile(xv, 99.8)), 3.9)
@@ -161,14 +161,14 @@ def _draw_panel_b_scatter(ax: plt.Axes, cax: plt.Axes, split: str = 'capped') ->
     ax.text(
         0.04, 0.96,
         f'ρ = {rho_v:.2f}\nr = {r_v:.2f}\nn = {len(xv):,}',
-        transform=ax.transAxes, va='top', ha='left', fontsize=15.4,
+        transform=ax.transAxes, va='top', ha='left', fontsize=16.2,
         bbox=dict(boxstyle='round,pad=0.28', fc='white', ec='#bbbbbb', alpha=0.92),
         zorder=6,
     )
-    ax.legend(loc='lower left', fontsize=14.5, frameon=True, facecolor='white', framealpha=0.82, edgecolor='none', handlelength=1.9, labelspacing=0.30, borderpad=0.2)
-    ax.set_xlabel('ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B\n(kcal/mol)', fontsize=16.8, linespacing=1.08)
-    ax.set_ylabel('measured δΔΔG (kcal/mol)', fontsize=17.5)
-    ax.tick_params(labelsize=15.4)
+    ax.legend(loc='lower left', fontsize=15.0, frameon=True, facecolor='white', framealpha=0.84, edgecolor='none', handlelength=1.35, handletextpad=0.45, labelspacing=0.26, borderpad=0.2, borderaxespad=0.25)
+    ax.set_xlabel('ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B\n(kcal/mol)', fontsize=17.6, linespacing=1.08)
+    ax.set_ylabel('measured δΔΔG (kcal/mol)', fontsize=18.6)
+    ax.tick_params(labelsize=16.2)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
     return len(xv)
@@ -200,8 +200,8 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
         bottom += rest
 
     ax_top.set_ylim(0, 1)
-    ax_top.set_ylabel('fraction of doubles', fontsize=17.5)
-    ax_top.tick_params(axis='y', labelsize=15.4)
+    ax_top.set_ylabel('fraction of doubles', fontsize=18.6)
+    ax_top.tick_params(axis='y', labelsize=16.2)
     ax_top.tick_params(axis='x', labelbottom=False)
     ax_top.spines['top'].set_visible(False)
     ax_top.spines['right'].set_visible(False)
@@ -222,7 +222,7 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
     handles.append(Patch(fc='white', ec='#222222', hatch='////', lw=0.5,
                          label=f'hatched: ΔG_add<0 ({100.0 * floor_share_total:.0f}%)'))
     ax_top.legend(
-        handles=handles, loc='lower left', fontsize=14.4, frameon=True,
+        handles=handles, loc='lower left', fontsize=15.4, frameon=True,
         facecolor='white', framealpha=0.92, edgecolor='#cccccc',
         handlelength=1.0, handletextpad=0.35, labelspacing=0.18, borderpad=0.26,
     )
@@ -233,15 +233,15 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
     ax_bot.bar(xs - 0.19, n_neg, width=0.36, color='#888888', label="singles' ΣΔΔG < 0")
     ax_bot.bar(xs + 0.19, n_pos, width=0.36, color='#222222', label="singles' ΣΔΔG > 0")
     ax_bot.set_yscale('log')
-    ax_bot.set_ylim(1.0, max(float(np.nanmax(n_neg)), float(np.nanmax(n_pos))) * 9.0)
-    ax_bot.set_ylabel('n', fontsize=17.5)
-    ax_bot.set_xlabel('additive ΔG = ΔG_wt + ΔΔG_A + ΔΔG_B\n(kcal/mol)', fontsize=16.8, linespacing=1.08)
+    ax_bot.set_ylim(1.0, max(float(np.nanmax(n_neg)), float(np.nanmax(n_pos))) * 9.5)
+    ax_bot.set_ylabel('n', fontsize=18.6)
+    ax_bot.set_xlabel('additive ΔG = ΔG_wt + ΔΔG_A + ΔΔG_B\n(kcal/mol)', fontsize=17.6, linespacing=1.08)
     ax_bot.set_xticks(xs)
-    ax_bot.set_xticklabels(bins, rotation=45, ha='right', fontsize=14.6)
-    ax_bot.tick_params(axis='y', labelsize=14.8)
+    ax_bot.set_xticklabels(bins, rotation=45, ha='right', fontsize=15.6)
+    ax_bot.tick_params(axis='y', labelsize=15.8)
     ax_bot.spines['top'].set_visible(False)
     ax_bot.spines['right'].set_visible(False)
-    ax_bot.legend(loc='upper left', fontsize=14.4, frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', handlelength=1.1, labelspacing=0.18, borderpad=0.2)
+    ax_bot.legend(loc='upper left', fontsize=15.4, frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', handlelength=1.1, labelspacing=0.18, borderpad=0.2)
     return floor_share_total
 
 
@@ -256,11 +256,12 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     img_a = _render_svg_to_rgb(REPO_ROOT / '_assets' / 'epistasis_cycles_split.svg', scale=cycles_scale)
     img_rhs = _render_svg_to_rgb(REPO_ROOT / '_assets' / 'epistasis_levels_unified_5row.svg', scale=levels_scale)
 
-    # Exact ~1:1 canvas (20.0 x 19.0 in -> tight-saved PNG/PDF ~ 1.00:1) with a-c strictly inside d-h vertical bounds
-    fig = plt.figure(figsize=(20.0, 19.0), facecolor='white')
+    # Slightly wider canvas (21.0 x 19.0 in -> scale ~0.337x at 180 mm) for a generous white gutter
+    # between Panels a-c (incl. Panel b colorbar) and Panels d-h
+    fig = plt.figure(figsize=(21.0, 19.0), facecolor='white')
 
     # --- Draw Right column (d-h unified cards: 1348 x 1767) FIRST to lock exact top/bottom vertical bounds ---
-    gs_rhs = fig.add_gridspec(1, 1, left=0.332, right=0.996, top=0.988, bottom=0.036)
+    gs_rhs = fig.add_gridspec(1, 1, left=0.372, right=0.996, top=0.988, bottom=0.038)
     ax_rhs = fig.add_subplot(gs_rhs[0, 0])
     ax_rhs.imshow(img_rhs, interpolation='lanczos')
     ax_rhs.set_axis_off()
@@ -274,28 +275,28 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     y_h_bot = pr_box.y1 - pr_box.height * ((1390.0 + 320.0) / svg_h)
     span_y = y_d_top - pr_box.y0
 
-    # --- Left column (a, b, c expanded horizontally, strictly bounded within [pr_box.y0, y_d_top]) ---
-    gs_a = fig.add_gridspec(1, 1, left=0.008, right=0.316, top=y_d_top, bottom=y_d_top - 0.286 * span_y)
+    # --- Left column (a, b, c with generous vertical spacing and wide right gutter before d-h) ---
+    gs_a = fig.add_gridspec(1, 1, left=0.012, right=0.312, top=y_d_top, bottom=y_d_top - 0.270 * span_y)
     ax_a = fig.add_subplot(gs_a[0, 0])
     ax_a.imshow(img_a, interpolation='lanczos')
     ax_a.set_anchor('N')
     ax_a.set_axis_off()
 
     gs_b = fig.add_gridspec(1, 2, width_ratios=[1.0, 0.052], wspace=0.052,
-                            left=0.058, right=0.276, top=y_d_top - 0.312 * span_y, bottom=y_d_top - 0.542 * span_y)
+                            left=0.062, right=0.274, top=y_d_top - 0.316 * span_y, bottom=y_d_top - 0.532 * span_y)
     ax_b = fig.add_subplot(gs_b[0, 0])
     cax_b = fig.add_subplot(gs_b[0, 1])
     n_epi = _draw_panel_b_scatter(ax_b, cax_b, split=split)
 
-    gs_c = fig.add_gridspec(2, 1, height_ratios=[3.3, 1.05], hspace=0.08,
-                            left=0.058, right=0.316, top=y_d_top - 0.626 * span_y, bottom=y_h_bot + 0.052)
+    gs_c = fig.add_gridspec(2, 1, height_ratios=[3.2, 1.05], hspace=0.09,
+                            left=0.062, right=0.312, top=y_d_top - 0.636 * span_y, bottom=y_h_bot + 0.058)
     ax_c_top = fig.add_subplot(gs_c[0, 0])
     ax_c_bot = fig.add_subplot(gs_c[1, 0], sharex=ax_c_top)
     floor_share = _draw_panel_c_types(ax_c_top, ax_c_bot, split=split)
 
     # Place the 5 horizontal bar axes cleanly inside each unified card's left slot
-    ax_x0 = pr_box.x0 + pr_box.width * (234.0 / svg_w)
-    ax_w = pr_box.width * (260.0 / svg_w)
+    ax_x0 = pr_box.x0 + pr_box.width * (242.0 / svg_w)
+    ax_w = pr_box.width * (252.0 / svg_w)
     axes_dh = np.empty(5, dtype=object)
     for i, (cy, ch) in enumerate(svg_cards_y):
         ax_y_top = pr_box.y1 - pr_box.height * ((cy + 52.0) / svg_h)
@@ -305,19 +306,19 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
         axes_dh[i].sharex(axes_dh[0])
     p06._draw_hierarchy_axes_horizontal(
         axes_dh, T_p0, p0_entries, p06.LEVELS_CELL_MAG,
-        overlay_sub0=True, yt_fontsize=14.5, annotate_values=False,
+        overlay_sub0=True, yt_fontsize=15.0, annotate_values=False,
         show_titles=False, transparent_bg=True, legend_in_header=True,
     )
 
     # --- Nature-style sub-figure annotations: a, b, c (left stack), d, e, f, g, h (right stack) ---
     fig.canvas.draw()
     y_top_lbl = y_d_top + 0.004
-    fig.text(0.004, y_top_lbl, 'a', ha='left', va='top', fontsize=22.8, fontweight='bold')
-    fig.text(0.004, y_d_top - 0.304 * span_y, 'b', ha='left', va='top', fontsize=22.8, fontweight='bold')
-    fig.text(0.004, y_d_top - 0.622 * span_y, 'c', ha='left', va='top', fontsize=22.8, fontweight='bold')
+    fig.text(0.004, y_top_lbl, 'a', ha='left', va='top', fontsize=24.0, fontweight='bold')
+    fig.text(0.004, y_d_top - 0.304 * span_y, 'b', ha='left', va='top', fontsize=24.0, fontweight='bold')
+    fig.text(0.004, y_d_top - 0.628 * span_y, 'c', ha='left', va='top', fontsize=24.0, fontweight='bold')
     for letter, (cy, _) in zip(('d', 'e', 'f', 'g', 'h'), svg_cards_y):
         y_card_top = pr_box.y1 - pr_box.height * (cy / svg_h) + 0.004
-        fig.text(pr_box.x0 - 0.015, y_card_top, letter, ha='left', va='top', fontsize=22.8, fontweight='bold')
+        fig.text(pr_box.x0 - 0.017, y_card_top, letter, ha='left', va='top', fontsize=24.0, fontweight='bold')
 
     out_path = results_dir('main_text_figs') / 'figure2'
     style.save(fig, out_path)

@@ -1046,7 +1046,7 @@ def _draw_hierarchy_axes_horizontal(
 ) -> None:
     """Draw the 5-level epistasis hierarchy as 5 stacked horizontal bar rows (for unified subfigures d-h)."""
     cols = [dict(name=n, cat=c, color=col, label=lab) for n, c, col, lab in model_entries if (T['model'] == n).any()]
-    ys, spans = style.layout_grouped_columns(cols, gap=1.55)
+    ys, spans = style.layout_grouped_columns(cols, gap=1.18)
     metric_names = [m for m, _ in levels] + ([f'{m}_sub0' for m, _ in levels] if overlay_sub0 else [])
     sub_T = T[T['metric'].isin(metric_names) & T['model'].isin([c['name'] for c in cols])]
     lo_ = float(np.nanmin(sub_T[['lo', 'value']].to_numpy()))
