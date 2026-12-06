@@ -371,7 +371,7 @@ def compute_clean_thermostability(
 # 2. Non-Stability ProteinGym (139 unseen assays, 4-category macro avg including Expression)
 # --------------------------------------------------------------------------------------------------
 def _pgym_valsd_cache_path() -> Path:
-    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'per_unit_proteingym_valsd.pkl'
+    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'per_unit_proteingym_valsd_prosst_wt.pkl'
 
 
 def _pgym_valsd_assay_worker(dms: str) -> tuple[str, dict[tuple[int, int], np.ndarray], int]:
@@ -401,11 +401,8 @@ def _pgym_valsd_assay_worker(dms: str) -> tuple[str, dict[tuple[int, int], np.nd
     preds_list: list[np.ndarray] = []
     for m_name in models:
         if m_name == 'ProSST':
-            pm_f = PUBLIC / 'prosst_multi/dual_unmasked/proteingym_multi' / f'{dms}.csv.gz'
-            if has_mm and pm_f.exists():
-                v = _map_col(pm_f, 'mutant', 'comb_pred', mut_s)
-            else:
-                v = _map_col(PUBLIC / 'proteingym_published' / f'{dms}.csv', 'mutant', 'ProSST-2048', mut_s)
+            # Canonical published ProSST-2048 (WT-view additive; Pareto-dominates ProSST Dual-view on both axes)
+            v = _map_col(PUBLIC / 'proteingym_published' / f'{dms}.csv', 'mutant', 'ProSST-2048', mut_s)
             arr = v[None, :]
         elif m_name == 'ProteinMPNN':
             arrs = []
@@ -1333,7 +1330,7 @@ Key Takeaways:
 # 5b. Continuous 2-Way Linear Interpolation Curves (1 - w) * A + w * B Across All 36 Clean Pairs
 # --------------------------------------------------------------------------------------------------
 def _cont_curves_cache_path() -> Path:
-    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'continuous_2way_curves_valsd.pkl'
+    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'continuous_2way_curves_valsd_prosst_wt.pkl'
 
 
 def _fast_spearman_ry(
@@ -1439,11 +1436,8 @@ def _load_pgym_valsd_preds(dms: str, models, cal_s, cal_a, ro_by_i, dms_to_i) ->
     preds_list: list[np.ndarray] = []
     for m_name in models:
         if m_name == 'ProSST':
-            pm_f = PUBLIC / 'prosst_multi/dual_unmasked/proteingym_multi' / f'{dms}.csv.gz'
-            if has_mm and pm_f.exists():
-                v = _map_col(pm_f, 'mutant', 'comb_pred', mut_s)
-            else:
-                v = _map_col(PUBLIC / 'proteingym_published' / f'{dms}.csv', 'mutant', 'ProSST-2048', mut_s)
+            # Canonical published ProSST-2048 (WT-view additive; Pareto-dominates ProSST Dual-view on both axes)
+            v = _map_col(PUBLIC / 'proteingym_published' / f'{dms}.csv', 'mutant', 'ProSST-2048', mut_s)
             arr = v[None, :]
         elif m_name == 'ProteinMPNN':
             arrs = []
@@ -1774,7 +1768,7 @@ def compute_continuous_2way_curves(
 
 
 def _additive_singles_cache_path() -> Path:
-    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'single_additive_and_prosst_dual_valsd.pkl'
+    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'single_additive_and_prosst_dual_valsd_v2.pkl'
 
 
 def _add_pgym_mm_worker(dms: str) -> tuple[str, dict[str, np.ndarray]]:
@@ -1791,9 +1785,11 @@ def _add_pgym_mm_worker(dms: str) -> tuple[str, dict[str, np.ndarray]]:
         return target_s.map(d.set_index(key_col)[val_col]).to_numpy(dtype=np.float64)
 
     out: dict[str, np.ndarray] = {}
-    # ProSST additive (published WT-view)
+    # ProSST additive (published WT-view) and Dual-view (dual_unmasked)
     fp_p = PUBLIC / 'proteingym_published' / f'{dms}.csv'
     out['ProSST'] = np.array([_safe_rho(_map_col(fp_p, 'mutant', 'ProSST-2048', mut_s), y, 3) if fp_p.exists() else np.nan])
+    fp_pd = PUBLIC / 'prosst_multi/dual_unmasked/proteingym_multi' / f'{dms}.csv.gz'
+    out['ProSST_dual'] = np.array([_safe_rho(_map_col(fp_pd, 'mutant', 'comb_pred', mut_s), y, 3) if fp_pd.exists() else np.nan])
     # ProteinMPNN additive (mpnn_score_additive)
     out['ProteinMPNN'] = np.array([
         _safe_rho(_map_col(PUBLIC / 'proteinmpnn/proteingym' / rdir / f'{dms}.csv', 'mutant', 'mpnn_score_additive', mut_s), y, 3)
@@ -1888,6 +1884,7 @@ def compute_additive_and_dual_singles(*, workers: int = 8, refresh: bool = False
     models9 = pa_cache['models']
 
     per_assay_add = {m: pa_cache['per_assay'][(i, i)].copy() for i, m in enumerate(models9)}
+    per_assay_prosst_dual = pa_cache['per_assay'][(models9.index('ProSST'), models9.index('ProSST'))].copy()
     mm_items = []
     for idx, dms in enumerate(dms_ids_176):
         if cats_176.iloc[idx] not in NONSTAB_CATS:
@@ -1904,13 +1901,19 @@ def compute_additive_and_dual_singles(*, workers: int = 8, refresh: bool = False
             for dms, res in ex.map(_add_pgym_mm_worker, mm_dms_list):
                 idx = mm_idx_map[dms]
                 for m_nm, vals in res.items():
-                    per_assay_add[m_nm][idx] = vals
+                    if m_nm == 'ProSST_dual':
+                        per_assay_prosst_dual[idx] = vals
+                    else:
+                        per_assay_add[m_nm][idx] = vals
     else:
         for dms in mm_dms_list:
             _, res = _add_pgym_mm_worker(dms)
             idx = mm_idx_map[dms]
             for m_nm, vals in res.items():
-                per_assay_add[m_nm][idx] = vals
+                if m_nm == 'ProSST_dual':
+                    per_assay_prosst_dual[idx] = vals
+                else:
+                    per_assay_add[m_nm][idx] = vals
 
     # Extra ESM3 references (ESM-MSR σ=0 and ESM3-large WT-view on all 139 non-stab assays)
     cat_root = MSR_ROOT / 'esm3_zeroshot_catalog'
@@ -1945,8 +1948,9 @@ def compute_additive_and_dual_singles(*, workers: int = 8, refresh: bool = False
 
     additive = {m: (float(thermo_add[m]), _macro4(per_assay_add[m])) for m in ext_add_fns}
     out = dict(
-        version=1,
+        version=2,
         prosst_dual_thermo=float(prosst_dual_thermo),
+        prosst_dual_nonstab=_macro4(per_assay_prosst_dual),
         additive=additive,
     )
     atomic_pickle_dump(out, cache_pkl)
@@ -1966,7 +1970,7 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
     markers connected by a thin line to their deployed counterpart whenever separated).
     """
     misc_dir = results_dir('99_misc/pareto_thermo_nonstab', create=True)
-    bundle_path = misc_dir / f'pareto_thermo_vs_nonstab_bundle_valsd_B{B}.pkl'
+    bundle_path = misc_dir / f'pareto_thermo_vs_nonstab_bundle_valsd_prosst_wt_B{B}.pkl'
     if bundle_path.exists():
         with open(bundle_path, 'rb') as fh:
             bundle = pickle.load(fh)
@@ -1974,9 +1978,15 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         fr_val = load_frame('tsuboyama_capped_val', heldout=True)
         cal_singles = fit_all_val_zmatch(fr_val, CLEAN9_MODELS, singles_only=True)
         cal_all = fit_all_val_zmatch(fr_val, CLEAN9_MODELS, singles_only=False)
-        thermo = compute_clean_thermostability(cal_all, B=B, seed=seed, workers=workers)
+        # Reuse existing External Thermostability bootstrap if available (EXT8 already used canonical ProSST WT-view)
+        legacy_bundle = misc_dir / f'pareto_thermo_vs_nonstab_bundle_valsd_B{B}.pkl'
+        if legacy_bundle.exists():
+            with open(legacy_bundle, 'rb') as fh:
+                thermo = pickle.load(fh)['thermo']
+        else:
+            thermo = compute_clean_thermostability(cal_all, B=B, seed=seed, workers=workers)
         pgym = compute_clean_nonstab_pgym(cal_singles, cal_all, B=B, seed=seed + 1, workers=workers)
-        bundle = dict(B=B, scaling='val_sd_all', thermo=thermo, pgym=pgym)
+        bundle = dict(B=B, scaling='val_sd_all', prosst_mode='wt_additive', thermo=thermo, pgym=pgym)
         atomic_pickle_dump(bundle, bundle_path)
 
     cont = compute_continuous_2way_curves(workers=max(6, workers))
@@ -1984,6 +1994,7 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
     add_info = compute_additive_and_dual_singles(workers=max(6, workers))
     add_coords: dict[str, tuple[float, float]] = add_info['additive']
     prosst_dual_th = float(add_info['prosst_dual_thermo'])
+    prosst_dual_ns = float(add_info['prosst_dual_nonstab'])
 
     single_df, pair_df = build_tables(bundle)
     c9_df = single_df[single_df['group'] == 'canonical_clean9']
@@ -2050,7 +2061,7 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
     for key in all_single_keys:
         row = single_df.loc[key]
         xv = prosst_dual_th if key == 'ProSST' else float(row['thermo'])
-        yv = float(row['nonstab'])
+        yv = prosst_dual_ns if key == 'ProSST' else float(row['nonstab'])
         dep_coords[key] = (xv, yv)
         col = _fig3d_color(key)
         mk = MODALITY_MARKER[key]

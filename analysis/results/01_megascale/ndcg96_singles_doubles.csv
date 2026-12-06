@@ -1,6 +1,6 @@
 column,key,subset,value,lo,hi,n_libraries,n_variants
 ProSST,prosst,singles,0.3408,0.2906,0.3900,33,35421
-ProSST,prosst:comb,doubles,0.4073,0.2711,0.5457,8,10586
+ProSST,prosst,doubles,0.3095,0.1328,0.4994,8,10586
 ProteinMPNN,pmpnn,singles,0.3409,0.2941,0.3860,33,35421
 ProteinMPNN,pmpnn,doubles,0.5023,0.3041,0.7091,8,10586
 ESM3-small-open,msrrel@0:wt,singles,0.3376,0.2890,0.3835,33,35421

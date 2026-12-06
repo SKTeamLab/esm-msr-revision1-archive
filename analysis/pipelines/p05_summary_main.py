@@ -61,8 +61,8 @@ EXCLUDE_THERMO = {'s571', 'ptmuld'}
 THERMO_NOTE = (
     'Seeds 1-3 averaged for the retrained models (seeds resampled with the draws); 95% mutation-level bootstrap. '
     'Singles models on the single-mutant sets, models trained with doubles on PTMUL (ThermoMPNN additive; Rosetta Cartesian ddG throughout). '
-    'Hollow markers: singles models (ProSST WT-view, ESM3-small-open Masked singles, ESM-MSR WT-view, Mutate Everything Stage 1, ThermoMPNN, SPURS single); '
-    'filled: multi-mutant models (ProSST Dual-view, ESM3-small-open Indep. masking, ESM-MSR Dual-view, Mutate Everything Stage 2, SPURS-multi) and models with one version (ProteinMPNN uses N decoding orders for N mutations across 3 stochastic decoding-order replicate seeds). '
+    'Hollow markers: singles models (ProSST WT-view [used across all sets incl. PTMUL], ESM3-small-open Masked singles, ESM-MSR WT-view, Mutate Everything Stage 1, ThermoMPNN, SPURS single); '
+    'filled: multi-mutant models (ESM3-small-open Indep. masking, ESM-MSR Dual-view, Mutate Everything Stage 2, SPURS-multi) and models with one version (ProteinMPNN uses N decoding orders for N mutations across 3 stochastic decoding-order replicate seeds). '
     'SPURS is the retrain with the trained adapter. Sets ordered by the performance of ESM-MSR (mean of seeds 1-3), highest first. '
     'Red ring = documented training overlap (GeoDDG-3D, ESM3ΔG; leak audit; '
     'labels show most severe overlap tier & share: M = exact mutations, m = constituent singles, P = same protein, H = close homolog, train src = training data source).'
@@ -162,7 +162,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
                 rings.add((f'x{i}', m))
     if ('PG avg', 'ESM3ΔG') in table:
         rings.add(('PG avg', 'ESM3ΔG'))
-    hollow = {('Domainome', m) for m in HOLLOW_DOMAINOME}
+    hollow = {('Domainome', m) for m in HOLLOW_DOMAINOME} | {(g, 'ProSST') for g in groups}
 
     if sigma_cache is not None:
         t_all, Rp = sigma_cache
@@ -193,7 +193,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         )
         note += (
             '\nMGnify and Rocklin Designs Inferred DDGs: ' + how + '. Multi-mutant versions are read (ESM-MSR combined head, SPURS-multi, '
-            'ThermoMPNN-D, Mutate Everything Stage 2, ProSST Dual-view on Rocklin and WT-view on MGnify overall, ProteinMPNN [N decoding orders for N mutations across 3 stochastic decoding-order replicate seeds]); ESM3-small-open uses independent masking; '
+            'ThermoMPNN-D, Mutate Everything Stage 2, ProteinMPNN [N decoding orders for N mutations across 3 stochastic decoding-order replicate seeds]); ProSST uses canonical WT-view additive throughout; ESM3-small-open uses independent masking; '
             'ESM3ΔG was fine-tuned on MGnify stability data (red rings: training overlap).'
             + (' Models scored on part of a set only: ' + '; '.join(part) + '.' if part else '')
         )

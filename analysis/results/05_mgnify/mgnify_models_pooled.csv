@@ -16,7 +16,7 @@ Rocklin designs,ESM-MSR σ=0.5,"combined (latent), Tobit-linked",0.4166,0.0004,3
 Rocklin designs,SPURS,"SPURS-multi, Tobit-linked",0.4402,0.0135,3,0.4272,0.4537,109581,109581,1.0000,False
 Rocklin designs,ThermoMPNN,"ThermoMPNN-D, Tobit-linked",0.3972,0.0026,3,0.3914,0.4030,109581,109581,1.0000,False
 Rocklin designs,ProteinMPNN,direct,0.1140,0.0005,3,0.1081,0.1199,109581,109581,1.0000,False
-Rocklin designs,ProSST,Dual-view,0.1289,,1,0.1230,0.1349,109581,109581,1.0000,False
+Rocklin designs,ProSST,direct,0.1144,,1,0.1086,0.1203,109581,109581,1.0000,False
 Rocklin designs,MutateEverything,"stage 2, every variant, Tobit-linked",0.4331,0.0053,3,0.4261,0.4402,109581,109581,1.0000,False
 Rocklin designs,Rosetta,"Cartesian ddG (3 iter., 1/2.94), Tobit-linked",0.3455,0.0014,3,0.3397,0.3510,109581,109581,1.0000,False
 Rocklin designs,GeoDDG-3D,"direct, Tobit-linked",0.3450,,1,0.3395,0.3503,109581,109581,1.0000,False

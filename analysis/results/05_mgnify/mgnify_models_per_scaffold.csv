@@ -16,7 +16,7 @@ Rocklin designs,ESM-MSR σ=0.5,combined (latent),0.2058,0.0019,3,0.1870,0.2249,6
 Rocklin designs,SPURS,SPURS-multi,0.2448,0.0196,3,0.2181,0.2709,618,618,1.0000,False
 Rocklin designs,ThermoMPNN,ThermoMPNN-D,0.2036,0.0019,3,0.1855,0.2217,618,618,1.0000,False
 Rocklin designs,ProteinMPNN,direct,0.0868,0.0005,3,0.0699,0.1035,618,618,1.0000,False
-Rocklin designs,ProSST,Dual-view,0.1019,,1,0.0845,0.1193,618,618,1.0000,False
+Rocklin designs,ProSST,direct,0.0965,,1,0.0800,0.1129,618,618,1.0000,False
 Rocklin designs,MutateEverything,"stage 2, every variant",0.2382,0.0049,3,0.2194,0.2575,618,618,1.0000,False
 Rocklin designs,Rosetta,"Cartesian ddG (3 iter., 1/2.94)",0.1588,0.0007,3,0.1409,0.1768,618,618,1.0000,False
 Rocklin designs,GeoDDG-3D,direct,0.2008,,1,0.1840,0.2177,618,618,1.0000,False
