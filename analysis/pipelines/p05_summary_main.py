@@ -850,11 +850,11 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     #   Row 3 (full width): d (External Thermostability vs Non-Stability ProteinGym continuous 2-way Pareto)
     #   No in-figure footnote.)
     assert pg_main is not None
-    fig3 = plt.figure(figsize=(16.8, 20.4), facecolor='white')
-    axa = fig3.add_axes([0.066, 0.752, 0.920, 0.220])
-    axb = fig3.add_axes([0.066, 0.424, 0.460, 0.232])
-    axc = fig3.add_axes([0.598, 0.424, 0.388, 0.232])
-    axd = fig3.add_axes([0.078, 0.048, 0.908, 0.276])
+    fig3 = plt.figure(figsize=(16.8, 17.6), facecolor='white')
+    axa = fig3.add_axes([0.066, 0.741, 0.920, 0.236])
+    axb = fig3.add_axes([0.066, 0.418, 0.460, 0.247])
+    axc = fig3.add_axes([0.598, 0.418, 0.388, 0.247])
+    axd = fig3.add_axes([0.078, 0.051, 0.908, 0.287])
 
     hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.24))
     axa.set_yticks([t for t in np.arange(np.ceil(th['ymin'] * 5) / 5, 1.0001, 0.2)])
@@ -905,7 +905,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     from pareto_thermo_vs_nonstab_pgym import draw_fig3d_thermo_vs_nonstab_pairwise
     draw_fig3d_thermo_vs_nonstab_pairwise(axd, B=B, layout='wide')
 
-    # Apply Nature-standard printed typography hierarchy on the 16.8 x 20.4 in canvas (scale ~0.420x at 180 mm):
+    # Apply Nature-standard printed typography hierarchy on the 16.8 x 17.6 in canvas (scale ~0.422x at 180 mm):
     #   - Panel letters (a-d): 19.2 pt canvas (~8.06 pt bold printed; Nature exact 8 pt spec)
     #   - Axis titles: 15.6-16.2 pt canvas (~6.5-6.8 pt printed; Nature 6-7 pt ideal)
     #   - Ticks, category headers, Pareto callouts, legends: 13.0-14.5 pt canvas (~5.5-6.1 pt printed)
@@ -948,10 +948,10 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
 
     fig3.canvas.draw()
     for ax_x, lt, dx, dy in (
-        (axa, 'a', -0.058, 0.022),
-        (axb, 'b', -0.058, 0.050),
-        (axc, 'c', -0.058, 0.050),
-        (axd, 'd', -0.070, 0.026),
+        (axa, 'a', -0.058, 0.019),
+        (axb, 'b', -0.058, 0.045),
+        (axc, 'c', -0.058, 0.045),
+        (axd, 'd', -0.070, 0.024),
     ):
         pos = ax_x.get_position()
         fig3.text(pos.x0 + dx, pos.y1 + dy, lt, ha='left', va='top', fontsize=19.2, fontweight='bold')
