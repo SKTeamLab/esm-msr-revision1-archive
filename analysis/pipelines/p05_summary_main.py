@@ -404,14 +404,14 @@ def _draw_thermo(ax, th: dict, ylim=None) -> list:
                     place_above = (m == 'GeoDDG-3D')
                     nbr_js = [k for k in (j - 1, j + 1) if 0 <= k < len(models) and models[k] in sub_d.index]
                     if place_above:
-                        ref_hi = max(hi_ci, y_pt + 0.025)
+                        ref_hi = max(hi_ci, y_pt + (0.018 if y_pt >= 0.88 else 0.025))
                         if d == 's461':
                             for k in nbr_js:
                                 rk = sub_d.loc[models[k]]
                                 if isinstance(rk, pd.DataFrame):
                                     rk = rk.iloc[0]
                                 ref_hi = max(ref_hi, float(rk['hi']))
-                        pad_top = 0.022 if d == 'ssym' else 0.034
+                        pad_top = 0.012 if ref_hi >= 0.88 else 0.030
                         y_txt = ref_hi + pad_top
                         va_txt = 'bottom'
                         anchor_y = max(hi_ci, y_pt + 0.024)
@@ -856,7 +856,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     axc = fig3.add_axes([0.598, 0.418, 0.388, 0.247])
     axd = fig3.add_axes([0.078, 0.051, 0.908, 0.287])
 
-    hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.24))
+    hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.27))
     axa.set_yticks([t for t in np.arange(np.ceil(th['ymin'] * 5) / 5, 1.0001, 0.2)])
     axa.legend(
         handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.994), ncol=6, fontsize=13.0,
