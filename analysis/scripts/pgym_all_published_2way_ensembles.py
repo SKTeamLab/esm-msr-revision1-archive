@@ -59,6 +59,16 @@ from msr_analysis.paths import (
 )
 from msr_analysis.proteingym import PG_CATEGORIES, _comb_csv_path, _wt_csv_path, pgym_reference
 
+import sys as _sys
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in _sys.path:
+    _sys.path.insert(0, _SCRIPTS_DIR)
+from _pareto_view_companions import (
+    draw_wt_combined_pair,
+    load_wt_vs_combined_companions,
+    wt_combined_legend_handles,
+)
+
 SEEDS = (1, 2, 3)
 
 # Official ProteinGym v1.3 modality taxonomy (matching studies/pgym_pareto/run.py)
@@ -462,6 +472,10 @@ def _boot_pgym(cat_u: dict[str, np.ndarray], B: int, seed: int = 777) -> np.ndar
 def _render_figure(df_singles: pd.DataFrame, df_pairs: pd.DataFrame, B: int, out_si: Path, out_work: Path) -> None:
     def _build():
         fig, axb = plt.subplots(figsize=(9.6, 6.3), facecolor='white')
+        axb.set_xlim(0.32, 0.788)
+        axb.set_ylim(0.24, 0.555)
+
+        comp = load_wt_vs_combined_companions()
 
         s_clean = df_singles[~df_singles['has_overlap']].copy()
         p_clean = df_pairs[~df_pairs['has_overlap']].copy()
@@ -478,10 +492,60 @@ def _render_figure(df_singles: pd.DataFrame, df_pairs: pd.DataFrame, B: int, out
         for mod, col, mk, sz, al, _ in mod_specs:
             sub = s_clean[s_clean['modality'] == mod]
             mod_counts[mod] = len(sub)
-            if len(sub):
+            if mod == 'ESM-MSR':
+                continue
+            sub_plot = sub[sub['model'] != 'ProSST-2048'] if mod == 'Structure + Sequence (no MSA)' else sub
+            if len(sub_plot):
                 axb.scatter(
-                    sub['Biophys2_macro'], sub['Func3_macro'],
+                    sub_plot['Biophys2_macro'], sub_plot['Func3_macro'],
                     c=col, marker=mk, s=sz, alpha=al, edgecolors='none', zorder=2,
+                )
+
+        # Render WT-view (hollow) + Combined/Dual-view (solid) pairs for ProSST-2048 and ESM-MSR (σ = 0.5, 1.0)
+        sub_p2048 = s_clean[s_clean['model'] == 'ProSST-2048']
+        if len(sub_p2048):
+            rp2 = sub_p2048.iloc[0]
+            draw_wt_combined_pair(
+                axb,
+                float(rp2['Biophys2_macro']),
+                float(rp2['Func3_macro']),
+                float(comp.loc[('ProSST', 'combined'), 'biophys2_seedmean']),
+                float(comp.loc[('ProSST', 'combined'), 'func3_seedmean']),
+                color='#4d90bd',
+                s_solid=44,
+                s_hollow=44,
+                marker='s',
+                solid_edge='#1b4f72',
+                solid_lw=0.95,
+                hollow_edge='#1b4f72',
+                hollow_lw=1.35,
+                z_link=5,
+                z_hollow=7,
+                z_solid=6,
+            )
+        for s_nm, comp_key, m_col in (
+            ('ESM-MSR σ = 0.5', 'ESM-MSR σ=0.5', '#4d4d4d'),
+            ('ESM-MSR', 'ESM-MSR', '#111111'),
+        ):
+            sub_m = s_clean[s_clean['model'] == s_nm]
+            if len(sub_m):
+                rm_s = sub_m.iloc[0]
+                draw_wt_combined_pair(
+                    axb,
+                    float(comp.loc[(comp_key, 'wt'), 'biophys2_seedmean']),
+                    float(comp.loc[(comp_key, 'wt'), 'func3_seedmean']),
+                    float(rm_s['Biophys2_macro']),
+                    float(rm_s['Func3_macro']),
+                    color=m_col,
+                    s_solid=48,
+                    s_hollow=44,
+                    marker='s',
+                    solid_edge='#ffffff',
+                    solid_lw=0.70,
+                    hollow_lw=1.30,
+                    z_link=6,
+                    z_hollow=7,
+                    z_solid=8,
                 )
 
         def _pareto_pts(df_in: pd.DataFrame) -> pd.DataFrame:
@@ -559,9 +623,9 @@ def _render_figure(df_singles: pd.DataFrame, df_pairs: pd.DataFrame, B: int, out
         for s_nm, dx, dy, col_t in (
             ('S3F_MSA', -14, 10, '#8a4b00'),
             ('VenusREM', -18, 8, '#8a4b00'),
-            ('ProSST-2048', -16, -16, '#1b4f72'),
+            ('ProSST-2048', -24, -4, '#1b4f72'),
             ('ESM-MSR', 12, -14, '#111111'),
-            ('ESM-MSR σ = 0.5', 12, 6, '#444444'),
+            ('ESM-MSR σ = 0.5', 12, 8, '#444444'),
         ):
             sub_s = s_clean[s_clean['model'] == s_nm]
             if len(sub_s):
@@ -576,8 +640,6 @@ def _render_figure(df_singles: pd.DataFrame, df_pairs: pd.DataFrame, B: int, out
 
         axb.set_xlabel("Biophysical properties: mean Spearman's ρ\n(Stability [n = 37] & Expression [n = 18])", fontsize=9.8)
         axb.set_ylabel("Functional properties: mean Spearman's ρ\n(Activity [38], Binding [13], Org. fitness [70])", fontsize=9.8)
-        axb.set_xlim(0.32, 0.788)
-        axb.set_ylim(0.24, 0.555)
         axb.grid(color=style.GRID, lw=0.6, zorder=0)
         axb.spines['top'].set_visible(False)
         axb.spines['right'].set_visible(False)
@@ -601,11 +663,13 @@ def _render_figure(df_singles: pd.DataFrame, df_pairs: pd.DataFrame, B: int, out
                    label=f"Single: MSA / Retrieval ({mod_counts['MSA / Retrieval']})"),
             Line2D([0], [0], color='none', marker='o', mfc='#c5ccd3', mec='none', ms=5.2,
                    label=f"Single: Sequence-only ({mod_counts['Sequence-only']})"),
+            Line2D([0], [0], color='none', marker='s', mfc='#ffffff', mec='#333333', mew=1.25, ms=5.2,
+                   label='WT-view / additive (open; filled = combined)'),
         ]
         axb.legend(
-            handles=leg_handles, loc='lower right', ncol=2, fontsize=7.0,
+            handles=leg_handles, loc='lower right', ncol=2, fontsize=6.8,
             frameon=True, facecolor='white', edgecolor='#cccccc', framealpha=0.95,
-            columnspacing=0.9, handletextpad=0.4, borderpad=0.4, labelspacing=0.28,
+            columnspacing=0.85, handletextpad=0.38, borderpad=0.38, labelspacing=0.25,
         )
         fig.tight_layout()
         return fig
@@ -898,8 +962,13 @@ def main(argv: list[str] | None = None) -> int:
         'on the 176 unseen ProteinGym assays (four-part sequence + structure homology filter; 162 unique (UniProt_ID,',
         'Selection Type) units). Stage 1 screens all pairs via exact closed-form BLAS correlation; Stage 2 computes',
         '100% exact Spearman\'s rho (scipy.stats.rankdata) across all 176 assays.',
-        f'Bootstrap: category-stratified (UniProt_ID, Selection Type) unit bootstrap (B = {B:,}); Bonferroni',
+        'Bootstrap: category-stratified (UniProt_ID, Selection Type) unit bootstrap (B = {B:,}); Bonferroni'.replace('{B:,}', f'{B:,}'),
         'normal-tail p-values adjust over all 5,460 pairs.',
+        'For single-model reference markers of ProSST-2048 and ESM-MSR (sigma = 0.5, 1.0), open squares indicate',
+        'WT-view (additive) scoring throughout and filled squares indicate combined Dual-view scoring on multi-mutant',
+        'assays (unannotated companions: ProSST-2048 WT = (0.5919, 0.4482) vs. Dual = (0.5885, 0.4324);',
+        'ESM-MSR sigma = 0.5 WT = (0.6318, 0.4203) vs. Combined = (0.6419, 0.4178);',
+        'ESM-MSR WT = (0.6664, 0.4020) vs. Combined = (0.6743, 0.3970)).',
         '',
         f'2-way Ensemble Pareto Frontier — All Clean Models ({len(pf_p_all)} vertices):',
     ]

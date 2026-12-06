@@ -573,6 +573,20 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
     esm3_cat = _load_esm3_catalog_pareto(B=B)
 
     xcol, ycol = 'Biophys2_macro', 'Func3_macro'
+    ax.set_xlim(0.24, 0.775)
+    ax.set_ylim(0.055, 0.542)
+
+    import sys as _sys
+    from pathlib import Path as _Path
+    _scripts_dir = str(_Path(__file__).resolve().parents[1] / 'scripts')
+    if _scripts_dir not in _sys.path:
+        _sys.path.insert(0, _scripts_dir)
+    from _pareto_view_companions import (
+        draw_wt_combined_pair,
+        load_wt_vs_combined_companions,
+        wt_combined_legend_handles,
+    )
+    comp = load_wt_vs_combined_companions()
 
     # 1. Public zero-shot models (3 modality groups -> only these appear in the legend)
     pub_mod_style = {
@@ -584,7 +598,8 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
     for mod, kw in pub_mod_style.items():
         sub = tab[tab['modality'] == mod]
         if len(sub):
-            ax.scatter(sub[xcol], sub[ycol], edgecolors='none', **kw)
+            sub_plot = sub.drop(index=['ProSST-2048'], errors='ignore')
+            ax.scatter(sub_plot[xcol], sub_plot[ycol], edgecolors='none', **kw)
             legend_handles.append(
                 Line2D([0], [0], marker=kw['marker'], color='none', markerfacecolor=kw['color'],
                        markeredgecolor='none', markersize=6.2, alpha=min(1.0, kw['alpha'] + 0.15), label=kw['label'])
@@ -610,10 +625,9 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
         Line2D([0], [0], color='#222222', lw=1.6, ls='-', label=f'Global Pareto frontier ({len(pf)} of {len(tab)})')
     )
 
-    # Highlight notable public models (VenusREM on Pareto frontier, ProSST-2048 top no-MSA, VespaG top seq-only)
+    # Highlight notable public models (VenusREM on Pareto frontier, ProSST-2048 WT hollow + Dual-view solid, VespaG top seq-only)
     for nm, ec, s_sz in (
         ('VenusREM', '#111111', 64),
-        ('ProSST-2048', '#1b4f72', 52),
         ('VespaG', '#333333', 50),
     ):
         if nm in tab.index:
@@ -623,6 +637,25 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
                 s=s_sz, marker=m_st['marker'], facecolor=m_st['color'],
                 edgecolor=ec, linewidth=1.1, zorder=7,
             )
+    if 'ProSST-2048' in tab.index:
+        draw_wt_combined_pair(
+            ax,
+            float(tab.loc['ProSST-2048', xcol]),
+            float(tab.loc['ProSST-2048', ycol]),
+            float(comp.loc[('ProSST', 'combined'), 'biophys2_seedmean']),
+            float(comp.loc[('ProSST', 'combined'), 'func3_seedmean']),
+            color='#4d90bd',
+            s_solid=52,
+            s_hollow=52,
+            marker='s',
+            solid_edge='#1b4f72',
+            solid_lw=1.05,
+            hollow_edge='#1b4f72',
+            hollow_lw=1.40,
+            z_link=6,
+            z_hollow=8,
+            z_solid=7,
+        )
 
     # 3. All stability baselines with full ProteinGym data (canonical manuscript colors; marker shapes match panel d modality legend:
     #    o = Sequence-only, s = Structure + Seq. no MSA, ^ = MSA / Retrieval; labeled directly, omitted from legend)
@@ -661,23 +694,36 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
     ys = [float(s0_row[ycol]), float(tab.loc['ESM-MSR (σ=0.5)', ycol]), float(tab.loc['ESM-MSR (σ=1.0)', ycol])]
     ax.plot(xs, ys, color='#555555', lw=1.7, ls=':', alpha=0.90, zorder=6)
 
-    # Plot ESM3-small-open unmasked (pLDDT=0, cal.) at σ = 0 with 95% bootstrap whiskers
+    # Plot ESM3-small-open unmasked (pLDDT=0, cal.) at σ = 0 with 95% bootstrap whiskers (+ unannotated WT-view hollow companion)
     ax.errorbar(
         float(s0_row[xcol]), float(s0_row[ycol]),
         xerr=[[float(s0_row[xcol]) - float(s0_row['Biophys2_lo'])], [float(s0_row['Biophys2_hi']) - float(s0_row[xcol])]],
         yerr=[[float(s0_row[ycol]) - float(s0_row['Func3_lo'])], [float(s0_row['Func3_hi']) - float(s0_row[ycol])]],
         fmt='none', ecolor='#7f8c8d', elinewidth=1.25, alpha=0.45, capsize=0, zorder=6,
     )
-    ax.scatter(
-        float(s0_row[xcol]), float(s0_row[ycol]), s=54, marker='s', facecolor='#7f8c8d',
-        edgecolor='#ffffff', linewidth=0.75, zorder=10,
+    draw_wt_combined_pair(
+        ax,
+        float(comp.loc[('ESM-MSR σ=0', 'wt'), 'biophys2_seedmean']),
+        float(comp.loc[('ESM-MSR σ=0', 'wt'), 'func3_seedmean']),
+        float(s0_row[xcol]),
+        float(s0_row[ycol]),
+        color='#7f8c8d',
+        s_solid=54,
+        s_hollow=50,
+        marker='s',
+        solid_edge='#ffffff',
+        solid_lw=0.75,
+        hollow_lw=1.35,
+        z_link=8,
+        z_hollow=9,
+        z_solid=10,
     )
 
     msr_map = [
-        ('ESM-MSR (σ=0.5)', 'ESM-MSR σ=0.5', 's', 58),
-        ('ESM-MSR (σ=1.0)', 'ESM-MSR', 's', 62),
+        ('ESM-MSR (σ=0.5)', 'ESM-MSR σ=0.5', 'ESM-MSR σ=0.5', 's', 58),
+        ('ESM-MSR (σ=1.0)', 'ESM-MSR', 'ESM-MSR', 's', 62),
     ]
-    for tab_key, roster_name, mod_marker, s_sz in msr_map:
+    for tab_key, roster_name, comp_key, mod_marker, s_sz in msr_map:
         xv, yv = float(tab.loc[tab_key, xcol]), float(tab.loc[tab_key, ycol])
         m_obj = M.BY_NAME[roster_name]
         if (tab_key, xcol) in ci_map and (tab_key, ycol) in ci_map:
@@ -689,9 +735,22 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
                 yerr=[[yv - ylo], [yhi - yv]],
                 fmt='none', ecolor=m_obj.color, elinewidth=1.25, alpha=0.45, capsize=0, zorder=6,
             )
-        ax.scatter(
-            xv, yv, s=s_sz, marker=mod_marker, facecolor=m_obj.color,
-            edgecolor='#ffffff', linewidth=0.75, zorder=10,
+        draw_wt_combined_pair(
+            ax,
+            float(comp.loc[(comp_key, 'wt'), 'biophys2_seedmean']),
+            float(comp.loc[(comp_key, 'wt'), 'func3_seedmean']),
+            xv,
+            yv,
+            color=m_obj.color,
+            s_solid=s_sz,
+            s_hollow=s_sz - 6,
+            marker=mod_marker,
+            solid_edge='#ffffff',
+            solid_lw=0.75,
+            hollow_lw=1.35,
+            z_link=8,
+            z_hollow=9,
+            z_solid=10,
         )
 
     # 4b. ESM3 zero-shot family (independent masking assumed by default, pLDDT=1, nocal):
@@ -761,17 +820,17 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
             zorder=11,
         )
 
+    legend_handles.extend(wt_combined_legend_handles(markersize=5.6))
+
     ax.set_xlabel("Biophysical properties: mean Spearman's ρ\n(Stability [n = 37] & Expression [n = 18])", fontsize=9.8)
     ax.set_ylabel("Functional properties: mean Spearman's ρ\n(Activity [38], Binding [13], Org. fitness [70])", fontsize=9.8)
-    ax.set_xlim(0.24, 0.775)
-    ax.set_ylim(0.055, 0.542)
     ax.grid(color=style.GRID, lw=0.6, zorder=0)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
     ax.legend(
-        handles=legend_handles, loc='lower right', fontsize=7.6,
+        handles=legend_handles, loc='lower right', fontsize=7.2,
         frameon=True, facecolor='white', edgecolor='#cccccc',
-        borderpad=0.45, labelspacing=0.35, handletextpad=0.45,
+        borderpad=0.42, labelspacing=0.28, handletextpad=0.42,
     )
     partial_notes = []
     for e_key, e_short in (('ESM3-medium (indep.)', 'ESM3-med'), ('ESM3-large (indep.)', 'ESM3-lg')):

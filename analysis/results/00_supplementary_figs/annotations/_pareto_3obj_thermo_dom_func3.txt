@@ -34,6 +34,11 @@ Single-Model 3D Pareto Frontier (3 of 8 clean models — all other single models
   - ESM-MSR σ = 0.5     : Thermo = 0.5733 [0.5128, 0.6237], Domainome = 0.5676 [0.5550, 0.5813], Func-3 = 0.4175 [0.3773, 0.4569] (3-obj mean = 0.5195)
   - ProSST              : Thermo = 0.4113 [0.3407, 0.4766], Domainome = 0.5267 [0.5149, 0.5390], Func-3 = 0.4324 [0.3963, 0.4692] (3-obj mean = 0.4568)
 
+WT-view (Additive, Open Markers) vs. Combined / Dual-view (Filled Markers):
+  - ProSST (ProSST-2048): WT-view = (Thermo 0.4113, Domainome 0.5267, Func-3 0.4482) vs. Dual-view on PGym = (Thermo 0.4113 [raw PTMUL Dual: 0.4089], Domainome 0.5267, Func-3 0.4324); on Panel b (Thermo x Domainome), ProSST uses WT-view on both axes (open square).
+  - ESM-MSR σ = 0.5: WT-view = (Thermo 0.5633, Domainome 0.5676, Func-3 0.4201) vs. Combined = (Thermo 0.5733, Domainome 0.5676, Func-3 0.4175).
+  - ESM-MSR (σ = 1.0): WT-view = (Thermo 0.6480, Domainome 0.5395, Func-3 0.4015) vs. Combined = (Thermo 0.6488, Domainome 0.5395, Func-3 0.3964).
+
 Continuous 2-Way 3D Pareto Frontier (11 of 28 clean pairs; 0 of 8 single models survive the joint 3D frontier; 0 pairs include ThermoMPNN or SPURS):
   - ProSST <-> ProteinMPNN                 [no MSA] w=0.38-0.56: T=0.4876-0.4943, D=0.5732-0.5785, F3=0.4353-0.4506 (DF)
   - ProSST <-> ESM-MSR σ = 0.5             [no MSA] w=0.50-0.92: T=0.5479-0.5738, D=0.5670-0.5729, F3=0.4312-0.4657 (TF, DF)
