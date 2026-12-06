@@ -32,9 +32,6 @@ def model_key_for_dataset(model_name: str, fr: Frame) -> str | None:
     m = R.BY_NAME[model_name]
     if model_name == 'ThermoMPNN':
         key = ('tmpnn' if has_higher else 'tmpnnd') if is_multi else 'tmpnn'
-    elif model_name == 'ProSST':
-        # Canonical ProSST is WT-view additive on all non-epistasis benchmarks (including PTMUL)
-        key = m.single
     else:
         key = m.multi if is_multi else m.single
     return key if key in fr.preds else None

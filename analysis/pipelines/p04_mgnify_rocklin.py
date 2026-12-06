@@ -750,11 +750,11 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
         if not any(p is None for p in P):
             P_pool = [linked(p, dg_wt, **TOBIT) for p in P] if mn in KCAL_TOBIT_MODELS else P
             preds[mn] = (readout, P, P_pool)
-    # Keep canonical ProSST WT-view additive for all overall MGnify and Rocklin evaluations;
-    # store ProSST Dual-view only under _ProSST_multi for optional multi-mutant epistasis diagnostics.
+    # Use ProSST dual-view unmasked on multi-mutant MGnify and Rocklin suites (matching ESM-MSR Dual-view).
     pm_s = _read_prosst_multi_chunks(cfg['src'], 'comb_pred')
     if pm_s is not None:
         pm_arr = pm_s.reindex(ids).to_numpy(float)
+        preds['ProSST'] = ('Dual-view', [pm_arr], [pm_arr])
         preds['_ProSST_multi'] = ('Dual-view (multi)', [pm_arr], [pm_arr])
     if cfg['src'] == 'rocklin_denovo':
         me = [_read_me_rocklin(k, ids) for k in (1, 2, 3)]
