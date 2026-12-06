@@ -233,13 +233,22 @@ def _overlap_short_labels() -> dict[tuple[str, str], str]:
     return out
 
 
-def _draw_pg_left(ax, pg: dict, ylim=(0.04, 1.0)) -> None:
+def _draw_pg_left(
+    ax,
+    pg: dict,
+    ylim=(0.04, 1.0),
+    *,
+    leg_loc: str = 'upper center',
+    leg_anchor=(0.5, 0.995),
+    ncol_leg: int = 3,
+    leg_fs: float = 7.6,
+) -> None:
     groups = pg['groups']
     style_ov = {k: {'label': v} for k, v in pg['label_overrides'].items()}
     style.dot_panel(
         ax, groups, MODEL_ORDER, pg['table'], pg['cis'],
         highlight=['ESM-MSR', 'ESM-MSR σ=0.5'], highlight_scale=1.05, hollow=pg['hollow'],
-        ylabel=r"Spearman's $\rho$" if pg['pooled'] else r"Spearman's $\rho$ (mean over assays / domains / WTs)",
+        ylabel=r"Spearman's $\rho$" if pg['pooled'] else "Spearman's ρ\n(mean over WTs / assays / domains)",
         xlabels=pg['labels'], rot=0, size=5.4, spread=0.84, ylim=ylim, style_overrides=style_ov,
     )
     if pg['pooled'] and len(groups) > len(pg['cols']):
@@ -270,8 +279,8 @@ def _draw_pg_left(ax, pg: dict, ylim=(0.04, 1.0)) -> None:
         hs.append(Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.1, ls='none', label='training overlap (ESM3ΔG)'))
     hs += style.version_handles()
     ax.legend(
-        handles=hs, loc='upper center', bbox_to_anchor=(0.5, 0.995), ncol=3, fontsize=7.6,
-        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=1.0, handletextpad=0.3, borderpad=0.4, labelspacing=0.35,
+        handles=hs, loc=leg_loc, bbox_to_anchor=leg_anchor, ncol=ncol_leg, fontsize=leg_fs,
+        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.85, handletextpad=0.28, borderpad=0.34, labelspacing=0.28,
     )
 
 
@@ -773,15 +782,15 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
     return dict(n_models=len(tab), pareto_models=list(pf.index), partial_detail=', '.join(partial_notes))
 
 
-def _add_partial_watermark(ax, detail: str = '') -> None:
+def _add_partial_watermark(ax, detail: str = '', *, xy=(0.50, 0.50), fontsize: float = 13.5) -> None:
     """Place a light, non-intrusive diagonal watermark on any sub-figure with partial/missing data."""
     txt = f'PARTIAL DATA\n{detail}' if detail else 'PARTIAL DATA'
     ax.text(
-        0.50, 0.50, txt,
+        xy[0], xy[1], txt,
         transform=ax.transAxes,
         ha='center', va='center',
         rotation=22,
-        fontsize=13.5, fontweight='bold',
+        fontsize=fontsize, fontweight='bold',
         color='#7a1c1c', alpha=0.14,
         linespacing=1.18,
         zorder=25,
@@ -835,32 +844,36 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     D_th = th['S'].assign(order=th['S']['dataset'].map(order_map), msr_p0_seed_mean=th['S']['dataset'].map(th['val'])).sort_values(['order', 'model'])
     atomic_to_csv(D_th, out_sum / 'thermostability_sets.csv', index=False, float_format='%.4f')
 
-    # Main-text Figure 3 (3-row Option B layout matching narrative order:
-    #   Row 1: a (Thermostability) | b (Held-out MGnify & Rocklin Designs)
-    #   Row 2: c (Full-width ProteinGym 5-category LoRA-scale sigma sweep)
-    #   Row 3: d (External Thermostability vs Non-Stability ProteinGym Val-SD Pareto) | e (Held-out ProteinGym avg. & Domainome avg.)
+    # Main-text Figure 3 (portrait 3-row layout:
+    #   Row 1 (full width): a (External thermostability, 8 datasets)
+    #   Row 2 (side-by-side): b (All 4 held-out benchmarks) | c (ProteinGym 5-category LoRA-scale sigma sweep)
+    #   Row 3 (full width): d (External Thermostability vs Non-Stability ProteinGym continuous 2-way Pareto)
     #   No in-figure footnote.)
     assert pg_main is not None
-    fig3 = plt.figure(figsize=(17.6, 17.0), facecolor='white')
-    gs_r1 = fig3.add_gridspec(1, 2, width_ratios=[0.65, 0.35], wspace=0.14, left=0.050, right=0.990, top=0.974, bottom=0.716)
-    gs_r2 = fig3.add_gridspec(1, 1, left=0.050, right=0.990, top=0.642, bottom=0.412)
-    gs_r3 = fig3.add_gridspec(1, 2, width_ratios=[0.58, 0.42], wspace=0.14, left=0.050, right=0.990, top=0.312, bottom=0.046)
-    axa = fig3.add_subplot(gs_r1[0, 0])
-    axb = fig3.add_subplot(gs_r1[0, 1])
-    axc = fig3.add_subplot(gs_r2[0, 0])
-    axd = fig3.add_subplot(gs_r3[0, 0])
-    axe = fig3.add_subplot(gs_r3[0, 1])
+    fig3 = plt.figure(figsize=(16.8, 20.4), facecolor='white')
+    axa = fig3.add_axes([0.066, 0.752, 0.920, 0.220])
+    axb = fig3.add_axes([0.066, 0.424, 0.460, 0.232])
+    axc = fig3.add_axes([0.598, 0.424, 0.388, 0.232])
+    axd = fig3.add_axes([0.078, 0.048, 0.908, 0.276])
 
     hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.24))
     axa.set_yticks([t for t in np.arange(np.ceil(th['ymin'] * 5) / 5, 1.0001, 0.2)])
     axa.legend(
-        handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.995), ncol=4, fontsize=7.6,
-        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.9, handletextpad=0.3, borderpad=0.35, labelspacing=0.3,
+        handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.994), ncol=6, fontsize=13.0,
+        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.75, handletextpad=0.25, borderpad=0.30, labelspacing=0.24,
     )
-    _draw_pg_subset(axb, pg_main, ['x0', 'x1'], ylim=(0.04, 1.15), ncol_leg=2, leg_loc='upper right', leg_anchor=(0.992, 0.992), leg_fs=7.0)
+    _draw_pg_left(
+        axb, pg_main, ylim=(0.04, 1.16),
+        leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=2, leg_fs=13.0,
+    )
     axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
+    # Wrap Panel b x-tick parentheticals cleanly onto 3 lines so labels reach ~5.8 pt printed without touching
+    _b_wrapped = [
+        lbl.get_text().replace('held-out ', 'held-out\n')
+        for lbl in axb.get_xticklabels()
+    ]
+    axb.set_xticklabels(_b_wrapped, linespacing=0.95)
     # Audit check: MutateEverything on MGnify uses Stage 2 (Stage 1 singles predictions still missing)
-    from msr_analysis.paths import MSR_ROOT as _MSR_ROOT
     _mg_tbl = results_dir('mgnify', create=False) / 'mgnify_models_per_scaffold.csv'
     _me_mg_partial = True
     _me_mg_note = 'ME MGnify St2 partial'
@@ -872,32 +885,76 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
             _ro = str(_me_r['readout'].iloc[0])
             _me_mg_partial = (_cov < 0.999) or ('partial' in _ro.lower()) or ('stage 2' in _ro.lower())
             if _cov >= 0.999 and 'stage 2' in _ro.lower():
-                _me_mg_note = 'ME MGnify St2 (100% WTs; no St1)'
+                _me_mg_note = 'ME MGnify St2\n(100% WTs; no St1)'
             else:
-                _me_mg_note = f'ME MGnify St2 ({_cov * 100:.1f}% WTs)'
+                _me_mg_note = f'ME MGnify St2\n({_cov * 100:.1f}% WTs)'
     if _me_mg_partial:
-        _add_partial_watermark(axb, _me_mg_note)
+        _add_partial_watermark(axb, _me_mg_note, xy=(0.14, 0.20), fontsize=12.2)
 
-    draw_property_sigma_panel(axc, pg_main['t_all'], pg_main['Rp'], mark_leaks=True, stats_without_leaks=True, compact=False, p_stars=True)
+    draw_property_sigma_panel(
+        axc, pg_main['t_all'], pg_main['Rp'],
+        mark_leaks=True, stats_without_leaks=True, compact=False,
+        p_stars=True, two_line_headers=True, short_sigma_ticks=True,
+        show_medians=False, bracket_uniform_stars=True,
+    )
     import sys as _sys
     from pathlib import Path as _Path
     _scripts_dir = str(_Path(__file__).resolve().parents[1] / 'scripts')
     if _scripts_dir not in _sys.path:
         _sys.path.insert(0, _scripts_dir)
     from pareto_thermo_vs_nonstab_pgym import draw_fig3d_thermo_vs_nonstab_pairwise
-    draw_fig3d_thermo_vs_nonstab_pairwise(axd, B=B)
-    _draw_pg_subset(axe, pg_main, ['PG avg', 'Domainome'], ylim=(0.25, 0.85), ncol_leg=3, leg_loc='upper center', leg_anchor=(0.5, 0.992), leg_fs=7.2)
+    draw_fig3d_thermo_vs_nonstab_pairwise(axd, B=B, layout='wide')
+
+    # Apply Nature-standard printed typography hierarchy on the 16.8 x 20.4 in canvas (scale ~0.420x at 180 mm):
+    #   - Panel letters (a-d): 19.2 pt canvas (~8.06 pt bold printed; Nature exact 8 pt spec)
+    #   - Axis titles: 15.6-16.2 pt canvas (~6.5-6.8 pt printed; Nature 6-7 pt ideal)
+    #   - Ticks, category headers, Pareto callouts, legends: 13.0-14.5 pt canvas (~5.5-6.1 pt printed)
+    #   - Dense 25-column Panel c x-tick stars: 12.2 pt canvas (~5.12 pt printed; safely above 5.0 pt floor without overlap)
+    axa.yaxis.label.set_fontsize(16.2)
+    axa.tick_params(axis='both', labelsize=14.4)
+    for t in axa.texts:
+        t.set_fontsize(13.0)
+
+    axb.yaxis.label.set_fontsize(15.6)
+    axb.tick_params(axis='y', labelsize=14.4)
+    axb.tick_params(axis='x', labelsize=13.7)
+    for lbl in axb.get_xticklabels():
+        lbl.set_fontsize(13.7)
+    for t in axb.texts:
+        if 'PARTIAL DATA' not in t.get_text():
+            t.set_fontsize(13.0)
+
+    axc.yaxis.label.set_fontsize(15.6)
+    axc.xaxis.label.set_fontsize(13.5)
+    axc.xaxis.labelpad = 12
+    axc.tick_params(axis='y', labelsize=14.4)
+    axc.tick_params(axis='x', labelsize=12.2)
+    for lbl in axc.get_xticklabels():
+        lbl.set_fontsize(12.2)
+    for t in axc.texts:
+        if t.get_text().strip() == '****':
+            t.set_fontsize(12.2)
+        else:
+            t.set_fontsize(14.0)
+
+    axd.xaxis.label.set_fontsize(16.2)
+    axd.yaxis.label.set_fontsize(15.8)
+    axd.tick_params(axis='both', labelsize=14.4)
+    for t in axd.texts:
+        t.set_fontsize(14.5 if '↔' in t.get_text() else 13.8)
+    if axd.get_legend() is not None:
+        for t in axd.get_legend().get_texts():
+            t.set_fontsize(13.2)
 
     fig3.canvas.draw()
     for ax_x, lt, dx, dy in (
-        (axa, 'a', -0.042, 0.020),
-        (axb, 'b', -0.046, 0.020),
-        (axc, 'c', -0.042, 0.038),
-        (axd, 'd', -0.042, 0.032),
-        (axe, 'e', -0.052, 0.032),
+        (axa, 'a', -0.058, 0.022),
+        (axb, 'b', -0.058, 0.050),
+        (axc, 'c', -0.058, 0.050),
+        (axd, 'd', -0.070, 0.026),
     ):
         pos = ax_x.get_position()
-        fig3.text(pos.x0 + dx, pos.y1 + dy, lt, ha='left', va='top', fontsize=15, fontweight='bold')
+        fig3.text(pos.x0 + dx, pos.y1 + dy, lt, ha='left', va='top', fontsize=19.2, fontweight='bold')
 
     style.save(fig3, out_main / 'figure3')
 
