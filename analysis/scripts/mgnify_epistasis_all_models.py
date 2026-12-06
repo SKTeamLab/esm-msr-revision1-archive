@@ -168,26 +168,28 @@ def _load_all_mgnify_models(u: pd.DataFrame, epi_mask: np.ndarray) -> dict[str, 
         epi_eval=[(e_dir - e_add)[epi_idx]],
     )
 
-    # 4. ESM-MSR (3 seeds: WT-view additive -> Dual-view; raw/latent epistasis, no Tobit link)
-    print('[mgnify_epi] Loading ESM-MSR (3 seeds)...', flush=True)
-    msr_dir, msr_add, msr_epi_raw = [], [], []
+    # 4. ESM-MSR (3 seeds: WT-view additive -> Dual-view additive -> Dual-view direct; raw/latent epistasis, no Tobit link)
+    print('[mgnify_epi] Loading ESM-MSR (3 seeds, incl. Dual-view singles additive)...', flush=True)
+    msr_dir, msr_add, msr_dual_add, msr_epi_raw = [], [], [], []
     for s in (1, 2, 3):
         df_s = pd.read_csv(
             RUNS / 'FINAL_p0' / f's{s}' / 'all' / 'predictions.csv.gz',
-            usecols=['uid', 'combined_pred', 'wt_lora_pred', 'wt_lora_pred_additive'],
+            usecols=['uid', 'combined_pred', 'combined_pred_additive', 'wt_lora_pred', 'wt_lora_pred_additive'],
             low_memory=False,
         )
         df_s = df_s[df_s['uid'].isin(keep_dbl)].drop_duplicates('uid').set_index('uid')
         sub = df_s.reindex(ids)
         pd_ = sub['combined_pred'].to_numpy(float)
         pa_ = sub['wt_lora_pred_additive'].fillna(sub['wt_lora_pred']).to_numpy(float)
+        pda_ = sub['combined_pred_additive'].fillna(sub['combined_pred']).to_numpy(float)
         msr_dir.append(pd_)
         msr_add.append(pa_)
+        msr_dual_add.append(pda_)
         msr_epi_raw.append((pd_ - pa_)[epi_idx])
     models['ESM-MSR'] = dict(
         group='transfer', color=M.color('ESM-MSR'),
-        label_pair='ESM-MSR\nWT → Dual',
-        dir=msr_dir, add=msr_add,
+        label_pair='ESM-MSR\nWT / Dual add → Dual',
+        dir=msr_dir, add=msr_add, dual_add=msr_dual_add,
         epi_raw=msr_epi_raw, epi_eval=msr_epi_raw,
     )
 
@@ -351,10 +353,24 @@ def eval_mgnify_doubles_and_epistasis(
             if 'dir_full' in cfg else float(pt_dir)
         )
 
-        for form, val, rps, pr_raw in (
+        # Optional 3rd middle bar for ESM-MSR: Dual-view singles summed ('dual_additive')
+        p_one_vs_dual_add = np.nan
+        d_pt_vs_dual_add = np.nan
+        form_specs = [
             ('additive', pt_add, reps_add, pool_add_raw),
-            ('epistatic', pt_dir, reps_dir, pool_dir_raw),
-        ):
+        ]
+        if 'dual_add' in cfg:
+            P_dadd = cfg['dual_add']
+            V_dadd = np.column_stack([_scaffold_rho_vec(code, n_scaf, p, y)[big] for p in P_dadd])
+            pt_dadd, reps_dadd = boot_domain_seeds(V_dadd, B=B, counts=counts_w, seed_weights=sw)
+            pool_dadd_raw = float(np.mean([_safe_rho(p, y) for p in P_dadd]))
+            d_reps_da = reps_dir - reps_dadd
+            d_pt_vs_dual_add = float(pt_dir - pt_dadd)
+            p_one_vs_dual_add = float((1 + np.sum(d_reps_da <= 0.0)) / (len(d_reps_da) + 1))
+            form_specs.append(('dual_additive', pt_dadd, reps_dadd, pool_dadd_raw))
+        form_specs.append(('epistatic', pt_dir, reps_dir, pool_dir_raw))
+
+        for form, val, rps, pr_raw in form_specs:
             lo, hi = ci(rps)
             dbl_rows.append(dict(
                 subset='doubles', model=mn, form=form,
@@ -363,6 +379,8 @@ def eval_mgnify_doubles_and_epistasis(
                 delta_dir_minus_add=d_pt,
                 delta_lo=float(ci(d_reps)[0]), delta_hi=float(ci(d_reps)[1]),
                 p_one_dir_gt_add=p_one,
+                delta_dir_minus_dual_add=d_pt_vs_dual_add,
+                p_one_dir_gt_dual_add=p_one_vs_dual_add,
                 pooled_rho_raw=pr_raw,
                 coverage=cov_m,
                 n_variants=len(u), n_variants_scored=n_var_m,
@@ -483,24 +501,38 @@ def make_figure(
     """
     plot_models = [mn for mn in models if mn not in OVERLAP_MODELS]
     cols = [dict(name=mn, cat=models[mn]['group'], color=models[mn]['color'], label=models[mn]['label_pair']) for mn in plot_models]
-    xs, spans = style.layout_grouped_columns(cols, gap=1.05)
-    w_pair = 0.36
+    xs_raw, spans_raw = style.layout_grouped_columns(cols, gap=1.05)
+    # Give the 3-bar ESM-MSR column extra horizontal breathing room (+0.18 on left, +0.36 after)
+    xs = []
+    for k_i, c in enumerate(cols):
+        if k_i < plot_models.index('ESM-MSR'):
+            xs.append(float(xs_raw[k_i]))
+        elif c['name'] == 'ESM-MSR':
+            xs.append(float(xs_raw[k_i]) + 0.18)
+        else:
+            xs.append(float(xs_raw[k_i]) + 0.36)
+    spans = {}
+    for cat in spans_raw:
+        cat_xs = [x for x, c in zip(xs, cols) if c['cat'] == cat]
+        spans[cat] = (min(cat_xs), max(cat_xs))
+    w_pair = 0.35
+    w_tri = 0.30
     w_single = 0.56
     short_cats = {'zeroshot': 'Zero-shot', 'transfer': 'Retrained', 'supervised': 'Supervised'}
 
-    fig = plt.figure(figsize=(9.5, 8.2), facecolor='white')
+    fig = plt.figure(figsize=(9.8, 8.4), facecolor='white')
     gs = fig.add_gridspec(2, 1, left=0.105, right=0.978, top=0.918, bottom=0.165, hspace=0.16)
     ax_a = fig.add_subplot(gs[0, 0])
     ax_b = fig.add_subplot(gs[1, 0], sharex=ax_a)
     ax_a.tick_params(axis='x', labelbottom=False)
 
-    # --- Panel a: Doubles additive vs. direct (within-scaffold ρ) ---
+    # --- Panel a: Doubles additive vs. (Dual-view additive vs.) direct (within-scaffold ρ) ---
     df_a = df_dbl[df_dbl['model'].isin(plot_models)]
-    ymax_a = float(df_a['hi'].max()) + 0.25
+    ymax_a = float(df_a['hi'].max()) + 0.33
 
     if 'transfer' in spans:
         tx0, tx1 = spans['transfer']
-        ax_a.axvspan(tx0 - 0.55, tx1 + 0.55, color='#f3f3f3', zorder=0)
+        ax_a.axvspan(tx0 - 0.62, tx1 + 0.55, color='#f3f3f3', zorder=0)
     ax_a.axhline(0.0, color='#444444', lw=0.8, zorder=1)
     ax_a.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
 
@@ -510,18 +542,47 @@ def make_figure(
         va, loa, hia = float(ra['within_scaf_rho']), float(ra['lo']), float(ra['hi'])
         vd, lod, hid = float(rd['within_scaf_rho']), float(rd['lo']), float(rd['hi'])
         p_one = float(rd['p_one_dir_gt_add'])
+        sub_da = df_a[(df_a['model'] == c['name']) & (df_a['form'] == 'dual_additive')]
 
-        ax_a.bar(x_p - w_pair / 2, va, width=w_pair, color=c['color'], alpha=0.40, edgecolor=c['color'], lw=1.0, hatch='///', zorder=3)
-        ax_a.errorbar(x_p - w_pair / 2, va, yerr=[[max(0.0, va - loa)], [max(0.0, hia - va)]], fmt='none', ecolor='#b03a2e', elinewidth=1.05, capsize=2.2, zorder=5)
-        ax_a.bar(x_p + w_pair / 2, vd, width=w_pair, color=c['color'], alpha=0.92, edgecolor='#222222', lw=0.8, zorder=3)
-        ax_a.errorbar(x_p + w_pair / 2, vd, yerr=[[max(0.0, vd - lod)], [max(0.0, hid - vd)]], fmt='none', ecolor='#b03a2e', elinewidth=1.05, capsize=2.2, zorder=5)
+        if len(sub_da):
+            rda = sub_da.iloc[0]
+            vda, loda, hida = float(rda['within_scaf_rho']), float(rda['lo']), float(rda['hi'])
+            p_da = float(rd['p_one_dir_gt_dual_add'])
 
-        ax_a.text(x_p - w_pair / 2, hia + 0.015, f'{va:.3f}', ha='center', va='bottom', fontsize=7.5, color='#444444', rotation=90)
-        ax_a.text(x_p + w_pair / 2, hid + 0.015, f'{vd:.3f}', ha='center', va='bottom', fontsize=7.7, fontweight='bold', color='#111111', rotation=90)
+            ax_a.bar(x_p - w_tri, va, width=w_tri, color=c['color'], alpha=0.35, edgecolor=c['color'], lw=1.0, hatch='///', zorder=3)
+            ax_a.errorbar(x_p - w_tri, va, yerr=[[max(0.0, va - loa)], [max(0.0, hia - va)]], fmt='none', ecolor='#b03a2e', elinewidth=1.0, capsize=2.0, zorder=5)
 
-        yb = max(hia, hid) + 0.145
-        ax_a.plot([x_p - w_pair / 2, x_p - w_pair / 2, x_p + w_pair / 2, x_p + w_pair / 2], [yb - 0.015, yb, yb, yb - 0.015], color='#333333', lw=0.9, zorder=6)
-        ax_a.text(x_p, yb + 0.010, _fmt_p_floor(p_one, B=B), ha='center', va='bottom', fontsize=7.4, color='#222222', zorder=7)
+            ax_a.bar(x_p, vda, width=w_tri, color='#555555', alpha=0.62, edgecolor='#222222', lw=0.9, hatch='xxx', zorder=3)
+            ax_a.errorbar(x_p, vda, yerr=[[max(0.0, vda - loda)], [max(0.0, hida - vda)]], fmt='none', ecolor='#b03a2e', elinewidth=1.0, capsize=2.0, zorder=5)
+
+            ax_a.bar(x_p + w_tri, vd, width=w_tri, color=c['color'], alpha=0.92, edgecolor='#222222', lw=0.8, zorder=3)
+            ax_a.errorbar(x_p + w_tri, vd, yerr=[[max(0.0, vd - lod)], [max(0.0, hid - vd)]], fmt='none', ecolor='#b03a2e', elinewidth=1.0, capsize=2.0, zorder=5)
+
+            ax_a.text(x_p - w_tri, hia + 0.015, f'{va:.3f}', ha='center', va='bottom', fontsize=7.3, color='#444444', rotation=90)
+            ax_a.text(x_p, hida + 0.015, f'{vda:.3f}', ha='center', va='bottom', fontsize=7.3, color='#222222', rotation=90)
+            ax_a.text(x_p + w_tri, hid + 0.015, f'{vd:.3f}', ha='center', va='bottom', fontsize=7.5, fontweight='bold', color='#111111', rotation=90)
+
+            top_bars = max(hia, hida, hid)
+            # Lower bracket: Dual-view singles -> Epistatic (Dual-view direct)
+            yb1 = top_bars + 0.145
+            ax_a.plot([x_p, x_p, x_p + w_tri, x_p + w_tri], [yb1 - 0.014, yb1, yb1, yb1 - 0.014], color='#1f618d', lw=1.05, zorder=6)
+            ax_a.text(x_p + 0.5 * w_tri, yb1 + 0.008, _fmt_p_floor(p_da, B=B), ha='center', va='bottom', fontsize=7.1, fontweight='semibold', color='#154360', zorder=7)
+            # Upper bracket: WT-view singles -> Epistatic (Dual-view direct)
+            yb2 = top_bars + 0.228
+            ax_a.plot([x_p - w_tri, x_p - w_tri, x_p + w_tri, x_p + w_tri], [yb2 - 0.014, yb2, yb2, yb2 - 0.014], color='#333333', lw=0.9, zorder=6)
+            ax_a.text(x_p, yb2 + 0.008, _fmt_p_floor(p_one, B=B), ha='center', va='bottom', fontsize=7.2, color='#222222', zorder=7)
+        else:
+            ax_a.bar(x_p - w_pair / 2, va, width=w_pair, color=c['color'], alpha=0.40, edgecolor=c['color'], lw=1.0, hatch='///', zorder=3)
+            ax_a.errorbar(x_p - w_pair / 2, va, yerr=[[max(0.0, va - loa)], [max(0.0, hia - va)]], fmt='none', ecolor='#b03a2e', elinewidth=1.05, capsize=2.2, zorder=5)
+            ax_a.bar(x_p + w_pair / 2, vd, width=w_pair, color=c['color'], alpha=0.92, edgecolor='#222222', lw=0.8, zorder=3)
+            ax_a.errorbar(x_p + w_pair / 2, vd, yerr=[[max(0.0, vd - lod)], [max(0.0, hid - vd)]], fmt='none', ecolor='#b03a2e', elinewidth=1.05, capsize=2.2, zorder=5)
+
+            ax_a.text(x_p - w_pair / 2, hia + 0.015, f'{va:.3f}', ha='center', va='bottom', fontsize=7.5, color='#444444', rotation=90)
+            ax_a.text(x_p + w_pair / 2, hid + 0.015, f'{vd:.3f}', ha='center', va='bottom', fontsize=7.7, fontweight='bold', color='#111111', rotation=90)
+
+            yb = max(hia, hid) + 0.145
+            ax_a.plot([x_p - w_pair / 2, x_p - w_pair / 2, x_p + w_pair / 2, x_p + w_pair / 2], [yb - 0.015, yb, yb, yb - 0.015], color='#333333', lw=0.9, zorder=6)
+            ax_a.text(x_p, yb + 0.010, _fmt_p_floor(p_one, B=B), ha='center', va='bottom', fontsize=7.4, color='#222222', zorder=7)
 
     ax_a.set_ylim(0.0, ymax_a)
     ax_a.set_xlim(xs[0] - 0.85, xs[-1] + 0.85)
@@ -543,10 +604,11 @@ def make_figure(
         zorder=8,
     )
     leg_handles = [
-        Patch(fc='#888888', alpha=0.40, ec='#555555', hatch='///', lw=1.0, label='additive: constituent singles summed'),
+        Patch(fc='#888888', alpha=0.35, ec='#555555', hatch='///', lw=1.0, label='additive: constituent singles summed'),
+        Patch(fc='#555555', alpha=0.62, ec='#222222', hatch='xxx', lw=0.9, label='Dual-view singles: ESM-MSR Dual-view summed'),
         Patch(fc='#444444', alpha=0.92, ec='#222222', lw=0.8, label='epistatic: model scores double mutant directly'),
     ]
-    ax_a.legend(handles=leg_handles, loc='upper left', fontsize=8.2, frameon=True, facecolor='white', edgecolor='#cccccc')
+    ax_a.legend(handles=leg_handles, loc='upper left', fontsize=7.8, frameon=True, facecolor='white', edgecolor='#cccccc')
 
     # Add light non-intrusive partial-data watermark if any plotted model has partial coverage
     if 'coverage' in df_a.columns and (df_a['coverage'] < 0.999).any():
@@ -572,7 +634,7 @@ def make_figure(
 
     if 'transfer' in spans:
         tx0, tx1 = spans['transfer']
-        ax_b.axvspan(tx0 - 0.55, tx1 + 0.55, color='#f3f3f3', zorder=0)
+        ax_b.axvspan(tx0 - 0.62, tx1 + 0.55, color='#f3f3f3', zorder=0)
     ax_b.axhline(0.0, color='#444444', lw=0.9, zorder=2)
     ax_b.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
     if np.isfinite(neg_dg_val):
@@ -661,7 +723,8 @@ def make_figure(
         "  - ProteinMPNN: One-shot additive -> Two-shot (3 stochastic decoding-order replicate seeds averaged).\n"
         "  - ESM3-small-open: true zero-shot (pLDDT = 1.0, calibration disabled); independent single-site masked additive\n"
         "    (independent/mgnify) -> joint multi-site masked marginal (marginal/mgnify).\n"
-        "  - ESM-MSR: WT-view additive -> Dual-view (3 training seeds averaged).\n"
+        "  - ESM-MSR: WT-view additive [///] -> Dual-view singles summed [xxx] -> Dual-view direct [solid] (3 training seeds averaged;\n"
+        "    lower blue bracket tests epistatic improvement over Dual-view singles summed; upper bracket tests improvement over WT-view additive).\n"
         f"{me_ann_line}"
         "  - ThermoMPNN: single additive -> ThermoMPNN-D (3 training seeds averaged).\n"
         "  - SPURS: single additive -> SPURS-multi (3 training seeds averaged).\n"
@@ -693,7 +756,7 @@ def _model_style_meta(df_dbl: pd.DataFrame | None = None) -> dict[str, dict]:
         'ProSST': dict(group='zeroshot', color=M.color('ProSST'), label_pair='ProSST\nWT → Dual'),
         'ProteinMPNN': dict(group='zeroshot', color=M.color('ProteinMPNN'), label_pair='ProteinMPNN\nOne-shot → Two-shot'),
         'ESM3-small-open': dict(group='zeroshot', color=M.color('ESM3-small-open'), label_pair='ESM3-small-open\nIndep. → Marginal'),
-        'ESM-MSR': dict(group='transfer', color=M.color('ESM-MSR'), label_pair='ESM-MSR\nWT → Dual'),
+        'ESM-MSR': dict(group='transfer', color=M.color('ESM-MSR'), label_pair='ESM-MSR\nWT / Dual add → Dual'),
     }
     if df_dbl is None or ('Mutate Everything' in set(df_dbl['model'])):
         meta['Mutate Everything'] = dict(group='transfer', color=M.color('MutateEverything'), label_pair=me_lbl)
@@ -754,9 +817,13 @@ def main(argv: list[str] | None = None) -> int:
     for mn in models:
         ra = df_dbl[(df_dbl['model'] == mn) & (df_dbl['form'] == 'additive')].iloc[0]
         rd = df_dbl[(df_dbl['model'] == mn) & (df_dbl['form'] == 'epistatic')].iloc[0]
+        sub_da = df_dbl[(df_dbl['model'] == mn) & (df_dbl['form'] == 'dual_additive')]
         rows_p.append(dict(
-            model=mn, ws_add=ra['within_scaf_rho'], ws_dir=rd['within_scaf_rho'],
+            model=mn, ws_add=ra['within_scaf_rho'],
+            ws_dual_add=(float(sub_da['within_scaf_rho'].iloc[0]) if len(sub_da) else np.nan),
+            ws_dir=rd['within_scaf_rho'],
             delta_ws=rd['delta_dir_minus_add'], p_one=rd['p_one_dir_gt_add'],
+            delta_vs_dual_add=rd['delta_dir_minus_dual_add'], p_vs_dual_add=rd['p_one_dir_gt_dual_add'],
             pool_add_raw=ra['pooled_rho_raw'], pool_dir_raw=rd['pooled_rho_raw'],
         ))
     print(pd.DataFrame(rows_p).to_string(index=False, float_format=lambda x: f'{x:.4f}'))

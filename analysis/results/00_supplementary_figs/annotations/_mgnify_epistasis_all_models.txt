@@ -13,7 +13,8 @@ Model readouts compared (additive sum of constituent singles [hatched in a] vs. 
   - ProteinMPNN: One-shot additive -> Two-shot (3 stochastic decoding-order replicate seeds averaged).
   - ESM3-small-open: true zero-shot (pLDDT = 1.0, calibration disabled); independent single-site masked additive
     (independent/mgnify) -> joint multi-site masked marginal (marginal/mgnify).
-  - ESM-MSR: WT-view additive -> Dual-view (3 training seeds averaged).
+  - ESM-MSR: WT-view additive [///] -> Dual-view singles summed [xxx] -> Dual-view direct [solid] (3 training seeds averaged;
+    lower blue bracket tests epistatic improvement over Dual-view singles summed; upper bracket tests improvement over WT-view additive).
   - Mutate Everything: Stage 1 additive -> Stage 2 direct (3 training seeds averaged) (partial Stage 1 coverage: 27.7% of doubles paired head-to-head against Stage 2 on identical scaffolds; full 100%-scaffold Stage 2 within-scaffold ρ = 0.600).
   - ThermoMPNN: single additive -> ThermoMPNN-D (3 training seeds averaged).
   - SPURS: single additive -> SPURS-multi (3 training seeds averaged).
