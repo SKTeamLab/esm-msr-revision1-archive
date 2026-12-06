@@ -65,7 +65,7 @@ from msr_analysis.paths import ESM3_ZS_CATALOG, PUBLIC, atomic_to_csv, atomic_wr
 from msr_analysis.stats import boot_domain_seeds, fmt_p  # noqa: E402
 
 MIN_SCAFFOLD_VARIANTS = 10
-KCAL_MODELS = frozenset({'ESM-MSR', 'ThermoMPNN', 'SPURS', 'GeoDDG-3D', 'ESM3ΔG'})
+KCAL_MODELS = frozenset({'ESM-MSR', 'Mutate Everything', 'ThermoMPNN', 'SPURS', 'GeoDDG-3D', 'ESM3ΔG'})
 OVERLAP_MODELS = frozenset({'ESM3ΔG'})
 
 
@@ -191,6 +191,51 @@ def _load_all_mgnify_models(u: pd.DataFrame, epi_mask: np.ndarray) -> dict[str, 
         epi_raw=msr_epi_raw, epi_eval=msr_epi_raw,
     )
 
+    # 5. Mutate Everything (3 seeds: Stage 1 summed singles -> Stage 2 direct; paired on shared St1/St2 rows when St1 is partial)
+    me_st1_any = sorted(glob.glob(str(RUNS / 'baselines' / 'me_st1_s1' / 'results_mgnify_*.csv')))
+    me_st2_any = sorted(glob.glob(str(RUNS / 'baselines' / 'me_st2_s1' / 'results_mgnify_*.csv')))
+    if me_st1_any and me_st2_any:
+        print('[mgnify_epi] Loading Mutate Everything (3 seeds, St1 -> St2)...', flush=True)
+        codes_u = u['code_wt'].astype(str).tolist()
+        muts_u = u['mut'].astype(str).tolist()
+        k0_u = [f'{c}_{m.split(":")[0]}' for c, m in zip(codes_u, muts_u)]
+        k1_u = [f'{c}_{m.split(":")[1]}' for c, m in zip(codes_u, muts_u)]
+        me_dir, me_dir_full, me_add, me_epi_raw = [], [], [], []
+        cov_fracs = []
+        for s in (1, 2, 3):
+            fs2 = sorted(glob.glob(str(RUNS / 'baselines' / f'me_st2_s{s}' / 'results_mgnify_*.csv')))
+            d2 = pd.concat([pd.read_csv(f, usecols=['pdb_id', 'mut_info', 'scores']) for f in fs2], ignore_index=True)
+            s2 = pd.Series(d2['scores'].to_numpy(float), index=(d2['pdb_id'].astype(str) + '_' + d2['mut_info'].astype(str)).to_numpy())
+            s2 = s2[~s2.index.duplicated()]
+            pd_full = s2.reindex(ids).to_numpy(float)
+
+            fs1 = sorted(glob.glob(str(RUNS / 'baselines' / f'me_st1_s{s}' / 'results_mgnify_*.csv')))
+            d1 = pd.concat([pd.read_csv(f, usecols=['pdb_id', 'mut_info', 'scores']) for f in fs1], ignore_index=True)
+            m1_map = dict(zip(d1['pdb_id'].astype(str) + '_' + d1['mut_info'].astype(str), d1['scores'].to_numpy(float)))
+            pa_ = np.array([m1_map.get(a, np.nan) + m1_map.get(b, np.nan) for a, b in zip(k0_u, k1_u)], dtype=float)
+
+            # Restrict direct St2 array to shared St1-finite rows so St1 -> St2 is strictly paired
+            both_ok = np.isfinite(pa_) & np.isfinite(pd_full)
+            pd_paired = np.where(both_ok, pd_full, np.nan)
+            pa_paired = np.where(both_ok, pa_, np.nan)
+            cov_fracs.append(float(both_ok.mean()))
+            me_dir.append(pd_paired)
+            me_dir_full.append(pd_full)
+            me_add.append(pa_paired)
+            me_epi_raw.append((pd_paired - pa_paired)[epi_idx])
+        me_cov = float(np.mean(cov_fracs))
+        me_lbl = (
+            f'Mutate Everything*\nSt1 ({me_cov * 100:.0f}%) → St2'
+            if me_cov < 0.999 else 'Mutate Everything\nSt1 → St2'
+        )
+        models['Mutate Everything'] = dict(
+            group='transfer', color=M.color('MutateEverything'),
+            label_pair=me_lbl,
+            dir=me_dir, dir_full=me_dir_full, add=me_add,
+            epi_raw=me_epi_raw, epi_eval=me_epi_raw,
+            coverage=me_cov,
+        )
+
     # 5. ThermoMPNN (3 seeds: single additive -> ThermoMPNN-D; raw/latent epistasis)
     print('[mgnify_epi] Loading ThermoMPNN (3 seeds)...', flush=True)
     tm_dir, tm_add, tm_epi_raw = [], [], []
@@ -298,6 +343,13 @@ def eval_mgnify_doubles_and_epistasis(
 
         pool_add_raw = float(np.mean([_safe_rho(p, y) for p in P_add]))
         pool_dir_raw = float(np.mean([_safe_rho(p, y) for p in P_dir]))
+        cov_m = float(cfg.get('coverage', 1.0))
+        n_var_m = int(round(float(np.mean([np.isfinite(p).sum() for p in P_add]))))
+        n_scaf_m = int(np.any(np.isfinite(V_add), axis=1).sum())
+        ws_dir_full = (
+            float(np.nanmean(np.nanmean(np.column_stack([_scaffold_rho_vec(code, n_scaf, p, y)[big] for p in cfg['dir_full']]), axis=1)))
+            if 'dir_full' in cfg else float(pt_dir)
+        )
 
         for form, val, rps, pr_raw in (
             ('additive', pt_add, reps_add, pool_add_raw),
@@ -307,11 +359,14 @@ def eval_mgnify_doubles_and_epistasis(
             dbl_rows.append(dict(
                 subset='doubles', model=mn, form=form,
                 within_scaf_rho=float(val), lo=float(lo), hi=float(hi),
+                within_scaf_rho_full100=(ws_dir_full if form == 'epistatic' else float(val)),
                 delta_dir_minus_add=d_pt,
                 delta_lo=float(ci(d_reps)[0]), delta_hi=float(ci(d_reps)[1]),
                 p_one_dir_gt_add=p_one,
                 pooled_rho_raw=pr_raw,
-                n_variants=len(u), n_scaffolds=n_scaf, n_scaffolds_ge10=n_big,
+                coverage=cov_m,
+                n_variants=len(u), n_variants_scored=n_var_m,
+                n_scaffolds=n_scaf, n_scaffolds_ge10=n_big, n_scaffolds_scored_ge10=n_scaf_m,
                 n_seeds=ns, B=B, overlap=(mn in OVERLAP_MODELS),
             ))
 
@@ -347,7 +402,7 @@ def eval_mgnify_doubles_and_epistasis(
         r_b = np.empty((B, ns), dtype=float)
         for s_i, p in enumerate(P_eval):
             for b, bi in enumerate(boot_rows_all):
-                r_b[b, s_i] = spearmanr(p[bi], ye[bi])[0]
+                r_b[b, s_i] = _safe_rho(p[bi], ye[bi])
         reps = (r_b * sw3_e).sum(axis=1) if ns == 3 else r_b[:, 0]
         reps_by_model[mn] = reps
         pts_by_model[mn] = pt
@@ -355,6 +410,7 @@ def eval_mgnify_doubles_and_epistasis(
         gt0_by_model[mn] = pt_gt0
 
     msr_reps = reps_by_model['ESM-MSR']
+    msr_eval = models['ESM-MSR']['epi_eval']
     neg_dg_add_rho = float(_safe_rho(-dg_add, ye))
     neg_dg_add_rho_gt0 = float(_safe_rho(-dg_add[gt0], ye[gt0]))
     epi_rows = []
@@ -362,9 +418,33 @@ def eval_mgnify_doubles_and_epistasis(
         reps = reps_by_model[mn]
         lo, hi = ci(reps)
         p_gt0 = float((1 + np.sum(reps <= 0.0)) / (B + 1))
+        cov_e = float(np.mean([np.isfinite(p).mean() for p in cfg['epi_eval']]))
+        n_scored_e = int(round(float(np.mean([np.isfinite(p).sum() for p in cfg['epi_eval']]))))
         if mn == 'ESM-MSR':
             p_vs_msr = np.nan
             d_vs_msr = 0.0
+        elif cov_e < 0.999:
+            # Pair ESM-MSR on the exact shared finite subset of rows for partial models
+            shared_mask = np.all(np.vstack([np.isfinite(p) for p in cfg['epi_eval']]), axis=0)
+            if shared_mask.sum() < 10:
+                shared_mask = np.any(np.vstack([np.isfinite(p) for p in cfg['epi_eval']]), axis=0)
+            msr_sh_pt = float(np.mean([_safe_rho(np.where(shared_mask, pm, np.nan), ye) for pm in msr_eval]))
+            mod_sh_pt = float(np.mean([_safe_rho(np.where(shared_mask, pm, np.nan), ye) for pm in cfg['epi_eval']]))
+            r_m_sh = np.empty((B, 3), dtype=float)
+            r_c_sh = np.empty((B, len(cfg['epi_eval'])), dtype=float)
+            for s_i, pm in enumerate(msr_eval):
+                pm_m = np.where(shared_mask, pm, np.nan)
+                for b, bi in enumerate(boot_rows_all):
+                    r_m_sh[b, s_i] = _safe_rho(pm_m[bi], ye[bi])
+            for s_i, pc in enumerate(cfg['epi_eval']):
+                pc_m = np.where(shared_mask, pc, np.nan)
+                for b, bi in enumerate(boot_rows_all):
+                    r_c_sh[b, s_i] = _safe_rho(pc_m[bi], ye[bi])
+            msr_sh_reps = (r_m_sh * sw3_e).sum(axis=1)
+            mod_sh_reps = (r_c_sh * sw3_e).sum(axis=1) if len(cfg['epi_eval']) == 3 else r_c_sh[:, 0]
+            diff = msr_sh_reps - mod_sh_reps
+            p_vs_msr = float((1 + np.sum(diff <= 0.0)) / (B + 1))
+            d_vs_msr = float(msr_sh_pt - mod_sh_pt)
         else:
             diff = msr_reps - reps
             p_vs_msr = float((1 + np.sum(diff <= 0.0)) / (B + 1))
@@ -380,7 +460,9 @@ def eval_mgnify_doubles_and_epistasis(
             epi_rho_dg_add_gt0=gt0_by_model[mn],
             neg_dg_add_rho=neg_dg_add_rho,
             neg_dg_add_rho_gt0=neg_dg_add_rho_gt0,
-            n_doubles=len(ye), n_scaffolds=n_scaf_e, n_doubles_dg_add_gt0=int(gt0.sum()),
+            coverage=cov_e,
+            n_doubles=len(ye), n_doubles_scored=n_scored_e,
+            n_scaffolds=n_scaf_e, n_doubles_dg_add_gt0=int(gt0.sum()),
             n_seeds=len(cfg['epi_eval']), B=B, overlap=(mn in OVERLAP_MODELS),
         ))
 
@@ -406,7 +488,7 @@ def make_figure(
     w_single = 0.56
     short_cats = {'zeroshot': 'Zero-shot', 'transfer': 'Retrained', 'supervised': 'Supervised'}
 
-    fig = plt.figure(figsize=(8.8, 8.2), facecolor='white')
+    fig = plt.figure(figsize=(9.5, 8.2), facecolor='white')
     gs = fig.add_gridspec(2, 1, left=0.105, right=0.978, top=0.918, bottom=0.165, hspace=0.16)
     ax_a = fig.add_subplot(gs[0, 0])
     ax_b = fig.add_subplot(gs[1, 0], sharex=ax_a)
@@ -465,6 +547,18 @@ def make_figure(
         Patch(fc='#444444', alpha=0.92, ec='#222222', lw=0.8, label='epistatic: model scores double mutant directly'),
     ]
     ax_a.legend(handles=leg_handles, loc='upper left', fontsize=8.2, frameon=True, facecolor='white', edgecolor='#cccccc')
+
+    # Add light non-intrusive partial-data watermark if any plotted model has partial coverage
+    if 'coverage' in df_a.columns and (df_a['coverage'] < 0.999).any():
+        part_rows = df_a[(df_a['coverage'] < 0.999) & (df_a['form'] == 'epistatic')]
+        notes = [f"{r['model']} St1 ({r['coverage']*100:.0f}% WTs; St2 100%)" for _, r in part_rows.iterrows()]
+        wm_txt = 'PARTIAL DATA\n' + ', '.join(notes)
+        for ax_w in (ax_a, ax_b):
+            ax_w.text(
+                0.50, 0.50, wm_txt, transform=ax_w.transAxes,
+                ha='center', va='center', rotation=18, fontsize=11.5, fontweight='bold',
+                color='#7a1c1c', alpha=0.13, linespacing=1.18, zorder=25, clip_on=True,
+            )
 
     # --- Panel b: Direct measured epistasis (n = 2,523) with ΔG_add > 0 dashes and -ΔG_add ceiling ---
     df_b = df_epi[df_epi['model'].isin(plot_models)]
@@ -542,13 +636,24 @@ def make_figure(
         float(df_a[(df_a['model'] == 'ESM-MSR') & (df_a['form'] == 'epistatic')]['p_one_dir_gt_add'].iloc[0]),
         B=B,
     )
+    me_ann_line = ''
+    if 'Mutate Everything' in set(df_a['model']):
+        me_r_add = df_a[(df_a['model'] == 'Mutate Everything') & (df_a['form'] == 'additive')].iloc[0]
+        me_r_dir = df_a[(df_a['model'] == 'Mutate Everything') & (df_a['form'] == 'epistatic')].iloc[0]
+        me_cov_pct = float(me_r_dir.get('coverage', 1.0)) * 100.0
+        me_full_note = (
+            f" (partial Stage 1 coverage: {me_cov_pct:.1f}% of doubles paired head-to-head against Stage 2 on identical scaffolds; "
+            f"full 100%-scaffold Stage 2 within-scaffold ρ = {float(me_r_dir.get('within_scaf_rho_full100', me_r_dir['within_scaf_rho'])):.3f})"
+            if me_cov_pct < 99.9 else ""
+        )
+        me_ann_line = f"  - Mutate Everything: Stage 1 additive -> Stage 2 direct (3 training seeds averaged){me_full_note}.\n"
     ann_txt = (
         "Supplementary Figure — Additive vs. Direct Double-Mutant Ranking and Measured Epistasis on Held-Out MGnify\n"
         "==========================================================================================================\n\n"
         f"Companion to _rocklin_epistasis_all_models evaluating all {len(plot_models)} clean main models scored on 4-part held-out\n"
         "MGnify Stability (MMseqs2 E <= 1e-3, identity > 0.40, Foldseek E <= 1e-3, TM > 0.70 against the 172 training\n"
         "libraries; ESM3ΔG is omitted from the figure due to direct MGnify training overlap and retained in CSV outputs;\n"
-        "Mutate Everything and Rosetta were not evaluated on the 612k-variant MGnify dataset). Unlike Rocklin de novo designs,\n"
+        "Rosetta was not evaluated on the 612k-variant MGnify dataset). Unlike Rocklin de novo designs,\n"
         "held-out MGnify contains almost exclusively single and double mutants (n = 127,869 uncensored doubles, only 3 triples),\n"
         f"including n = {n_epi:,} doubles across {n_epi_sc:,} scaffolds with both constituent singles experimentally measured.\n\n"
         "Model readouts compared (additive sum of constituent singles [hatched in a] vs. direct double-mutant prediction [solid]):\n"
@@ -557,15 +662,15 @@ def make_figure(
         "  - ESM3-small-open: true zero-shot (pLDDT = 1.0, calibration disabled); independent single-site masked additive\n"
         "    (independent/mgnify) -> joint multi-site masked marginal (marginal/mgnify).\n"
         "  - ESM-MSR: WT-view additive -> Dual-view (3 training seeds averaged).\n"
+        f"{me_ann_line}"
         "  - ThermoMPNN: single additive -> ThermoMPNN-D (3 training seeds averaged).\n"
         "  - SPURS: single additive -> SPURS-multi (3 training seeds averaged).\n"
         "  - GeoDDG-3D: summed singles -> direct double-mutant prediction.\n\n"
         f"Panels & statistics (B = {B:,} joint scaffold x seed/replicate bootstrap):\n"
         f"  - Panel a: Held-out MGnify doubles (n = {n_dbl:,} variants across {n_dbl_sc:,} scaffolds; {n_sc_big:,} scaffolds with >= 10 doubles).\n"
         "    Mean within-scaffold Spearman's ρ; error bars show 95% bootstrap CIs; brackets show paired one-sided bootstrap\n"
-        "    p-values testing H1: ρ_epistatic > ρ_additive. ESM-MSR is the only retrained model that significantly improves\n"
-        f"    over its own additive singles (0.655 -> 0.668, {msr_p_a}), whereas ThermoMPNN-D (0.609 -> 0.588) and SPURS-multi\n"
-        "    (0.634 -> 0.615) degrade relative to their single-mutant additive sums.\n"
+        "    p-values testing H1: ρ_epistatic > ρ_additive. ESM-MSR significantly improves over its own additive singles\n"
+        f"    (0.655 -> 0.668, {msr_p_a}), whereas ThermoMPNN-D (0.609 -> 0.588) and SPURS-multi (0.634 -> 0.615) degrade.\n"
         f"  - Panel b: Directly measured epistasis on held-out MGnify doubles (n = {n_epi:,} doubles across {n_epi_sc:,} scaffolds where\n"
         "    the double and both constituent singles are experimentally measured and uncensored). Pooled Spearman's ρ of raw/latent\n"
         "    predicted epistasis (pred_AB - pred_add, with no Tobit observation link for any model, matching Main-Text Figure 2e\n"
@@ -577,17 +682,28 @@ def make_figure(
     atomic_write_text(ann_dir / '_mgnify_epistasis_all_models.txt', ann_txt)
 
 
-def _model_style_meta() -> dict[str, dict]:
-    return {
+def _model_style_meta(df_dbl: pd.DataFrame | None = None) -> dict[str, dict]:
+    me_cov = 1.0
+    if df_dbl is not None and 'coverage' in df_dbl.columns:
+        sub_me = df_dbl[df_dbl['model'] == 'Mutate Everything']
+        if len(sub_me):
+            me_cov = float(sub_me['coverage'].iloc[0])
+    me_lbl = f'Mutate Everything*\nSt1 ({me_cov * 100:.0f}%) → St2' if me_cov < 0.999 else 'Mutate Everything\nSt1 → St2'
+    meta = {
         'ProSST': dict(group='zeroshot', color=M.color('ProSST'), label_pair='ProSST\nWT → Dual'),
         'ProteinMPNN': dict(group='zeroshot', color=M.color('ProteinMPNN'), label_pair='ProteinMPNN\nOne-shot → Two-shot'),
         'ESM3-small-open': dict(group='zeroshot', color=M.color('ESM3-small-open'), label_pair='ESM3-small-open\nIndep. → Marginal'),
         'ESM-MSR': dict(group='transfer', color=M.color('ESM-MSR'), label_pair='ESM-MSR\nWT → Dual'),
+    }
+    if df_dbl is None or ('Mutate Everything' in set(df_dbl['model'])):
+        meta['Mutate Everything'] = dict(group='transfer', color=M.color('MutateEverything'), label_pair=me_lbl)
+    meta.update({
         'ThermoMPNN': dict(group='transfer', color=M.color('ThermoMPNN'), label_pair='ThermoMPNN\n1 → -D'),
         'SPURS': dict(group='transfer', color=M.color('SPURS'), label_pair='SPURS\nsingle → -multi'),
         'GeoDDG-3D': dict(group='supervised', color=M.color('GeoDDG-3D'), label_pair='GeoDDG-3D\nadd → direct'),
         'ESM3ΔG': dict(group='supervised', color=M.color('ESM3ΔG'), label_pair='ESM3ΔG*\nadd → direct'),
-    }
+    })
+    return meta
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -608,7 +724,7 @@ def main(argv: list[str] | None = None) -> int:
         df_dbl = pd.read_csv(out_local / 'mgnify_doubles_additive_vs_direct.csv')
         df_epi = pd.read_csv(out_local / 'mgnify_measured_epistasis.csv')
         B_csv = int(df_dbl['B'].iloc[0])
-        make_figure(df_dbl, df_epi, _model_style_meta(), out_supp, out_local, B=B_csv)
+        make_figure(df_dbl, df_epi, _model_style_meta(df_dbl), out_supp, out_local, B=B_csv)
         print(f'[mgnify_epi] Re-rendered figure from CSVs (B={B_csv}).')
         return 0
 
