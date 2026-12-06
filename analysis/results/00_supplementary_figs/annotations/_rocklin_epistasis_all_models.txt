@@ -19,7 +19,7 @@ Model readouts compared (additive sum of constituent singles [hatched] vs. direc
   - GeoDDG-3D: summed singles -> direct multi-mutant.
   - Rosetta: 3-iteration Cartesian ddG summed singles -> direct multi-mutant simulation (scaled by 1/2.94; 3 replicates).
 
-Metric & statistics (B = 100 joint scaffold x seed/replicate bootstrap):
+Metric & statistics (B = 1,000 joint scaffold x seed/replicate bootstrap):
   Mean within-scaffold Spearman's ρ on scaffolds with >= 10 variants; error bars show 95% bootstrap CIs;
   brackets show paired one-sided bootstrap p-values testing H1: ρ_epistatic > ρ_additive (and H1: ρ_epistatic > ρ_dual_additive for ESM-MSR).
   - Panel a: Held-out Rocklin doubles (n = 24,645 variants across 620 scaffolds; 598 scaffolds with >= 10 variants).

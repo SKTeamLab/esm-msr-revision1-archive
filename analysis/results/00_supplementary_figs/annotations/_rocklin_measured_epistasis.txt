@@ -11,5 +11,5 @@ Metric & overlays (matching Main-Text Figure 2e left panel and _mgnify_epistasis
     observation link for any model) against measured δΔΔG_ML = ΔΔG_AB - ΔΔG_A - ΔΔG_B.
   - Black horizontal dashes: unsaturated subset ΔG_add > 0 (n = 174 doubles).
   - Red dotted horizontal line: -ΔG_add global assay-floor baseline (ρ = 0.486).
-  - Error bars: 95% joint scaffold x seed bootstrap CIs (B = 100); p-values above non-reference bars test
+  - Error bars: 95% joint scaffold x seed bootstrap CIs (B = 1,000); p-values above non-reference bars test
     paired one-sided H1: ρ(ESM-MSR) > ρ(model).
