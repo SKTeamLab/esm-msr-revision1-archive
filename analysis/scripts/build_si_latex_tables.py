@@ -474,8 +474,8 @@ def _is_internal_model(name: str) -> bool:
 # --------------------------------------------------------------------------------------
 EXT_MAIN_SINGLES_7 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754']
 
-# Arms trained directly on observed ddG (no Tobit observation model) must NEVER be Tobit-linked.
-UNLINKED_ABLATION_ARMS = {'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_sigmoid_mse', 'FINAL_p0_unlinked'}
+# Arms trained directly on observed ddG without an observation link must remain unlinked.
+UNLINKED_ABLATION_ARMS = {'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_unlinked'}
 
 # Arm-specific Tobit floor parameters (mu_f, sigma_f) for floor-ablation arms.
 ARM_TOBIT_FLOORS: dict[str, tuple[float, float]] = {
@@ -484,10 +484,47 @@ ARM_TOBIT_FLOORS: dict[str, tuple[float, float]] = {
     'FINAL_p0_bestabl': (0.0, 0.5),
 }
 
+_SIGMOID_HEAD_CACHE: dict[tuple[str, int], tuple[float, float, float, float]] = {}
+
+
+def _load_sigmoid_head_params(fam: str, seed: int) -> tuple[float, float, float, float] | None:
+    """Return (lo, hi, slope, center) for a trained SigmoidRangeHead checkpoint, cached per (fam, seed)."""
+    key = (fam, int(seed))
+    if key in _SIGMOID_HEAD_CACHE:
+        return _SIGMOID_HEAD_CACHE[key]
+    ckpt_p = ROOT / 'final_checkpoints' / fam / f's{seed}' / 'best.ckpt'
+    if not ckpt_p.exists():
+        return None
+    import torch
+    ck = torch.load(ckpt_p, map_location='cpu', weights_only=False)
+    sd = ck.get('state_dict', ck)
+    if 'model.sigmoid_head.raw_slope' not in sd or 'model.sigmoid_head.center' not in sd:
+        return None
+    raw_slope = float(sd['model.sigmoid_head.raw_slope'])
+    center = float(sd['model.sigmoid_head.center'])
+    slope = float(np.log1p(np.exp(raw_slope)) + 1e-3)
+    params = (-1.0, 5.0, slope, center)
+    _SIGMOID_HEAD_CACHE[key] = params
+    return params
+
+
+def _obs_link_for_arm(fam: str, seed: int, tobit_params: dict[str, float] | None = None):
+    """Return each arm's own trained observation link h(dG_abs) -> dG_obs, or None if unlinked."""
+    if fam in UNLINKED_ABLATION_ARMS:
+        return None
+    if fam == 'FINAL_p0_sigmoid_mse':
+        sp = _load_sigmoid_head_params(fam, seed)
+        if sp is None:
+            return None
+        lo, hi, slope, center = sp
+        return lambda z, _lo=lo, _hi=hi, _sl=slope, _ct=center: _lo + (_hi - _lo) / (1.0 + np.exp(-_sl * (np.asarray(z, dtype=float) - _ct)))
+    tp = tobit_params if tobit_params is not None else _tobit_params_for_arm(fam)
+    return tobit_link(**tp) if tp is not None else None
+
 
 def _tobit_params_for_arm(fam: str) -> dict[str, float] | None:
-    """Return Tobit floor parameters for ``fam``, or ``None`` if ``fam`` must remain unlinked."""
-    if fam in UNLINKED_ABLATION_ARMS:
+    """Return Tobit floor parameters for ``fam``, or ``None`` if ``fam`` is unlinked or uses a non-Tobit link."""
+    if fam in UNLINKED_ABLATION_ARMS or fam == 'FINAL_p0_sigmoid_mse':
         return None
     if fam in ARM_TOBIT_FLOORS:
         mu_f, sigma_f = ARM_TOBIT_FLOORS[fam]
@@ -515,8 +552,6 @@ def _score_mgnify_task(args: tuple[str, str, str, str, tuple[str, ...], str, boo
     base_dir_s, fam, run, colkey, heads, src_name, want_unlinked = args
     base_dir = Path(base_dir_s)
     spine = _load_heldout_mgnify_spine(run, src_name)
-    t_params = _tobit_params_for_arm(fam)
-    h_link = tobit_link(**t_params) if t_params is not None else None
     usecols = ['uid'] + list(heads)
     by_head: dict[str, list[float]] = {h: [] for h in heads}
     by_head_un: dict[str, list[float]] = {h: [] for h in heads} if want_unlinked else {}
@@ -527,6 +562,7 @@ def _score_mgnify_task(args: tuple[str, str, str, str, tuple[str, ...], str, boo
         p = base_dir / fam / f's{s}' / run / 'predictions.csv.gz'
         if not p.exists():
             continue
+        h_link = _obs_link_for_arm(fam, s)
         df = pd.read_csv(p, usecols=usecols, low_memory=False)
         df['uid'] = df['uid'].astype(str)
         df = df.set_index('uid').reindex(target_uids)
@@ -563,8 +599,9 @@ def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float, 
     fams = [
         'FINAL_p0', 'FINAL_p0_independent', 'FINAL_p1', 'FINAL_p1_unmasked', 'FINAL_p1_marg',
         'FINAL_p0_pw0', 'FINAL_p0_norank', 'FINAL_p0_noreg', 'FINAL_p0_rcthr0',
-        'FINAL_p0_norange', 'FINAL_p0_mse', 'FINAL_p0_sigmoid_mse', 'FINAL_p0_naive', 'FINAL_p0_deepfloor', 'FINAL_p0_floor0',
-        'FINAL_p0_noseqhwm', 'FINAL_p0_r2a4', 'FINAL_p0_r1a2', 'FINAL_p0_last4', 'FINAL_p0_qkv_outproj',
+        'FINAL_p0_norange', 'FINAL_p0_mse', 'FINAL_p0_sigmoid_mse', 'FINAL_p0_noposttf', 'FINAL_p0_naive',
+        'FINAL_p0_deepfloor', 'FINAL_p0_floor0',
+        'FINAL_p0_noseqhwm', 'FINAL_p0_nocal', 'FINAL_p0_r2a4', 'FINAL_p0_r1a2', 'FINAL_p0_last4', 'FINAL_p0_qkv_outproj',
         'FINAL_p0_seqonly', 'FINAL_p0_plddt1', 'FINAL_p0_plddt_infer', 'FINAL_p0_bestabl', 'FINAL_p0_mega',
     ]
     tasks = []
@@ -632,10 +669,9 @@ def _compute_megascale_deployed_overall(
     tobit_params: dict[str, float] | None = None,
 ) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float]]:
     """Return ((overall_deployed), (singles_wt), (doubles_comb)) per-domain mean Spearman rho (mean, sd)."""
-    t_params = (tobit_params if tobit_params is not None else _tobit_params_for_arm(fam)) if use_tobit else None
-    h_link = tobit_link(**t_params) if t_params is not None else None
     ov_vals, sng_vals, dbl_vals = [], [], []
     for seed in seeds:
+        h_link = _obs_link_for_arm(fam, seed, tobit_params=tobit_params) if use_tobit else None
         p = _pred_path_for_s1(split_dir, fam, tag, seed)
         if p is None:
             continue
@@ -692,10 +728,9 @@ def _compute_epi_beyond_cellmag(
     tobit_params: dict[str, float] | None = None,
 ) -> tuple[tuple[float, float], tuple[float, float]]:
     fpred = (root_base if root_base is not None else (ROOT / 'final_bench/predictions')) / split_dir / 'final_checkpoints' / fam
-    t_params = (tobit_params if tobit_params is not None else _tobit_params_for_arm(fam)) if use_tobit else None
-    h_link = tobit_link(**t_params) if t_params is not None else None
     beys, cmags = [], []
     for seed in seeds:
+        h_link = _obs_link_for_arm(fam, seed, tobit_params=tobit_params) if use_tobit else None
         p_pred = fpred / f's{seed}' / f'best.ckpt_{tag}_predictions.csv'
         if not p_pred.exists():
             continue
@@ -753,14 +788,55 @@ def _compute_extra_ablation_row_stats(sigma_str: str) -> dict[str, tuple[float, 
         if p_ew.exists():
             d = pd.read_csv(p_ew).set_index('Unnamed: 0')['spearman_all']
             ext_s.append(float(d.loc[EXT_MAIN_SINGLES_7].mean()))
+        else:
+            ds_rhos = []
+            for ds in EXT_MAIN_SINGLES_7:
+                p_ds = _pred_path_for_s1(ds, fam, tag, s)
+                if p_ds is not None and p_ds.exists():
+                    dd = pd.read_csv(p_ds, low_memory=False)
+                    yc = 'ddG' if 'ddG' in dd.columns else ('DDG' if 'DDG' in dd.columns else 'ddG_ML')
+                    if yc in dd.columns and 'wt_lora_pred' in dd.columns:
+                        yv = dd[yc].to_numpy(float)
+                        pv = dd['wt_lora_pred'].to_numpy(float)
+                        ok = np.isfinite(yv) & np.isfinite(pv)
+                        if ok.sum() >= 3:
+                            ds_rhos.append(float(spearmanr(pv[ok], yv[ok]).statistic))
+            if len(ds_rhos) == len(EXT_MAIN_SINGLES_7):
+                ext_s.append(float(np.mean(ds_rhos)))
         if p_ec.exists():
             d = pd.read_csv(p_ec).set_index('Unnamed: 0')['spearman_all']
             ext_m.append(float(d.loc['ptmul']))
+        else:
+            p_pt = _pred_path_for_s1('PTMUL', fam, tag, s)
+            if p_pt is not None and p_pt.exists():
+                dd = pd.read_csv(p_pt, low_memory=False)
+                yc = 'ddG' if 'ddG' in dd.columns else ('DDG' if 'DDG' in dd.columns else 'ddG_ML')
+                if yc in dd.columns and 'combined_pred' in dd.columns:
+                    yv = dd[yc].to_numpy(float)
+                    pv = dd['combined_pred'].to_numpy(float)
+                    ok = np.isfinite(yv) & np.isfinite(pv)
+                    if ok.sum() >= 3:
+                        ext_m.append(float(spearmanr(pv[ok], yv[ok]).statistic))
         p_d = fb / 'domainome/final_checkpoints' / fam / f's{s}' / f'best.ckpt_{tag.replace("unmasked", "skip_reverse_unmasked")}_WT_LoRA.csv'
         if p_d.exists():
             d = pd.read_csv(p_d)
             keep = ~d['Unnamed: 0'].astype(str).isin(dom_excl)
             dom_l.append(float(d.loc[keep, 'spearman_all'].mean()))
+        else:
+            p_dom = _pred_path_for_s1('domainome', fam, tag, s)
+            if p_dom is not None and p_dom.exists():
+                dd = pd.read_csv(p_dom, usecols=['code', 'ddG_ML', 'wt_lora_pred'], low_memory=False)
+                keep = ~dd['code'].astype(str).isin(dom_excl)
+                dd = dd.loc[keep]
+                dom_rs = []
+                for _, grp_df in dd.groupby('code', sort=False):
+                    yv = grp_df['ddG_ML'].to_numpy(float)
+                    pv = grp_df['wt_lora_pred'].to_numpy(float)
+                    ok = np.isfinite(yv) & np.isfinite(pv)
+                    if ok.sum() >= 3 and np.std(pv[ok]) > 0 and np.std(yv[ok]) > 0:
+                        dom_rs.append(float(spearmanr(pv[ok], yv[ok]).statistic))
+                if dom_rs:
+                    dom_l.append(float(np.mean(dom_rs)))
         pg_dir = ROOT / f'final_pgym_wt_sigma{sigma_str}/FINAL_p0' / f's{s}'
         if pg_dir.exists():
             cat_vals: dict[str, list[float]] = {}
@@ -1037,10 +1113,13 @@ def build_table_s1_ablations() -> list[Path]:
         ('FINAL_p0_rcthr0', r'Rank censor $\tau=0$', 'cl_primary'),
         ('FINAL_p0_norange', 'No range cells', 'cl_primary'),
         ('FINAL_p0_mse', 'MSE, no range', 'cl_primary'),
+        ('FINAL_p0_sigmoid_mse', 'Sigmoid range head + MSE', 'cl_primary'),
+        ('FINAL_p0_noposttf', 'Measured TF labels', 'cl_primary'),
         ('FINAL_p0_naive', 'Naive', 'cl_primary'),
         ('FINAL_p0_deepfloor', r'Tobit floor ($-1, 1$)', 'cl_primary'),
         ('FINAL_p0_floor0', r'Tobit floor ($0, 0.5$)', 'cl_primary'),
         ('FINAL_p0_noseqhwm', 'No seq. head', 'cl_primary'),
+        ('FINAL_p0_nocal', 'No calibration heads', 'cl_primary'),
         ('FINAL_p0_r2a4', 'MT LoRA rank 2', 'cl_primary'),
         ('FINAL_p0_r1a2', 'WT+MT LoRA rank 1', 'cl_primary'),
         ('FINAL_p0_last4', 'Last 4 layers LoRA', 'cl_primary'),
@@ -1071,7 +1150,7 @@ def build_table_s1_ablations() -> list[Path]:
         if mode == 'cl_primary':
             sp_dir, f_base, f_tag = _family_split_and_tag(key)
             t_params = _tobit_params_for_arm(f_base)
-            use_t = t_params is not None
+            use_t = (f_base not in UNLINKED_ABLATION_ARMS)
             n_seeds_avail = sum(1 for s in (1, 2, 3) if _pred_path_for_s1(sp_dir, f_base, f_tag, s) is not None)
             ov_dep, sng_wt, dbl_cb = _compute_megascale_deployed_overall(
                 sp_dir, f_base, f_tag, (1, 2, 3), use_tobit=use_t, tobit_params=t_params
@@ -1209,7 +1288,8 @@ def build_table_s1_ablations() -> list[Path]:
             r"followed by zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and retrained ablations on the Homology-Restricted MegaScale split. "
             r"Tobit-trained arms apply the Clark observation link using each arm's trained floor parameters "
             r"(default $\mu_f=-0.14, \sigma_f=0.50$; $(-1.0, 1.0)$ for Tobit floor $(-1, 1)$; $(0.0, 0.5)$ for Tobit floor $(0, 0.5)$ and Combined ablations), "
-            r"whereas non-Tobit arms (MSE, no range and Naive) and ESM-MSR (unlinked) remain unlinked. "
+            r"Sigmoid range head + MSE applies its learned sigmoid observation link, "
+            r"and non-linked arms (MSE, no range; Naive; and ESM-MSR [unlinked]) remain unlinked. "
             r"ESM-MSR (unlinked) reports all statistics without the observation link (per-domain MegaScale $\rho$ is identical to the reference up to monotonicity, "
             r"whereas epistasis metrics and pooled cross-scaffold MGnify/Rocklin $\rho$ differ markedly). "
             r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked, Tobit-linked); "
