@@ -2082,6 +2082,8 @@ def export_figure3d() -> None:
     print('[5b/10] Exporting Figure 3d (External Thermo EXT8 vs Non-Stability ProteinGym Pareto & 2-way ensembles)...')
     misc_dir = results_dir('99_misc/pareto_thermo_nonstab', create=False)
     cand_paths = [
+        misc_dir / f'pareto_thermo_vs_nonstab_bundle_valsd_prosst_wt_B{B_FAST}.pkl',
+        misc_dir / 'pareto_thermo_vs_nonstab_bundle_valsd_prosst_wt_B10000.pkl',
         misc_dir / f'pareto_thermo_vs_nonstab_bundle_valsd_B{B_FAST}.pkl',
         misc_dir / 'pareto_thermo_vs_nonstab_bundle_valsd_B10000.pkl',
         misc_dir / 'pareto_thermo_vs_nonstab_bundle_valsd_B1000.pkl',

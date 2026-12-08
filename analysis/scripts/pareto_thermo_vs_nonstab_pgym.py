@@ -127,18 +127,18 @@ DISPLAY_NAME = {
 }
 
 MODALITY_MARKER = {
-    'ProSST': 's',
-    'ProteinMPNN': 's',
-    'ESM3-small-open': 's',
-    'ESM-MSR σ=0': 's',
+    'ProSST': '^',
+    'ProteinMPNN': '^',
+    'ESM3-small-open': '^',
+    'ESM-MSR σ=0': '^',
     'ESM-MSR σ=0.5': 's',
     'ESM-MSR': 's',
-    'MutateEverything': '^',
+    'MutateEverything': 's',
     'ThermoMPNN': 's',
     'SPURS': 's',
-    'Rosetta': 's',
-    'ESM3-medium': 's',
-    'ESM3-large': 's',
+    'Rosetta': 'o',
+    'ESM3-medium': '^',
+    'ESM3-large': '^',
 }
 
 # Indigo family for independent-masked ESM3 zero-shot models (matching Fig. 3d)
@@ -2123,8 +2123,8 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         uses_msa = bool(row['has_me'])
         col = COL_MSA if uses_msa else COL_NO_MSA
         fc = '#239b56' if uses_msa else '#c0392b'
-        mk = '^' if uses_msa else 'D'
-        sz = 118 if uses_msa else 105
+        mk = 'D'
+        sz = 108 if uses_msa else 105
         ax.errorbar(
             xv, yv,
             xerr=[[max(0.0, xv - xlo)], [max(0.0, xhi - xv)]],
@@ -2233,9 +2233,9 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         Line2D([0], [0], color='#444444', lw=1.15, ls='--', alpha=0.72, label=f'Single-model Pareto ({len(pf_s)}/{len(c9_df)})'),
         Line2D([0], [0], marker='s', color='none', markerfacecolor='white', markeredgecolor='#444444', markeredgewidth=1.5, markersize=6.8, label='Hollow: additive (WT / singles)'),
         Line2D([0], [0], marker='D', color='none', markerfacecolor='#c0392b', markeredgecolor='#222222', markeredgewidth=0.85, markersize=6.8, label='50/50 anchor, no MSA (95% CI)'),
-        Line2D([0], [0], marker='^', color='none', markerfacecolor='#239b56', markeredgecolor='#222222', markeredgewidth=0.85, markersize=7.4, label='50/50 anchor, MSA (95% CI)'),
+        Line2D([0], [0], marker='D', color='none', markerfacecolor='#239b56', markeredgecolor='#222222', markeredgewidth=0.85, markersize=6.8, label='50/50 anchor, MSA (95% CI)'),
         Line2D([0], [0], marker='D', color='none', markerfacecolor='#8e7fa3', markeredgecolor='none', markersize=5.4, alpha=0.52, label=f'Other 50/50 pair ({len(pair_df) - len(cont_pf_keys)}/{len(pair_df)})'),
-        Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='none', markersize=6.8, label='Single model (■ no MSA, ▲ MSA)'),
+        Line2D([0], [0], marker='', ls='none', color='none', label='▲ Zero-shot · ■ Transfer · ● Supervised'),
     ]
     ax.legend(
         handles=legend_handles, loc='lower left', ncol=1 if layout == 'tall' else 2, frameon=True,

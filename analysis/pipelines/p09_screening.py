@@ -2200,6 +2200,27 @@ def build_figure4(
     ax_gain.set_ylabel(f'Rectified gain @ k={k} (kcal/mol)', fontsize=16.0)
     ax_gain.set_xticks([])
 
+    def _fmt_piut_4(p: float) -> str:
+        if p <= 1.5e-4:
+            return '<1e-4'
+        if p < 1e-3:
+            return f'={p:.1e}'.replace('e-0', 'e-')
+        if p < 0.01:
+            return f'={p:.4f}'
+        return f'={p:.3f}'
+
+    p4a_csv = results_dir('main_text_figs', create=False) / 'pvalues' / 'figure4a_property_gain_pvalues.csv'
+    if p4a_csv.exists():
+        df4a_p = pd.read_csv(p4a_csv)
+        sub4a = df4a_p[(df4a_p['subset_or_metric'].str.startswith('Total rectified gain')) & (df4a_p['test_type'] == 'iut_beats_all_clean')]
+        if len(sub4a) and float(sub4a['p_one_sided_uncorrected'].iloc[0]) < 0.05:
+            p4a_v = float(sub4a['p_one_sided_uncorrected'].iloc[0])
+            ax_gain.text(
+                0.992, 0.965, rf'Total gain $p_{{\mathrm{{IUT}}}}{_fmt_piut_4(p4a_v)}$',
+                transform=ax_gain.transAxes, ha='right', va='top', fontsize=13.4, fontweight='semibold',
+                color='#111111', bbox=dict(boxstyle='round,pad=0.20', fc='white', ec='#cccccc', alpha=0.92), zorder=10,
+            )
+
     _draw_cat_spans(ax_pref, xs, spans, headers=False, cats=cats_hdr, xpad=xpad_dist, gap=cat_gap)
     ax_pref.set_ylim(0, 1)
     ax_pref.set_yticks([0.5])
@@ -2305,6 +2326,29 @@ def build_figure4(
     for ax_sub in axes_bc.ravel():
         ax_sub.yaxis.label.set_fontsize(15.2)
         ax_sub.tick_params(axis='both', labelsize=13.6)
+
+    # Compact 7-budget curve-mean p_IUT (< 0.05) badges on Panels b-g where significant
+    p4b_csv = results_dir('main_text_figs', create=False) / 'pvalues' / 'figure4bcd_screening_pvalues.csv'
+    if p4b_csv.exists():
+        df4b_p = pd.read_csv(p4b_csv)
+        sub_cm = df4b_p[df4b_p['test_type'] == 'curve_mean_iut']
+        cm_lk = {(str(r.benchmark), str(r.subset_or_metric)): float(r.p_one_sided_uncorrected) for r in sub_cm.itertuples(index=False)}
+        panel_iut_specs = [
+            (axes_bc[0, 0], 'Figure4b_MegaScale_singles_nocys', 'hit_rate_gt_0.5@mean_7_budgets', (0.97, 0.05), 'right', 'bottom'),
+            (axes_bc[1, 0], 'Figure4b_MegaScale_singles_nocys', 'P_at_least_one_hit@mean_7_budgets', (0.97, 0.05), 'right', 'bottom'),
+            (axes_bc[0, 1], 'Figure4c_Domainome_heldout_singles', 'hit_rate_gt_WT@mean_7_budgets', (0.97, 0.05), 'right', 'bottom'),
+            (axes_bc[1, 1], 'Figure4c_Domainome_heldout_singles', 'P_at_least_one_hit@mean_7_budgets', (0.97, 0.05), 'right', 'bottom'),
+            (axes_bc[0, 2], 'Figure4d_PGym_Activity_all_38', 'harm_rate_lt_WT_minus_0.5SD@mean_7_budgets', (0.97, 0.95), 'right', 'top'),
+            (axes_bc[1, 2], 'Figure4d_PGym_Activity_enzymes_16', 'harm_rate_lt_WT_minus_0.5SD@mean_7_budgets', (0.97, 0.95), 'right', 'top'),
+        ]
+        for ax_sub, b_k, m_k, (tx, ty), ha_s, va_s in panel_iut_specs:
+            pv = cm_lk.get((b_k, m_k), np.nan)
+            if np.isfinite(pv) and pv < 0.05:
+                ax_sub.text(
+                    tx, ty, rf'curve $p_{{\mathrm{{IUT}}}}{_fmt_piut_4(pv)}$',
+                    transform=ax_sub.transAxes, ha=ha_s, va=va_s, fontsize=13.0, fontweight='semibold',
+                    color='#111111', bbox=dict(boxstyle='round,pad=0.18', fc='white', ec='#cccccc', alpha=0.90), zorder=10,
+                )
 
     # Fit every b-g panel title cleanly on a single line (shrinking font size only if needed)
     fig.canvas.draw()

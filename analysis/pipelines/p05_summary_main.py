@@ -375,7 +375,7 @@ def _draw_thermo(ax, th: dict, ylim=None) -> list:
     cis = {(r.dataset, r.model): (r.lo, r.hi) for r in S.itertuples()}
     hollow = {(r.dataset, r.model) for r in S.itertuples() if r.version == 'singles'}
     spread = 0.78
-    label_ov = {'Rosetta': 'Rosetta (singles)', 'ESM3-small-open': 'ESM3-small-open'}
+    label_ov = {'Rosetta': 'Rosetta', 'ESM3-small-open': 'ESM3-small-open'}
     style.dot_panel(
         ax, sets, models, table, cis,
         highlight=['ESM-MSR'], highlight_scale=1.05, hollow=hollow,
@@ -921,11 +921,59 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
         handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.994), ncol=6, fontsize=13.0,
         frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.75, handletextpad=0.25, borderpad=0.30, labelspacing=0.24,
     )
+
+    def _fmt_piut_3(p: float) -> str:
+        if p <= 1.5e-4:
+            return '<10^{-4}'
+        if p < 0.01:
+            return f'={p:.4f}'
+        return f'={p:.3f}'
+
+    # Compact p_IUT (< 0.05) callouts on Panel a datasets where ESM-MSR beats all clean comparators simultaneously
+    p3a_csv = results_dir('main_text_figs', create=False) / 'pvalues' / 'figure3a_thermostability_pvalues.csv'
+    if p3a_csv.exists():
+        df3a_p = pd.read_csv(p3a_csv)
+        iut3a = df3a_p[df3a_p['test_type'] == 'iut_beats_all_clean'].set_index('benchmark')['p_one_sided_uncorrected']
+        for i_ds, ds in enumerate(th['sets']):
+            lbl_ds = LABEL.get(ds, ds)
+            p_v = float(iut3a.get(lbl_ds, np.nan))
+            if np.isfinite(p_v) and p_v < 0.05:
+                y_pos = 0.955 if ds == 'ptmul' else (th['ymin'] + 0.032)
+                va_pos = 'top' if ds == 'ptmul' else 'bottom'
+                axa.text(
+                    i_ds, y_pos, rf'$p_{{\mathrm{{IUT}}}}{_fmt_piut_3(p_v)}$',
+                    ha='center', va=va_pos, fontsize=12.4, fontweight='semibold', color='#111111',
+                    bbox=dict(boxstyle='round,pad=0.16', fc='white', ec='#cccccc', alpha=0.90),
+                    zorder=9,
+                )
+
     _draw_pg_left(
         axb, pg_main, ylim=(0.04, 1.16),
         leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=2, leg_fs=13.0,
     )
     axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
+    # Compact p_IUT (< 0.05) callouts on Panel b benchmarks where ESM-MSR beats all clean comparators simultaneously
+    p3b_csv = results_dir('main_text_figs', create=False) / 'pvalues' / 'figure3b_heldout_benchmarks_pvalues.csv'
+    if p3b_csv.exists():
+        df3b_p = pd.read_csv(p3b_csv)
+        iut3b = df3b_p[df3b_p['test_type'] == 'iut_beats_all_clean'].set_index('benchmark')['p_one_sided_uncorrected']
+        b_key_map = {
+            'PG avg': 'ProteinGym_heldout_176_assays',
+            'Domainome': 'Domainome_heldout_436_domains',
+            'x0': 'MGnify_heldout_per_wt',
+            'x1': 'Rocklin_designs_heldout_per_wt',
+        }
+        for i_g, gk in enumerate(pg_main['groups']):
+            b_nm = b_key_map.get(gk)
+            p_v = float(iut3b.get(b_nm, np.nan)) if b_nm else np.nan
+            if np.isfinite(p_v) and p_v < 0.05:
+                y_pos_b = 0.49 if gk == 'x1' else 0.068
+                axb.text(
+                    i_g, y_pos_b, rf'$p_{{\mathrm{{IUT}}}}{_fmt_piut_3(p_v)}$',
+                    ha='center', va='bottom', fontsize=12.4, fontweight='semibold', color='#111111',
+                    bbox=dict(boxstyle='round,pad=0.16', fc='white', ec='#cccccc', alpha=0.90),
+                    zorder=9,
+                )
     # Wrap Panel b x-tick parentheticals cleanly onto 3 lines so labels reach ~5.8 pt printed without touching
     _b_wrapped = [
         lbl.get_text().replace('held-out ', 'held-out\n')

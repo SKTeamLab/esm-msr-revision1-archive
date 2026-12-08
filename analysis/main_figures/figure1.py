@@ -37,7 +37,7 @@ from msr_analysis import models as M
 from msr_analysis import style
 from msr_analysis.boot import ci
 from msr_analysis.paths import REPO_ROOT, atomic_to_csv, atomic_write_text, results_dir
-from msr_analysis.stats import bonferroni, boot_domain_seeds, boot_pvalue, fmt_p, make_domain_seed_draws
+from msr_analysis.stats import bonferroni, boot_domain_seeds, boot_pvalue, fmt_p, holm, make_domain_seed_draws
 from pipelines._tsu_common import (
     BEST_LABEL,
     K_NDCG,
@@ -98,6 +98,25 @@ def _p_to_stars(p: float) -> str:
     return 'ns'
 
 
+def _fmt_piut(p: float) -> str:
+    if not np.isfinite(p):
+        return ''
+    if p <= 1.5e-4:
+        return '<10^{-4}'
+    if p < 0.01:
+        return f'={p:.4f}'
+    return f'={p:.3f}'
+
+
+def _load_iut_p(pval_csv_name: str, subset_metric: str) -> float:
+    p_csv = results_dir('main_text_figs', create=False) / 'pvalues' / pval_csv_name
+    if not p_csv.exists():
+        return np.nan
+    df_p = pd.read_csv(p_csv)
+    sub = df_p[(df_p['subset_or_metric'] == subset_metric) & (df_p['test_type'] == 'iut_beats_all_clean')]
+    return float(sub['p_one_sided_uncorrected'].iloc[0]) if len(sub) else np.nan
+
+
 def _load_or_compute_overall_pvalues(
     fr,
     cols: list[dict],
@@ -111,17 +130,18 @@ def _load_or_compute_overall_pvalues(
     B: int = 10_000,
     seed: int = 301,
 ) -> dict[str, float]:
-    """Return ``{display_model_name: p_one_sided_uncorrected}`` testing H1: ESM-MSR > comparator on overall."""
+    """Return ``{display_model_name: p_one_sided_holm}`` testing H1: ESM-MSR > comparator on overall."""
     if split == 'capped':
         p_csv = results_dir('main_text_figs', create=False) / 'pvalues' / pval_csv_name
         if p_csv.exists():
             df_p = pd.read_csv(p_csv)
             sub = df_p[(df_p['subset_or_metric'] == subset_metric) & (df_p['test_type'] == 'pairwise')]
             if len(sub):
+                p_col = 'p_one_sided_holm' if 'p_one_sided_holm' in sub.columns else 'p_one_sided_uncorrected'
                 out: dict[str, float] = {}
                 for row in sub.itertuples(index=False):
                     comp = str(row.comparator)
-                    p_val = float(row.p_one_sided_uncorrected)
+                    p_val = float(getattr(row, p_col))
                     out[comp] = p_val
                     if comp == 'MutateEverything':
                         out['Mutate Everything'] = p_val
@@ -147,15 +167,14 @@ def _load_or_compute_overall_pvalues(
     for m, df_v in vmap.items():
         arr = df_v.reindex(common_d).to_numpy(float)
         _, rep_map[m] = boot_domain_seeds(arr, B=B, seed=seed, counts=d_cnt, family=m)
-    out = {}
-    for m in vmap:
-        if m == 'ESM-MSR':
-            continue
+    comps = [m for m in vmap if m != 'ESM-MSR']
+    raw_ps = []
+    for m in comps:
         fin = (rep_map['ESM-MSR'] - rep_map[m])
         fin = fin[np.isfinite(fin)]
-        if len(fin):
-            out[m] = float((int(np.sum(fin <= 0.0)) + 1) / (len(fin) + 1))
-    return out
+        raw_ps.append(float((int(np.sum(fin <= 0.0)) + 1) / (len(fin) + 1)) if len(fin) else np.nan)
+    adj_ps = holm(raw_ps)
+    return {m: float(p) for m, p in zip(comps, adj_ps) if np.isfinite(p)}
 
 
 def _overall_star_ticklabels(
@@ -262,12 +281,24 @@ def build_figure1(
     if t3 is None:
         t3 = pd.read_csv(epi_dir / 'spearman_doubles_additive_vs_epistatic.csv')
     if p_spearman_ser is None:
-        p_csv = epi_dir / 'epistatic_vs_additive_pvalues.csv'
-        if p_csv.exists():
-            p_df = pd.read_csv(p_csv)
-            p_spearman_ser = p_df.set_index('model')['p_one']
-            if B_p is None and 'B' in p_df.columns and len(p_df):
-                B_p = int(p_df['B'].iloc[0])
+        # Prefer Holm-adjusted within-model p-values from main figure1d p-value table (B = 10,000)
+        p1d_csv = results_dir('main_text_figs', create=False) / 'pvalues' / 'figure1d_doubles_add_vs_epi_pvalues.csv'
+        if split == 'capped' and p1d_csv.exists():
+            p1d_df = pd.read_csv(p1d_csv)
+            sub_w = p1d_df[p1d_df['test_type'] == 'within_model_epistatic_vs_additive'].copy()
+            if len(sub_w):
+                sub_w['model'] = sub_w['msr_model'].astype(str).str.replace(r'\s*\(epistatic\)$', '', regex=True)
+                p_col = 'p_one_sided_holm' if 'p_one_sided_holm' in sub_w.columns else 'p_one_sided_uncorrected'
+                p_spearman_ser = sub_w.set_index('model')[p_col]
+                if B_p is None and 'B' in sub_w.columns:
+                    B_p = int(sub_w['B'].iloc[0])
+        if p_spearman_ser is None:
+            p_csv = epi_dir / 'epistatic_vs_additive_pvalues.csv'
+            if p_csv.exists():
+                p_df = pd.read_csv(p_csv)
+                p_spearman_ser = pd.Series(holm(p_df['p_one'].to_numpy(float)), index=p_df['model'])
+                if B_p is None and 'B' in p_df.columns and len(p_df):
+                    B_p = int(p_df['B'].iloc[0])
 
     B_ov = B_p or 10_000
     p_ov_b = _load_or_compute_overall_pvalues(
@@ -350,6 +381,14 @@ def build_figure1(
     if ax_b.get_legend() is not None:
         leg_b = ax_b.get_legend()
         ax_b.legend(handles=list(leg_b.legend_handles), labels=[t.get_text() for t in leg_b.get_texts()], ncol=2, loc='upper right', fontsize=19.0, framealpha=0.92, borderpad=0.28, columnspacing=0.85, handlelength=1.35)
+    if split == 'capped':
+        p_iut_b = _load_iut_p('figure1b_megascale_stab_destab_pvalues.csv', 'per_domain_mean_spearman_overall')
+        if np.isfinite(p_iut_b) and p_iut_b < 0.05:
+            ax_b.text(
+                0.012, 0.72, rf'overall $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_b)}$',
+                transform=ax_b.transAxes, ha='left', va='top', fontsize=18.2, fontweight='semibold',
+                color='#222222', bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#cccccc', alpha=0.92), zorder=10,
+            )
 
     xs_c, _ = style.bar_panel(
         ax_c, cols2, T1_nd, ('singles', 'doubles'),
@@ -369,6 +408,20 @@ def build_figure1(
     if ax_c.get_legend() is not None:
         leg_c = ax_c.get_legend()
         ax_c.legend(handles=list(leg_c.legend_handles), labels=[t.get_text() for t in leg_c.get_texts()], ncol=3, loc='upper right', fontsize=19.0, framealpha=0.92, borderpad=0.28, columnspacing=0.75, handlelength=1.3)
+    if split == 'capped':
+        p_iut_cs = _load_iut_p('figure1c_ndcg96_singles_doubles_pvalues.csv', 'rectified_NDCG96_singles')
+        p_iut_cd = _load_iut_p('figure1c_ndcg96_singles_doubles_pvalues.csv', 'rectified_NDCG96_doubles')
+        parts_c = []
+        if np.isfinite(p_iut_cs) and p_iut_cs < 0.05:
+            parts_c.append(rf'singles $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_cs)}$')
+        if np.isfinite(p_iut_cd) and p_iut_cd < 0.05:
+            parts_c.append(rf'doubles $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_cd)}$')
+        if parts_c:
+            ax_c.text(
+                0.012, 0.79, '\n'.join(parts_c),
+                transform=ax_c.transAxes, ha='left', va='top', fontsize=17.4, fontweight='semibold',
+                color='#222222', bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#cccccc', alpha=0.92), zorder=10,
+            )
 
     style.bar_panel(
         ax_d, cols3, t3, ('additive', 'epistatic'),
@@ -384,6 +437,14 @@ def build_figure1(
     if ax_d.get_legend() is not None:
         leg_d = ax_d.get_legend()
         ax_d.legend(handles=list(leg_d.legend_handles), labels=[t.get_text() for t in leg_d.get_texts()], ncol=2, loc='upper left', fontsize=19.0, framealpha=0.92, borderpad=0.28, columnspacing=0.85, handlelength=1.35)
+    if split == 'capped':
+        p_iut_d = _load_iut_p('figure1d_doubles_add_vs_epi_pvalues.csv', 'per_domain_mean_spearman_epistatic')
+        if np.isfinite(p_iut_d) and p_iut_d < 0.05:
+            ax_d.text(
+                0.988, 0.96, rf'epistatic $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_d)}$',
+                transform=ax_d.transAxes, ha='right', va='top', fontsize=18.2, fontweight='semibold',
+                color='#222222', bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#cccccc', alpha=0.92), zorder=10,
+            )
 
     for ax_s in (ax_b, ax_c, ax_d):
         ax_s.yaxis.label.set_fontsize(23.0)

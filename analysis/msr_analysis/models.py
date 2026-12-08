@@ -94,42 +94,42 @@ class Model:
 
 
 ROSTER = [
-    # ---- zero-shot --------------------------------------------------------------------------------------------------------------------------------------------
-    Model('ProSST', 'zeroshot', '#8e44ad', 'X', single='prosst', multi='prosst:comb', epi='prosst:epi', add='prosst',
+    # ---- zero-shot (triangles '^') ----------------------------------------------------------------------------------------------------------------------------
+    Model('ProSST', 'zeroshot', '#8e44ad', '^', single='prosst', multi='prosst:comb', epi='prosst:epi', add='prosst',
           views=('WT-view', 'Dual-view'),
           label_all='ProSST\nWT-view (& Dual-view)', label_pair='ProSST\nWT-view → Dual-view', label_epi='ProSST\nDual-view −\nsum of singles'),
-    Model('ProteinMPNN', 'zeroshot', '#34495e', 'd', ls='-.', single='pmpnn', multi='pmpnn', epi='pmpnn:epi', add='pmpnn+',
+    Model('ProteinMPNN', 'zeroshot', '#34495e', '^', ls='-.', single='pmpnn', multi='pmpnn', epi='pmpnn:epi', add='pmpnn+',
           label_all='ProteinMPNN\nOne-shot (& Two-shot)', label_pair='ProteinMPNN\nOne-shot → Two-shot', label_epi='ProteinMPNN\nTwo-shot −\nOne-shot'),
     Model('ESM3-small-open', 'zeroshot', '#7f8c8d', '^', single='msrrel@0:wt', multi='msrrel@0:comb', epi='msrrel@0:epi', add='msrrel@0:wt+',
           views=('Masked singles', 'Indep. masking'),
           label_all='ESM3-small-open\n(Indep. masking)', label_pair='ESM3-small-open\nMasked Singles → Indep. masking', label_epi='ESM3-small-open\nIndep. masking −\nMasked Singles'),
-    # ---- transfer models, retrained on Homology-Restricted MegaScale ----------------------------------------------------------------------------------------
-    Model('ESM-MSR σ=0.5', 'transfer', '#4d4d4d', 'D', lw=2.2, single='msrp0@0.5:wt', multi='msrp0@0.5:comb', epi='msrp0@0.5:epi', add='msrp0@0.5:wt+',
+    # ---- transfer models, retrained on Homology-Restricted MegaScale (squares 's') ----------------------------------------------------------------------------
+    Model('ESM-MSR σ=0.5', 'transfer', '#4d4d4d', 's', lw=2.2, single='msrp0@0.5:wt', multi='msrp0@0.5:comb', epi='msrp0@0.5:epi', add='msrp0@0.5:wt+',
           views=('WT-view', 'Dual-view'), legend='ESM-MSR σ = 0.5', sigma=True,
           label_all='ESM-MSR σ = 0.5\nWT-view (& Dual-view)', label_pair='ESM-MSR σ = 0.5\nWT-view → Dual-view', label_epi='ESM-MSR σ = 0.5\ncomb_AB −\nWT_A − WT_B'),
-    Model('ESM-MSR', 'transfer', '#000000', 'D', lw=2.6, single='msrp0:wt', multi='msrp0:comb', epi='msrp0:epi', add='msrp0:wt+',
+    Model('ESM-MSR', 'transfer', '#000000', 's', lw=2.6, single='msrp0:wt', multi='msrp0:comb', epi='msrp0:epi', add='msrp0:wt+',
           views=('WT-view', 'Dual-view'),
           label_all='ESM-MSR\nWT-view (& Dual-view)', label_pair='ESM-MSR\nWT-view → Dual-view', label_epi='ESM-MSR\ncomb_AB −\nWT_A − WT_B'),
-    Model('MutateEverything', 'transfer', '#1b8a4b', 'h', single='me1', multi='me2', epi='me2:epi', views=('Stage 1', 'Stage 2'),
+    Model('MutateEverything', 'transfer', '#1b8a4b', 's', single='me1', multi='me2', epi='me2:epi', views=('Stage 1', 'Stage 2'),
           legend='Mutate Everything',
           label_all='Mutate Everything\n(Stage 1 & Stage 2)', label_pair='Mutate Everything\nStage 1 → Stage 2', label_epi='Mutate Everything\nStage 2 − Stage 1'),
-    Model('ThermoMPNN', 'transfer', '#1f5f8b', 'p', single='tmpnn', multi='tmpnnd', epi='tmpnnd:epi', views=('', '-D'),
+    Model('ThermoMPNN', 'transfer', '#1f5f8b', 's', single='tmpnn', multi='tmpnnd', epi='tmpnnd:epi', views=('', '-D'),
           label_all='ThermoMPNN\n(& ThermoMPNN-D)', label_pair='ThermoMPNN\n→ ThermoMPNN-D', label_epi='ThermoMPNN\n-D − single'),
     Model('SPURS', 'transfer', '#d35400', 's', single='spurs', multi='spursm', epi='spursm:epi', views=('', '-multi'),
           label_all='SPURS\n(& SPURS-multi)', label_pair='SPURS\n→ SPURS-multi', label_epi='SPURS\nmulti − single'),
-    # ---- supervised, not trained on Megascale -----------------------------------------------------------------------------------------------------------------
-    Model('GeoDDG-3D', 'supervised', '#117a65', 'v', ls='--', single='geoddg', multi='geoddg', epi='geoddg:epi', add='geoddg+',
+    # ---- supervised, not trained on Megascale (circles 'o') ---------------------------------------------------------------------------------------------------
+    Model('GeoDDG-3D', 'supervised', '#117a65', 'o', ls='--', single='geoddg', multi='geoddg', epi='geoddg:epi', add='geoddg+',
           label_all='GeoDDG-3D', label_pair='GeoDDG-3D\nAdd. singles → sim. double', label_epi='GeoDDG-3D\ndirect −\nsum of singles'),
-    Model('Rosetta', 'supervised', '#8c564b', 'P', ls='--', single='rosetta', multi='rosetta', epi='rosetta:epi', add='rosetta+',
+    Model('Rosetta', 'supervised', '#8c564b', 'o', ls='--', single='rosetta', multi='rosetta', epi='rosetta:epi', add='rosetta+',
           label_all='Rosetta', label_pair='Rosetta\nAdd. singles → sim. double', label_epi='Rosetta\ndirect −\nsum of singles'),
-    Model('ESM3ΔG', 'supervised', '#cb4335', '*', ls=':', single='esm3dg', multi='esm3dg', epi='esm3dg:epi', add='esm3dg+',
+    Model('ESM3ΔG', 'supervised', '#cb4335', 'o', ls=':', single='esm3dg', multi='esm3dg', epi='esm3dg:epi', add='esm3dg+',
           label_all='ESM3ΔG', label_pair='ESM3ΔG\nAdd. singles → sim. double', label_epi='ESM3ΔG\ndirect −\nsum of singles'),
-    # ---- trained on Megascale: supplement only ----------------------------------------------------------------------------------------------------------------
-    Model('ESMtherm', 'megascale', '#7d6608', '<', single='esmtherm', multi='esmtherm', legend='ESMtherm*', label_all='ESMtherm*'),
-    Model('IFUM', 'megascale', '#8d6e63', 'v', single='ifum_wt', multi='ifum_wt', legend='IFUM*', label_all='IFUM*'),
-    Model('DDGemb', 'megascale', '#b7950b', '>', single='ddgemb', multi='ddgemb', epi='ddgemb:epi', add='ddgemb+',
+    # ---- trained on Megascale: supplement only (squares 's') --------------------------------------------------------------------------------------------------
+    Model('ESMtherm', 'megascale', '#7d6608', 's', single='esmtherm', multi='esmtherm', legend='ESMtherm*', label_all='ESMtherm*'),
+    Model('IFUM', 'megascale', '#8d6e63', 's', single='ifum_wt', multi='ifum_wt', legend='IFUM*', label_all='IFUM*'),
+    Model('DDGemb', 'megascale', '#b7950b', 's', single='ddgemb', multi='ddgemb', epi='ddgemb:epi', add='ddgemb+',
           label_all='DDGemb', label_pair='DDGemb\nAdd. singles → sim. double', label_epi='DDGemb\ndirect −\nsum of singles'),
-    Model('DDMut', 'megascale', '#d4ac0d', '>', single='ddmut', multi='ddmut', label_all='DDMut'),
+    Model('DDMut', 'megascale', '#d4ac0d', 's', single='ddmut', multi='ddmut', label_all='DDMut'),
 ]
 BY_NAME = MappingProxyType({m.name: m for m in ROSTER})
 ORDER = [m.name for m in ROSTER]

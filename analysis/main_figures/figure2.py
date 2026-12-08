@@ -310,6 +310,47 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
         show_titles=False, transparent_bg=True, legend_in_header=True,
     )
 
+    # Compact p_IUT badges (< 0.05, ignoring internal controls) on Panels d-h where significant
+    p2e_csv = results_dir('main_text_figs', create=False) / 'pvalues' / 'figure2e_epistasis_hierarchy_pvalues.csv'
+    if p2e_csv.exists():
+        df_p2e = pd.read_csv(p2e_csv)
+        iut2 = df_p2e[df_p2e['test_type'] == 'iut_beats_all_clean'].set_index('subset_or_metric')['p_one_sided_uncorrected']
+
+        def _fmt_p2(p: float) -> str:
+            if p <= 1.5e-4:
+                return '<1e-4'
+            if p < 0.01:
+                return f'={p:.4f}'
+            return f'={p:.3f}'
+
+        level_iut_keys = [
+            ('naive_rho (all_doubles)', 'naive_rho_sub0 (dG_add_gt0)'),
+            ('beyond_rho (all_doubles)', 'beyond_rho_sub0 (dG_add_gt0)'),
+            ('pair_rho (all_doubles)', 'pair_rho_sub0 (dG_add_gt0)'),
+            ('line_rho (all_doubles)', 'line_rho_sub0 (dG_add_gt0)'),
+            ('cell_mag_pooled (all_doubles)', 'cell_mag_gt0 (dG_add_gt0)'),
+        ]
+        # Place p_IUT pill cleanly in the open middle of each card header (zero bar/arrow/schematic overlap)
+        for idx_c, ((cy, _ch), (k_all, k_gt0)) in enumerate(zip(svg_cards_y, level_iut_keys)):
+            p_all = float(iut2.get(k_all, np.nan))
+            p_gt0 = float(iut2.get(k_gt0, np.nan))
+            parts_lv = []
+            if np.isfinite(p_all) and p_all < 0.05:
+                parts_lv.append(rf'all $p_{{\mathrm{{IUT}}}}{_fmt_p2(p_all)}$')
+            if np.isfinite(p_gt0) and p_gt0 < 0.05:
+                parts_lv.append(rf'$\Delta G_{{\mathrm{{add}}}}>0$: $p_{{\mathrm{{IUT}}}}{_fmt_p2(p_gt0)}$')
+            if parts_lv:
+                x_frac = 0.565 if idx_c == 4 else 0.455
+                x_hdr_pill = pr_box.x0 + pr_box.width * x_frac
+                y_hdr_mid = pr_box.y1 - pr_box.height * ((cy + 21.0) / svg_h)
+                fig.text(
+                    x_hdr_pill, y_hdr_mid, '  |  '.join(parts_lv),
+                    ha='center', va='center',
+                    fontsize=13.2, fontweight='semibold', color='#111111',
+                    bbox=dict(boxstyle='round,pad=0.18', fc='white', ec='#cccccc', alpha=0.95),
+                    zorder=10,
+                )
+
     # --- Nature-style sub-figure annotations: a, b, c (left stack), d, e, f, g, h (right stack) ---
     fig.canvas.draw()
     y_top_lbl = y_d_top + 0.004

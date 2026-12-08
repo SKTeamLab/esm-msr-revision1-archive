@@ -133,7 +133,7 @@ def main() -> int:
     ax_b.text(-0.062, 1.05, 'b', transform=ax_b.transAxes, fontsize=13, fontweight='bold', va='bottom', ha='left')
 
     # Shared model legend at bottom with generous separation from Panel b x-labels
-    label_ov = {'Rosetta': 'Rosetta (singles)', 'ESM3-small-open': 'ESM3-small-open'}
+    label_ov = {'Rosetta': 'Rosetta', 'ESM3-small-open': 'ESM3-small-open'}
     hs = [Line2D([0], [0], label=label_ov.get(m, MODELS[m]['label']), **style.marker_kwargs(m, size=6.6)) for m in models]
     flagged = [m for m in models if df[df['model'] == m]['leak_flag'].any()]
     hs.append(Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.1, ls='none', label=f'training overlap ({", ".join(flagged)})'))

@@ -1041,6 +1041,7 @@ def draw_property_sigma_panel(
     short_sigma_ticks: bool = False,
     show_medians: bool = True,
     bracket_uniform_stars: bool = False,
+    use_holm: bool = True,
 ) -> None:
     """Draw the paired ``sigma`` sweep box/trajectory panel onto ``ax`` without mutating global rcParams."""
     from . import style
@@ -1178,7 +1179,8 @@ def draw_property_sigma_panel(
                 cat_p_strs.append('')
                 continue
             if sg_k in r_cat.index:
-                p_val = float(r_cat.loc[sg_k, 'p_boot'])
+                p_col = 'p_holm' if (use_holm and 'p_holm' in r_cat.columns) else 'p_boot'
+                p_val = float(r_cat.loc[sg_k, p_col])
                 if p_stars:
                     if not np.isfinite(p_val):
                         p_str = ''
@@ -1247,9 +1249,11 @@ def draw_property_sigma_panel(
             )
     lbl_fs = 10.2 if not compact else 9.0
     if p_stars and short_sigma_ticks:
-        xlbl = 'σ (LoRA scale; * p<0.05, ** <1e-2, *** <1e-3, **** <1e-4, ns ≥0.05)'
+        adj_s = 'Holm ' if use_holm else ''
+        xlbl = f'σ (LoRA scale; {adj_s}* p<0.05, ** <1e-2, *** <1e-3, **** <1e-4, ns ≥0.05)'
     elif p_stars:
-        xlbl = 'σ (LoRA scale; * p<0.05, ** p<1e-2, *** p<1e-3, **** p<1e-4, ns p≥0.05)'
+        adj_s = 'Holm ' if use_holm else ''
+        xlbl = f'σ (LoRA scale; {adj_s}* p<0.05, ** p<1e-2, *** p<1e-3, **** p<1e-4, ns p≥0.05)'
     elif dense:
         xlbl = 'σ (LoRA scale; two-sided p below each σ)'
     else:

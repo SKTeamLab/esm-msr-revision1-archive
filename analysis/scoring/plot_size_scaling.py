@@ -45,57 +45,57 @@ C_ESM_LIGHT = '#8c8c8c'
 C_PER_VAR = '#c2185b'
 
 SPECS = [
-    dict(key='esm_msr_wt', label='ESM-MSR (WT-view)', color=C_ESM_BLACK, marker='D', hollow=True, ls='--', lw=2.2),
-    dict(key='esm_msr_wt_cpu', label='ESM-MSR (WT-view, 6-core CPU)', color=C_ESM_MID, marker='o', hollow=True, ls=':', lw=2.1),
-    dict(key='esm_msr_dual', label='ESM-MSR (Dual-view)', color=C_ESM_BLACK, marker='D', hollow=False, ls='-', lw=2.5),
+    dict(key='esm_msr_wt', label='ESM-MSR (WT-view)', color=C_ESM_BLACK, marker='s', hollow=True, ls='--', lw=2.2),
+    dict(key='esm_msr_wt_cpu', label='ESM-MSR (WT-view, 6-core CPU)', color=C_ESM_MID, marker='s', hollow=True, ls=':', lw=2.1),
+    dict(key='esm_msr_dual', label='ESM-MSR (Dual-view)', color=C_ESM_BLACK, marker='s', hollow=False, ls='-', lw=2.5),
     dict(key='esm_msr_indep', label='ESM-MSR (Indep. masking)', color=C_ESM_DARK, marker='s', hollow=False, ls='-', lw=2.1),
-    dict(key='esm_msr_marg', label='ESM-MSR (Masked marginal)', color=C_ESM_LIGHT, marker='^', hollow=False, ls='-', lw=2.1),
+    dict(key='esm_msr_marg', label='ESM-MSR (Masked marginal)', color=C_ESM_LIGHT, marker='s', hollow=False, ls='-', lw=2.1),
     dict(key='spurs_single', label='SPURS (single)', color=BY_NAME['SPURS'].color, marker='s', hollow=True, ls='--', lw=1.9),
     dict(key='spurs_multi', label='SPURS-multi', color=BY_NAME['SPURS'].color, marker='s', hollow=False, ls='-', lw=2.0),
-    dict(key='thermompnn_single', label='ThermoMPNN (SSM single)', color=BY_NAME['ThermoMPNN'].color, marker='p', hollow=True, ls='--', lw=1.9),
-    dict(key='thermompnn_d', label='ThermoMPNN-D (SSM double)', color=BY_NAME['ThermoMPNN'].color, marker='p', hollow=False, ls='-', lw=2.0),
-    dict(key='proteinmpnn', label='ProteinMPNN (zero-shot)', color=BY_NAME['ProteinMPNN'].color, marker='d', hollow=False, ls='-.', lw=2.0),
-    dict(key='me_st1', label='Mutate Everything (Stage 1)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=True, ls='--', lw=1.9),
-    dict(key='me_st2', label='Mutate Everything (Stage 2)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=False, ls='-', lw=2.0),
-    dict(key='prosst', label='ProSST-2048 (zero-shot)', color=BY_NAME['ProSST'].color, marker='X', hollow=False, ls=':', lw=2.0),
-    dict(key='geoddg', label='GeoDDG-3D (FASPR)', color=BY_NAME['GeoDDG-3D'].color, marker='v', hollow=False, ls='--', lw=2.1),
+    dict(key='thermompnn_single', label='ThermoMPNN (SSM single)', color=BY_NAME['ThermoMPNN'].color, marker='s', hollow=True, ls='--', lw=1.9),
+    dict(key='thermompnn_d', label='ThermoMPNN-D (SSM double)', color=BY_NAME['ThermoMPNN'].color, marker='s', hollow=False, ls='-', lw=2.0),
+    dict(key='proteinmpnn', label='ProteinMPNN (zero-shot)', color=BY_NAME['ProteinMPNN'].color, marker='^', hollow=False, ls='-.', lw=2.0),
+    dict(key='me_st1', label='Mutate Everything (Stage 1)', color=BY_NAME['MutateEverything'].color, marker='s', hollow=True, ls='--', lw=1.9),
+    dict(key='me_st2', label='Mutate Everything (Stage 2)', color=BY_NAME['MutateEverything'].color, marker='s', hollow=False, ls='-', lw=2.0),
+    dict(key='prosst', label='ProSST-2048 (zero-shot)', color=BY_NAME['ProSST'].color, marker='^', hollow=False, ls=':', lw=2.0),
+    dict(key='geoddg', label='GeoDDG-3D (FASPR)', color=BY_NAME['GeoDDG-3D'].color, marker='o', hollow=False, ls='--', lw=2.1),
 ]
 
 # Deduplicated model families for Panel B (models with identical B=1 VRAM merged into one curve; CPU RAM uses ram_rss_peak_gb)
 VRAM_FAMILIES = [
-    dict(key='esm_msr_wt', label='ESM-MSR (all GPU variants)', short='ESM-MSR (GPU)', color=C_ESM_BLACK, marker='D', hollow=False, ls='-', lw=2.4, z=6, mem_col='vram_min_alloc_gb'),
-    dict(key='esm_msr_wt_cpu', label='ESM-MSR (WT-view, CPU RAM)', short='ESM-MSR (CPU RAM)', color=C_ESM_MID, marker='o', hollow=True, ls=':', lw=2.1, z=6, mem_col='ram_rss_peak_gb'),
-    dict(key='me_st2', label='Mutate Everything (St1 / St2)', short='Mutate Everything', color=BY_NAME['MutateEverything'].color, marker='h', hollow=False, ls='-', lw=2.1, z=5, mem_col='vram_min_alloc_gb'),
-    dict(key='prosst', label='ProSST-2048', short='ProSST-2048', color=BY_NAME['ProSST'].color, marker='X', hollow=False, ls=':', lw=2.1, z=4, mem_col='vram_min_alloc_gb'),
+    dict(key='esm_msr_wt', label='ESM-MSR (all GPU variants)', short='ESM-MSR (GPU)', color=C_ESM_BLACK, marker='s', hollow=False, ls='-', lw=2.4, z=6, mem_col='vram_min_alloc_gb'),
+    dict(key='esm_msr_wt_cpu', label='ESM-MSR (WT-view, CPU RAM)', short='ESM-MSR (CPU RAM)', color=C_ESM_MID, marker='s', hollow=True, ls=':', lw=2.1, z=6, mem_col='ram_rss_peak_gb'),
+    dict(key='me_st2', label='Mutate Everything (St1 / St2)', short='Mutate Everything', color=BY_NAME['MutateEverything'].color, marker='s', hollow=False, ls='-', lw=2.1, z=5, mem_col='vram_min_alloc_gb'),
+    dict(key='prosst', label='ProSST-2048', short='ProSST-2048', color=BY_NAME['ProSST'].color, marker='^', hollow=False, ls=':', lw=2.1, z=4, mem_col='vram_min_alloc_gb'),
     dict(key='spurs_single', label='SPURS (single / multi)', short='SPURS', color=BY_NAME['SPURS'].color, marker='s', hollow=False, ls='-', lw=2.1, z=4, mem_col='vram_min_alloc_gb'),
-    dict(key='proteinmpnn', label='ProteinMPNN', short='ProteinMPNN', color=BY_NAME['ProteinMPNN'].color, marker='d', hollow=False, ls='-.', lw=2.1, z=4, mem_col='vram_min_alloc_gb'),
-    dict(key='thermompnn_d', label='ThermoMPNN / -D', short='ThermoMPNN / -D', color=BY_NAME['ThermoMPNN'].color, marker='p', hollow=False, ls='-', lw=2.1, z=4, mem_col='vram_min_alloc_gb'),
+    dict(key='proteinmpnn', label='ProteinMPNN', short='ProteinMPNN', color=BY_NAME['ProteinMPNN'].color, marker='^', hollow=False, ls='-.', lw=2.1, z=4, mem_col='vram_min_alloc_gb'),
+    dict(key='thermompnn_d', label='ThermoMPNN / -D', short='ThermoMPNN / -D', color=BY_NAME['ThermoMPNN'].color, marker='s', hollow=False, ls='-', lw=2.1, z=4, mem_col='vram_min_alloc_gb'),
 ]
 
 # Deduplicated single-mutant specs for Panel B (SPURS single only; CPU WT-view added; indep+marg & ME St1+St2 merged)
 SINGLE_SPECS = [
-    dict(key='esm_msr_dual', label='ESM-MSR (Dual-view)', color=C_ESM_BLACK, marker='D', hollow=False, ls='-', lw=2.5, z=6),
+    dict(key='esm_msr_dual', label='ESM-MSR (Dual-view)', color=C_ESM_BLACK, marker='s', hollow=False, ls='-', lw=2.5, z=6),
     dict(key='esm_msr_indep', label='ESM-MSR (Indep. / Marginal)', color=C_ESM_DARK, marker='s', hollow=False, ls='-', lw=2.1, z=6),
-    dict(key='esm_msr_wt_cpu', label='ESM-MSR (WT-view, 6-CPU)', color=C_ESM_MID, marker='o', hollow=True, ls=':', lw=2.1, z=6),
-    dict(key='esm_msr_wt', label='ESM-MSR (WT-view, GPU)', color=C_ESM_BLACK, marker='D', hollow=True, ls='--', lw=2.2, z=6),
-    dict(key='me_st2', label='Mutate Everything (St1 / St2)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=False, ls='-', lw=2.0, z=4),
-    dict(key='prosst', label='ProSST-2048', color=BY_NAME['ProSST'].color, marker='X', hollow=False, ls=':', lw=2.0, z=4),
-    dict(key='proteinmpnn', label='ProteinMPNN', color=BY_NAME['ProteinMPNN'].color, marker='d', hollow=False, ls='-.', lw=2.0, z=4),
+    dict(key='esm_msr_wt_cpu', label='ESM-MSR (WT-view, 6-CPU)', color=C_ESM_MID, marker='s', hollow=True, ls=':', lw=2.1, z=6),
+    dict(key='esm_msr_wt', label='ESM-MSR (WT-view, GPU)', color=C_ESM_BLACK, marker='s', hollow=True, ls='--', lw=2.2, z=6),
+    dict(key='me_st2', label='Mutate Everything (St1 / St2)', color=BY_NAME['MutateEverything'].color, marker='s', hollow=False, ls='-', lw=2.0, z=4),
+    dict(key='prosst', label='ProSST-2048', color=BY_NAME['ProSST'].color, marker='^', hollow=False, ls=':', lw=2.0, z=4),
+    dict(key='proteinmpnn', label='ProteinMPNN', color=BY_NAME['ProteinMPNN'].color, marker='^', hollow=False, ls='-.', lw=2.0, z=4),
     dict(key='spurs_single', label='SPURS (single)', color=BY_NAME['SPURS'].color, marker='s', hollow=True, ls='--', lw=2.0, z=4),
-    dict(key='thermompnn_single', label='ThermoMPNN (SSM single)', color=BY_NAME['ThermoMPNN'].color, marker='p', hollow=True, ls='--', lw=1.9, z=4),
-    dict(key='geoddg', label='GeoDDG-3D (FASPR)', color=BY_NAME['GeoDDG-3D'].color, marker='v', hollow=False, ls='--', lw=2.1, z=5),
+    dict(key='thermompnn_single', label='ThermoMPNN (SSM single)', color=BY_NAME['ThermoMPNN'].color, marker='s', hollow=True, ls='--', lw=1.9, z=4),
+    dict(key='geoddg', label='GeoDDG-3D (FASPR)', color=BY_NAME['GeoDDG-3D'].color, marker='o', hollow=False, ls='--', lw=2.1, z=5),
 ]
 
 # Double-mutant specs for Panel C (all 8 epistatic models are distinct)
 DOUBLE_SPECS = [
-    dict(key='esm_msr_dual', label='ESM-MSR (Dual-view)', color=C_ESM_BLACK, marker='D', hollow=False, ls='-', lw=2.5, z=6),
+    dict(key='esm_msr_dual', label='ESM-MSR (Dual-view)', color=C_ESM_BLACK, marker='s', hollow=False, ls='-', lw=2.5, z=6),
     dict(key='esm_msr_indep', label='ESM-MSR (Indep. masking)', color=C_ESM_DARK, marker='s', hollow=False, ls='-', lw=2.1, z=6),
-    dict(key='esm_msr_marg', label='ESM-MSR (Masked marginal)', color=C_ESM_LIGHT, marker='^', hollow=False, ls='-', lw=2.1, z=6),
-    dict(key='geoddg', label='GeoDDG-3D (FASPR)', color=BY_NAME['GeoDDG-3D'].color, marker='v', hollow=False, ls='--', lw=2.1, z=5),
-    dict(key='proteinmpnn', label='ProteinMPNN', color=BY_NAME['ProteinMPNN'].color, marker='d', hollow=False, ls='-.', lw=2.0, z=4),
+    dict(key='esm_msr_marg', label='ESM-MSR (Masked marginal)', color=C_ESM_LIGHT, marker='s', hollow=False, ls='-', lw=2.1, z=6),
+    dict(key='geoddg', label='GeoDDG-3D (FASPR)', color=BY_NAME['GeoDDG-3D'].color, marker='o', hollow=False, ls='--', lw=2.1, z=5),
+    dict(key='proteinmpnn', label='ProteinMPNN', color=BY_NAME['ProteinMPNN'].color, marker='^', hollow=False, ls='-.', lw=2.0, z=4),
     dict(key='spurs_multi', label='SPURS-multi', color=BY_NAME['SPURS'].color, marker='s', hollow=False, ls='-', lw=2.0, z=4),
-    dict(key='me_st2', label='Mutate Everything (St2)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=False, ls='-', lw=2.0, z=4),
-    dict(key='thermompnn_d', label='ThermoMPNN-D (SSM double)', color=BY_NAME['ThermoMPNN'].color, marker='p', hollow=False, ls='-', lw=2.0, z=4),
+    dict(key='me_st2', label='Mutate Everything (St2)', color=BY_NAME['MutateEverything'].color, marker='s', hollow=False, ls='-', lw=2.0, z=4),
+    dict(key='thermompnn_d', label='ThermoMPNN-D (SSM double)', color=BY_NAME['ThermoMPNN'].color, marker='s', hollow=False, ls='-', lw=2.0, z=4),
 ]
 
 VRAM_TIERS = [16.0, 24.0, 32.0, 40.0]
@@ -379,13 +379,13 @@ def _draw_singles_panel(
     if rosetta_pdb is not None and not rosetta_pdb.empty:
         ax_1m.scatter(
             rosetta_pdb['L'], rosetta_pdb['single_6cpu_s'],
-            s=11, marker='P', color=c_ros, alpha=0.20, edgecolors='none', zorder=2,
+            s=11, marker='o', color=c_ros, alpha=0.20, edgecolors='none', zorder=2,
         )
     if rosetta_bin is not None and not rosetta_bin.empty:
         ax_1m.plot(
             rosetta_bin['L'], rosetta_bin['single_6cpu_s'],
             color=c_ros, ls='--', lw=2.1, alpha=0.95,
-            marker='P', ms=5.6, mfc=c_ros, mec=c_ros, mew=0.7,
+            marker='o', ms=5.4, mfc=c_ros, mec=c_ros, mew=0.7,
             label='Rosetta (Cartesian ddG, 6-CPU est.)', zorder=5,
         )
     ax_1m.axvspan(2048, max_L_scr * 1.30, color='#f2f2f2', zorder=0)
@@ -449,7 +449,7 @@ def _draw_doubles_panel(
         r0 = rosetta_bin.iloc[0]
         ax_2m.plot(
             [float(r0['L'])], [float(r0['double_6cpu_s'])],
-            color=c_ros, ls='none', marker='P', ms=6.2, mfc=c_ros, mec=c_ros, mew=0.8, zorder=5,
+            color=c_ros, ls='none', marker='o', ms=6.0, mfc=c_ros, mec=c_ros, mew=0.8, zorder=5,
         )
     wt_ok = df[(df['model'] == 'esm_msr_wt') & (df['status'] == 'ok')].sort_values('seq_len')
     if len(wt_ok):
@@ -558,19 +558,19 @@ def _build_legend_handles(panel_mode: str = 'fig5') -> list[Line2D]:
     """Return unified legend handles with panel cross-references for either fig5 (b-d) or 3-panel (a-c)."""
     p_vram, p_1m, p_2m = ('b', 'c', 'd') if panel_mode == 'fig5' else ('a', 'b', 'c')
     return [
-        Line2D([0], [0], color=C_ESM_BLACK, marker='D', ms=5.6, mfc=C_ESM_BLACK, mec=C_ESM_BLACK, ls='-', lw=2.4, label=f'ESM-MSR (Dual-view; {p_vram}: all GPU)'),
+        Line2D([0], [0], color=C_ESM_BLACK, marker='s', ms=5.6, mfc=C_ESM_BLACK, mec=C_ESM_BLACK, ls='-', lw=2.4, label=f'ESM-MSR (Dual-view; {p_vram}: all GPU)'),
         Line2D([0], [0], color=C_ESM_DARK, marker='s', ms=5.5, mfc=C_ESM_DARK, mec=C_ESM_DARK, ls='-', lw=2.1, label=f'ESM-MSR (Indep. masking; {p_1m}: +Marginal)'),
-        Line2D([0], [0], color=C_ESM_LIGHT, marker='^', ms=5.5, mfc=C_ESM_LIGHT, mec=C_ESM_LIGHT, ls='-', lw=2.1, label=f'ESM-MSR (Masked marginal, {p_2m})'),
-        Line2D([0], [0], color=C_ESM_BLACK, marker='D', ms=5.5, mfc='white', mec=C_ESM_BLACK, mew=1.5, ls='--', lw=2.2, label=f'ESM-MSR (WT-view, GPU; {p_2m}: additive only)'),
-        Line2D([0], [0], color=C_ESM_MID, marker='o', ms=5.5, mfc='white', mec=C_ESM_MID, mew=1.5, ls=':', lw=2.1, label=f'ESM-MSR (WT-view, 6-core CPU, {p_vram}–{p_1m})'),
+        Line2D([0], [0], color=C_ESM_LIGHT, marker='s', ms=5.5, mfc=C_ESM_LIGHT, mec=C_ESM_LIGHT, ls='-', lw=2.1, label=f'ESM-MSR (Masked marginal, {p_2m})'),
+        Line2D([0], [0], color=C_ESM_BLACK, marker='s', ms=5.5, mfc='white', mec=C_ESM_BLACK, mew=1.5, ls='--', lw=2.2, label=f'ESM-MSR (WT-view, GPU; {p_2m}: additive only)'),
+        Line2D([0], [0], color=C_ESM_MID, marker='s', ms=5.5, mfc='white', mec=C_ESM_MID, mew=1.5, ls=':', lw=2.1, label=f'ESM-MSR (WT-view, 6-core CPU, {p_vram}–{p_1m})'),
         Line2D([0], [0], color=C_PER_VAR, marker='o', ms=6.0, mfc=C_PER_VAR, mec='white', mew=1.0, ls='-', lw=2.5, label=f'ESM-MSR Dual-view per-variant ({p_2m}, right axis)'),
         Line2D([0], [0], color=BY_NAME['SPURS'].color, marker='s', ms=5.2, mfc=BY_NAME['SPURS'].color, mec=BY_NAME['SPURS'].color, ls='-', lw=2.0, label=f'SPURS-multi (hollow: single, {p_1m})'),
-        Line2D([0], [0], color=BY_NAME['ThermoMPNN'].color, marker='p', ms=5.4, mfc=BY_NAME['ThermoMPNN'].color, mec=BY_NAME['ThermoMPNN'].color, ls='-', lw=2.0, label='ThermoMPNN-D (hollow: single SSM)'),
-        Line2D([0], [0], color=BY_NAME['ProteinMPNN'].color, marker='d', ms=5.2, mfc=BY_NAME['ProteinMPNN'].color, mec=BY_NAME['ProteinMPNN'].color, ls='-.', lw=2.0, label='ProteinMPNN (zero-shot)'),
-        Line2D([0], [0], color=BY_NAME['MutateEverything'].color, marker='h', ms=5.4, mfc=BY_NAME['MutateEverything'].color, mec=BY_NAME['MutateEverything'].color, ls='-', lw=2.0, label=f'Mutate Everything (St2; {p_vram}–{p_1m}: St1/St2)'),
-        Line2D([0], [0], color=BY_NAME['ProSST'].color, marker='X', ms=5.4, mfc=BY_NAME['ProSST'].color, mec=BY_NAME['ProSST'].color, ls=':', lw=2.0, label='ProSST-2048 (zero-shot)'),
-        Line2D([0], [0], color=BY_NAME['GeoDDG-3D'].color, marker='v', ms=5.4, mfc=BY_NAME['GeoDDG-3D'].color, mec=BY_NAME['GeoDDG-3D'].color, ls='--', lw=2.1, label=f'GeoDDG-3D (FASPR, {p_1m}–{p_2m})'),
-        Line2D([0], [0], color=BY_NAME['Rosetta'].color, marker='P', ms=5.6, mfc=BY_NAME['Rosetta'].color, mec=BY_NAME['Rosetta'].color, ls='--', lw=2.1, label=f'Rosetta (6-CPU est., {p_1m}–{p_2m})'),
+        Line2D([0], [0], color=BY_NAME['ThermoMPNN'].color, marker='s', ms=5.4, mfc=BY_NAME['ThermoMPNN'].color, mec=BY_NAME['ThermoMPNN'].color, ls='-', lw=2.0, label='ThermoMPNN-D (hollow: single SSM)'),
+        Line2D([0], [0], color=BY_NAME['ProteinMPNN'].color, marker='^', ms=5.4, mfc=BY_NAME['ProteinMPNN'].color, mec=BY_NAME['ProteinMPNN'].color, ls='-.', lw=2.0, label='ProteinMPNN (zero-shot)'),
+        Line2D([0], [0], color=BY_NAME['MutateEverything'].color, marker='s', ms=5.4, mfc=BY_NAME['MutateEverything'].color, mec=BY_NAME['MutateEverything'].color, ls='-', lw=2.0, label=f'Mutate Everything (St2; {p_vram}–{p_1m}: St1/St2)'),
+        Line2D([0], [0], color=BY_NAME['ProSST'].color, marker='^', ms=5.4, mfc=BY_NAME['ProSST'].color, mec=BY_NAME['ProSST'].color, ls=':', lw=2.0, label='ProSST-2048 (zero-shot)'),
+        Line2D([0], [0], color=BY_NAME['GeoDDG-3D'].color, marker='o', ms=5.4, mfc=BY_NAME['GeoDDG-3D'].color, mec=BY_NAME['GeoDDG-3D'].color, ls='--', lw=2.1, label=f'GeoDDG-3D (FASPR, {p_1m}–{p_2m})'),
+        Line2D([0], [0], color=BY_NAME['Rosetta'].color, marker='o', ms=5.4, mfc=BY_NAME['Rosetta'].color, mec=BY_NAME['Rosetta'].color, ls='--', lw=2.1, label=f'Rosetta (6-CPU est., {p_1m}–{p_2m})'),
         Line2D([0], [0], color='#555555', ls='--', lw=1.4, label=f'Panel {p_vram}: final-3-point quadratic fit to 40 GB'),
     ]
 

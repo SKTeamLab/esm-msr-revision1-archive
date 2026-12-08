@@ -436,15 +436,15 @@ def marker_kwargs(
     is_hollow = (not m.fill) if hollow is None else bool(hollow)
     kw = dict(marker=m.marker, ms=size, color=m.color, mec=m.color, alpha=alpha, ls='none', mew=1.2, mfc=m.color)
     if is_hollow:
-        kw.update(mfc='none', mew=HOLLOW_MEW, ms=size * HOLLOW_SIZE)
+        kw.update(mfc='white', mew=HOLLOW_MEW, ms=size * HOLLOW_SIZE)
     return kw
 
 
 def version_handles(size: float = 6.8) -> list[Line2D]:
     grey = '#555555'
     return [
-        Line2D([0], [0], marker='o', ms=size, mfc=grey, mec=grey, ls='none', label='filled: doubles version'),
-        Line2D([0], [0], marker='o', ms=size * HOLLOW_SIZE, mfc='none', mec=grey, mew=HOLLOW_MEW, ls='none', label='hollow: singles version'),
+        Line2D([0], [0], marker='s', ms=size, mfc=grey, mec=grey, ls='none', label='filled: doubles version'),
+        Line2D([0], [0], marker='s', ms=size * HOLLOW_SIZE, mfc='white', mec=grey, mew=HOLLOW_MEW, ls='none', label='hollow: singles version'),
     ]
 
 

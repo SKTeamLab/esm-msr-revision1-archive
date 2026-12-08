@@ -23,7 +23,7 @@ figure1c_ndcg96_singles_doubles_pvalues.csv,MegaScale_capped_test,rectified_NDCG
 figure1c_ndcg96_singles_doubles_pvalues.csv,MegaScale_capped_test,rectified_NDCG96_singles,domain_cluster_x_seed,33,ThermoMPNN,0.504409,0.00540798,0.0172201,0.31405
 figure1c_ndcg96_singles_doubles_pvalues.csv,MegaScale_capped_test,rectified_NDCG96_singles,domain_cluster_x_seed,33,SPURS,0.540103,0.00449389,0.0184502,0.243569
 figure1c_ndcg96_singles_doubles_pvalues.csv,MegaScale_capped_test,rectified_NDCG96_singles,domain_cluster_x_seed,33,Rosetta,0.36311,0.00387344,0.0190454,0.203379
-figure1c_ndcg96_singles_doubles_pvalues.csv,MegaScale_capped_test,rectified_NDCG96_doubles,domain_cluster_x_seed,8,ESM-MSR,0.713916,0.00649375,0.0656239,0.098954
+figure1c_ndcg96_singles_doubles_pvalues.csv,MegaScale_capped_test,rectified_NDCG96_doubles,domain_cluster_x_seed,8,ESM-MSR,0.713916,0.00649375,0.0833155,0.0779417
 figure1c_ndcg96_singles_doubles_pvalues.csv,MegaScale_capped_test,rectified_NDCG96_doubles,domain_cluster_x_seed,8,ProteinMPNN,0.502256,0.0012972,0.0988021,0.0131293
 figure1c_ndcg96_singles_doubles_pvalues.csv,MegaScale_capped_test,rectified_NDCG96_doubles,domain_cluster_x_seed,8,MutateEverything,0.505732,0.0185429,0.124764,0.148624
 figure1c_ndcg96_singles_doubles_pvalues.csv,MegaScale_capped_test,rectified_NDCG96_doubles,domain_cluster_x_seed,8,ThermoMPNN,0.430561,0.0162503,0.0987369,0.164582
@@ -172,13 +172,13 @@ figure3b_heldout_benchmarks_pvalues.csv,Domainome_heldout_436_domains,per_domain
 figure3b_heldout_benchmarks_pvalues.csv,Domainome_heldout_436_domains,per_domain_mean_spearman_rho,domain_cluster_x_seed,436,ThermoMPNN,0.435094,0.00779066,0.00561845,1.38662
 figure3b_heldout_benchmarks_pvalues.csv,Domainome_heldout_436_domains,per_domain_mean_spearman_rho,domain_cluster_x_seed,436,SPURS,0.480144,0.0112523,0.00654527,1.71915
 figure3b_heldout_benchmarks_pvalues.csv,Domainome_heldout_436_domains,per_domain_mean_spearman_rho,domain_cluster_x_seed,436,ESM-MSR (σ=0.5),0.567637,0.000958418,0.00302667,0.316658
-figure3b_heldout_benchmarks_pvalues.csv,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,5505,ESM-MSR,0.676985,0.00053295,0.00237333,0.224558
+figure3b_heldout_benchmarks_pvalues.csv,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,5505,ESM-MSR,0.676985,0.00053295,0.00246648,0.216077
 figure3b_heldout_benchmarks_pvalues.csv,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,5505,ProteinMPNN,0.390202,0.000102867,0.00243204,0.0422966
 figure3b_heldout_benchmarks_pvalues.csv,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,5505,ESM-MSR σ=0.5,0.58853,0.00394904,0.00242099,1.63117
 figure3b_heldout_benchmarks_pvalues.csv,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,5505,MutateEverything,0.597233,0.00280314,0.00205973,1.36093
 figure3b_heldout_benchmarks_pvalues.csv,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,5505,ThermoMPNN,0.598874,0.00543199,0.00292776,1.85534
 figure3b_heldout_benchmarks_pvalues.csv,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,5505,SPURS,0.614778,0.0139649,0.0067433,2.07093
-figure3b_heldout_benchmarks_pvalues.csv,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,5505,ESM-MSR (σ=0.5),0.58853,0.00394904,0.00259528,1.52162
+figure3b_heldout_benchmarks_pvalues.csv,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,5505,ESM-MSR (σ=0.5),0.58853,0.00394904,0.00267576,1.47586
 figure3b_heldout_benchmarks_pvalues.csv,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,618,ESM-MSR,0.273182,0.00684509,0.0102543,0.667534
 figure3b_heldout_benchmarks_pvalues.csv,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,618,ProteinMPNN,0.086789,0.000544599,0.0106607,0.0510847
 figure3b_heldout_benchmarks_pvalues.csv,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,618,ESM-MSR σ=0.5,0.205823,0.00193944,0.00492928,0.393453
@@ -214,7 +214,7 @@ figure3d_pareto_pvalues.csv,Figure3d_Thermo_EXT8_vs_NonStab_PGym,External_Thermo
 figure3d_pareto_pvalues.csv,Figure3d_Thermo_EXT8_vs_NonStab_PGym,External_Thermo_EXT8_pooled,cluster_x_seed,403,ThermoMPNN,0.596826,0.00269502,0.0188044,0.143319
 figure3d_pareto_pvalues.csv,Figure3d_Thermo_EXT8_vs_NonStab_PGym,External_Thermo_EXT8_pooled,cluster_x_seed,403,SPURS,0.584148,0.00503894,0.025767,0.195558
 figure3d_pareto_pvalues.csv,Figure3d_Thermo_EXT8_vs_NonStab_PGym,External_Thermo_EXT8_pooled,cluster_x_seed,403,Rosetta,0.585934,0.00140877,0.0181825,0.0774794
-figure3d_pareto_pvalues.csv,Figure3d_Thermo_EXT8_vs_NonStab_PGym,NonStab_PGym_4cat_macro,category_stratified_uniprot_x_seed,125,ESM-MSR,0.427097,0.00281778,0.0138949,0.202792
+figure3d_pareto_pvalues.csv,Figure3d_Thermo_EXT8_vs_NonStab_PGym,NonStab_PGym_4cat_macro,category_stratified_uniprot_x_seed,125,ESM-MSR,0.427097,0.00281778,0.0137578,0.204813
 figure3d_pareto_pvalues.csv,Figure3d_Thermo_EXT8_vs_NonStab_PGym,NonStab_PGym_4cat_macro,category_stratified_uniprot_x_seed,125,ProteinMPNN,0.356263,0.000351627,0.011895,0.0295609
 figure3d_pareto_pvalues.csv,Figure3d_Thermo_EXT8_vs_NonStab_PGym,NonStab_PGym_4cat_macro,category_stratified_uniprot_x_seed,125,ESM-MSR σ=0.5,0.436117,0.00107659,0.00666737,0.161471
 figure3d_pareto_pvalues.csv,Figure3d_Thermo_EXT8_vs_NonStab_PGym,NonStab_PGym_4cat_macro,category_stratified_uniprot_x_seed,125,MutateEverything,0.377188,0.00369224,0.0129464,0.285194
