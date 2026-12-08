@@ -861,14 +861,8 @@ def boot_pgym_categories(
         c: rng.integers(0, len(idx), size=(B, len(idx))) if len(idx) else np.zeros((B, 0), dtype=int)
         for c, idx in unit_idx_by_cat.items()
     }
-    # Pre-draw shared seed weights per replicate b for every distinct seed count ns > 1
-    distinct_ns = sorted({
-        (df.shape[1] if isinstance(df, pd.DataFrame) else 1)
-        for df in per_seed_by_model.values()
-    })
-    seed_w_map: dict[int, np.ndarray] = {1: np.ones((B, 1), dtype=float)}
-    for ns in [3] + [n for n in distinct_ns if n not in (0, 1, 3)]:
-        seed_w_map[ns] = rng.multinomial(ns, np.full(ns, 1.0 / ns), size=B).astype(float) / ns
+    # Pre-draw independent per-architecture seed weights (shared within the same architecture family)
+    from .stats import model_family_for_seed_pairing, seed_weights_for_family
 
     rows = []
     reps_out: dict[str, dict[str, np.ndarray]] = {}
@@ -877,7 +871,7 @@ def boot_pgym_categories(
         if arr.ndim == 1:
             arr = arr[:, None]
         ns = arr.shape[1]
-        sw = seed_w_map[ns]  # (B, ns)
+        sw = seed_weights_for_family(model_family_for_seed_pairing(m), ns, B, base_seed=seed)  # (B, ns)
 
         with np.errstate(invalid='ignore'):
             assay_mean = np.nanmean(arr, axis=1)

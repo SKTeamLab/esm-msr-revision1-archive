@@ -210,12 +210,15 @@ def global_cluster_index(frames_clusters):
     return out, len(allnames)
 
 
-def _resolve_seed_weights(seed_w, ns: int) -> np.ndarray | None:
+def _resolve_seed_weights(seed_w, ns: int, model_key: str | None = None) -> np.ndarray | None:
     """Return length-``ns`` non-negative seed weights summing to > 0, or None when unweighted."""
     if seed_w is None or ns <= 1:
         return None
     if callable(seed_w):
-        return np.asarray(seed_w(ns), dtype=float)
+        try:
+            return np.asarray(seed_w(ns, model_key), dtype=float)
+        except TypeError:
+            return np.asarray(seed_w(ns), dtype=float)
     if isinstance(seed_w, dict):
         sw = seed_w.get(ns)
         return np.asarray(sw, dtype=float) if sw is not None else None
@@ -293,7 +296,7 @@ class DatasetBoot:
                 np.nanmean(eng.rho(xr, w, ycache[mk])) if self.per_protein else eng.rho(xr, w, ycache[mk])[0]
                 for xr in self._xr[k]
             ], dtype=float)
-            sw = _resolve_seed_weights(seed_w, len(rs))
+            sw = _resolve_seed_weights(seed_w, len(rs), model_key=k)
             if sw is not None:
                 ok = np.isfinite(rs) & (sw > 0)
                 out[k] = float(np.dot(sw[ok], rs[ok]) / sw[ok].sum()) if ok.any() else np.nan
@@ -347,15 +350,18 @@ def draw_weights(kind: str, boot: DatasetBoot, rng, cluster_counts=None, cluster
 
 
 def _make_seed_sampler(rng):
-    """Draw ``multinomial(ns, [1/ns]*ns)`` keyed by actual ``ns``, pre-seeding ``ns=3`` first for determinism."""
-    cache = {3: rng.multinomial(3, np.full(3, 1.0 / 3.0)).astype(float)}
+    """Draw ``multinomial(ns, [1/ns]*ns)`` independently per architecture family (shared within same architecture)."""
+    from .stats import model_family_for_seed_pairing
+    cache: dict[tuple[str, int], np.ndarray] = {}
 
-    def get(ns: int) -> np.ndarray:
+    def get(ns: int, model_key: str | None = None) -> np.ndarray:
         if ns <= 1:
             return np.ones(1, dtype=float)
-        if ns not in cache:
-            cache[ns] = rng.multinomial(ns, np.full(ns, 1.0 / ns)).astype(float)
-        return cache[ns]
+        fam = model_family_for_seed_pairing(model_key) if model_key is not None else '__shared__'
+        ck = (fam, int(ns))
+        if ck not in cache:
+            cache[ck] = rng.multinomial(ns, np.full(ns, 1.0 / ns)).astype(float)
+        return cache[ck]
 
     return get
 
@@ -405,7 +411,7 @@ def bootstrap_rho(frames, keys, kind: str = 'protein', B: int = 1000, seed: int 
                     for k, (nm, r_seeds) in pp_tables[ds].items():
                         c = cnt[[pp_pos[ds][str(x)] for x in nm]]
                         ns = r_seeds.shape[0]
-                        sw = seed_sampler(ns)
+                        sw = seed_sampler(ns, k)
                         W = np.outer(sw, c)
                         ok = np.isfinite(r_seeds) & (W > 0)
                         reps[ds][k][bi] = float(np.sum(W[ok] * r_seeds[ok]) / np.sum(W[ok])) if ok.any() else np.nan

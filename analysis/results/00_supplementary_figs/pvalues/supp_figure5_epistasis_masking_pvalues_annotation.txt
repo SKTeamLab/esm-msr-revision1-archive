@@ -4,7 +4,7 @@ Figure: Supplementary Figure 5 (ESM-MSR masking ablations across the 5-level poo
 
 Statistical Test:
   Exact paired domain-cloning x training-seed bootstrap replicates (`fig5_epistasis_levels_masking_reps_test.npz`,
-  B = 1,000, N = 13 domains); one-sided H1: ESM-MSR p0 (unmasked) > comparator;
+  B = 10,000, N = 13 domains); one-sided H1: ESM-MSR p0 (unmasked) > comparator;
   p = (1 + #{b: delta^(b) <= 0}) / (B + 1); Bonferroni-corrected across the m = 3 masking/control variants
   within each (level, regime) (`−dG_add` floor ceiling excluded from the masking family).
 

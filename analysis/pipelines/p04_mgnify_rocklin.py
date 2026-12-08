@@ -47,7 +47,7 @@ from msr_analysis.final_runs import load_final_frame
 from msr_analysis.heldout import excluded
 from msr_analysis.mgnify import RUNS, STRATA, finished_seeds, legacy_cens, load_mgnify
 from msr_analysis.paths import ESM3_S0_MGNIFY, ESM3_ZS_CATALOG_CAL, FINAL_MGNIFY, MGNIFY_TABLE, MSR_ROOT, PUBLIC, TASKS, atomic_to_csv, atomic_write_text, results_dir
-from msr_analysis.stats import boot_domain_seeds, make_domain_seed_draws, seed_sd
+from msr_analysis.stats import boot_domain_seeds, make_domain_seed_draws, model_family_for_seed_pairing, seed_sd, seed_weights_for_family
 from msr_analysis.tobit import TOBIT, linked
 
 from . import base_parser, resolve_b
@@ -128,7 +128,7 @@ def _pooled_shard_worker(b_indices: list[int]) -> dict[str, np.ndarray]:
             cxs = code_x_dict[k]
             rs = np.array([xr.corr_1d_with_y(sc, cx, W_ry, sw, my, vy) for xr, cx in zip(xrs, cxs)], dtype=float)
             ns = len(rs)
-            out[k][j] = float(np.dot(seed_w_map[ns][bi], rs)) if ns > 1 else float(rs[0])
+            out[k][j] = float(np.dot(seed_w_map[k][bi], rs)) if ns > 1 else float(rs[0])
     return out
 
 
@@ -165,12 +165,14 @@ def _eval_pooled_fast(xr_list_dict: dict[str, list[_FastPooledRank]], ry_prep: _
     if B_tot == 0:
         return point_out, reps_out
 
-    seed_w_map: dict[int, np.ndarray] = dict(seed_w) if isinstance(seed_w, dict) else {int(seed_w.shape[1]): np.asarray(seed_w, dtype=float)}
-    rng_sw = np.random.default_rng(701)
-    for xrs in xr_list_dict.values():
+    seed_w_map: dict[str, np.ndarray] = {}
+    for k, xrs in xr_list_dict.items():
         ns = len(xrs)
-        if ns > 1 and ns not in seed_w_map:
-            seed_w_map[ns] = rng_sw.multinomial(ns, np.full(ns, 1.0 / ns), size=B_tot).astype(float) / ns
+        if ns > 1:
+            if isinstance(seed_w, dict) and k in seed_w:
+                seed_w_map[k] = np.asarray(seed_w[k], dtype=float)
+            else:
+                seed_w_map[k] = seed_weights_for_family(model_family_for_seed_pairing(k), ns, B_tot, base_seed=int(mut_seed))
 
     n_w = min(max(1, workers), B_tot)
     _POOLED_STATE.clear()
@@ -686,7 +688,7 @@ def _scaffold_rho_per_seed(code: np.ndarray, n_groups: int, pred: np.ndarray, y:
     return r
 
 
-def _pooled_scaffold_boot(preds_list: list[np.ndarray], y: np.ndarray, code: np.ndarray, n_scaf: int, scaf_counts: np.ndarray, seed_draws: np.ndarray, mask: np.ndarray | None = None, workers: int = 1) -> tuple[float, float, float]:
+def _pooled_scaffold_boot(preds_list: list[np.ndarray], y: np.ndarray, code: np.ndarray, n_scaf: int, scaf_counts: np.ndarray, seed_draws: np.ndarray, mask: np.ndarray | None = None, workers: int = 1, family: str = 'm') -> tuple[float, float, float]:
     """Fast O(n) pooled Spearman bootstrap resampling whole scaffolds and triplicate seeds."""
     if mask is not None:
         idx = np.flatnonzero(mask)
@@ -699,9 +701,9 @@ def _pooled_scaffold_boot(preds_list: list[np.ndarray], y: np.ndarray, code: np.
         P_s = preds_list
     ry_prep = _FastPooledRank(y_s, need_inv=True)
     xrs = [_FastPooledRank(p) for p in P_s]
-    pt_m, reps_m = _eval_pooled_fast({'m': xrs}, ry_prep, len(y_s), c_s, scaf_counts, seed_draws, workers=workers)
-    pt = pt_m['m'][0]
-    bs = reps_m['m']
+    pt_m, reps_m = _eval_pooled_fast({family: xrs}, ry_prep, len(y_s), c_s, scaf_counts, seed_draws, workers=workers)
+    pt = pt_m[family][0]
+    bs = reps_m[family]
     lo, hi = np.nanpercentile(bs, [2.5, 97.5])
     return pt, float(lo), float(hi)
 
@@ -828,7 +830,7 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
             if not ok.any():
                 continue
             V_use = np.where(ok[:, None], V, np.nan)
-            _, reps_s = boot_domain_seeds(V_use, B=B, counts=scaf_counts_big, seed_weights={3: seed_w_big} if V.shape[1] > 1 else None)
+            _, reps_s = boot_domain_seeds(V_use, B=B, seed=17, counts=scaf_counts_big, family=mn)
             lo, hi = np.nanpercentile(reps_s, [2.5, 97.5])
             per_seed_s = np.nanmean(V_use, axis=0)
             rows_s.append(dict(
@@ -840,7 +842,7 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
             ))
             if ok.mean() < 0.999 and not mn.startswith('ESM-MSR'):
                 V_msr = np.where(ok[:, None], per_mat['ESM-MSR'], np.nan)
-                _, reps_m = boot_domain_seeds(V_msr, B=B, counts=scaf_counts_big, seed_weights=seed_w_big)
+                _, reps_m = boot_domain_seeds(V_msr, B=B, seed=17, counts=scaf_counts_big, family='ESM-MSR')
                 lo2, hi2 = np.nanpercentile(reps_m, [2.5, 97.5])
                 per_seed_m = np.nanmean(V_msr, axis=0)
                 rows_s.append(dict(
@@ -880,7 +882,7 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
                 msk = None
             else:
                 msk = ok
-                pt, lo, hi = _pooled_scaffold_boot(P_pool, y, code, n_uniq, scaf_counts_all, seed_w_pool, mask=msk, workers=workers)
+                pt, lo, hi = _pooled_scaffold_boot(P_pool, y, code, n_uniq, scaf_counts_all, seed_w_pool, mask=msk, workers=workers, family=mn)
                 ps_arr = np.array([_nan_spearman(p[ok], y[ok]) for p in P_pool], dtype=float)
             rows_p.append(dict(
                 dataset=name, model=mn,
@@ -890,7 +892,7 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
                 coverage=float(ok.mean()), overlap=(mn in OVERLAP_MODELS),
             ))
             if not mn.startswith('ESM-MSR') and msk is not None:
-                pt2, lo2, hi2 = _pooled_scaffold_boot(preds['ESM-MSR'][2], y, code, n_uniq, scaf_counts_all, seed_w_pool, mask=ok, workers=workers)
+                pt2, lo2, hi2 = _pooled_scaffold_boot(preds['ESM-MSR'][2], y, code, n_uniq, scaf_counts_all, seed_w_pool, mask=ok, workers=workers, family='ESM-MSR')
                 ps2 = np.array([_nan_spearman(p[ok], y[ok]) for p in preds['ESM-MSR'][2]], dtype=float)
                 rows_p.append(dict(
                     dataset=name, model=f'ESM-MSR, same rows as {mn}', readout='combined (Tobit-linked)',

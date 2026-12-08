@@ -7,10 +7,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from msr_analysis.stats import holm
+from msr_analysis.stats import bonferroni, holm
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PVAL_DIR = REPO_ROOT / 'analysis' / 'results' / '00_main_text_figs' / 'pvalues'
+SUPP_PVAL_DIR = REPO_ROOT / 'analysis' / 'results' / '00_supplementary_figs' / 'pvalues'
 
 MAIN_PVAL_FILES = [
     'figure1b_megascale_stab_destab_pvalues.csv',
@@ -38,6 +39,10 @@ REQUIRED_COLS = {
     'fwer_m',
     'p_one_sided_holm',
     'p_two_sided_holm',
+    'p_one_sided_bonf',
+    'p_two_sided_bonf',
+    'seed_sd_msr',
+    'seed_sd_comparator',
     'fwer_family',
     'B',
 }
@@ -86,13 +91,17 @@ def test_unified_schema_and_holm_consistency(fname: str) -> None:
         )
         p1 = grp['p_one_sided_uncorrected'].to_numpy(float)
         p1_h = grp['p_one_sided_holm'].to_numpy(float)
+        p1_b = grp['p_one_sided_bonf'].to_numpy(float)
         assert np.allclose(p1_h, holm(p1), atol=1e-5, rtol=1e-4), f'{fname}/{fam}: p_one_sided_holm mismatch'
-        assert (p1_h >= p1 - 1e-7).all() and (p1_h <= 1.0 + 1e-7).all()
+        assert np.allclose(p1_b, bonferroni(p1), atol=1e-5, rtol=1e-4), f'{fname}/{fam}: p_one_sided_bonf mismatch'
+        assert (p1_h >= p1 - 1e-7).all() and (p1_h <= p1_b + 1e-7).all() and (p1_b <= 1.0 + 1e-7).all()
 
         p2 = grp['p_two_sided_uncorrected'].to_numpy(float)
         p2_h = grp['p_two_sided_holm'].to_numpy(float)
+        p2_b = grp['p_two_sided_bonf'].to_numpy(float)
         assert np.allclose(p2_h, holm(p2), atol=1e-5, rtol=1e-4), f'{fname}/{fam}: p_two_sided_holm mismatch'
-        assert (p2_h >= p2 - 1e-7).all() and (p2_h <= 1.0 + 1e-7).all()
+        assert np.allclose(p2_b, bonferroni(p2), atol=1e-5, rtol=1e-4), f'{fname}/{fam}: p_two_sided_bonf mismatch'
+        assert (p2_h >= p2 - 1e-7).all() and (p2_h <= p2_b + 1e-7).all() and (p2_b <= 1.0 + 1e-7).all()
 
 
 def test_figure1_audit_checks() -> None:
@@ -151,10 +160,24 @@ def test_figure3_audit_checks() -> None:
     assert (df3c['test_type'] == 'macro_average').any()
 
     df3d = pd.read_csv(PVAL_DIR / 'figure3d_pareto_pvalues.csv')
-    assert {'pairwise_sigma10', 'pairwise_sigma05', 'pareto_claim_iut', 'pareto_frontier_bootstrap'}.issubset(
+    assert {'pairwise_sigma10', 'pairwise_sigma05', 'pareto_claim_iut', 'ensemble_comparison', 'pareto_frontier_bootstrap'}.issubset(
         set(df3d['test_type'])
     )
-    assert {'Biophys2_macro', 'Func3_macro', 'PG_avg'}.issubset(set(df3d['subset_or_metric']))
+    assert {'External_Thermo_EXT8_pooled', 'NonStab_PGym_4cat_macro'}.issubset(set(df3d['subset_or_metric']))
+
+    # Archived legacy PGym 105-model Biophysical-vs-Functional Pareto & Reviewer-1 SI sensitivity tables
+    df_leg = pd.read_csv(SUPP_PVAL_DIR / '_pgym_pareto_biophys_vs_func_pvalues.csv')
+    assert {'Biophys2_macro', 'Func3_macro', 'PG_avg'}.issubset(set(df_leg['subset_or_metric']))
+
+    df3a_cl = pd.read_csv(SUPP_PVAL_DIR / 'figure3a_thermostability_protein_clusters_pvalues.csv')
+    assert (df3a_cl['resampling_unit'] == 'cluster_x_seed').all()
+    assert (df3a_cl['test_type'] == 'iut_beats_all_clean').sum() == 8
+
+    df_sr = pd.read_csv(SUPP_PVAL_DIR / 'seed_reproducibility_summary.csv')
+    assert len(df_sr) > 20 and {'seed_sd', 'median_pairwise_se_boot', 'ratio_seed_sd_to_se_boot'}.issubset(set(df_sr.columns))
+
+    df_w = pd.read_csv(SUPP_PVAL_DIR / 'wilcoxon_sensitivity_check.csv')
+    assert len(df_w) > 50 and {'wilcoxon_p_one_sided', 'wilcoxon_p_two_sided', 'boot_p_one_sided'}.issubset(set(df_w.columns))
 
 
 def test_figure4_audit_checks() -> None:

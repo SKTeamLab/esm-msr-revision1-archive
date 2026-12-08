@@ -1,11 +1,71 @@
 """Shared statistical tests, multiple-testing corrections, domain×seed bootstraps, and ranking metrics."""
 from __future__ import annotations
 
+import hashlib
+
 import numpy as np
 import pandas as pd
 from sklearn.metrics import ndcg_score
 
 from .boot import ci
+
+
+def model_family_for_seed_pairing(name: str) -> str:
+    """Map a model display name or prediction key to its canonical training-seed family.
+
+    Models from the SAME training run / architecture share training-seed draws during hierarchical
+    bootstrap resampling (e.g. ESM-MSR Dual-view vs WT-view, or sigma = 1.0 vs sigma = 0.5),
+    whereas DIFFERENT architectures (e.g. ESM-MSR vs SPURS vs ThermoMPNN) receive independent
+    seed-resampling weights while keeping protein/domain/cluster weights strictly paired.
+    """
+    s = str(name or '').strip().lower()
+    if any(tok in s for tok in ('final_p1_marg', 'masked marginal', 'p1_marg')):
+        return 'ESM-MSR-p1-marg'
+    if any(tok in s for tok in ('final_p1', 'one-at-a-time', 'p1:')):
+        return 'ESM-MSR-p1'
+    if (
+        s in ('msr', 'msr05', 'msr_05', 'wt', 'wt~', 'comb', 'comb~', 'mt', 'mt~')
+        or s.startswith(('wt_lora_pred', 'mt_lora_pred', 'comb_pred'))
+        or any(tok in s for tok in ('esm-msr', 'msrp0', 'msr:', 'msrrel', 'final_p0', 'ctx ctrl'))
+    ):
+        if 'ctx' in s:
+            return 'ESM-MSR-ctx'
+        return 'ESM-MSR'
+    if s == 'me' or any(tok in s for tok in ('mutateeverything', 'mutate everything', 'me1', 'me2', 'me stage')):
+        return 'MutateEverything'
+    if any(tok in s for tok in ('thermompnn', 'tmpnn')):
+        return 'ThermoMPNN'
+    if any(tok in s for tok in ('spurs',)):
+        return 'SPURS'
+    if any(tok in s for tok in ('proteinmpnn', 'pmpnn')):
+        return 'ProteinMPNN'
+    if any(tok in s for tok in ('rosetta',)):
+        return 'Rosetta'
+    if any(tok in s for tok in ('prosst',)):
+        return 'ProSST'
+    if any(tok in s for tok in ('geoddg',)):
+        return 'GeoDDG-3D'
+    if any(tok in s for tok in ('esm3dg', 'esm3δg', 'esm3Δg'.lower())):
+        return 'ESM3dG'
+    if any(tok in s for tok in ('esm3',)):
+        return 'ESM3'
+    return s
+
+
+def seed_weights_for_family(
+    family: str,
+    ns: int,
+    B: int,
+    base_seed: int = 0,
+) -> np.ndarray:
+    """Return deterministic ``(B, ns)`` Multinomial(ns, 1/ns) / ns weights unique to ``(family, ns, base_seed)``."""
+    if ns <= 1:
+        return np.ones((B, 1), dtype=float)
+    fam = model_family_for_seed_pairing(family)
+    digest = hashlib.blake2b(f'{base_seed}|{fam}|{ns}'.encode('utf-8'), digest_size=8).digest()
+    fam_seed = int.from_bytes(digest, 'little') & 0x7FFFFFFF
+    rng_f = np.random.default_rng(fam_seed)
+    return rng_f.multinomial(ns, np.full(ns, 1.0 / ns), size=B).astype(float) / float(ns)
 
 
 def bonferroni(pvals) -> np.ndarray:
@@ -145,11 +205,15 @@ def boot_domain_seeds(
     seed: int = 0,
     counts: np.ndarray | None = None,
     seed_weights: dict[int, np.ndarray] | np.ndarray | None = None,
+    family: str | None = None,
 ) -> tuple[float, np.ndarray]:
     """Joint ``[domain × seed]`` multinomial bootstrap on a ``(n_domains,)`` or ``(n_domains, n_seeds)`` array/DataFrame.
 
     Returns ``(point_mean, boot_reps)`` where ``point_mean`` is the mean over domains of the per-domain seed mean,
     and ``boot_reps`` has shape ``(B,)`` with both domains and seeds resampled jointly.
+    When ``family`` is provided (and ``seed_weights`` is not an explicit 2-D array), replicate-seed weights
+    are drawn deterministically per architecture family via ``seed_weights_for_family`` so variants of the same
+    architecture share seed draws while distinct architectures are resampled independently.
     """
     arr = values.to_numpy(dtype=float) if isinstance(values, (pd.DataFrame, pd.Series)) else np.asarray(values, dtype=float)
     if arr.ndim == 1:
@@ -164,17 +228,21 @@ def boot_domain_seeds(
         per_dom = np.nanmean(arr, axis=1)
     point = float(np.nanmean(per_dom)) if np.isfinite(per_dom).any() else np.nan
 
-    if counts is None or (n_seeds > 1 and seed_weights is None):
+    if counts is None:
         c_gen, sw_gen = make_domain_seed_draws(n_dom, B=B, seed=seed, seed_counts=(n_seeds,))
-        if counts is None:
-            counts = c_gen
-        if seed_weights is None:
+        counts = c_gen
+        if seed_weights is None and family is None:
             seed_weights = sw_gen
     else:
         B = len(counts)
 
     if n_seeds <= 1:
         sw = np.ones((B, 1), dtype=float)
+    elif family is not None and not (isinstance(seed_weights, np.ndarray) and seed_weights.ndim == 2 and seed_weights.shape == (B, n_seeds)):
+        sw = seed_weights_for_family(family, n_seeds, B, base_seed=seed)
+    elif seed_weights is None:
+        _, sw_gen = make_domain_seed_draws(n_dom, B=B, seed=seed, seed_counts=(n_seeds,))
+        sw = np.asarray(sw_gen[n_seeds], dtype=float)
     elif isinstance(seed_weights, dict):
         if n_seeds not in seed_weights:
             rng_s = np.random.default_rng(seed + 997 + n_seeds)

@@ -15,7 +15,7 @@ import pandas as pd
 from esm_msr import epi_metrics as E
 
 from .boot import ci
-from .stats import seed_sd
+from .stats import model_family_for_seed_pairing, seed_sd, seed_weights_for_family
 from .structures import parse_mutations
 
 EPI_BASE_METRICS = ('naive_rho', 'beyond_rho', 'pair_rho', 'line_rho', 'cell_rank', 'cell_mag')
@@ -236,10 +236,11 @@ def _worker_one_draw(task):
 
     res_cache = {}
     out_row = np.full((len(models), len(metric_names)), np.nan, dtype=float)
-    for mi, (_disp, key, head) in enumerate(models):
+    for mi, (disp, key, head) in enumerate(models):
         sub_tabs = sorted([(s, t) for (k_, s), t in tables_map.items() if k_ == key], key=lambda x: x[0])
         ns = len(sub_tabs)
-        sw = seed_weights_by_ns.get(ns, np.ones(ns, dtype=float))
+        fam = model_family_for_seed_pairing(key or disp)
+        sw = seed_weights_by_ns.get((fam, ns), seed_weights_by_ns.get(ns, np.ones(ns, dtype=float)))
         vals, weights = [], []
         for (s, t), w_s in zip(sub_tabs, sw):
             if w_s <= 0:
@@ -302,13 +303,20 @@ def boot_epistasis_models(
             sd_mat[mi, j] = seed_sd(seed_vals[:, j])
 
     rng = np.random.default_rng(seed)
+    fam_ns_pairs = sorted({
+        (model_family_for_seed_pairing(key or disp), sum(1 for (k_, _s) in tables_by_model_seed if k_ == key))
+        for disp, key, _head in models
+    })
+    sw_by_fam_ns = {
+        (fam, ns): seed_weights_for_family(fam, ns, B, base_seed=seed) * float(ns)
+        for fam, ns in fam_ns_pairs if ns > 1
+    }
     tasks = []
-    ordered_ns = [3] + [ns for ns in distinct_ns if ns not in (0, 1, 3)]
-    for _ in range(B):
+    for b_i in range(B):
         cnt = rng.multinomial(n_libs, np.full(n_libs, 1.0 / n_libs))
-        sw_map = {1: np.ones(1, dtype=float)}
-        for ns in ordered_ns:
-            sw_map[ns] = rng.multinomial(ns, np.full(ns, 1.0 / ns)).astype(float)
+        sw_map: dict = {1: np.ones(1, dtype=float)}
+        for (fam, ns), arr_w in sw_by_fam_ns.items():
+            sw_map[(fam, ns)] = arr_w[b_i]
         tasks.append((cnt, sw_map))
 
     _FORK_STATE.clear()

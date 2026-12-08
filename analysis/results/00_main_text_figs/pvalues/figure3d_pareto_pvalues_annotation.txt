@@ -1,31 +1,19 @@
 Statistical Annotation: figure3d_pareto_pvalues.csv
 ===================================================
-Figure / Panel: Main-Text Figure 3, Panel d (ProteinGym Biophysical vs Functional 2D Pareto frontier across 176 unseen assays).
+Figure / Panel: Main-Text Figure 3, Panel d (External Thermostability EXT8 pooled vs Non-Stability ProteinGym 4-category macro 2D Pareto frontier: single models + 50/50 2-way ensembles).
 
 Axes & Metrics Tested:
-  - Biophys2_macro: equal macro-average of Stability (37 units/37 assays) and Expression (18 units/18 assays).
-  - Func3_macro: equal macro-average of Activity (36 units/38 assays), Binding (12 units/13 assays), and
-    Organismal fitness (59 units/70 assays).
-  - PG_avg: official equal 5-category macro average across all 176 unseen assays (162 unique (UniProt_ID, category) units).
+  - External_Thermo_EXT8_pooled: pooled Spearman's rho across all 8 external thermostability benchmarks (n = 9,410 variants across 403 homology clusters; per-model predictions standardized by MegaScale validation SD before 2-way ensembling).
+  - NonStab_PGym_4cat_macro: equal 4-category macro-average of held-out non-stability ProteinGym categories (Expression, Activity, Binding, Organismal fitness; 139 assays across 125 unique (UniProt_ID, category) units).
 
 Statistical Test & Resampling Procedure:
-  Shared category-stratified paired (UniProt_ID, category) x training-seed bootstrap (B = 10,000) across all
-  models simultaneously (exact pairing across every unit and every seed; models with 173/176 assays such as
-  ESM3-medium and ESM3-large are paired on their exact 173 shared assays).
+  Exact paired nonparametric cluster x independent-architecture training-seed bootstrap (B = 10,000, from `pareto_thermo_vs_nonstab_bundle_valsd_B10000.pkl`):
+    - On External_Thermo_EXT8_pooled: 403 protein clusters resampled identically across all models and ensembles.
+    - On NonStab_PGym_4cat_macro: 125 category-stratified (UniProt_ID, category) units resampled identically across all models and ensembles.
+    - Multi-seed models draw independent per-architecture seed weights; both Holm-Bonferroni (`p_*_holm`) and standard Bonferroni (`p_*_bonf`) adjusted p-values plus separate cross-seed SD (`seed_sd_msr`, `seed_sd_comparator`) are reported.
 
 Test Types Included:
-  1. `pairwise_sigma10` / `pairwise_sigma05`: Paired tests of ESM-MSR (σ=1.0) and ESM-MSR (σ=0.5) against the full
-     focal comparator roster (ESM-MSR σ=0, ESM3-small-open [indep. & unmasked], ESM3-medium, ESM3-large, all 7
-     stability baselines, and top public zero-shot models across all 3 modalities: VenusREM, S3F_MSA, PoET,
-     ProSST-2048, SaProt_650M_AF2, ProteinMPNN, VespaG) across all 3 axes, with both one-sided and two-sided
-     uncorrected p-values plus step-down Holm-Bonferroni adjustment over clean focal comparators.
-  2. `pareto_claim_iut`: Exact Berger (1982) Intersection-Union Tests (zero multiplicity penalty) testing the
-     strongest global claims simultaneously:
-     - ESM-MSR (σ=1.0) beating ALL clean models (95 public + 5 stability + 4 ESM3) on Biophys2_macro.
-     - ESM-MSR (σ=0.5) beating ALL 95 public zero-shot models (and all 72 non-MSA models) on Biophys2_macro & PG_avg.
-     - Strict 2D Pareto dominance of ESM-MSR (σ=0.5 and σ=1.0) over ALL clean stability baselines on BOTH
-       Biophys2_macro AND Func3_macro simultaneously.
-     - Strict 2D Pareto improvement of ESM-MSR (σ=0.5) over ESM-MSR (σ=0) and ESM3-small-open on BOTH axes.
-  3. `pareto_frontier_bootstrap`: Bootstrap probability across B = 10,000 draws that each key frontier model
-     (ESM-MSR σ=1.0, ESM-MSR σ=0.5, VenusREM, ProSST-2048, VespaG, ESM3-small-open) is non-dominated on the global
-     2D Pareto frontier (and upper convex hull) among all 103 clean 176-assay models.
+  1. `pairwise_sigma10` / `pairwise_sigma05` + `iut_*_beats_all_clean`: Paired tests of ESM-MSR (σ=1.0) and ESM-MSR (σ=0.5) against all single models on both axes.
+  2. `pareto_claim_iut`: Exact Berger (1982) 2D Pareto dominance Intersection-Union Tests (zero multiplicity penalty) testing simultaneous superiority on BOTH axes.
+  3. `ensemble_comparison`: Paired tests of the frontier `ProSST + ESM-MSR` 2-way ensemble against its constituents and competing 2-way ensembles.
+  4. `pareto_frontier_bootstrap`: Bootstrap probability across B = 10,000 draws that each key model/ensemble lies on the 2D Pareto frontier (and upper convex hull).

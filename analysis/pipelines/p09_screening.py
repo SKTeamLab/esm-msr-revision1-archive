@@ -35,6 +35,7 @@ from msr_analysis import models as M
 from msr_analysis import screening as scr_core
 from msr_analysis import style
 from msr_analysis.boot import ci
+from msr_analysis.stats import seed_weights_for_family
 from msr_analysis.common import has_multi
 from msr_analysis.data import Frame, load_frame
 from msr_analysis.external import register_ext_styles
@@ -481,8 +482,7 @@ def _compute_suggested_threshold(fr: Frame, cols: list[dict], pool_mask: np.ndar
         stab_w = counts @ n_stab_s.T
         thit_w = counts @ n_true_hit_s.T
         tstab_w = counts @ n_true_stab_s.T
-        seed_w = (np.random.default_rng(17).multinomial(n_seeds, np.full(n_seeds, 1.0 / n_seeds), size=len(counts)).astype(float) / n_seeds
-                  if n_seeds > 1 else np.ones((len(counts), 1), float))
+        seed_w = seed_weights_for_family(c['name'], n_seeds, len(counts), base_seed=17)
         with warnings.catch_warnings(), np.errstate(divide='ignore', invalid='ignore'):
             warnings.simplefilter('ignore', RuntimeWarning)
             rep_prec_hit = np.nansum(np.where(sug_w > 0, hit_w / sug_w, np.nan) * seed_w, axis=1)
@@ -900,7 +900,7 @@ def _total_cat_stats(y: np.ndarray, cat: np.ndarray, ncat: int, doms: list[np.nd
     return G[None, :, :], N[None, :, :]
 
 
-def _boot_mean_ci(V: np.ndarray, counts: np.ndarray):
+def _boot_mean_ci(V: np.ndarray, counts: np.ndarray, family: str = 'default'):
     V3 = V[None, :, :] if V.ndim == 2 else V
     n_seeds = V3.shape[0]
     w_dom = counts / counts.sum(axis=1, keepdims=True)
@@ -908,7 +908,7 @@ def _boot_mean_ci(V: np.ndarray, counts: np.ndarray):
     if n_seeds == 1:
         reps = dom_reps[:, 0, :]
     else:
-        seed_w = np.random.default_rng(17).multinomial(n_seeds, np.full(n_seeds, 1.0 / n_seeds), size=len(counts)).astype(float) / n_seeds
+        seed_w = seed_weights_for_family(family, n_seeds, len(counts), base_seed=17)
         reps = np.einsum('bs,bsc->bc', seed_w, dom_reps)
     lo, hi = np.quantile(reps, [0.025, 0.975], axis=0)
     return V3.mean(axis=(0, 1)), lo, hi
@@ -963,7 +963,7 @@ def _distribution_figure(path: Path, dcols: list[dict], stats_k: dict, total: tu
         for mc, x_col in zip(mcols, xs):
             m = mc['name']
             V_m = stats_k[m][idx]
-            mean, lo, hi = _boot_mean_ci(V_m, counts)
+            mean, lo, hi = _boot_mean_ci(V_m, counts, family=m)
             for c_idx in range(ncat):
                 x0 = x_col + (c_idx - (ncat - 1) / 2) * cw
                 # style.raincloud renders thick dark median bar AND thin darker-hued mean bar + [lo, hi] 95% CI whisker (matching Fig. 3c).
@@ -1051,7 +1051,7 @@ def _stacked_aa_figure(path: Path, dcols: list[dict], G: dict, N: dict, counts: 
             if n_s == 1:
                 reps = dom_reps[:, 0]
             else:
-                seed_w = np.random.default_rng(17).multinomial(n_s, np.full(n_s, 1.0 / n_s), size=len(counts)).astype(float) / n_s
+                seed_w = seed_weights_for_family(m, n_s, len(counts), base_seed=17)
                 reps = np.sum(dom_reps * seed_w, axis=1)
             ci_bounds[m] = np.quantile(reps, [0.025, 0.975])
         ymax = max(tot.max(), max(hi for _, hi in ci_bounds.values()))

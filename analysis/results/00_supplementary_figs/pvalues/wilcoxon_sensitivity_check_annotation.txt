@@ -1,0 +1,31 @@
+Statistical Annotation: wilcoxon_sensitivity_check.csv
+====================================================
+Purpose:
+  Paired Wilcoxon signed-rank sensitivity check across all per-unit main-text benchmarks (seed-averaged
+  per-domain / per-UniProt / per-WT scores), directly compared side-by-side against our primary hierarchical
+  paired unit x independent-architecture seed bootstrap (B = 10,000).
+
+Agreement Summary (Clean External Comparisons at alpha = 0.05):
+  - One-sided uncorrected:     138/143 (96.5%)
+  - Two-sided uncorrected:     137/143 (95.8%)
+  - One-sided Holm-Bonferroni: 135/143 (94.4%)
+  - Two-sided Holm-Bonferroni: 136/143 (95.1%)
+
+Discordant Cases (One-Sided Holm-Bonferroni at alpha = 0.05):
+  - MegaScale_capped_test | rectified_NDCG96_doubles | ESM-MSR vs ProteinMPNN (n=8): Wilcoxon p1_holm=0.1562 vs Boot p1_holm=0.0375 (mean_delta=+0.2117, median_delta=+0.2051, wins=62.5%)
+  - MegaScale_capped_test | rectified_NDCG96_doubles | ESM-MSR vs ESM3-small-open (n=8): Wilcoxon p1_holm=0.1562 vs Boot p1_holm=0.0172 (mean_delta=+0.2798, median_delta=+0.2216, wins=75.0%)
+  - MegaScale_capped_test | rectified_NDCG96_doubles | ESM-MSR vs MutateEverything (n=8): Wilcoxon p1_holm=0.1562 vs Boot p1_holm=0.0431 (mean_delta=+0.2082, median_delta=+0.0895, wins=87.5%)
+  - MegaScale_capped_test | rectified_NDCG96_doubles | ESM-MSR vs SPURS (n=8): Wilcoxon p1_holm=0.1562 vs Boot p1_holm=0.0375 (mean_delta=+0.2812, median_delta=+0.2283, wins=87.5%)
+  - MegaScale_capped_test | rectified_NDCG96_doubles | ESM-MSR vs GeoDDG-3D (n=8): Wilcoxon p1_holm=0.09766 vs Boot p1_holm=0.003 (mean_delta=+0.3130, median_delta=+0.2997, wins=87.5%)
+  - MegaScale_capped_test | rectified_NDCG96_overall | ESM-MSR vs SPURS (n=33): Wilcoxon p1_holm=0.02971 vs Boot p1_holm=0.05849 (mean_delta=+0.0371, median_delta=+0.0463, wins=66.7%)
+  - ProteinGym_heldout_176_assays | category_weighted_mean_spearman_rho | ESM-MSR (σ=1) vs ProSST (n=162): Wilcoxon p1_holm=0.004423 vs Boot p1_holm=0.1435 (mean_delta=+0.0243, median_delta=+0.0298, wins=56.2%)
+  - ProteinGym_heldout_176_assays | category_weighted_mean_spearman_rho | ESM-MSR (σ=0.5) vs ProSST (n=162): Wilcoxon p1_holm=0.004466 vs Boot p1_holm=0.09039 (mean_delta=+0.0235, median_delta=+0.0286, wins=59.3%)
+
+Methodological Comparison (Wilcoxon Signed-Rank vs. Hierarchical Bootstrap):
+  - The Wilcoxon signed-rank test operates on seed-averaged per-unit differences and tests whether the
+    distribution of paired unit differences is shifted (rank-based pseudo-median), ignoring training-seed
+    uncertainty and equal-weighting rank magnitudes rather than mean performance gain.
+  - The hierarchical bootstrap directly targets the exact reported benchmark statistic (mean per-domain rho,
+    official 5-category macro-averaged ProteinGym rho, pooled metrics), jointly propagates both biological-unit
+    sampling variance and independent cross-architecture training-seed variance, and yields direct effect-size
+    95% confidence intervals alongside p-values.

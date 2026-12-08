@@ -142,11 +142,11 @@ def _load_or_compute_overall_pvalues(
     if 'ESM-MSR' not in vmap or len(vmap) < 2:
         return {}
     common_d = sorted(set.intersection(*(set(v.index) for v in vmap.values())))
-    d_cnt, s_w = make_domain_seed_draws(len(common_d), B=B, seed=seed, seed_counts=(3,))
+    d_cnt, _ = make_domain_seed_draws(len(common_d), B=B, seed=seed, seed_counts=(3,))
     rep_map: dict[str, np.ndarray] = {}
     for m, df_v in vmap.items():
         arr = df_v.reindex(common_d).to_numpy(float)
-        _, rep_map[m] = boot_domain_seeds(arr, B=B, counts=d_cnt, seed_weights=s_w if arr.shape[1] > 1 else None)
+        _, rep_map[m] = boot_domain_seeds(arr, B=B, seed=seed, counts=d_cnt, family=m)
     out = {}
     for m in vmap:
         if m == 'ESM-MSR':
@@ -743,11 +743,11 @@ Data completeness: Complete for all 9 benchmarked models (ProSST, ProteinMPNN, E
         if 'ESM-MSR' not in models_here or len(models_here) < 2:
             continue
         common_doms = sorted(set.intersection(*(set(vals_a[(sub_name, m)].index) for m in models_here)))
-        d_cnt, s_w = make_domain_seed_draws(len(common_doms), B=B, seed=301 + len(p_rows_a), seed_counts=(3,))
+        d_cnt, _ = make_domain_seed_draws(len(common_doms), B=B, seed=301 + len(p_rows_a), seed_counts=(3,))
         pt_map, rep_map = {}, {}
         for m in models_here:
             arr = vals_a[(sub_name, m)].reindex(common_doms).to_numpy(float)
-            pt_map[m], rep_map[m] = boot_domain_seeds(arr, B=B, counts=d_cnt, seed_weights=s_w if arr.shape[1] > 1 else None)
+            pt_map[m], rep_map[m] = boot_domain_seeds(arr, B=B, seed=301 + len(p_rows_a), counts=d_cnt, family=m)
         comps = [m for m in models_here if m != 'ESM-MSR']
         m_clean = len(comps)
         for comp in comps:
@@ -817,11 +817,11 @@ Statistical Test & Resampling Procedure:
         if 'ESM-MSR' not in models_here or len(models_here) < 2:
             continue
         common_doms = sorted(set.intersection(*(set(vals_b[(sub_name, m)].index) for m in models_here)))
-        d_cnt, s_w = make_domain_seed_draws(len(common_doms), B=B, seed=401 + len(p_rows_b), seed_counts=(3,))
+        d_cnt, _ = make_domain_seed_draws(len(common_doms), B=B, seed=401 + len(p_rows_b), seed_counts=(3,))
         pt_map, rep_map = {}, {}
         for m in models_here:
             arr = vals_b[(sub_name, m)].reindex(common_doms).to_numpy(float)
-            pt_map[m], rep_map[m] = boot_domain_seeds(arr, B=B, counts=d_cnt, seed_weights=s_w if arr.shape[1] > 1 else None)
+            pt_map[m], rep_map[m] = boot_domain_seeds(arr, B=B, seed=401 + len(p_rows_b), counts=d_cnt, family=m)
         comps = [m for m in models_here if m != 'ESM-MSR']
         m_clean = len(comps)
         for comp in comps:

@@ -10,24 +10,22 @@ Metric Tested:
 Statistical Test & Resampling Unit:
   Paired nonparametric bootstrap with joint mutation x replicate resampling (`mutation_x_seed`, B = 10,000),
   matching Figure 3a's plotted 95% error bars and pooled variant-level metric granularity:
-  individual mutations are resampled with replacement identically across all models, jointly resampling
-  replicates via Multinomial(n_s, 1/n_s) for multi-replicate models (3-seed transfer models, 3-iter Rosetta,
-  and 3-run ProteinMPNN).
+  individual mutations are resampled with replacement identically across all models, while multi-replicate models
+  (3-seed transfer models, 3-iter Rosetta, 3-run ProteinMPNN) draw independent per-architecture Multinomial(n_s, 1/n_s)
+  seed weights. Because curated literature thermostability sets are extremely sparse per protein (many proteins have
+  only 1–3 assayed mutations), mutation-level resampling is primary here; a conservative protein-cluster resampling
+  sensitivity analysis (`cluster_x_seed`) is reported alongside in `00_supplementary_figs/pvalues/figure3a_thermostability_protein_clusters_pvalues.csv`
+  and Supplementary Figure `_fig3a_thermostability_protein_clusters`.
 
-Hypotheses & P-Value Formulas:
+Hypotheses, Multiple-Testing Adjustment & Seed Variance:
   - pairwise: H0: rho_ESM-MSR <= rho_X vs H1 (one-sided): rho_ESM-MSR > rho_X (and two-sided !=).
   - iut_beats_all_clean: Berger (1982) Intersection-Union Test of ESM-MSR strictly beating all clean external comparators
     simultaneously within each dataset (p_IUT = max_j p_j; zero multiplicity penalty).
-  Exact Monte Carlo one-sided p-value (Phipson & Smyth, 2010):
-    p_one_sided_uncorrected = (1 + #{b : rho_ESM-MSR^(b) - rho_X^(b) <= 0}) / (B + 1),
-  minimum resolution 1 / (10,001) = 9.999e-05.
-
-Training Overlap & Auxiliary Multiple-Testing Adjustment (Holm-Bonferroni):
-  Models with documented training overlap from `leak_audit_matrix.csv` (GeoDDG-3D on all 8 sets; ESM3ΔG on
-  K2369, S2648, S8754, PTMUL) are flagged `excluded_training_overlap = True` and excluded from the clean
-  comparator family (their uncorrected p-values are still reported for transparency).
-  Auxiliary step-down Holm-Bonferroni adjustment is applied within each dataset across the m_clean clean external
-  comparators (m_clean = 7 on K2369, S2648, S8754, PTMUL; m_clean = 8 on Ssym, S461, S783, Q3421).
+  - Both step-down Holm-Bonferroni (`p_*_holm`) and standard Bonferroni (`p_*_bonf`) adjusted p-values are reported
+    within each dataset across the m_clean clean external comparators (m_clean = 7 on K2369, S2648, S8754, PTMUL;
+    m_clean = 8 on Ssym, S461, S783, Q3421).
+  - Cross-seed reproducibility SD (`seed_sd_msr`, `seed_sd_comparator`, ddof=1 across training seeds / runs) is
+    reported separately from bootstrap uncertainty (`se_boot`).
 
 Companion Point Metrics (No Additional Significance Testing):
 Columns `pearson_r_msr`, `pearson_r_comparator`, `rmse_msr`, and `rmse_comparator` report the

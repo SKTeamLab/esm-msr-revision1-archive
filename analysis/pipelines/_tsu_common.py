@@ -114,7 +114,8 @@ def diff_df(va: pd.Series | pd.DataFrame, vb: pd.Series | pd.DataFrame, both=Non
     return pd.DataFrame(da.to_numpy(dtype=float) - db.to_numpy(dtype=float), index=da.index)
 
 
-def boot_reps(values: pd.Series | pd.DataFrame, libs: list[str], counts: np.ndarray) -> np.ndarray:
+def boot_reps(values: pd.Series | pd.DataFrame, libs: list[str], counts: np.ndarray, *, family: str | None = None, seed: int = 17) -> np.ndarray:
+    from msr_analysis.stats import seed_weights_for_family
     df = values.to_frame() if isinstance(values, pd.Series) else values
     v = df.reindex(libs)
     ok = v.notna().any(axis=1).to_numpy()
@@ -126,7 +127,10 @@ def boot_reps(values: pd.Series | pd.DataFrame, libs: list[str], counts: np.ndar
         dom_per_seed = np.where((c @ fin) > 0, (c @ np.where(np.isfinite(V), V, 0.0)) / (c @ fin), np.nan)
     if n_seeds == 1:
         return dom_per_seed[:, 0]
-    seed_w = np.random.default_rng(17).multinomial(n_seeds, np.full(n_seeds, 1.0 / n_seeds), size=len(counts)).astype(float) / n_seeds
+    if family is not None:
+        seed_w = seed_weights_for_family(family, n_seeds, len(counts), base_seed=seed)
+    else:
+        seed_w = np.random.default_rng(seed).multinomial(n_seeds, np.full(n_seeds, 1.0 / n_seeds), size=len(counts)).astype(float) / n_seeds
     return np.nansum(dom_per_seed * seed_w, axis=1)
 
 

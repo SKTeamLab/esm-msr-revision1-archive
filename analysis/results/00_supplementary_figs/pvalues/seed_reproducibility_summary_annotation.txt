@@ -1,0 +1,33 @@
+Statistical Annotation: seed_reproducibility_summary.csv
+======================================================
+Purpose:
+  Consolidated reproducibility audit contrasting cross-seed standard deviation (`seed_sd`, sample SD with ddof=1
+  across independent training seeds / stochastic runs) against paired bootstrap uncertainty (`se_boot`, which
+  incorporates both domain/protein/mutation sampling and independent per-architecture seed resampling) across all
+  main-text benchmarks.
+
+Summary Across Benchmarks:
+  - ESM-MSR                     : median seed_sd = 0.00497, median pairwise se_boot = 0.02490, median ratio (seed_sd / se_boot) = 0.228 (n = 31 benchmark-metric cells)
+  - ESM-MSR (σ=0.25)            : median seed_sd = 0.00107, median pairwise se_boot = 0.00425, median ratio (seed_sd / se_boot) = 0.274 (n = 5 benchmark-metric cells)
+  - ESM-MSR (σ=0.5)             : median seed_sd = 0.00172, median pairwise se_boot = 0.00632, median ratio (seed_sd / se_boot) = 0.271 (n = 8 benchmark-metric cells)
+  - ESM-MSR (σ=0.75)            : median seed_sd = 0.00204, median pairwise se_boot = 0.01281, median ratio (seed_sd / se_boot) = 0.206 (n = 5 benchmark-metric cells)
+  - ESM-MSR (σ=1.0)             : median seed_sd = 0.00350, median pairwise se_boot = 0.01423, median ratio (seed_sd / se_boot) = 0.102 (n = 5 benchmark-metric cells)
+  - ESM-MSR WT-view             : median seed_sd = 0.00955, median pairwise se_boot = 0.04589, median ratio (seed_sd / se_boot) = 0.246 (n = 53 benchmark-metric cells)
+  - ESM-MSR ctx ctrl            : median seed_sd = 0.00543, median pairwise se_boot = 0.03116, median ratio (seed_sd / se_boot) = 0.170 (n = 10 benchmark-metric cells)
+  - ESM-MSR σ = 0.5 WT-view     : median seed_sd = 0.00311, median pairwise se_boot = 0.02313, median ratio (seed_sd / se_boot) = 0.223 (n = 48 benchmark-metric cells)
+  - ESM-MSR σ=0.5               : median seed_sd = 0.02581, median pairwise se_boot = 0.09369, median ratio (seed_sd / se_boot) = 0.242 (n = 10 benchmark-metric cells)
+  - Mutate Everything Stage 1   : median seed_sd = 0.01921, median pairwise se_boot = 0.03320, median ratio (seed_sd / se_boot) = 0.729 (n = 48 benchmark-metric cells)
+  - Mutate Everything Stage 2   : median seed_sd = 0.03624, median pairwise se_boot = 0.09021, median ratio (seed_sd / se_boot) = 0.404 (n = 10 benchmark-metric cells)
+  - MutateEverything            : median seed_sd = 0.00746, median pairwise se_boot = 0.02016, median ratio (seed_sd / se_boot) = 0.539 (n = 26 benchmark-metric cells)
+  - ProteinMPNN                 : median seed_sd = 0.00192, median pairwise se_boot = 0.04050, median ratio (seed_sd / se_boot) = 0.054 (n = 36 benchmark-metric cells)
+  - ProteinMPNN One-shot        : median seed_sd = 0.00400, median pairwise se_boot = 0.03383, median ratio (seed_sd / se_boot) = 0.150 (n = 48 benchmark-metric cells)
+  - Rosetta                     : median seed_sd = 0.00868, median pairwise se_boot = 0.04576, median ratio (seed_sd / se_boot) = 0.171 (n = 66 benchmark-metric cells)
+  - SPURS                       : median seed_sd = 0.01105, median pairwise se_boot = 0.02390, median ratio (seed_sd / se_boot) = 0.502 (n = 74 benchmark-metric cells)
+  - SPURS-multi                 : median seed_sd = 0.02667, median pairwise se_boot = 0.08865, median ratio (seed_sd / se_boot) = 0.310 (n = 10 benchmark-metric cells)
+  - ThermoMPNN                  : median seed_sd = 0.00921, median pairwise se_boot = 0.02570, median ratio (seed_sd / se_boot) = 0.325 (n = 74 benchmark-metric cells)
+  - ThermoMPNN-D                : median seed_sd = 0.04637, median pairwise se_boot = 0.08556, median ratio (seed_sd / se_boot) = 0.451 (n = 10 benchmark-metric cells)
+
+Interpretation:
+  Across benchmarks, training-seed variance (`seed_sd`) is consistently much smaller than biological unit-sampling
+  uncertainty (`se_boot`), demonstrating both high training reproducibility and why inference is anchored on
+  protein/domain/cluster-level resampling rather than seed-only tests.

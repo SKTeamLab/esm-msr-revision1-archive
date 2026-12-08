@@ -55,7 +55,7 @@ from msr_analysis.data import _align_id, load_frame
 from msr_analysis.final_runs import load_final_frame
 from msr_analysis.paths import BASE, FINAL_CTX, REFERENCE, atomic_to_csv, atomic_write_text, results_dir
 from msr_analysis.registry import MODELS, PER_PROTEIN, tsu_datasets
-from msr_analysis.stats import bonferroni, boot_pvalue, fmt_p, seed_sd
+from msr_analysis.stats import bonferroni, boot_pvalue, fmt_p, model_family_for_seed_pairing, seed_sd, seed_weights_for_family
 
 from . import base_parser, resolve_b
 from ._tsu_common import (
@@ -1779,10 +1779,11 @@ def _fast_epi_worker_draw(task) -> np.ndarray:
     rm_cache: dict = {}
     eval_cache: dict[tuple[str, int, str], list[float]] = {}
     out_row = np.full((len(models), len(metric_names)), np.nan, dtype=float)
-    for mi, (_disp, key, head) in enumerate(models):
+    for mi, (disp, key, head) in enumerate(models):
         s_list = seeds_by_key[key]
         ns = len(s_list)
-        sw = seed_weights_by_ns.get(ns, np.ones(ns, dtype=float))
+        fam = model_family_for_seed_pairing(key or disp)
+        sw = seed_weights_by_ns.get((fam, ns), seed_weights_by_ns.get(ns, np.ones(ns, dtype=float)))
         vals, weights = [], []
         for s, w_s in zip(s_list, sw):
             if w_s <= 0:
@@ -1928,13 +1929,20 @@ def _fast_boot_epistasis_models(
             sd_mat[mi, j] = seed_sd(seed_vals[:, j])
 
     rng = np.random.default_rng(seed)
+    fam_ns_pairs = sorted({
+        (model_family_for_seed_pairing(key or disp), len(seeds_by_key[key]))
+        for disp, key, _head in models
+    })
+    sw_by_fam_ns = {
+        (fam, ns): seed_weights_for_family(fam, ns, B, base_seed=seed) * float(ns)
+        for fam, ns in fam_ns_pairs if ns > 1
+    }
     tasks = []
-    ordered_ns = [3] + [ns for ns in distinct_ns if ns not in (0, 1, 3)]
-    for _ in range(B):
+    for b_i in range(B):
         cnt = rng.multinomial(n_libs, np.full(n_libs, 1.0 / n_libs))
-        sw_map = {1: np.ones(1, dtype=float)}
-        for ns in ordered_ns:
-            sw_map[ns] = rng.multinomial(ns, np.full(ns, 1.0 / ns)).astype(float)
+        sw_map: dict = {1: np.ones(1, dtype=float)}
+        for (fam, ns), arr_w in sw_by_fam_ns.items():
+            sw_map[(fam, ns)] = arr_w[b_i]
         tasks.append((cnt, sw_map))
 
     _FAST_EPI_STATE.clear()

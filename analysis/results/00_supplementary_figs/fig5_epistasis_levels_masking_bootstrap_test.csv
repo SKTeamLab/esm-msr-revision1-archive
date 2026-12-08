@@ -1,93 +1,93 @@
 model,key,head,metric,value,lo,hi,se,seed_sd,n_seeds,n_doubles,n_domains,B,split
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,naive_rho,0.47909,0.33800,0.68765,0.10057,0.00860,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,beyond_rho,0.48731,0.34560,0.63883,0.07799,0.02224,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,pair_rho,0.61603,0.37904,0.85690,0.12822,0.03978,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,line_rho,0.39989,0.30234,0.56236,0.07159,0.01874,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_rank,0.16387,0.10355,0.28801,0.04979,0.00733,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag,0.19092,0.12221,0.33693,0.05771,0.00144,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag_pooled,0.19651,0.12556,0.33498,0.05347,0.00229,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag_gt0,0.29088,0.16839,0.43376,0.06937,0.01569,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,naive_rho_gt1,0.46427,0.29755,0.60290,0.07530,0.01893,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,beyond_rho_gt1,0.50723,0.33974,0.61456,0.06780,0.01848,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,pair_rho_gt1,0.65079,0.27441,0.83056,0.14094,0.06809,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,line_rho_gt1,0.37041,0.22846,0.49482,0.06790,0.01166,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_rank_gt1,0.23458,0.15253,0.32266,0.04317,0.01714,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag_gt1,0.36104,0.18682,0.50236,0.07952,0.01019,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag_pooled_gt1,0.39394,0.31874,0.46118,0.03670,0.00830,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,naive_rho_sub0,0.45453,0.28405,0.63775,0.09108,0.01591,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,beyond_rho_sub0,0.50635,0.33940,0.64063,0.07685,0.02366,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,pair_rho_sub0,0.61032,0.38247,0.82079,0.11197,0.00784,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,line_rho_sub0,0.42454,0.35044,0.55026,0.05027,0.02865,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_rank_sub0,0.20979,0.13365,0.32468,0.04964,0.01467,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag_sub0,0.27997,0.16646,0.41090,0.06281,0.01870,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag_pooled_sub0,0.31125,0.21859,0.41384,0.04929,0.00135,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,naive_rho,0.47495,0.35572,0.67014,0.09007,0.00402,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,beyond_rho,0.48170,0.35211,0.61486,0.06981,0.00131,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,pair_rho,0.64940,0.44612,0.86286,0.10900,0.01435,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,line_rho,0.37475,0.30466,0.50440,0.05195,0.01227,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_rank,0.13313,0.07959,0.23856,0.04247,0.01090,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag,0.14820,0.08230,0.29531,0.05699,0.00363,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag_pooled,0.15432,0.08405,0.28601,0.05242,0.00104,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag_gt0,0.26673,0.13391,0.40061,0.07016,0.00631,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,naive_rho_gt1,0.45375,0.29999,0.61595,0.07781,0.01742,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,beyond_rho_gt1,0.49672,0.38083,0.60261,0.05419,0.01351,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,pair_rho_gt1,0.62658,0.36297,0.83521,0.11516,0.02931,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,line_rho_gt1,0.35937,0.23896,0.46941,0.05748,0.00999,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_rank_gt1,0.22933,0.15268,0.32358,0.04285,0.00773,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag_gt1,0.33489,0.18619,0.46243,0.07002,0.02293,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag_pooled_gt1,0.36919,0.29244,0.42959,0.03563,0.01820,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,naive_rho_sub0,0.45612,0.32019,0.62280,0.07667,0.01403,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,beyond_rho_sub0,0.50131,0.37017,0.61105,0.06326,0.00664,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,pair_rho_sub0,0.62897,0.40419,0.84425,0.10962,0.00103,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,line_rho_sub0,0.37994,0.31067,0.49150,0.04615,0.00456,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_rank_sub0,0.16415,0.10286,0.26012,0.04070,0.00442,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag_sub0,0.24662,0.12321,0.37569,0.06570,0.00160,3,12455,13,10000,test
-ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag_pooled_sub0,0.24980,0.15642,0.35254,0.04999,0.01070,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,naive_rho,0.44650,0.31085,0.69455,0.11196,0.03407,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,beyond_rho,0.50249,0.39644,0.61544,0.05767,0.01801,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,pair_rho,0.68403,0.51541,0.81831,0.07968,0.01685,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,line_rho,0.35878,0.24479,0.52362,0.07727,0.01117,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_rank,0.17588,0.09732,0.31856,0.06180,0.01089,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag,0.21565,0.14266,0.37630,0.06455,0.01664,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag_pooled,0.21455,0.14200,0.37135,0.06004,0.01366,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag_gt0,0.28328,0.16414,0.46758,0.08259,0.02059,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,naive_rho_gt1,0.46704,0.32356,0.64363,0.07965,0.01565,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,beyond_rho_gt1,0.47956,0.37337,0.61573,0.05968,0.01569,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,pair_rho_gt1,0.60745,0.37124,0.83666,0.11839,0.01085,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,line_rho_gt1,0.41680,0.32322,0.50369,0.04601,0.02346,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_rank_gt1,0.27026,0.17927,0.38169,0.05124,0.01147,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag_gt1,0.38231,0.21816,0.54016,0.08385,0.01867,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag_pooled_gt1,0.41892,0.33267,0.50801,0.04569,0.00548,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,naive_rho_sub0,0.48640,0.35743,0.66085,0.07736,0.01690,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,beyond_rho_sub0,0.52135,0.40773,0.64036,0.05938,0.01167,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,pair_rho_sub0,0.65829,0.50416,0.82062,0.07864,0.01966,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,line_rho_sub0,0.41710,0.34821,0.50643,0.03961,0.01870,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_rank_sub0,0.22069,0.14485,0.33370,0.04910,0.00540,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag_sub0,0.28368,0.16167,0.44922,0.07776,0.02282,3,12455,13,10000,test
-ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag_pooled_sub0,0.32734,0.21907,0.45873,0.06167,0.01775,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,naive_rho,0.42918,0.32463,0.62180,0.08590,0.01803,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,beyond_rho,0.43136,0.33378,0.53954,0.05070,0.02125,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,pair_rho,0.62307,0.48827,0.82204,0.08133,0.04201,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,line_rho,0.25796,0.13904,0.41130,0.07646,0.04215,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,naive_rho,0.47909,0.33686,0.68713,0.10003,0.00860,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,beyond_rho,0.48731,0.34451,0.63876,0.07755,0.02224,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,pair_rho,0.61603,0.37544,0.85606,0.12884,0.03978,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,line_rho,0.39989,0.30297,0.56567,0.07097,0.01874,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_rank,0.16387,0.10357,0.28593,0.04931,0.00733,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag,0.19092,0.12192,0.33450,0.05682,0.00144,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag_pooled,0.19651,0.12596,0.33273,0.05259,0.00229,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag_gt0,0.29088,0.16883,0.42897,0.06820,0.01569,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,naive_rho_gt1,0.46427,0.29822,0.60381,0.07607,0.01893,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,beyond_rho_gt1,0.50723,0.33720,0.61356,0.06827,0.01848,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,pair_rho_gt1,0.65079,0.26436,0.83119,0.14101,0.06809,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,line_rho_gt1,0.37041,0.22552,0.49397,0.06807,0.01166,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_rank_gt1,0.23458,0.15052,0.32182,0.04293,0.01714,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag_gt1,0.36104,0.18137,0.49710,0.07915,0.01019,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag_pooled_gt1,0.39394,0.31689,0.46015,0.03632,0.00830,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,naive_rho_sub0,0.45453,0.28121,0.63702,0.09080,0.01591,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,beyond_rho_sub0,0.50635,0.33592,0.63679,0.07695,0.02366,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,pair_rho_sub0,0.61032,0.38059,0.82095,0.11206,0.00784,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,line_rho_sub0,0.42454,0.34838,0.55208,0.05039,0.02865,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_rank_sub0,0.20979,0.13349,0.32286,0.04907,0.01467,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag_sub0,0.27997,0.16549,0.40666,0.06190,0.01870,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p0,epi,cell_mag_pooled_sub0,0.31125,0.21775,0.41279,0.04870,0.00135,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,naive_rho,0.47495,0.35569,0.66704,0.08924,0.00402,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,beyond_rho,0.48170,0.35084,0.61285,0.06927,0.00131,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,pair_rho,0.64940,0.44694,0.85337,0.10829,0.01435,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,line_rho,0.37475,0.30418,0.50657,0.05181,0.01227,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_rank,0.13313,0.07984,0.23854,0.04202,0.01090,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag,0.14820,0.08273,0.29361,0.05603,0.00363,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag_pooled,0.15432,0.08402,0.28504,0.05159,0.00104,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag_gt0,0.26673,0.13427,0.39866,0.06957,0.00631,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,naive_rho_gt1,0.45375,0.30258,0.61328,0.07795,0.01742,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,beyond_rho_gt1,0.49672,0.38171,0.60200,0.05414,0.01351,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,pair_rho_gt1,0.62658,0.36432,0.83271,0.11535,0.02931,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,line_rho_gt1,0.35937,0.23919,0.46966,0.05769,0.00999,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_rank_gt1,0.22933,0.15251,0.32275,0.04281,0.00773,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag_gt1,0.33489,0.18581,0.45974,0.06961,0.02293,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag_pooled_gt1,0.36919,0.29137,0.42921,0.03536,0.01820,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,naive_rho_sub0,0.45612,0.32041,0.62064,0.07628,0.01403,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,beyond_rho_sub0,0.50131,0.36820,0.61040,0.06303,0.00664,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,pair_rho_sub0,0.62897,0.40220,0.83662,0.10921,0.00103,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,line_rho_sub0,0.37994,0.31228,0.49466,0.04644,0.00456,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_rank_sub0,0.16415,0.10226,0.25871,0.04022,0.00442,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag_sub0,0.24662,0.12350,0.37633,0.06503,0.00160,3,12455,13,10000,test
+ESM-MSR p0 · 1/2(~WT_AB+WT_AB) − WT_A − WT_B,p0,ctx,cell_mag_pooled_sub0,0.24980,0.15480,0.35156,0.04952,0.01070,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,naive_rho,0.44650,0.31056,0.69321,0.11086,0.03407,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,beyond_rho,0.50249,0.39574,0.61580,0.05743,0.01801,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,pair_rho,0.68403,0.51295,0.81498,0.07991,0.01685,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,line_rho,0.35878,0.24503,0.52310,0.07606,0.01117,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_rank,0.17588,0.09697,0.31747,0.06106,0.01089,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag,0.21565,0.14258,0.37504,0.06344,0.01664,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag_pooled,0.21455,0.14163,0.36765,0.05897,0.01366,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag_gt0,0.28328,0.16365,0.46574,0.08141,0.02059,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,naive_rho_gt1,0.46704,0.31884,0.63981,0.07985,0.01565,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,beyond_rho_gt1,0.47956,0.37355,0.61291,0.05927,0.01569,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,pair_rho_gt1,0.60745,0.37795,0.82901,0.11614,0.01085,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,line_rho_gt1,0.41680,0.32228,0.50505,0.04603,0.02346,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_rank_gt1,0.27026,0.17656,0.37970,0.05110,0.01147,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag_gt1,0.38231,0.21371,0.53753,0.08337,0.01867,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag_pooled_gt1,0.41892,0.33132,0.50849,0.04539,0.00548,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,naive_rho_sub0,0.48640,0.35835,0.65911,0.07687,0.01690,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,beyond_rho_sub0,0.52135,0.40935,0.63908,0.05914,0.01167,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,pair_rho_sub0,0.65829,0.50833,0.81883,0.07819,0.01966,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,line_rho_sub0,0.41710,0.34956,0.50692,0.03923,0.01870,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_rank_sub0,0.22069,0.14484,0.33140,0.04842,0.00540,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag_sub0,0.28368,0.16138,0.44608,0.07681,0.02282,3,12455,13,10000,test
+ESM-MSR p1 (independent masking) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1,epi,cell_mag_pooled_sub0,0.32734,0.21654,0.45558,0.06095,0.01775,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,naive_rho,0.42918,0.32446,0.62105,0.08547,0.01803,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,beyond_rho,0.43136,0.33494,0.54149,0.05045,0.02125,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,pair_rho,0.62307,0.48594,0.81445,0.07948,0.04201,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,line_rho,0.25796,0.14072,0.41026,0.07601,0.04215,3,12455,13,10000,test
 ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_rank,0.00000,0.00000,0.00000,0.00000,0.00000,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag,-0.00022,-0.05908,0.05643,0.02874,0.00479,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag_pooled,-0.00895,-0.05528,0.04871,0.02570,0.00845,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag_gt0,-0.04920,-0.06657,0.02312,0.02220,0.00770,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,naive_rho_gt1,0.40883,0.23189,0.56024,0.08204,0.04594,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,beyond_rho_gt1,0.41815,0.24796,0.54777,0.07393,0.02857,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,pair_rho_gt1,0.59402,0.38070,0.80556,0.10909,0.02107,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,line_rho_gt1,0.27390,0.11262,0.40773,0.07531,0.04449,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag,-0.00022,-0.05431,0.05741,0.02777,0.00479,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag_pooled,-0.00895,-0.05221,0.04914,0.02492,0.00845,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag_gt0,-0.04920,-0.06700,0.02288,0.02222,0.00770,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,naive_rho_gt1,0.40883,0.22715,0.55777,0.08281,0.04594,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,beyond_rho_gt1,0.41815,0.24359,0.54339,0.07419,0.02857,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,pair_rho_gt1,0.59402,0.37973,0.80282,0.10855,0.02107,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,line_rho_gt1,0.27390,0.10815,0.40817,0.07594,0.04449,3,12455,13,10000,test
 ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_rank_gt1,0.00000,0.00000,0.00000,0.00000,0.00000,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag_gt1,0.01918,-0.03500,0.08606,0.03060,0.02857,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag_pooled_gt1,0.01907,-0.03813,0.11249,0.03828,0.01298,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,naive_rho_sub0,0.43262,0.29722,0.58401,0.07267,0.01885,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,beyond_rho_sub0,0.46173,0.30353,0.58163,0.07086,0.01730,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,pair_rho_sub0,0.55801,0.38244,0.80062,0.10117,0.03549,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,line_rho_sub0,0.27375,0.19290,0.36555,0.04306,0.04227,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag_gt1,0.01918,-0.03388,0.08794,0.03056,0.02857,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag_pooled_gt1,0.01907,-0.03744,0.11364,0.03817,0.01298,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,naive_rho_sub0,0.43262,0.29701,0.58098,0.07219,0.01885,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,beyond_rho_sub0,0.46173,0.30373,0.57812,0.07077,0.01730,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,pair_rho_sub0,0.55801,0.38157,0.79312,0.09991,0.03549,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,line_rho_sub0,0.27375,0.19220,0.36567,0.04291,0.04227,3,12455,13,10000,test
 ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_rank_sub0,0.00000,0.00000,0.00000,0.00000,0.00000,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag_sub0,-0.04582,-0.07127,0.02413,0.02416,0.00237,3,12455,13,10000,test
-ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag_pooled_sub0,-0.04234,-0.06532,0.03191,0.02485,0.00873,3,12455,13,10000,test
-−dG_add,neg_dg_add,epi,naive_rho,0.64196,0.51324,0.72858,0.05338,,1,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag_sub0,-0.04582,-0.06962,0.02387,0.02385,0.00237,3,12455,13,10000,test
+ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,cell_mag_pooled_sub0,-0.04234,-0.06265,0.03252,0.02446,0.00873,3,12455,13,10000,test
+−dG_add,neg_dg_add,epi,naive_rho,0.64196,0.51387,0.72962,0.05313,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,beyond_rho,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,pair_rho,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,line_rho,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
@@ -95,14 +95,14 @@ ESM-MSR p1 (masked marginal MT) · 1/2(MT_AB+WT_AB) − WT_A − WT_B,p1m,epi,ce
 −dG_add,neg_dg_add,epi,cell_mag,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,cell_mag_pooled,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,cell_mag_gt0,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
-−dG_add,neg_dg_add,epi,naive_rho_gt1,0.11885,-0.02484,0.33402,0.09176,,1,12455,13,10000,test
+−dG_add,neg_dg_add,epi,naive_rho_gt1,0.11885,-0.02523,0.33079,0.09177,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,beyond_rho_gt1,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,pair_rho_gt1,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,line_rho_gt1,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,cell_rank_gt1,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,cell_mag_gt1,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,cell_mag_pooled_gt1,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
-−dG_add,neg_dg_add,epi,naive_rho_sub0,0.23160,0.15842,0.38626,0.05868,,1,12455,13,10000,test
+−dG_add,neg_dg_add,epi,naive_rho_sub0,0.23160,0.15631,0.38304,0.05813,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,beyond_rho_sub0,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,pair_rho_sub0,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
 −dG_add,neg_dg_add,epi,line_rho_sub0,0.00000,0.00000,0.00000,0.00000,,1,12455,13,10000,test
