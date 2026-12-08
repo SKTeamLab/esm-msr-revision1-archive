@@ -1,13 +1,13 @@
 """Shared canonical MegaScale (`mega_splits`) model prediction loaders for SI reproductions
 of Main Figures 3 and 4.
 
-Loads canonical `mega_splits`-trained transfer models (`FINAL_p0_mega`, `me_mega_st1`/`st2`,
-`thermompnn_mega`, `spurs_mega`, 3 seeds each) while keeping split-invariant zero-shot
-(`ProSST`, `ProteinMPNN`, `ESM3-small-open`) and externally supervised (`GeoDDG-3D`,
+Loads canonical `mega_splits`-trained transfer models (`FINAL_p0_mega` at σ = 1.0 and σ = 0.5,
+`me_mega_st1`/`st2`, `thermompnn_mega`, `spurs_mega`, 3 seeds each) while keeping split-invariant
+zero-shot (`ProSST`, `ProteinMPNN`, `ESM3-small-open`) and externally supervised (`GeoDDG-3D`,
 `Rosetta`, `ESM3ΔG`) baselines identical to the main text.
 
-Explicitly removes `msrp0@0.5:*` from loaded frames so Homology-Restricted σ = 0.5
-predictions can never leak into canonical MegaScale split figures.
+Explicitly replaces `msrp0@0.5:*` with canonical `FINAL_p0_mega` σ = 0.5 predictions so
+Homology-Restricted σ = 0.5 predictions can never leak into canonical MegaScale split figures.
 """
 from __future__ import annotations
 
@@ -22,11 +22,17 @@ from msr_analysis.paths import (
     FINAL_MGNIFY,
     FINAL_PGYM_WT,
     MEGA_RAW,
+    MSR_ROOT,
     P0,
     TASKS,
     results_dir,
     runner_folder,
 )
+
+FINAL_PGYM_COMB = MSR_ROOT / 'final_pgym_comb'
+FINAL_PGYM_WT_S05 = MSR_ROOT / 'final_pgym_wt_sigma0.5'
+FINAL_PGYM_COMB_S05 = MSR_ROOT / 'final_pgym_comb_sigma0.5'
+FINAL_MGNIFY_S05 = MSR_ROOT / 'final_mgnify_sigma0.5'
 
 PARENT = D.PARENT
 SEEDS = (1, 2, 3)
@@ -89,12 +95,25 @@ def _align_id(target_ids: np.ndarray, src_ids: np.ndarray, vals: np.ndarray) -> 
     return s.reindex(pd.Index(target_ids, dtype=object)).to_numpy(dtype=float)
 
 
-def _mega_msr_file(ds: str, seed: int) -> Path:
+def _mega_msr_file(ds: str, seed: int, sigma: float = 1.0) -> Path:
     base = P0 / runner_folder(ds) / 'final_checkpoints' / 'FINAL_p0_mega' / f's{seed}'
-    p = base / 'best.ckpt_sigma1.0_unmasked_predictions.csv'
+    s_tag = '1.0' if abs(sigma - 1.0) < 1e-6 else f'{sigma:g}'
+    p = base / f'best.ckpt_sigma{s_tag}_unmasked_predictions.csv'
     if not p.exists():
-        p = base / 'best.ckpt_sigma1.0_skip_reverse_unmasked_predictions.csv'
+        p = base / f'best.ckpt_sigma{s_tag}_skip_reverse_unmasked_predictions.csv'
     return p
+
+
+def add_mega_sigma05_to_frame(ds: str, fr: D.Frame) -> D.Frame:
+    """Return a copy of Frame ``fr`` with canonical `FINAL_p0_mega` σ = 0.5 added under `msrp0@0.5:*`."""
+    preds = {k: v for k, v in fr.preds.items() if not k.startswith('msrp0@0.5')}
+    target_ds = PARENT.get(ds, ds)
+    msr05_files = [_mega_msr_file(ds, sd, sigma=0.5) for sd in SEEDS]
+    if not all(p.exists() for p in msr05_files) and target_ds != ds:
+        msr05_files = [_mega_msr_file(target_ds, sd, sigma=0.5) for sd in SEEDS]
+    if all(p.exists() for p in msr05_files):
+        D.add_msr_family_preds(preds, fr.spine, 'msrp0@0.5', msr05_files, compute_epi=True)
+    return D.Frame(name=fr.name, spine=fr.spine, preds=preds, notes=dict(fr.notes))
 
 
 def _load_mega_me_on_frame(ds: str, sp: pd.DataFrame) -> dict[str, np.ndarray]:
@@ -162,16 +181,21 @@ def load_mega_ext_frame(ds: str, *, holdout_clean: bool = False) -> D.Frame:
     ids = sp['id'].to_numpy(dtype=object)
     preds = {k: v for k, v in fr.preds.items() if not k.startswith('msrp0@0.5')}
 
-    # 1. ESM-MSR (FINAL_p0_mega, σ = 1.0)
+    # 1. ESM-MSR (FINAL_p0_mega, σ = 1.0 and σ = 0.5)
     for k in list(preds):
-        if k.startswith('msrp0:') or k == 'msrp0':
+        if k.startswith('msrp0:') or k == 'msrp0' or k.startswith('msrp0@0.5'):
             preds.pop(k, None)
     target_ds = PARENT.get(ds_load, ds_load)
-    msr_files = [_mega_msr_file(ds_load, sd) for sd in SEEDS]
+    msr_files = [_mega_msr_file(ds_load, sd, sigma=1.0) for sd in SEEDS]
     if not all(p.exists() for p in msr_files) and target_ds != ds_load:
-        msr_files = [_mega_msr_file(target_ds, sd) for sd in SEEDS]
+        msr_files = [_mega_msr_file(target_ds, sd, sigma=1.0) for sd in SEEDS]
     if all(p.exists() for p in msr_files):
         D.add_msr_family_preds(preds, sp, 'msrp0', msr_files, compute_epi=True)
+    msr05_files = [_mega_msr_file(ds_load, sd, sigma=0.5) for sd in SEEDS]
+    if not all(p.exists() for p in msr05_files) and target_ds != ds_load:
+        msr05_files = [_mega_msr_file(target_ds, sd, sigma=0.5) for sd in SEEDS]
+    if all(p.exists() for p in msr05_files):
+        D.add_msr_family_preds(preds, sp, 'msrp0@0.5', msr05_files, compute_epi=True)
 
     # 2. Mutate Everything (me_mega_st1 / st2)
     for k in ('me1', 'me2', 'me1+', 'me2+', 'me2:epi'):
@@ -223,20 +247,42 @@ def load_mega_ext_frame(ds: str, *, holdout_clean: bool = False) -> D.Frame:
     return D.Frame(name=f'{ds_load}:mega', spine=sp, preds=preds, notes=dict(fr.notes))
 
 
+def _pgym_msr_per_dms(dms_ids: list[str], has_multi_map: dict[str, bool], *, sigma: float = 1.0, force_wt: bool = False) -> pd.DataFrame:
+    """Compute per-assay (n_assays x 3 seeds) Spearman's ρ for canonical `FINAL_p0_mega` at σ ∈ {1.0, 0.5}.
+
+    When ``force_wt=False``, uses Dual-view ``combined_pred`` on multi-mutant assays (falling back to WT-view
+    only if a multi-mutant file does not exist) and ``wt_lora_pred`` on singles-only assays.
+    """
+    wt_root = (FINAL_PGYM_WT if abs(sigma - 1.0) < 1e-6 else FINAL_PGYM_WT_S05) / 'FINAL_p0_mega'
+    cb_root = (FINAL_PGYM_COMB if abs(sigma - 1.0) < 1e-6 else FINAL_PGYM_COMB_S05) / 'FINAL_p0_mega'
+    mat = np.full((len(dms_ids), len(SEEDS)), np.nan, dtype=float)
+    for i, dms in enumerate(dms_ids):
+        use_comb = (not force_wt) and has_multi_map[dms]
+        for j, sd in enumerate(SEEDS):
+            p = (cb_root / f's{sd}' / f'{dms}.csv') if use_comb else (wt_root / f's{sd}' / f'{dms}.csv')
+            col = 'combined_pred' if use_comb else 'wt_lora_pred'
+            if not p.exists():
+                continue
+            d = pd.read_csv(p, usecols=['DMS_score', col])
+            mat[i, j] = PG._safe_rho(d[col].to_numpy(float), d['DMS_score'].to_numpy(float))
+    return pd.DataFrame(mat, index=dms_ids, columns=[f's{s}' for s in SEEDS])
+
+
 def load_mega_pgym_per_dms(dms_ids: list[str]) -> dict[str, pd.DataFrame]:
     """Compute per-assay (n_assays x 3 seeds) Spearman's ρ tables for canonical mega_splits transfer models.
 
-    Singles assays use singles-trained versions; multi-mutant assays use doubles-trained versions,
-    EXCEPT ESM-MSR (`FINAL_p0_mega`) which only has WT-view (`final_pgym_wt/FINAL_p0_mega`) on disk.
+    Singles assays use singles-trained versions; multi-mutant assays use doubles-trained / Dual-view versions
+    for all transfer models (including ESM-MSR at σ = 1.0 and σ = 0.5). Also returns WT-view variants
+    `'ESM-MSR (WT)'` and `'ESM-MSR σ=0.5 (WT)'` for the Panel c LoRA-scale sweep.
     """
     out: dict[str, pd.DataFrame] = {}
     has_multi_map = {d: PG.assay_has_multi(d)[0] for d in dms_ids}
 
-    # 1. ESM-MSR (FINAL_p0_mega, WT-view only; Dual-view multi-mutant missing)
-    df_msr = PG.load_final_pgym_seeds(
-        family='FINAL_p0_mega', mode='wt', sigma=1.0, dms_ids=dms_ids, heldout=False,
-    )
-    out['ESM-MSR'] = df_msr
+    # 1. ESM-MSR (FINAL_p0_mega, σ = 1.0 and σ = 0.5, Dual-view on multi + WT-view for Panel c)
+    out['ESM-MSR'] = _pgym_msr_per_dms(dms_ids, has_multi_map, sigma=1.0, force_wt=False)
+    out['ESM-MSR σ=0.5'] = _pgym_msr_per_dms(dms_ids, has_multi_map, sigma=0.5, force_wt=False)
+    out['ESM-MSR (WT)'] = _pgym_msr_per_dms(dms_ids, has_multi_map, sigma=1.0, force_wt=True)
+    out['ESM-MSR σ=0.5 (WT)'] = _pgym_msr_per_dms(dms_ids, has_multi_map, sigma=0.5, force_wt=True)
 
     # 2. Mutate Everything (me_mega_st1 on singles, me_mega_st2 on multi)
     #    IMPORTANT: `scores` in ME output is `-ddg_pred` (predicted score), NOT ground-truth DMS_score!
@@ -297,17 +343,30 @@ def load_mega_pgym_per_dms(dms_ids: list[str]) -> dict[str, pd.DataFrame]:
 def load_mega_pgym_assay_preds(dms_id: str, model: str, *, force_singles: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
     """Return ``(mutants, y, preds[3, n])`` for canonical mega_splits transfer model on a single PGym assay."""
     is_multi = (not force_singles) and PG.assay_has_multi(dms_id)[0]
-    if model == 'ESM-MSR':
-        paths = [FINAL_PGYM_WT / 'FINAL_p0_mega' / f's{sd}' / f'{dms_id}.csv' for sd in SEEDS]
-        if not all(p.exists() for p in paths):
+    if model in ('ESM-MSR', 'ESM-MSR σ=0.5'):
+        is_s05 = (model == 'ESM-MSR σ=0.5')
+        root = (
+            (FINAL_PGYM_COMB_S05 if is_s05 else FINAL_PGYM_COMB)
+            if is_multi
+            else (FINAL_PGYM_WT_S05 if is_s05 else FINAL_PGYM_WT)
+        ) / 'FINAL_p0_mega'
+        col = 'combined_pred' if is_multi else 'wt_lora_pred'
+        paths = [root / f's{sd}' / f'{dms_id}.csv' for sd in SEEDS]
+        existing = [p for p in paths if p.exists()]
+        if not existing:
             return None
-        d0 = pd.read_csv(paths[0], usecols=['mutant', 'DMS_score', 'wt_lora_pred'])
+        d0 = pd.read_csv(existing[0], usecols=['mutant', 'DMS_score', col])
         muts = d0['mutant'].astype(str).to_numpy(dtype=object)
         y = d0['DMS_score'].to_numpy(dtype=float)
-        arrs = [d0['wt_lora_pred'].to_numpy(dtype=float)]
-        for p in paths[1:]:
-            d = pd.read_csv(p, usecols=['mutant', 'wt_lora_pred'])
-            arrs.append(_align_id(muts, d['mutant'].astype(str).to_numpy(dtype=object), d['wt_lora_pred'].to_numpy(dtype=float)))
+        arrs = []
+        for p in paths:
+            if not p.exists():
+                arrs.append(np.full(len(muts), np.nan, dtype=float))
+            elif p == existing[0]:
+                arrs.append(d0[col].to_numpy(dtype=float))
+            else:
+                d = pd.read_csv(p, usecols=['mutant', col])
+                arrs.append(_align_id(muts, d['mutant'].astype(str).to_numpy(dtype=object), d[col].to_numpy(dtype=float)))
         return muts, y, np.vstack(arrs)
 
     if model == 'MutateEverything':

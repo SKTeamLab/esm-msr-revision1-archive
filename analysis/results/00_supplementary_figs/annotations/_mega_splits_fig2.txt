@@ -1,7 +1,7 @@
 Supplementary Figure — Canonical MegaScale Split (mega_splits) Recreation of Main Figure 2b–h
 ===============================================================================================
 
-Non-diagrammatic panels of Main Figure 2 (omitting the thermodynamic-cycle diagram 2a and right-hand explanatory cartoons of 2d–h) reproduced on the canonical MegaScale split (`mega_splits` test set: n = 16,923 double mutants with both constituent singles measured across 20 domains; B = 100 joint domain-cluster x replicate bootstrap).
+Non-diagrammatic panels of Main Figure 2 (omitting the thermodynamic-cycle diagram 2a and right-hand explanatory cartoons of 2d–h) reproduced on the canonical MegaScale split (`mega_splits` test set: n = 16,923 double mutants with both constituent singles measured across 20 domains; B = 1,000 joint domain-cluster x replicate bootstrap).
 
 a. Canonical MegaScale test doubles: label additive expectation ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B versus measured epistasis δΔΔG (unfolded-state floor y = -x and assay cutoff y = -x - 1 in red; unsaturated ΔG_add > 1 OLS fit in blue dashed with backward extrapolation dotted).
 b. Share of measured epistasis categories across ΔG_add bins (hatched: floor-influenced doubles with ΔG_add < 0, 41%; bottom: log-scale counts split by sign of singles' summed ΔΔG).

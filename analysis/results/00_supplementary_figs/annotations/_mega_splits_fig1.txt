@@ -1,7 +1,7 @@
 Supplementary Figure — Canonical MegaScale Split (mega_splits) Recreation of Main Figure 1b–d
 ===============================================================================================
 
-Non-diagrammatic panels of Main Figure 1 (panels b–d; architecture schematic 1a omitted) reproduced on the canonical MegaScale split (`mega_splits`, 28 test domains, 49,048 uncensored test variants) with all transfer models trained on `mega_splits` train (3 seeds each, averaged; B = 100 paired domain-cluster x replicate bootstrap).
+Non-diagrammatic panels of Main Figure 1 (panels b–d; architecture schematic 1a omitted) reproduced on the canonical MegaScale split (`mega_splits`, 28 test domains, 49,048 uncensored test variants) with all transfer models trained on `mega_splits` train (3 seeds each, averaged; B = 1,000 paired domain-cluster x replicate bootstrap).
 
 a. Mean per-domain Spearman's rho across stabilizing (ddG > 0, n = 8,791), destabilizing (ddG < 0, n = 40,257), and overall (horizontal bars, n = 49,048) test variants. Symbols below bars report one-sided paired bootstrap superiority of ESM-MSR over each comparator on overall rho (- = reference, * p < 0.05, ** p < 1e-2, *** p < 1e-3, **** p < 1e-4, ns p >= 0.05).
 b. Mean per-domain Rectified NDCG@96 across single mutants (n = 30,474), double mutants (n = 16,735), and overall (horizontal bars). Symbols below bars report one-sided paired bootstrap superiority of ESM-MSR on overall Rectified NDCG@96.

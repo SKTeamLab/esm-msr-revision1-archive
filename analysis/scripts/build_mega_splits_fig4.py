@@ -11,8 +11,10 @@ recreation of Main-Text Figure 4 (panels a–g).
   - Panels f, g (ProteinGym Activity: all held-out & enzymes): ProteinGym Activity assays
     strictly filtered against canonical `mega_splits` train + val (35 assays; enzymes subset).
 
-Flagged missing data:
-  - ESM-MSR σ = 0.5 (not evaluated for canonical `FINAL_p0_mega` checkpoint).
+Completeness:
+  - All 11 Main Figure 4 models are present (including canonical ESM-MSR σ = 0.5 WT-view).
+    On ProteinGym Activity, ESM-MSR σ = 0.5 covers 34/35 held-out assays (16/16 enzymes;
+    SCN5A_HUMAN_Glazer_2019 [2,016 aa] exceeds 20 GiB VRAM and awaits 32 GiB backfill).
 
 Usage:
     PYTHONPATH=src:analysis:analysis/scripts:. python analysis/scripts/build_mega_splits_fig4.py --B 100
@@ -46,12 +48,13 @@ from msr_analysis import style
 from msr_analysis.paths import atomic_to_csv, atomic_write_text, results_dir
 from pipelines import p09_screening as p09
 from pipelines._tsu_common import best_other, load_tsu_test_frame
-from _mega_splits_data import load_mega_ext_frame, load_mega_pgym_assay_preds, mega_heldout_ids
+from _mega_splits_data import add_mega_sigma05_to_frame, load_mega_ext_frame, load_mega_pgym_assay_preds, mega_heldout_ids
 
 
 def _compute_mega_asa_k96_bundle(B: int = 100, k: int = 96) -> dict:
     """Exact Main Fig 4a property-gain bundle on canonical `mega_splits` test (all 28 domains)."""
     fr, _ = load_tsu_test_frame('mega')
+    fr = add_mega_sigma05_to_frame('tsuboyama_mega_test', fr)
     sp = fr.spine
     single = (sp['use'] & (sp['n_mut'] == 1)).to_numpy()
     y = sp['y'].to_numpy(float)
@@ -59,7 +62,7 @@ def _compute_mega_asa_k96_bundle(B: int = 100, k: int = 96) -> dict:
     libs = sorted(np.unique(sp['group'].to_numpy()[single]))
     group = sp['group'].to_numpy()
     best, _ = best_other(fr)
-    cols = p09._single_columns(fr, best, include_sigma05=False)
+    cols = p09._single_columns(fr, best, include_sigma05=True)
     asa = feat['rel_ASA'].to_numpy(float)
     dh = feat['d_hydrophobicity'].to_numpy(float)
     pool = single & np.isfinite(asa) & np.isfinite(dh)
@@ -100,16 +103,16 @@ def _load_mega_pg_activity_frame() -> tuple[D.Frame, pd.DataFrame]:
     finally:
         p09.excluded = orig_excl
 
-    # Replace transfer models (msrp0:wt, me1, tmpnn, spurs) with canonical mega_splits versions
-    # and drop msrp0@0.5:wt (missing for canonical checkpoint)
+    # Replace transfer models (msrp0:wt, msrp0@0.5:wt, me1, tmpnn, spurs) with canonical mega_splits versions
     sp = fr_act.spine
-    preds = {k: v for k, v in fr_act.preds.items() if k != 'msrp0@0.5:wt'}
+    preds = dict(fr_act.preds)
     n_rows = len(sp)
     groups = sp['group'].astype(str).to_numpy()
     muts_all = sp['mut'].astype(str).to_numpy()
 
     for key_pred, mod_name in (
         ('msrp0:wt', 'ESM-MSR'),
+        ('msrp0@0.5:wt', 'ESM-MSR σ=0.5'),
         ('me1', 'MutateEverything'),
         ('tmpnn', 'ThermoMPNN'),
         ('spurs', 'SPURS'),
@@ -133,7 +136,7 @@ def _load_mega_pg_activity_frame() -> tuple[D.Frame, pd.DataFrame]:
 
 def build_mega_splits_fig4(B: int = 100) -> Path:
     specs = p09.build_family_specs('capped')
-    fams = [f for f in specs['fam_all'] if f not in ('msr05', 'msr_s05')]
+    fams = list(specs['fam_all'])
     fams_pg = [f for f in fams if f != 'geoddg']
     flab = specs['fam_label_singles']
 
@@ -142,10 +145,11 @@ def build_mega_splits_fig4(B: int = 100) -> Path:
 
     print(f'[mega_fig4] Computing Panels b, c (canonical mega_splits [no Cys] screening, B={B})...')
     fr_mega = D.load_frame('tsuboyama_mega_test', refresh=False)
+    fr_mega = add_mega_sigma05_to_frame('tsuboyama_mega_test', fr_mega)
     sp_m = fr_mega.spine.copy()
     is_cys = sp_m['mut'].astype(str).str.endswith('C').to_numpy()
     sp_m['use'] = sp_m['use'].to_numpy() & ~is_cys
-    fr_mega_nc = D.Frame('tsuboyama_mega_test_nocys', sp_m, {k: v for k, v in fr_mega.preds.items() if not k.startswith('msrp0@0.5')})
+    fr_mega_nc = D.Frame('tsuboyama_mega_test_nocys', sp_m, dict(fr_mega.preds))
     df_mega = p09.per_protein_curves('tsuboyama_mega_test', p09.KS_CURVE, 0.5, B, specs, mode='singles', fams=fams, fr=fr_mega_nc)
 
     print(f'[mega_fig4] Computing Panels d, e (Domainome held-out vs mega_splits train+val, B={B})...')
@@ -361,8 +365,8 @@ b, c. Canonical MegaScale (`mega_splits`) test set [no Cys] single-mutant virtua
 d, e. Domainome held-out (against `mega_splits` train + val) single-mutant virtual screening (n = {n_dom} of 522 domains retained): (d) hit rate (abundance > wild type), (e) P(at least one hit in top K).
 f, g. ProteinGym Activity held-out (against `mega_splits` train + val) single-mutant virtual screening: (f) all {len(all_act_ids)} held-out Activity assays (of 43 total), (g) {len(enz_act_ids)} held-out enzymes. A variant hurts when its activity is > 0.5 assay SD below measured WT (lower is better).
 
-Flagged Missing Data (Canonical MegaScale Split):
-  - ESM-MSR sigma = 0.5 WT-view is omitted from panels a–g because intermediate LoRA scales (sigma in {{0.25, 0.5, 0.75}}) were not evaluated for the canonical `mega_splits` checkpoint. All other models in Main Figure 4 (ProSST, ProteinMPNN, ESM3-small-open, ESM-MSR, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta, ESM3ΔG) are 100% present.
+Completeness Notes (Canonical MegaScale Split):
+  - All 11 Main Figure 4 models (ProSST, ProteinMPNN, ESM3-small-open, ESM-MSR, ESM-MSR sigma = 0.5, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta, ESM3ΔG) are 100% present across MegaScale (panels a–c), Domainome (panels d–e), and ProteinGym enzymes (panel g, 16/16). On panel f (all 35 held-out Activity assays), ESM-MSR sigma = 0.5 covers 34/35 assays (SCN5A_HUMAN_Glazer_2019 [2,016 aa] exceeds 20 GiB GPU VRAM and awaits 32 GiB backfill).
 """,
     )
     print(f'[mega_fig4] Saved {out_path}.{{png,pdf}}')
