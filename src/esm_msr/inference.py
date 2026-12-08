@@ -134,7 +134,7 @@ def parse_hparams_to_lora_config(hparams_path: str, sigma: float = 1.0) -> dict:
     return {
         'wt_config': wt_config,
         'mt_config': mt_config,
-        'adapter_mode': 'fused' if bool(hparams.get('shared_adapter', False)) else hparams.get('adapter_mode', 'dual'),
+        'adapter_mode': 'fused' if (bool(hparams.get('shared_adapter', False)) or bool(hparams.get('freeze_backbone', False))) else hparams.get('adapter_mode', 'dual'),
         'lora_mode': hparams.get('lora_mode', 'ensemble'),
         'calibration': calibration_from_hparams(hparams),
         'mask_strategy': ckpt_mask_strategy,
@@ -147,6 +147,8 @@ def parse_hparams_to_lora_config(hparams_path: str, sigma: float = 1.0) -> dict:
         'disable_calibration': bool(hparams.get('disable_calibration', False)),
         'mlp_head': bool(hparams.get('mlp_head', False)),
         'mlp_hidden_dim': int(hparams.get('mlp_hidden_dim', 512)),
+        'mlp_raw_output': bool(hparams.get('mlp_raw_output', False)),
+        'freeze_backbone': bool(hparams.get('freeze_backbone', False)),
     }
 
 

@@ -587,6 +587,8 @@ def main_(args):
         ckpt_disable_calibration = bool(parsed_config.get('disable_calibration', False))
         ckpt_mlp_head = bool(parsed_config.get('mlp_head', False))
         ckpt_mlp_hidden_dim = int(parsed_config.get('mlp_hidden_dim', 512))
+        ckpt_mlp_raw_output = bool(parsed_config.get('mlp_raw_output', False))
+        ckpt_freeze_backbone = bool(parsed_config.get('freeze_backbone', False))
         if args.sigma != 1:
             parsed_config['wt_config']['lora_alpha'] *= args.sigma
             parsed_config['mt_config']['lora_alpha'] *= args.sigma
@@ -621,6 +623,8 @@ def main_(args):
         ckpt_disable_calibration = False
         ckpt_mlp_head = False
         ckpt_mlp_hidden_dim = 512
+        ckpt_mlp_raw_output = False
+        ckpt_freeze_backbone = False
         lora_config = {'wt_config': wt_lora_config, 'mt_config': mt_lora_config, 'seed': args.seed}        
 
     if args.plddt_mode is not None:
@@ -633,7 +637,7 @@ def main_(args):
     eff_disable_calibration = bool(args.disable_calibration) or ckpt_disable_calibration
     model_dtype = torch.bfloat16 if args.dtype == 'bf16' else torch.float32
     eff_sigma = 0.0 if CHECKPOINT_STR == 'zeroshot' else float(args.sigma)
-    print(f"[MODEL] inference dtype = {args.dtype} ({model_dtype}), adapter_mode = {adapter_mode}, plddt_mode = {eff_plddt_mode}, sequence_only = {eff_sequence_only}, disable_calibration = {eff_disable_calibration}, mlp_head = {ckpt_mlp_head}")
+    print(f"[MODEL] inference dtype = {args.dtype} ({model_dtype}), adapter_mode = {adapter_mode}, plddt_mode = {eff_plddt_mode}, sequence_only = {eff_sequence_only}, disable_calibration = {eff_disable_calibration}, mlp_head = {ckpt_mlp_head}, mlp_raw_output = {ckpt_mlp_raw_output}, freeze_backbone = {ckpt_freeze_backbone}")
     for _wmsg in inference.warn_sigma_zero_settings(
         sigma=eff_sigma,
         disable_calibration=eff_disable_calibration,
@@ -675,6 +679,8 @@ def main_(args):
         disable_calibration=eff_disable_calibration,
         mlp_head=ckpt_mlp_head,
         mlp_hidden_dim=ckpt_mlp_hidden_dim,
+        mlp_raw_output=ckpt_mlp_raw_output,
+        freeze_backbone=ckpt_freeze_backbone,
     ).to(target_device)
 
     # ---------------------------------------------------------

@@ -109,6 +109,43 @@ TRAIN_SPECS: tuple[TrainSpec, ...] = (
         tag="sigmoid_mse",
         extra_args=("--reg_nll", "none", "--sigmoid_head", "--sigmoid_range", "-1.0", "5.0"),
     ),
+    TrainSpec(
+        family="FINAL_p0_frozen_nn",
+        worktree="wt-naive-ablations",
+        tag="frozen_nn",
+        extra_args=(
+            "--freeze_backbone",
+            "--mlp_head",
+            "--mlp_hidden_dim", "512",
+            "--mlp_raw_output",
+            "--shared_adapter",
+            "--disable_calibration",
+            "--tf_mix", "0.0",
+            "--plddt_mode", "one",
+            "--block_mask_wt", "0.0",
+            "--block_mask_mt", "0.0",
+            "--learning_rate", "1e-3",
+            "--wt_plateau_patience", "2",
+            "--mt_plateau_patience", "2",
+            "--num_epochs", "25",
+            "--mt_convergence_metric", "val_unmasked_rho_combined_avg",
+        ),
+    ),
+    TrainSpec(
+        family="FINAL_p1_naive_marg",
+        worktree="wt-naive-ablations",
+        tag="naive_marg",
+        extra_args=(
+            "--shared_adapter",
+            "--block_mask_wt", "1.0",
+            "--block_mask_mt", "1.0",
+            "--block_marginal_mt",
+            "--lambda_cond_mt", "0.0",
+            "--tf_mix", "0.0",
+            "--disable_calibration",
+            "--mt_convergence_metric", "val_rho_combined_avg",
+        ),
+    ),
 )
 
 SPEC_BY_FAMILY: dict[str, TrainSpec] = {s.family: s for s in TRAIN_SPECS}
@@ -132,11 +169,13 @@ class TrainTask:
         return SPEC_BY_FAMILY[self.family]
 
 
-def all_tasks() -> list[TrainTask]:
+def all_tasks(families: set[str] | None = None) -> list[TrainTask]:
     """Round-robin by seed (s1 across all families, then s2, then s3)."""
     out: list[TrainTask] = []
     for seed in SEEDS:
         for spec in TRAIN_SPECS:
+            if families is not None and spec.family not in families:
+                continue
             out.append(TrainTask(family=spec.family, seed=seed))
     return out
 
@@ -739,10 +778,11 @@ def run_tick(args: argparse.Namespace) -> bool:
         check_and_harvest_claims(state, probes)
 
         # Dispatch pending tasks across available slots (priority: fir -> subhak -> local)
+        fam_filter = {f.strip() for f in args.families.split(",") if f.strip()} if getattr(args, "families", None) else None
         claims = state["claims"]
         failures = state["failures"]
         pending = [
-            t for t in all_tasks()
+            t for t in all_tasks(fam_filter)
             if not is_task_done(t) and t.task_id not in claims and int(failures.get(t.task_id, 0)) < 2
         ]
 
@@ -768,7 +808,7 @@ def run_tick(args: argparse.Namespace) -> bool:
             save_state(state)
         print_status(state)
 
-        all_done = all(is_task_done(t) for t in all_tasks())
+        all_done = all(is_task_done(t) for t in all_tasks(fam_filter))
         return all_done
 
 
@@ -781,6 +821,7 @@ def main() -> int:
     for name in ("tick", "daemon", "harvest"):
         sp = sub.add_parser(name)
         sp.add_argument("--targets", type=str, default="fir,subhak,local")
+        sp.add_argument("--families", type=str, default=None, help="Optional comma-separated family filter")
         sp.add_argument("--fir_slots", type=int, default=8, help="Max total jobs in fir queue")
         sp.add_argument("--subhak_slots", type=int, default=4, help="Max total jobs on subhak gpu4")
         sp.add_argument("--local_slots", type=int, default=1, help="Max local RTX 5090 jobs (0 or 1; strict exclusivity)")

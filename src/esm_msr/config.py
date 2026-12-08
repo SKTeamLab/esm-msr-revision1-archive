@@ -159,6 +159,11 @@ def parse_arguments(argv=None) -> argparse.Namespace:
                            "2-layer MLP head (LayerNorm -> Linear -> GELU -> LayerNorm -> Linear -> 64) on ESM3's final transformer embeddings (default False).")
     arch.add_argument('--mlp_hidden_dim', type=int, default=512,
                       help="Hidden layer width of the 2-layer MLP regression probe when --mlp_head is enabled (default 512).")
+    arch.add_argument('--mlp_raw_output', action=argparse.BooleanOptionalAction, default=False,
+                      help="When --mlp_head is enabled, bypass log_softmax and read raw MLP score differences (out[mut] - out[wt]) directly as ddG (default False).")
+    arch.add_argument('--freeze_backbone', action=argparse.BooleanOptionalAction, default=False,
+                      help="Opt-in frozen-backbone ablation: do not inject LoRA adapters and freeze the entire ESM3 transformer, training only a single "
+                           "shared MLP probe head over frozen per-residue WT embeddings (requires --mlp_head; additive sum on multi-mutants; default False).")
 
     obj = parser.add_argument_group("Objective")
     obj.add_argument('--lambda_rank_wt', type=float, default=1.0)

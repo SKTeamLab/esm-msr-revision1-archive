@@ -72,10 +72,11 @@ class ESM3PredictorBase(nn.Module):
             return tensor
 
         target_model = active_model if active_model is not None else self.model
+        runner = target_model.model if hasattr(target_model, 'model') else target_model
         seq = _prepare_input(sequence_tokens, 2)
         if getattr(self, 'sequence_only', False):
             # Sequence-only ablation: omit structure tokens, coords, and pLDDT; let ESM3 apply its built-in defaults.
-            return target_model.model(
+            return runner(
                 sequence_tokens=seq,
                 structure_coords=None,
                 structure_tokens=None,
@@ -93,7 +94,7 @@ class ESM3PredictorBase(nn.Module):
         )
         if avg_plddt is not None:
             fwd_kwargs['average_plddt'] = avg_plddt
-        return target_model.model(**fwd_kwargs)
+        return runner(**fwd_kwargs)
 
 
 class _ScaleSource:
@@ -320,12 +321,17 @@ class MSRModel(ESM3PredictorBase):
             combined_mode: str = 'mean', per_mutation_bias: bool = True, tie_mt_scale: bool = False,
             native_cond_mt_input: bool = False, mask_native_cond_struct: bool = False,
             fused_antisymmetric: bool = False, epistasis_weight: float = 0.5,
-            disable_calibration: bool = False, mlp_head: bool = False, mlp_hidden_dim: int = 512
+            disable_calibration: bool = False, mlp_head: bool = False, mlp_hidden_dim: int = 512,
+            mlp_raw_output: bool = False, freeze_backbone: bool = False
         ):
         if (combined_mode or 'mean') != 'mean':
             raise AssertionError(f"combined_mode {combined_mode!r} was removed: the reported prediction is the mean of the two heads.")
         if lora_mode != 'ensemble':
             raise AssertionError(f"lora_mode {lora_mode!r} was removed: the MT head is always an ensemble partner of the WT head.")
+        if freeze_backbone:
+            if not mlp_head:
+                raise ValueError("freeze_backbone=True requires mlp_head=True so there are trainable readout parameters.")
+            adapter_mode = 'fused'
         # --native_cond_for_mt: the MT pass reads the WT pass's sequence on native_cond rows (native_cond_mt_batch). A
         # property of the trained model, not of the label alone: a run that only excludes those items keeps the
         # ordinary MT input.
@@ -336,6 +342,9 @@ class MSRModel(ESM3PredictorBase):
         self.disable_calibration = bool(disable_calibration)
         self.mlp_head = bool(mlp_head)
         self.mlp_hidden_dim = int(mlp_hidden_dim)
+        self.mlp_raw_output = bool(mlp_raw_output)
+        self.freeze_backbone = bool(freeze_backbone)
+        self._frozen_emb_cache: Dict[Any, torch.Tensor] = {}
         logging.info("Initializing ESM3 Base Model...")
         base_esm3 = ESM3_sm_open_v0()
         base_esm3.to(model_dtype)
@@ -386,10 +395,17 @@ class MSRModel(ESM3PredictorBase):
             if 'incl_sequence_head' in lora_config:
                 lora_config['incl_sequence_head'] = False
 
-        # 2. Add LoRAs using config
-        logging.info(f"Injecting Adapters (Mode: {self.adapter_mode.upper()} | Strategy: {self.lora_mode.upper()})...")
+        # 2. Add LoRAs using config (skipped when --freeze_backbone keeps ESM3 100% frozen)
         self.lora_config = lora_config
-        self.add_loras_to_esm3(**self.lora_config)
+        if self.freeze_backbone:
+            logging.info("Frozen-backbone mode (--freeze_backbone): skipping LoRA injection; freezing entire ESM3 backbone.")
+            for param in self.model.parameters():
+                param.requires_grad = False
+            self.peft_fused = self.model
+            self.wt_adapter_name = self.mt_adapter_name = "frozen"
+        else:
+            logging.info(f"Injecting Adapters (Mode: {self.adapter_mode.upper()} | Strategy: {self.lora_mode.upper()})...")
+            self.add_loras_to_esm3(**self.lora_config)
         
         # 3. Handle structure encoder dtype constraints
         if hasattr(self.model, 'base_model') and hasattr(self.model.base_model, '_structure_encoder'):
@@ -749,7 +765,7 @@ class MSRModel(ESM3PredictorBase):
         if self.training: raise AssertionError("forward_batch is for inference only. Use forward_partitioned for training.")
 
         wt_out = self.forward_partitioned(batch_in, pass_type='wt', cached_wt_esm3=cached_wt_esm3, mask_strategy=_per_pass(mask_strategy, 'wt'))
-        if not skip_reverse:
+        if not skip_reverse and not getattr(self, 'freeze_backbone', False):
             mt_out = self.forward_partitioned(batch_in, pass_type='mt', mask_strategy=_per_pass(mask_strategy, 'mt'))
         else:
             mt_out = wt_out
@@ -811,7 +827,10 @@ class MSRModel(ESM3PredictorBase):
                 head = self.mlp_head_fused
             else:
                 head = self.mlp_head_wt if pass_type == 'wt' else self.mlp_head_mt
-            raw = head(out.embeddings)
+            emb = out.embeddings if hasattr(out, 'embeddings') else out
+            raw = head(emb)
+            if getattr(self, 'mlp_raw_output', False):
+                return raw.float()
             return self._process_logits(raw.float())
         return self._process_logits(out.sequence_logits.float())
 
@@ -839,12 +858,35 @@ class MSRModel(ESM3PredictorBase):
         n = int(uniq.shape[0]) if uniq.shape[0] < R else R
         one = lambda t: None if t is None else t[0:1].expand(n, *([-1] * (t.ndim - 1)))
         if n < R:
-            out = self._get_esm3_outputs(uniq, one(coords), one(struct_tokens), one(plddt), active_model=active_model)
-            logits = self._logits_from_esm3_output(out, pass_type)
+            if getattr(self, 'freeze_backbone', False):
+                emb = None
+                cache_key = None
+                if n == 1:
+                    c_sig = float(coords[0, 0, 0, 0].item()) if (coords is not None and coords.numel() > 0 and torch.isfinite(coords[0, 0, 0, 0])) else 0.0
+                    cache_key = (uniq[0].detach().cpu().numpy().tobytes(), round(c_sig, 4))
+                    emb = self._frozen_emb_cache.get(cache_key)
+                if emb is None:
+                    with torch.no_grad():
+                        out = self._get_esm3_outputs(uniq, one(coords), one(struct_tokens), one(plddt), active_model=active_model)
+                        emb = out.embeddings.detach()
+                    if cache_key is not None and len(self._frozen_emb_cache) < 512:
+                        self._frozen_emb_cache[cache_key] = emb.to('cpu', dtype=torch.bfloat16)
+                else:
+                    emb = emb.to(device=seqs.device)
+                logits = self._logits_from_esm3_output(emb, pass_type)
+            else:
+                out = self._get_esm3_outputs(uniq, one(coords), one(struct_tokens), one(plddt), active_model=active_model)
+                logits = self._logits_from_esm3_output(out, pass_type)
             row = logits[inv, read_pos]
         else:
-            out = self._get_esm3_outputs(seqs, one(coords), one(struct_tokens), one(plddt), active_model=active_model)
-            logits = self._logits_from_esm3_output(out, pass_type)
+            if getattr(self, 'freeze_backbone', False):
+                with torch.no_grad():
+                    out = self._get_esm3_outputs(seqs, one(coords), one(struct_tokens), one(plddt), active_model=active_model)
+                    emb = out.embeddings.detach()
+                logits = self._logits_from_esm3_output(emb, pass_type)
+            else:
+                out = self._get_esm3_outputs(seqs, one(coords), one(struct_tokens), one(plddt), active_model=active_model)
+                logits = self._logits_from_esm3_output(out, pass_type)
             row = logits[torch.arange(R, device=seqs.device), read_pos]
         return row[:, self.canonical_idx_tensor] - row.gather(1, wt_at_read.view(-1, 1))
 
@@ -1089,7 +1131,7 @@ class MSRModel(ESM3PredictorBase):
             def _dense_chunk(start_idx, end_idx):
                 curr_B = end_idx - start_idx
 
-                if skip_reverse and cached_wt_esm3 is not None:
+                if (skip_reverse or getattr(self, 'freeze_backbone', False)) and cached_wt_esm3 is not None:
                     # WT-only cached path: the WT pass is served entirely from
                     # the cached logits, so neither dense sequence tensor is
                     # ever read. Skip the O(B) clones and the per-row
@@ -1259,7 +1301,10 @@ class MSRModel(ESM3PredictorBase):
             else:
                 wt_cache = compute_cache(wt_state_reqs, active_wt, label=f'wt-L{_L}', pass_type='wt')
 
-            if not skip_reverse:
+            if not skip_reverse and getattr(self, 'freeze_backbone', False):
+                unsummed_llr_mt = unsummed_llr_wt.clone()
+                mt_cache = {}
+            elif not skip_reverse:
                 if mask_mt is None:
                     use_wt_for_mt = bool(is_native_cond and getattr(self, 'native_cond_mt_input', False))
                     def _dense_mt_chunk(start_idx, end_idx):
@@ -1295,10 +1340,15 @@ class MSRModel(ESM3PredictorBase):
                 elif is_dual or mask_wt is None:
                     mt_cache = compute_cache(mt_state_reqs, active_mt, label=f'mt-L{_L}', pass_type='mt')
                 else:
-                    all_reqs = defaultdict(set)
-                    for tup, poses in wt_state_reqs.items(): all_reqs[tup].update(poses)
-                    for tup, poses in mt_state_reqs.items(): all_reqs[tup].update(poses)
-                    mt_cache = wt_cache = compute_cache(all_reqs, self.peft_fused, label=f'fused-L{_L}', pass_type='mt')
+                    missing_mt = {
+                        tup: poses for tup, poses in mt_state_reqs.items()
+                        if tup not in wt_cache or not poses.issubset(wt_cache[tup].keys())
+                    }
+                    mt_cache = wt_cache
+                    if missing_mt:
+                        extra_cache = compute_cache(missing_mt, self.peft_fused, label=f'fused-mt-L{_L}', pass_type='mt')
+                        for tup, pmap in extra_cache.items():
+                            mt_cache.setdefault(tup, {}).update(pmap)
             else:
                 mt_cache = {}
 

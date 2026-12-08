@@ -39,6 +39,8 @@ def validation_regimes(hp) -> list:
     """The regimes validation reads, ``[(prefix, {'wt': ..., 'mt': ...}), ...]``, the main one first with prefix ''. The main regime masks every mutated site on its own for both adapters
     (the partner's mutant residue visible: the readout block training's masked passes train), or simultaneously on the MT pass under ``--block_marginal_mt``. A run in which either head
     reads its site visible with some probability (``--block_mask_wt`` / ``--block_mask_mt`` below 1) also scores the unmasked regime (neither adapter masks), logged under ``val_unmasked_*``."""
+    if bool(hp.get('freeze_backbone', False)):
+        return [('', {'wt': None, 'mt': None}), ('unmasked_', {'wt': None, 'mt': None})]
     mt_masked = 'marginal' if bool(hp.get('block_marginal_mt', False)) else 'independent'
     regimes = [('', {'wt': 'independent', 'mt': mt_masked})]
     if float(hp.get('block_mask_wt', 1.0)) < 1.0 or float(hp.get('block_mask_mt', 1.0)) < 1.0:
@@ -162,7 +164,9 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
 
         mlp_head = bool(hp.get('mlp_head', False))
         mlp_hidden_dim = int(hp.get('mlp_hidden_dim', 512))
-        shared_adapter = bool(hp.get('shared_adapter', False))
+        mlp_raw_output = bool(hp.get('mlp_raw_output', False))
+        freeze_backbone = bool(hp.get('freeze_backbone', False))
+        shared_adapter = bool(hp.get('shared_adapter', False)) or freeze_backbone
         adapter_mode = 'fused' if shared_adapter else 'dual'
         lora = lambda side: {**LORA_CONSTANTS, "lora_rank": hp[f'lora_rank_{side}'], "lora_alpha": hp[f'lora_alpha_{side}'], "lora_dropout": hp[f'lora_dropout_{side}'],
                              "target_mode": hp.get(f'target_mode_{side}', config.LORA_TARGET_MODE), "last_n_layers": int(hp.get(f'last_n_layers_{side}', 0) or 0), "seed": hp.seed,
@@ -180,12 +184,16 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             disable_calibration=disable_cal,
             mlp_head=mlp_head,
             mlp_hidden_dim=mlp_hidden_dim,
+            mlp_raw_output=mlp_raw_output,
+            freeze_backbone=freeze_backbone,
             model_dtype=torch.float32,
         )
-        if shared_adapter:
+        if freeze_backbone:
+            logging.info(f"Frozen-backbone NN probe ablation (--freeze_backbone, mlp_raw_output={mlp_raw_output}, hidden_dim={mlp_hidden_dim}): 100% frozen ESM3 + single MLP head.")
+        elif shared_adapter:
             logging.info("Shared single-adapter ablation (--shared_adapter): using one fused LoRA adapter and calibration head for both WT and MT passes.")
-        if mlp_head:
-            logging.info(f"MLP regression probe ablation (--mlp_head, hidden_dim={mlp_hidden_dim}): bypassing pretrained sequence_head.")
+        if mlp_head and not freeze_backbone:
+            logging.info(f"MLP regression probe ablation (--mlp_head, hidden_dim={mlp_hidden_dim}, raw={mlp_raw_output}): bypassing pretrained sequence_head.")
         if disable_cal:
             logging.info("Calibration heads disabled (--disable_calibration): raw logit differences fed directly to loss and validation.")
 
@@ -599,7 +607,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         if wt_train:
             wt_rank = self._block_cal_sg('wt', llr_wt, n) / s_wt
             self._block_backward(self._block_reg_rank(c, wt_cal, wt_rank, hp.lambda_reg_wt, hp.lambda_rank_wt, self.crit_rank_wt, 'wt'), 'WT')      # freed before the MT pass builds its graph
-        if not mt_on:
+        if not mt_on or getattr(self.model, 'freeze_backbone', False):
             return
         llr_mt = self._block_singles_llr(b, seqs, pos, wt_ids, 'mt', grad=True)       # with --block_mask_* 1 a masked single is the same input for both adapters
         mt_cal = self._block_cal('mt')(llr_mt, n)
@@ -696,6 +704,19 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         p_wt, p_mt = float(hp.get('block_mask_wt', 1.0)), float(hp.get('block_mask_mt', 1.0))
         if p_wt < 1.0:                                                                         # --block_mask_wt: each WT read sees its site visible with prob 1 - p
             wt_rows = blocks.unmasked_rows(wt_rows, b['seq'], torch.rand(2, device=dev) >= p_wt)
+        if getattr(self.model, 'freeze_backbone', False):
+            # Frozen-backbone single NN head: additive sum of the two unmasked WT per-residue predictions, trained directly on doubles.
+            llr_w = self._block_llr(b, wt_rows, wt_pos, b['wt_ids'], 'wt', grad=True)
+            wt_raw = llr_w[0][xi].unsqueeze(1) + llr_w[1][yj].unsqueeze(0)
+            wt_cal = self._block_cal('wt')(wt_raw, n)
+            s_wt = self._block_s_wt()
+            wt_rank = self._block_cal_sg('wt', wt_raw, n) / s_wt
+            terms = self._block_reg_rank(c, wt_cal, wt_rank, hp.lambda_reg_mt, hp.lambda_rank_mt, self.crit_rank_mt, 'combined')
+            if 'n_lib_pairs' in b:
+                w = float(hp.block_pair_weight) / int(b['n_lib_pairs'])
+                terms = [w * t for t in terms]
+            self._block_backward(terms, 'MT')
+            return
         llr_w = self._block_llr(b, wt_rows, wt_pos, b['wt_ids'], 'wt', grad=False)           # 2 wild-type passes (one forward when both are visible); the MT loss never trains the WT head
         llr_m = None
         if p_mt < 1.0 and bool(torch.rand(()) >= p_mt):
@@ -935,8 +956,11 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             # the same items read in the other regime (unmasked), scored beside the main one under a prefix
             rec['regimes'] = {}
             for prefix, strategy in self.val_regimes[1:]:
-                with torch.inference_mode():
-                    r = self.model.forward_batch(batch, mask_strategy=strategy)
+                if strategy == self.val_mask_strategy:
+                    r = out_dict
+                else:
+                    with torch.inference_mode():
+                        r = self.model.forward_batch(batch, mask_strategy=strategy)
                 e = {'wt_scores': r['wt_lora_pred'].detach().cpu().float().numpy(), 'mt_scores': r['mt_lora_pred'].detach().cpu().float().numpy(),
                      'comb_scores': r['combined_pred'].detach().cpu().float().numpy()}
                 ex_obs = observed_scale(r)
