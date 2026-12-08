@@ -146,6 +146,12 @@ TRAIN_SPECS: tuple[TrainSpec, ...] = (
             "--mt_convergence_metric", "val_rho_combined_avg",
         ),
     ),
+    TrainSpec(
+        family="FINAL_p0_wtr1",
+        worktree="wt-naive-ablations",
+        tag="wtr1",
+        extra_args=("--lora_rank_wt", "1", "--lora_alpha_wt", "2"),
+    ),
 )
 
 SPEC_BY_FAMILY: dict[str, TrainSpec] = {s.family: s for s in TRAIN_SPECS}
