@@ -2327,29 +2327,6 @@ def build_figure4(
         ax_sub.yaxis.label.set_fontsize(15.2)
         ax_sub.tick_params(axis='both', labelsize=13.6)
 
-    # Compact 7-budget curve-mean p_IUT (< 0.05) badges on Panels b-g where significant
-    p4b_csv = results_dir('main_text_figs', create=False) / 'pvalues' / 'figure4bcd_screening_pvalues.csv'
-    if p4b_csv.exists():
-        df4b_p = pd.read_csv(p4b_csv)
-        sub_cm = df4b_p[df4b_p['test_type'] == 'curve_mean_iut']
-        cm_lk = {(str(r.benchmark), str(r.subset_or_metric)): float(r.p_one_sided_uncorrected) for r in sub_cm.itertuples(index=False)}
-        panel_iut_specs = [
-            (axes_bc[0, 0], 'Figure4b_MegaScale_singles_nocys', 'hit_rate_gt_0.5@mean_7_budgets', (0.97, 0.05), 'right', 'bottom'),
-            (axes_bc[1, 0], 'Figure4b_MegaScale_singles_nocys', 'P_at_least_one_hit@mean_7_budgets', (0.97, 0.05), 'right', 'bottom'),
-            (axes_bc[0, 1], 'Figure4c_Domainome_heldout_singles', 'hit_rate_gt_WT@mean_7_budgets', (0.97, 0.05), 'right', 'bottom'),
-            (axes_bc[1, 1], 'Figure4c_Domainome_heldout_singles', 'P_at_least_one_hit@mean_7_budgets', (0.97, 0.05), 'right', 'bottom'),
-            (axes_bc[0, 2], 'Figure4d_PGym_Activity_all_38', 'harm_rate_lt_WT_minus_0.5SD@mean_7_budgets', (0.97, 0.95), 'right', 'top'),
-            (axes_bc[1, 2], 'Figure4d_PGym_Activity_enzymes_16', 'harm_rate_lt_WT_minus_0.5SD@mean_7_budgets', (0.97, 0.95), 'right', 'top'),
-        ]
-        for ax_sub, b_k, m_k, (tx, ty), ha_s, va_s in panel_iut_specs:
-            pv = cm_lk.get((b_k, m_k), np.nan)
-            if np.isfinite(pv) and pv < 0.05:
-                ax_sub.text(
-                    tx, ty, rf'curve $p_{{\mathrm{{IUT}}}}{_fmt_piut_4(pv)}$',
-                    transform=ax_sub.transAxes, ha=ha_s, va=va_s, fontsize=13.0, fontweight='semibold',
-                    color='#111111', bbox=dict(boxstyle='round,pad=0.18', fc='white', ec='#cccccc', alpha=0.90), zorder=10,
-                )
-
     # Fit every b-g panel title cleanly on a single line (shrinking font size only if needed)
     fig.canvas.draw()
     r_rend = fig.canvas.get_renderer()

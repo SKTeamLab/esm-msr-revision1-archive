@@ -366,7 +366,7 @@ def build_figure1(
     n_dbl3 = int(t3['n_variants'].max())
     xs_b, _ = style.bar_panel(
         ax_b, cols2, T2_st, ('stabilizing', 'destabilizing'),
-        (f'stabilizing, ΔΔG>0 (n={n_stab:,})', f'destabilizing, ΔΔG<0 (n={n_dest:,})'),
+        (f'stab., ΔΔG>0 (n={n_stab:,})', f'destab., ΔΔG<0 (n={n_dest:,})'),
         "Spearman's ρ\n(mean over test domains)", (-0.10, 1.26),
         overall_df=ov2_st, overall_label=f'overall (n={int(ov2_st.n_variants.max()):,})',
         headers=True, annotate=False, zero_line=True, tick_fs=20.0, cats=fig1_cats,
@@ -380,20 +380,20 @@ def build_figure1(
     )
     if ax_b.get_legend() is not None:
         leg_b = ax_b.get_legend()
-        ax_b.legend(handles=list(leg_b.legend_handles), labels=[t.get_text() for t in leg_b.get_texts()], ncol=2, loc='upper right', fontsize=19.0, framealpha=0.92, borderpad=0.28, columnspacing=0.85, handlelength=1.35)
+        ax_b.legend(handles=list(leg_b.legend_handles), labels=[t.get_text() for t in leg_b.get_texts()], ncol=2, loc='upper left', fontsize=17.4, framealpha=0.92, borderpad=0.20, columnspacing=0.45, handlelength=1.05, handletextpad=0.35)
     if split == 'capped':
         p_iut_b = _load_iut_p('figure1b_megascale_stab_destab_pvalues.csv', 'per_domain_mean_spearman_overall')
-        if np.isfinite(p_iut_b) and p_iut_b < 0.05:
+        if np.isfinite(p_iut_b):
             ax_b.text(
-                0.012, 0.72, rf'overall $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_b)}$',
-                transform=ax_b.transAxes, ha='left', va='top', fontsize=18.2, fontweight='semibold',
-                color='#222222', bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#cccccc', alpha=0.92), zorder=10,
+                0.992, 0.96, rf'overall $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_b)}$',
+                transform=ax_b.transAxes, ha='right', va='top', fontsize=17.8, fontweight='semibold',
+                color='#222222', zorder=10,
             )
 
     xs_c, _ = style.bar_panel(
         ax_c, cols2, T1_nd, ('singles', 'doubles'),
         (f'singles (n={n_sng:,})', f'doubles (n={n_dbl:,})'),
-        f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.12),
+        f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.18),
         overall_df=ov1_nd if draw_ov1 else None,
         overall_label=f'overall (n={int(ov1_nd.n_variants.max()):,})',
         headers=False, annotate=False, tick_fs=20.0,
@@ -407,20 +407,14 @@ def build_figure1(
     )
     if ax_c.get_legend() is not None:
         leg_c = ax_c.get_legend()
-        ax_c.legend(handles=list(leg_c.legend_handles), labels=[t.get_text() for t in leg_c.get_texts()], ncol=3, loc='upper right', fontsize=19.0, framealpha=0.92, borderpad=0.28, columnspacing=0.75, handlelength=1.3)
+        ax_c.legend(handles=list(leg_c.legend_handles), labels=[t.get_text() for t in leg_c.get_texts()], ncol=2, loc='upper left', fontsize=18.2, framealpha=0.92, borderpad=0.25, columnspacing=0.65, handlelength=1.2)
     if split == 'capped':
-        p_iut_cs = _load_iut_p('figure1c_ndcg96_singles_doubles_pvalues.csv', 'rectified_NDCG96_singles')
-        p_iut_cd = _load_iut_p('figure1c_ndcg96_singles_doubles_pvalues.csv', 'rectified_NDCG96_doubles')
-        parts_c = []
-        if np.isfinite(p_iut_cs) and p_iut_cs < 0.05:
-            parts_c.append(rf'singles $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_cs)}$')
-        if np.isfinite(p_iut_cd) and p_iut_cd < 0.05:
-            parts_c.append(rf'doubles $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_cd)}$')
-        if parts_c:
+        p_iut_c = _load_iut_p('figure1c_ndcg96_singles_doubles_pvalues.csv', 'rectified_NDCG96_overall')
+        if np.isfinite(p_iut_c):
             ax_c.text(
-                0.012, 0.79, '\n'.join(parts_c),
-                transform=ax_c.transAxes, ha='left', va='top', fontsize=17.4, fontweight='semibold',
-                color='#222222', bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#cccccc', alpha=0.92), zorder=10,
+                0.992, 0.96, rf'overall $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_c)}$',
+                transform=ax_c.transAxes, ha='right', va='top', fontsize=18.2, fontweight='semibold',
+                color='#222222', zorder=10,
             )
 
     style.bar_panel(
@@ -436,14 +430,14 @@ def build_figure1(
             ax_d.set_ylim(0.0, top_y + 0.05)
     if ax_d.get_legend() is not None:
         leg_d = ax_d.get_legend()
-        ax_d.legend(handles=list(leg_d.legend_handles), labels=[t.get_text() for t in leg_d.get_texts()], ncol=2, loc='upper left', fontsize=19.0, framealpha=0.92, borderpad=0.28, columnspacing=0.85, handlelength=1.35)
+        ax_d.legend(handles=list(leg_d.legend_handles), labels=[t.get_text() for t in leg_d.get_texts()], ncol=2, loc='upper left', fontsize=18.2, framealpha=0.92, borderpad=0.25, columnspacing=0.65, handlelength=1.2)
     if split == 'capped':
         p_iut_d = _load_iut_p('figure1d_doubles_add_vs_epi_pvalues.csv', 'per_domain_mean_spearman_epistatic')
-        if np.isfinite(p_iut_d) and p_iut_d < 0.05:
+        if np.isfinite(p_iut_d):
             ax_d.text(
-                0.988, 0.96, rf'epistatic $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_d)}$',
+                0.992, 0.96, rf'epistatic $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_d)}$',
                 transform=ax_d.transAxes, ha='right', va='top', fontsize=18.2, fontweight='semibold',
-                color='#222222', bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#cccccc', alpha=0.92), zorder=10,
+                color='#222222', zorder=10,
             )
 
     for ax_s in (ax_b, ax_c, ax_d):
