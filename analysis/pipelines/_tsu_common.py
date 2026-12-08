@@ -204,10 +204,9 @@ def main_columns(fr: D.Frame, best: str | None, esm3_want: str = 'independent') 
     for c in cols:
         if c['single'] != c['double']:
             if c['name'] == 'ProSST':
-                # Unmasked ProSST Dual-view carries an uncalibrated +2.9/site log-odds self-bias vs WT-view;
-                # mixing WT-view singles with Dual-view doubles in a pooled Overall/Stab/Destab ranking places
-                # doubles above singles and degrades overall rho (-0.06 to -0.12). Keep WT-view on mixed ('all')
-                # pools while scoring pure doubles ('doubles') with Dual-view.
+                # Canonical ProSST is WT-view additive on all non-epistasis main benchmarks
+                # (Dual-view is reserved for explicit additive-vs-epistatic comparisons in Fig 1d & Fig 2).
+                c['double'] = c['single']
                 c['all'] = c['single']
             else:
                 c['all'] = f"{c['single']}|{c['double']}"

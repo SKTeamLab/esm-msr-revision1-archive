@@ -376,7 +376,7 @@ def compute_clean_thermostability(
 # 2. Non-Stability ProteinGym (139 unseen assays, 4-category macro avg including Expression)
 # --------------------------------------------------------------------------------------------------
 def _pgym_valsd_cache_path() -> Path:
-    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'per_unit_proteingym_valsd.pkl'
+    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'per_unit_proteingym_valsd_prosst_wt.pkl'
 
 
 def _pgym_valsd_assay_worker(dms: str) -> tuple[str, dict[tuple[int, int], np.ndarray], int]:
@@ -406,11 +406,8 @@ def _pgym_valsd_assay_worker(dms: str) -> tuple[str, dict[tuple[int, int], np.nd
     preds_list: list[np.ndarray] = []
     for m_name in models:
         if m_name == 'ProSST':
-            pm_f = PUBLIC / 'prosst_multi/dual_unmasked/proteingym_multi' / f'{dms}.csv.gz'
-            if has_mm and pm_f.exists():
-                v = _map_col(pm_f, 'mutant', 'comb_pred', mut_s)
-            else:
-                v = _map_col(PUBLIC / 'proteingym_published' / f'{dms}.csv', 'mutant', 'ProSST-2048', mut_s)
+            # Canonical published ProSST-2048 (WT-view additive; Pareto-dominates ProSST Dual-view on both axes)
+            v = _map_col(PUBLIC / 'proteingym_published' / f'{dms}.csv', 'mutant', 'ProSST-2048', mut_s)
             arr = v[None, :]
         elif m_name == 'ProteinMPNN':
             arrs = []
@@ -1360,7 +1357,7 @@ Key Takeaways:
 # 5b. Continuous 2-Way Linear Interpolation Curves (1 - w) * A + w * B Across All 36 Clean Pairs
 # --------------------------------------------------------------------------------------------------
 def _cont_curves_cache_path() -> Path:
-    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'continuous_2way_curves_valsd.pkl'
+    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'continuous_2way_curves_valsd_prosst_wt.pkl'
 
 
 def _fast_spearman_ry(
@@ -1466,11 +1463,8 @@ def _load_pgym_valsd_preds(dms: str, models, cal_s, cal_a, ro_by_i, dms_to_i) ->
     preds_list: list[np.ndarray] = []
     for m_name in models:
         if m_name == 'ProSST':
-            pm_f = PUBLIC / 'prosst_multi/dual_unmasked/proteingym_multi' / f'{dms}.csv.gz'
-            if has_mm and pm_f.exists():
-                v = _map_col(pm_f, 'mutant', 'comb_pred', mut_s)
-            else:
-                v = _map_col(PUBLIC / 'proteingym_published' / f'{dms}.csv', 'mutant', 'ProSST-2048', mut_s)
+            # Canonical published ProSST-2048 (WT-view additive; Pareto-dominates ProSST Dual-view on both axes)
+            v = _map_col(PUBLIC / 'proteingym_published' / f'{dms}.csv', 'mutant', 'ProSST-2048', mut_s)
             arr = v[None, :]
         elif m_name == 'ProteinMPNN':
             arrs = []
@@ -1800,6 +1794,197 @@ def compute_continuous_2way_curves(
     return out
 
 
+def _additive_singles_cache_path() -> Path:
+    return results_dir('99_misc/pareto_thermo_nonstab', create=True) / 'single_additive_and_prosst_dual_valsd_v2.pkl'
+
+
+def _add_pgym_mm_worker(dms: str) -> tuple[str, dict[str, np.ndarray]]:
+    """Compute per-seed additive Spearman's rho for one multi-mutant ProteinGym assay."""
+    tmp_sa1 = RETRAINED / 'thermompnn/predictions/single_additive/seed1/proteingym' / f'{dms}.csv'
+    dt = pd.read_csv(tmp_sa1, usecols=['mut_type_renumbered', 'mutant', 'DMS_score'])
+    y = dt['DMS_score'].to_numpy(dtype=np.float64)
+    n_rows = len(dt)
+    mut_s = dt['mutant'].astype(str)
+    ren_s = dt['mut_type_renumbered'].astype(str)
+
+    def _map_col(fp: Path, key_col: str, val_col: str, target_s: pd.Series) -> np.ndarray:
+        d = pd.read_csv(fp, usecols=[key_col, val_col]).drop_duplicates(key_col)
+        return target_s.map(d.set_index(key_col)[val_col]).to_numpy(dtype=np.float64)
+
+    out: dict[str, np.ndarray] = {}
+    # ProSST additive (published WT-view) and Dual-view (dual_unmasked)
+    fp_p = PUBLIC / 'proteingym_published' / f'{dms}.csv'
+    out['ProSST'] = np.array([_safe_rho(_map_col(fp_p, 'mutant', 'ProSST-2048', mut_s), y, 3) if fp_p.exists() else np.nan])
+    fp_pd = PUBLIC / 'prosst_multi/dual_unmasked/proteingym_multi' / f'{dms}.csv.gz'
+    out['ProSST_dual'] = np.array([_safe_rho(_map_col(fp_pd, 'mutant', 'comb_pred', mut_s), y, 3) if fp_pd.exists() else np.nan])
+    # ProteinMPNN additive (mpnn_score_additive)
+    out['ProteinMPNN'] = np.array([
+        _safe_rho(_map_col(PUBLIC / 'proteinmpnn/proteingym' / rdir / f'{dms}.csv', 'mutant', 'mpnn_score_additive', mut_s), y, 3)
+        if (PUBLIC / 'proteinmpnn/proteingym' / rdir / f'{dms}.csv').exists() else np.nan
+        for rdir in ('fast', 'fast_seed1', 'fast_seed2')
+    ])
+    # ESM3-small-open additive (WT-view)
+    fp_e3 = ESM3_S0_PGYM_WT / f'{dms}.csv'
+    out['ESM3-small-open'] = np.array([_safe_rho(_map_col(fp_e3, 'mut_type_renumbered', 'wt_lora_pred', ren_s), y, 3) if fp_e3.exists() else np.nan])
+    # ESM-MSR sigma=0.5 & 1.0 additive (WT-view)
+    for m_nm, sig in (('ESM-MSR σ=0.5', 0.5), ('ESM-MSR', 1.0)):
+        vals = []
+        for k in SEEDS:
+            fw = _wt_csv_path('FINAL_p0', k, dms, sig, include_fallback_small=True)
+            vals.append(_safe_rho(_map_col(fw, 'mut_type_renumbered', 'wt_lora_pred', ren_s), y, 3) if (fw is not None and fw.exists()) else np.nan)
+        out[m_nm] = np.array(vals)
+    # MutateEverything additive (Stage 1 single additive)
+    out['MutateEverything'] = np.array([
+        _safe_rho(_map_col(RETRAINED / f'mutate_everything/predictions/stage1/seed{k}/proteingym' / f'{dms}.csv', 'mut_type_renumbered', 'pred_single_additive', ren_s), y, 3)
+        if (RETRAINED / f'mutate_everything/predictions/stage1/seed{k}/proteingym' / f'{dms}.csv').exists() else np.nan
+        for k in SEEDS
+    ])
+    # ThermoMPNN additive (single_additive)
+    out['ThermoMPNN'] = np.array([
+        _safe_rho(_map_col(RETRAINED / f'thermompnn/predictions/single_additive/seed{k}/proteingym' / f'{dms}.csv', 'mut_type_renumbered', 'pred_single_additive', ren_s), y, 3)
+        if (RETRAINED / f'thermompnn/predictions/single_additive/seed{k}/proteingym' / f'{dms}.csv').exists() else np.nan
+        for k in SEEDS
+    ])
+    # SPURS additive (SPURS_single_additive)
+    out['SPURS'] = np.array([
+        _safe_rho(_map_col(RETRAINED / f'spurs/predictions/seed{k}/proteingym' / f'{dms}.csv', 'mut_type_renumbered', 'SPURS_single_additive', ren_s), y, 3)
+        if (RETRAINED / f'spurs/predictions/seed{k}/proteingym' / f'{dms}.csv').exists() else np.nan
+        for k in SEEDS
+    ])
+    return dms, out
+
+
+def compute_additive_and_dual_singles(*, workers: int = 8, refresh: bool = False) -> dict:
+    """Compute (or load cached) pure additive (WT/singles-summed) (thermo, nonstab) coordinates
+    for all 11 Figure 3d models, plus ProSST Dual-view on External Thermostability (EXT8).
+    """
+    cache_pkl = _additive_singles_cache_path()
+    if cache_pkl.exists() and not refresh:
+        with open(cache_pkl, 'rb') as fh:
+            return pickle.load(fh)
+
+    print('  Computing additive single-model & ProSST dual-view coordinates for Figure 3d...', flush=True)
+    # 1. External Thermostability (EXT8 pooled & deduplicated)
+    frames = {ds: load_frame(ds, heldout=True) for ds in EXT8}
+
+    def _ext8_rho(extract_fn) -> float:
+        parts = []
+        for ds in EXT8:
+            fr = frames[ds]
+            sp = fr.spine
+            use = sp['use'].to_numpy() & np.isfinite(sp['y'].to_numpy(dtype=np.float64))
+            arr = np.asarray(extract_fn(fr, ds), dtype=np.float64)[:, use]
+            d = {'id': sp['id'].astype(str).to_numpy()[use], 'y': sp['y'].to_numpy(dtype=np.float64)[use]}
+            for s in range(arr.shape[0]):
+                d[f's{s}'] = arr[s]
+            parts.append(pd.DataFrame(d))
+        df = pd.concat(parts, ignore_index=True)
+        ns = len([c for c in df.columns if c.startswith('s')])
+        agg = {'y': ('y', 'mean'), **{f's{s}': (f's{s}', 'mean') for s in range(ns)}}
+        ded = df.groupby('id', sort=False).agg(**agg)
+        y = ded['y'].to_numpy(dtype=np.float64)
+        return float(np.mean([_safe_rho(ded[f's{s}'].to_numpy(dtype=np.float64), y, min_n=5) for s in range(ns)]))
+
+    prosst_dual_thermo = _ext8_rho(lambda fr, ds: fr.preds['prosst:comb'] if ds == 'ptmul' else fr.preds['prosst'])
+    ext_add_fns = {
+        'ProSST':           lambda fr, ds: fr.preds['prosst'],
+        'ProteinMPNN':      lambda fr, ds: fr.preds['pmpnn+'] if ds == 'ptmul' else fr.preds['pmpnn'],
+        'ESM3-small-open':  lambda fr, ds: fr.preds['msrrel@0:wt'],
+        ESM3_L_NAME:        lambda fr, ds: load_model_on_frame(fr, ds, ESM3_L_NAME)['wt'],
+        MSR_S0_NAME:        lambda fr, ds: load_model_on_frame(fr, ds, MSR_S0_NAME)['wt'],
+        'ESM-MSR σ=0.5':    lambda fr, ds: fr.preds['msrp0@0.5:wt'],
+        'ESM-MSR':          lambda fr, ds: fr.preds['msrp0:wt'],
+        'MutateEverything': lambda fr, ds: fr.preds['me1'],
+        'ThermoMPNN':       lambda fr, ds: fr.preds['tmpnn'],
+        'SPURS':            lambda fr, ds: fr.preds['spurs'],
+        'Rosetta':          lambda fr, ds: fr.preds['rosetta+'] if ds == 'ptmul' else fr.preds['rosetta'],
+    }
+    thermo_add = {m: _ext8_rho(fn) for m, fn in ext_add_fns.items()}
+
+    # 2. Non-Stability ProteinGym (139 unseen assays, 4-category macro avg)
+    with open(_pgym_valsd_cache_path(), 'rb') as fh:
+        pa_cache = pickle.load(fh)
+    ref176 = pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)
+    dms_ids_176 = list(ref176.index)
+    cats_176 = ref176['category'].astype(str)
+    unips_176 = ref176['uniprot'].astype(str)
+    models9 = pa_cache['models']
+
+    per_assay_add = {m: pa_cache['per_assay'][(i, i)].copy() for i, m in enumerate(models9)}
+    per_assay_prosst_dual = pa_cache['per_assay'][(models9.index('ProSST'), models9.index('ProSST'))].copy()
+    mm_items = []
+    for idx, dms in enumerate(dms_ids_176):
+        if cats_176.iloc[idx] not in NONSTAB_CATS:
+            continue
+        fp = RETRAINED / 'thermompnn/predictions/single_additive/seed1/proteingym' / f'{dms}.csv'
+        dt = pd.read_csv(fp, usecols=['n_mut'])
+        if (dt['n_mut'] > 1).any():
+            mm_items.append((idx, dms))
+
+    mm_dms_list = [d for _, d in mm_items]
+    mm_idx_map = {d: idx for idx, d in mm_items}
+    if workers > 1:
+        with ProcessPoolExecutor(max_workers=min(workers, len(mm_dms_list))) as ex:
+            for dms, res in ex.map(_add_pgym_mm_worker, mm_dms_list):
+                idx = mm_idx_map[dms]
+                for m_nm, vals in res.items():
+                    if m_nm == 'ProSST_dual':
+                        per_assay_prosst_dual[idx] = vals
+                    else:
+                        per_assay_add[m_nm][idx] = vals
+    else:
+        for dms in mm_dms_list:
+            _, res = _add_pgym_mm_worker(dms)
+            idx = mm_idx_map[dms]
+            for m_nm, vals in res.items():
+                if m_nm == 'ProSST_dual':
+                    per_assay_prosst_dual[idx] = vals
+                else:
+                    per_assay_add[m_nm][idx] = vals
+
+    # Extra ESM3 references (ESM-MSR σ=0 and ESM3-large WT-view on all 139 non-stab assays)
+    cat_root = MSR_ROOT / 'esm3_zeroshot_catalog'
+    for nm, wt_dir in (
+        (MSR_S0_NAME, MSR_ROOT / 'final_pgym_wt_sigma0_no_plddt/FINAL_p0/s1'),
+        (ESM3_L_NAME, cat_root / 'esm3-large-2024-03/proteingym_wt'),
+    ):
+        arr = np.full((len(dms_ids_176), 1), np.nan, dtype=np.float64)
+        for idx, dms in enumerate(dms_ids_176):
+            if cats_176.iloc[idx] not in NONSTAB_CATS:
+                continue
+            p_wt = wt_dir / f'{dms}.csv'
+            if p_wt.exists():
+                hdr = set(pd.read_csv(p_wt, nrows=0).columns)
+                col = 'wt_lora_pred' if 'wt_lora_pred' in hdr else ('esm3_score' if 'esm3_score' in hdr else None)
+                if col:
+                    df = pd.read_csv(p_wt, usecols=['DMS_score', col])
+                    arr[idx, 0] = _safe_rho(df[col].to_numpy(float), df['DMS_score'].to_numpy(float), 3)
+        per_assay_add[nm] = arr
+
+    def _macro4(pa_arr: np.ndarray) -> float:
+        c_vals = []
+        for c_nm in NONSTAB_CATS:
+            mask = np.flatnonzero((cats_176 == c_nm).to_numpy())
+            u_df = pd.DataFrame({'u': unips_176.iloc[mask].to_numpy(), 'idx': mask})
+            u_means = []
+            for _, sub in u_df.groupby('u', sort=False):
+                v = pa_arr[sub['idx'].to_numpy()]
+                u_means.append(np.nanmean(v, axis=0) if np.isfinite(v).any() else np.full(v.shape[1], np.nan))
+            c_vals.append(float(np.nanmean(np.nanmean(np.stack(u_means, axis=0), axis=0))))
+        return float(np.mean(c_vals))
+
+    additive = {m: (float(thermo_add[m]), _macro4(per_assay_add[m])) for m in ext_add_fns}
+    out = dict(
+        version=2,
+        prosst_dual_thermo=float(prosst_dual_thermo),
+        prosst_dual_nonstab=_macro4(per_assay_prosst_dual),
+        additive=additive,
+    )
+    atomic_pickle_dump(out, cache_pkl)
+    print(f'  Saved additive/ProSST-dual cache: {cache_pkl}', flush=True)
+    return out
+
+
 def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6, seed: int = 42, layout: str = 'wide') -> dict:
     """Draw External Thermostability vs. Non-Stability ProteinGym (Singles + Continuous 2-Way Pareto)
     tuned for Main-Text Figure 3 Panel d (wide ~2.2:1 aspect ratio).
@@ -1807,10 +1992,12 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
     Evaluates continuous convex blends (1 - w) * A + w * B for w in [0, 1] across all C(9, 2) = 36
     clean pairs (100% variant fallback, scale-invariant under Spearman's rho), plotting the exact
     continuous 2-way Pareto frontier curves (colored by MSA-free vs. MSA) alongside 50/50 anchors
-    with light 95% bootstrap CIs and subtle background 50/50 non-frontier pairs.
+    with light 95% bootstrap CIs, subtle background 50/50 non-frontier pairs, deployed single models
+    (filled markers, including ProSST Dual-view and ESM3-large), and additive single models (hollow
+    markers connected by a thin line to their deployed counterpart whenever separated).
     """
     misc_dir = results_dir('99_misc/pareto_thermo_nonstab', create=True)
-    bundle_path = misc_dir / f'pareto_thermo_vs_nonstab_bundle_valsd_B{B}.pkl'
+    bundle_path = misc_dir / f'pareto_thermo_vs_nonstab_bundle_valsd_prosst_wt_B{B}.pkl'
     if bundle_path.exists():
         with open(bundle_path, 'rb') as fh:
             bundle = pickle.load(fh)
@@ -1818,13 +2005,23 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         fr_val = load_frame('tsuboyama_capped_val', heldout=True)
         cal_singles = fit_all_val_zmatch(fr_val, CLEAN9_MODELS, singles_only=True)
         cal_all = fit_all_val_zmatch(fr_val, CLEAN9_MODELS, singles_only=False)
-        thermo = compute_clean_thermostability(cal_all, B=B, seed=seed, workers=workers)
+        # Reuse existing External Thermostability bootstrap if available (EXT8 already used canonical ProSST WT-view)
+        legacy_bundle = misc_dir / f'pareto_thermo_vs_nonstab_bundle_valsd_B{B}.pkl'
+        if legacy_bundle.exists():
+            with open(legacy_bundle, 'rb') as fh:
+                thermo = pickle.load(fh)['thermo']
+        else:
+            thermo = compute_clean_thermostability(cal_all, B=B, seed=seed, workers=workers)
         pgym = compute_clean_nonstab_pgym(cal_singles, cal_all, B=B, seed=seed + 1, workers=workers)
-        bundle = dict(B=B, scaling='val_sd_all', thermo=thermo, pgym=pgym)
+        bundle = dict(B=B, scaling='val_sd_all', prosst_mode='wt_additive', thermo=thermo, pgym=pgym)
         atomic_pickle_dump(bundle, bundle_path)
 
     cont = compute_continuous_2way_curves(workers=max(6, workers))
     curves = cont['curves']
+    add_info = compute_additive_and_dual_singles(workers=max(6, workers))
+    add_coords: dict[str, tuple[float, float]] = add_info['additive']
+    prosst_dual_th = float(add_info['prosst_dual_thermo'])
+    prosst_dual_ns = float(add_info['prosst_dual_nonstab'])
 
     single_df, pair_df = build_tables(bundle)
     c9_df = single_df[single_df['group'] == 'canonical_clean9']
@@ -1836,21 +2033,29 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
 
     ax.grid(color=style.GRID, lw=0.6, zorder=0)
 
-    # 1. Single-model Pareto staircase (dashed) & ESM-MSR LoRA-scale sigma trajectory (dotted)
-    sx_s, sy_s = _staircase_coords(pf_s['thermo'].to_numpy(), pf_s['nonstab'].to_numpy())
-    ax.plot(sx_s, sy_s, color='#444444', lw=1.1, ls='--', alpha=0.62, zorder=5)
+    def _fig3d_color(key: str) -> str:
+        # Keep ESM3-small-open and ESM3-large in neutral grey (matching Panels a-b and ESM-MSR σ = 0)
+        if key == 'ESM3-small-open':
+            return '#7f8c8d'
+        if key == 'ESM3-large':
+            return '#555555'
+        return _model_color(key)
 
-    traj_keys = ['ESM-MSR σ=0', 'ESM-MSR σ=0.5', 'ESM-MSR']
-    ax.plot(
-        [float(single_df.loc[k, 'thermo']) for k in traj_keys],
-        [float(single_df.loc[k, 'nonstab']) for k in traj_keys],
-        color='#555555', lw=1.1, ls=':', alpha=0.68, zorder=5,
-    )
-    s0 = single_df.loc['ESM-MSR σ=0']
-    ax.scatter(
-        float(s0['thermo']), float(s0['nonstab']), s=28, marker='s',
-        facecolor='#7f8c8d', edgecolor='#ffffff', linewidth=0.5, zorder=8,
-    )
+    def _fig3d_lbl_color(key: str) -> str:
+        if key == 'ESM3-small-open':
+            return '#666666'
+        if key == 'ESM3-large':
+            return '#4d4d4d'
+        return _model_color(key)
+
+    xlim_vals = (0.268, 0.788) if layout != 'tall' else (0.265, 0.766)
+    ylim_vals = (0.246, 0.540) if layout != 'tall' else (0.205, 0.548)
+    x_span = xlim_vals[1] - xlim_vals[0]
+    y_span = ylim_vals[1] - ylim_vals[0]
+
+    # 1. Single-model Pareto staircase (dashed)
+    sx_s, sy_s = _staircase_coords(pf_s['thermo'].to_numpy(), pf_s['nonstab'].to_numpy())
+    ax.plot(sx_s, sy_s, color='#444444', lw=1.15, ls='--', alpha=0.62, zorder=5)
 
     # 2. Subtle background 50/50 dots for the 32 non-frontier pairs (shows full 36-pair sweep)
     for pkey, row in pair_df.iterrows():
@@ -1858,8 +2063,8 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
             continue
         col, alph = ('#a569bd', 0.38) if row['has_prosst'] else (('#5d6d7e', 0.34) if row['has_msr'] else ('#aeb6bf', 0.30))
         ax.scatter(
-            float(row['thermo']), float(row['nonstab']), s=18, marker='D',
-            facecolor=col, edgecolor='#ffffff', linewidth=0.3, alpha=alph, zorder=3,
+            float(row['thermo']), float(row['nonstab']), s=40, marker='D',
+            facecolor=col, edgecolor='#ffffff', linewidth=0.4, alpha=alph, zorder=3,
         )
 
     # 3. Continuous 2-way linear interpolation curves (1 - w) * A + w * B for the frontier pairs:
@@ -1872,23 +2077,41 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         tx, py, is_p = d['thermo'], d['nonstab'], d['is_pareto']
         uses_msa = ('MutateEverything' in (d['model_a'], d['model_b']))
         col = COL_MSA if uses_msa else COL_NO_MSA
-        # Faint full convex interpolation arc between endpoints
-        ax.plot(tx, py, color=col, lw=0.85, ls='-', alpha=0.22, zorder=4)
-        # Bold Pareto-undominated segment
+        ax.plot(tx, py, color=col, lw=0.95, ls='-', alpha=0.22, zorder=4)
         idx = np.flatnonzero(is_p)
-        ax.plot(tx[idx], py[idx], color=col, lw=1.85, ls='-', alpha=0.90, solid_capstyle='round', zorder=8)
+        ax.plot(tx[idx], py[idx], color=col, lw=2.0, ls='-', alpha=0.92, solid_capstyle='round', zorder=8)
 
-    # 4. 9 clean canonical single models (canonical colors & modality shapes)
-    for key, row in c9_df.iterrows():
-        xv, yv = float(row['thermo']), float(row['nonstab'])
-        col = _model_color(key)
+    # 4. Single models: all 9 canonical clean models (with ProSST Dual-view) + ESM-MSR σ = 0 + ESM3-large,
+    #    paired with their pure additive (WT/singles) hollow counterparts and thin connector when separated
+    all_single_keys = list(c9_df.index) + ['ESM-MSR σ=0', 'ESM3-large']
+    dep_coords: dict[str, tuple[float, float]] = {}
+    for key in all_single_keys:
+        row = single_df.loc[key]
+        xv = prosst_dual_th if key == 'ProSST' else float(row['thermo'])
+        yv = prosst_dual_ns if key == 'ProSST' else float(row['nonstab'])
+        dep_coords[key] = (xv, yv)
+        col = _fig3d_color(key)
         mk = MODALITY_MARKER[key]
-        is_pf_s = bool(row['is_pareto_clean9'])
+        is_pf_s = bool(row['is_pareto_clean9']) if key in c9_df.index else False
+        sz = 104 if (is_pf_s or mk == '^') else 86
+
+        # Additive (hollow) counterpart + connector line when visually separated
+        if key in add_coords:
+            xa, ya = add_coords[key]
+            d_norm = float(np.hypot((xv - xa) / x_span, (yv - ya) / y_span))
+            if d_norm >= 0.0135:
+                ax.plot([xa, xv], [ya, yv], color=col, lw=1.35, ls='-', alpha=0.80, zorder=7.5)
+            ax.scatter(
+                xa, ya, s=sz, marker=mk, facecolor='white',
+                edgecolor=col, linewidth=1.75, alpha=0.95, zorder=8.2,
+            )
+
+        # Deployed / dual-view (filled) version
         ax.scatter(
-            xv, yv, s=38 if is_pf_s else 28, marker=mk, facecolor=col,
+            xv, yv, s=sz, marker=mk, facecolor=col,
             edgecolor='#222222' if (is_pf_s and key != 'ESM-MSR') else '#ffffff',
-            linewidth=0.7 if is_pf_s else 0.5, alpha=0.92 if is_pf_s else 0.85,
-            zorder=9 if is_pf_s else 7,
+            linewidth=0.95 if is_pf_s else 0.70, alpha=0.96 if is_pf_s else 0.92,
+            zorder=9.5 if is_pf_s else 9.0,
         )
 
     # 5. Representative 50/50 anchor markers + light 95% bootstrap CIs on each continuous frontier pair
@@ -1901,19 +2124,19 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         col = COL_MSA if uses_msa else COL_NO_MSA
         fc = '#239b56' if uses_msa else '#c0392b'
         mk = '^' if uses_msa else 'D'
-        sz = 38 if uses_msa else 34
+        sz = 118 if uses_msa else 105
         ax.errorbar(
             xv, yv,
             xerr=[[max(0.0, xv - xlo)], [max(0.0, xhi - xv)]],
             yerr=[[max(0.0, yv - ylo)], [max(0.0, yhi - yv)]],
-            fmt='none', ecolor=col, elinewidth=0.80, alpha=0.22, capsize=0, zorder=9,
+            fmt='none', ecolor=col, elinewidth=0.90, alpha=0.24, capsize=0, zorder=9,
         )
         ax.scatter(
             xv, yv, s=sz, marker=mk, facecolor=fc,
-            edgecolor='#222222', linewidth=0.70, zorder=11,
+            edgecolor='#222222', linewidth=0.90, zorder=11,
         )
 
-    # 6. Spacious non-overlapping annotations for the 4 continuous Pareto frontier curves
+    # 6. Compact non-overlapping annotations for the 4 continuous Pareto frontier curves (short leaders)
     if layout == 'tall':
         cont_label_specs = {
             'ProSST__ESM-MSR σ=0.5': (
@@ -1932,16 +2155,16 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
     else:
         cont_label_specs = {
             'ProSST__ESM-MSR σ=0.5': (
-                'ProSST ↔ ESM-MSR σ = 0.5', (0.505, 0.514), 'right', 'bottom', COL_NO_MSA, None,
+                'ProSST ↔ ESM-MSR σ = 0.5', (0.530, 0.507), 'right', 'bottom', COL_NO_MSA, None,
             ),
             'ProSST__ESM-MSR': (
-                'ProSST ↔ ESM-MSR', (0.625, 0.512), 'left', 'bottom', COL_NO_MSA, 0.50,
+                'ProSST ↔ ESM-MSR', (0.616, 0.507), 'left', 'bottom', COL_NO_MSA, 0.50,
             ),
             'ESM-MSR σ=0.5__MutateEverything': (
-                'ESM-MSR σ = 0.5 ↔\nMutate Everything', (0.684, 0.468), 'left', 'center', COL_MSA, 0.50,
+                'ESM-MSR σ = 0.5 ↔\nMutate Everything', (0.674, 0.465), 'left', 'center', COL_MSA, 0.50,
             ),
             'ESM-MSR__MutateEverything': (
-                'ESM-MSR ↔\nMutate Everything', (0.696, 0.427), 'left', 'center', COL_MSA, 0.50,
+                'ESM-MSR ↔\nMutate Everything', (0.692, 0.427), 'left', 'center', COL_MSA, 0.50,
             ),
         }
     for pkey, (txt, (tx, ty), ha, va, col_t, w_pt) in cont_label_specs.items():
@@ -1956,58 +2179,63 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         ax.annotate(
             txt, (xv, yv), xytext=(tx, ty), textcoords='data',
             fontsize=7.9, fontweight='bold', color=col_t, ha=ha, va=va,
-            arrowprops=dict(arrowstyle='-', color=col_t, lw=0.68, alpha=0.78, shrinkA=1.2, shrinkB=3.6),
+            arrowprops=dict(arrowstyle='-', color=col_t, lw=0.72, alpha=0.80, shrinkA=1.5, shrinkB=6.0),
             bbox=dict(fc='white', ec='none', alpha=0.86, pad=0.35),
             zorder=13,
         )
 
-    # 7. Clean non-overlapping annotations for the single models + ESM-MSR σ = 0
+    # 7. Crisp single-model annotations placed right next to each point (short leaders; additive not separately labeled)
     if layout == 'tall':
         single_label_specs = {
-            'ProSST': ('ProSST', (0.404, 0.483), 'center', 'bottom', 'bold', _model_color('ProSST')),
-            'ESM3-small-open': ('ESM3-small-open', (0.344, 0.440), 'left', 'bottom', 'semibold', _model_color('ESM3-small-open')),
-            'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.344, 0.382), 'left', 'top', 'bold', '#555555'),
-            'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.502, 0.400), 'right', 'top', 'bold', '#333333'),
-            'ESM-MSR': ('ESM-MSR', (0.594, 0.406), 'right', 'top', 'bold', '#000000'),
-            'MutateEverything': ('Mutate Everything', (0.758, 0.365), 'right', 'top', 'semibold', _model_color('MutateEverything')),
-            'SPURS': ('SPURS', (0.532, 0.376), 'right', 'center', 'semibold', _model_color('SPURS')),
-            'ThermoMPNN': ('ThermoMPNN', (0.758, 0.336), 'right', 'top', 'semibold', _model_color('ThermoMPNN')),
-            'ProteinMPNN': ('ProteinMPNN', (0.456, 0.334), 'center', 'top', 'semibold', _model_color('ProteinMPNN')),
-            'Rosetta': ('Rosetta', (0.628, 0.305), 'left', 'center', 'semibold', _model_color('Rosetta')),
+            'ESM3-large': ('ESM3-large', (0.299, 0.440), 'center', 'bottom', 'semibold', _fig3d_lbl_color('ESM3-large')),
+            'ProSST': ('ProSST', (0.409, 0.484), 'center', 'bottom', 'bold', _fig3d_lbl_color('ProSST')),
+            'ESM3-small-open': ('ESM3-small-open', (0.439, 0.418), 'left', 'center', 'semibold', _fig3d_lbl_color('ESM3-small-open')),
+            'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.388, 0.384), 'center', 'top', 'bold', '#555555'),
+            'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.556, 0.419), 'right', 'top', 'bold', '#333333'),
+            'ESM-MSR': ('ESM-MSR', (0.659, 0.412), 'left', 'top', 'bold', '#000000'),
+            'MutateEverything': ('Mutate Everything', (0.654, 0.377), 'left', 'center', 'semibold', _fig3d_lbl_color('MutateEverything')),
+            'SPURS': ('SPURS', (0.570, 0.378), 'right', 'center', 'semibold', _fig3d_lbl_color('SPURS')),
+            'ThermoMPNN': ('ThermoMPNN', (0.610, 0.347), 'left', 'top', 'semibold', _fig3d_lbl_color('ThermoMPNN')),
+            'ProteinMPNN': ('ProteinMPNN', (0.472, 0.356), 'left', 'center', 'semibold', _fig3d_lbl_color('ProteinMPNN')),
+            'Rosetta': ('Rosetta', (0.600, 0.305), 'left', 'center', 'semibold', _fig3d_lbl_color('Rosetta')),
         }
     else:
         single_label_specs = {
-            'ProSST': ('ProSST', (0.411, 0.482), 'center', 'bottom', 'bold', _model_color('ProSST')),
-            'ESM3-small-open': ('ESM3-small-open', (0.365, 0.433), 'center', 'center', 'semibold', _model_color('ESM3-small-open')),
-            'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.386, 0.378), 'center', 'top', 'bold', '#555555'),
-            'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.514, 0.405), 'right', 'top', 'bold', '#333333'),
-            'ESM-MSR': ('ESM-MSR', (0.652, 0.402), 'left', 'top', 'bold', '#000000'),
-            'MutateEverything': ('Mutate Everything', (0.664, 0.376), 'left', 'center', 'semibold', _model_color('MutateEverything')),
-            'SPURS': ('SPURS', (0.558, 0.377), 'right', 'center', 'semibold', _model_color('SPURS')),
-            'ThermoMPNN': ('ThermoMPNN', (0.620, 0.344), 'left', 'top', 'semibold', _model_color('ThermoMPNN')),
-            'ProteinMPNN': ('ProteinMPNN', (0.480, 0.354), 'left', 'center', 'semibold', _model_color('ProteinMPNN')),
-            'Rosetta': ('Rosetta', (0.624, 0.305), 'left', 'center', 'semibold', _model_color('Rosetta')),
+            'ESM3-large': ('ESM3-large', (0.299, 0.440), 'center', 'bottom', 'semibold', _fig3d_lbl_color('ESM3-large')),
+            'ProSST': ('ProSST', (0.409, 0.483), 'center', 'bottom', 'bold', _fig3d_lbl_color('ProSST')),
+            'ESM3-small-open': ('ESM3-small-open', (0.436, 0.422), 'left', 'center', 'semibold', _fig3d_lbl_color('ESM3-small-open')),
+            'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.389, 0.384), 'center', 'top', 'bold', '#555555'),
+            'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.568, 0.415), 'center', 'top', 'bold', '#333333'),
+            'ESM-MSR': ('ESM-MSR', (0.660, 0.410), 'left', 'top', 'bold', '#000000'),
+            'MutateEverything': ('Mutate Everything', (0.654, 0.377), 'left', 'center', 'semibold', _fig3d_lbl_color('MutateEverything')),
+            'SPURS': ('SPURS', (0.570, 0.378), 'right', 'center', 'semibold', _fig3d_lbl_color('SPURS')),
+            'ThermoMPNN': ('ThermoMPNN', (0.610, 0.347), 'left', 'top', 'semibold', _fig3d_lbl_color('ThermoMPNN')),
+            'ProteinMPNN': ('ProteinMPNN', (0.472, 0.356), 'left', 'center', 'semibold', _fig3d_lbl_color('ProteinMPNN')),
+            'Rosetta': ('Rosetta', (0.600, 0.305), 'left', 'center', 'semibold', _fig3d_lbl_color('Rosetta')),
         }
     for key, (txt, (tx, ty), ha, va, fw, col_t) in single_label_specs.items():
-        row_s = single_df.loc[key]
-        xv, yv = float(row_s['thermo']), float(row_s['nonstab'])
+        # Point ProSST's short stub at its upper (hollow additive) marker so it doesn't cross over the hollow square
+        if key == 'ProSST' and 'ProSST' in add_coords:
+            xv, yv = add_coords['ProSST']
+        else:
+            xv, yv = dep_coords[key]
         ax.annotate(
             txt, (xv, yv), xytext=(tx, ty), textcoords='data',
             fontsize=7.7, fontweight=fw, color=col_t, ha=ha, va=va,
-            arrowprops=dict(arrowstyle='-', color='#888888', lw=0.60, shrinkA=1.2, shrinkB=3.4),
+            arrowprops=dict(arrowstyle='-', color='#888888', lw=0.62, shrinkA=1.5, shrinkB=5.8),
             bbox=dict(fc='white', ec='none', alpha=0.84, pad=0.35),
             zorder=12,
         )
 
     legend_handles = [
-        Line2D([0], [0], color=COL_NO_MSA, lw=1.85, ls='-', label='2-way Pareto (no MSA; w ∈ [0,1])'),
-        Line2D([0], [0], color=COL_MSA, lw=1.85, ls='-', label='2-way Pareto (MSA; w ∈ [0,1])'),
-        Line2D([0], [0], color='#444444', lw=1.1, ls='--', alpha=0.72, label=f'Single-model Pareto ({len(pf_s)}/{len(c9_df)})'),
-        Line2D([0], [0], color='#555555', lw=1.1, ls=':', alpha=0.75, label='ESM-MSR σ: 0 → 0.5 → 1.0'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#c0392b', markeredgecolor='#222222', markeredgewidth=0.65, markersize=4.5, label='50/50 anchor, no MSA (95% CI)'),
-        Line2D([0], [0], marker='^', color='none', markerfacecolor='#239b56', markeredgecolor='#222222', markeredgewidth=0.65, markersize=5.0, label='50/50 anchor, MSA (95% CI)'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#8e7fa3', markeredgecolor='none', markersize=3.8, alpha=0.48, label=f'Other 50/50 pair ({len(pair_df) - len(cont_pf_keys)}/{len(pair_df)})'),
-        Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='none', markersize=4.4, label='Single model (■ no MSA, ▲ MSA)'),
+        Line2D([0], [0], color=COL_NO_MSA, lw=2.0, ls='-', label='2-way Pareto (no MSA; w ∈ [0,1])'),
+        Line2D([0], [0], color=COL_MSA, lw=2.0, ls='-', label='2-way Pareto (MSA; w ∈ [0,1])'),
+        Line2D([0], [0], color='#444444', lw=1.15, ls='--', alpha=0.72, label=f'Single-model Pareto ({len(pf_s)}/{len(c9_df)})'),
+        Line2D([0], [0], marker='s', color='none', markerfacecolor='white', markeredgecolor='#444444', markeredgewidth=1.5, markersize=6.8, label='Hollow: additive (WT / singles)'),
+        Line2D([0], [0], marker='D', color='none', markerfacecolor='#c0392b', markeredgecolor='#222222', markeredgewidth=0.85, markersize=6.8, label='50/50 anchor, no MSA (95% CI)'),
+        Line2D([0], [0], marker='^', color='none', markerfacecolor='#239b56', markeredgecolor='#222222', markeredgewidth=0.85, markersize=7.4, label='50/50 anchor, MSA (95% CI)'),
+        Line2D([0], [0], marker='D', color='none', markerfacecolor='#8e7fa3', markeredgecolor='none', markersize=5.4, alpha=0.52, label=f'Other 50/50 pair ({len(pair_df) - len(cont_pf_keys)}/{len(pair_df)})'),
+        Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='none', markersize=6.8, label='Single model (■ no MSA, ▲ MSA)'),
     ]
     ax.legend(
         handles=legend_handles, loc='lower left', ncol=1 if layout == 'tall' else 2, frameon=True,
@@ -2018,13 +2246,11 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
     if layout == 'tall':
         ax.set_xlabel("External thermostability: pooled Spearman's ρ\n(8 clean sets, n = 9,410)", fontsize=9.2)
         ax.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=9.0)
-        ax.set_xlim(0.335, 0.766)
-        ax.set_ylim(0.205, 0.548)
     else:
         ax.set_xlabel("External thermostability: pooled Spearman's ρ (8 clean sets, n = 9,410)", fontsize=9.2)
         ax.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=9.0)
-        ax.set_xlim(0.310, 0.795)
-        ax.set_ylim(0.246, 0.540)
+    ax.set_xlim(*xlim_vals)
+    ax.set_ylim(*ylim_vals)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
     return dict(n_singles=len(c9_df), n_pairs=len(pair_df), pareto_pairs=cont_pf_keys)

@@ -4,7 +4,7 @@ MGnify,ESM-MSR σ=0.5,"combined (latent), Tobit-linked",0.5763,0.0023,3,0.5736,0
 MGnify,SPURS,"SPURS-multi, Tobit-linked",0.6099,0.0064,3,0.6033,0.6153,612406,612406,1.0000,False
 MGnify,ThermoMPNN,"ThermoMPNN-D, Tobit-linked",0.5804,0.0044,3,0.5762,0.5848,612406,612406,1.0000,False
 MGnify,ProteinMPNN,direct,0.3876,0.0001,3,0.3854,0.3899,612406,612406,1.0000,False
-MGnify,ProSST,direct,0.4033,,1,0.4010,0.4055,612406,612406,1.0000,False
+MGnify,ProSST,Dual-view,0.3967,,1,0.3933,0.4001,267317,612406,0.4365,False
 MGnify,MutateEverything,"stage 2, every variant, Tobit-linked",0.5753,0.0015,3,0.5730,0.5777,612406,612406,1.0000,False
 MGnify,GeoDDG-3D,"direct, Tobit-linked",0.4625,,1,0.4602,0.4646,612406,612406,1.0000,False
 MGnify,ESM3dG,"direct, Tobit-linked",0.6971,,1,0.6954,0.6986,612406,612406,1.0000,True

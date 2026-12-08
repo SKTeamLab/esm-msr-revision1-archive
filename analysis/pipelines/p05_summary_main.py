@@ -162,7 +162,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
                 rings.add((f'x{i}', m))
     if ('PG avg', 'ESM3ΔG') in table:
         rings.add(('PG avg', 'ESM3ΔG'))
-    hollow = {('Domainome', m) for m in HOLLOW_DOMAINOME}
+    hollow = {('Domainome', m) for m in HOLLOW_DOMAINOME} | {('PG avg', 'ProSST')}
 
     if sigma_cache is not None:
         t_all, Rp = sigma_cache
@@ -193,7 +193,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         )
         note += (
             '\nMGnify and Rocklin Designs Inferred DDGs: ' + how + '. Multi-mutant versions are read (ESM-MSR combined head, SPURS-multi, '
-            'ThermoMPNN-D, Mutate Everything Stage 2, ProSST Dual-view on Rocklin and WT-view on MGnify overall, ProteinMPNN [N decoding orders for N mutations across 3 stochastic decoding-order replicate seeds]); ESM3-small-open uses independent masking; '
+            'ThermoMPNN-D, Mutate Everything Stage 2, ProSST Dual-view, ProteinMPNN [N decoding orders for N mutations across 3 stochastic decoding-order replicate seeds]); ESM3-small-open uses independent masking; '
             'ESM3ΔG was fine-tuned on MGnify stability data (red rings: training overlap).'
             + (' Models scored on part of a set only: ' + '; '.join(part) + '.' if part else '')
         )
@@ -404,14 +404,14 @@ def _draw_thermo(ax, th: dict, ylim=None) -> list:
                     place_above = (m == 'GeoDDG-3D')
                     nbr_js = [k for k in (j - 1, j + 1) if 0 <= k < len(models) and models[k] in sub_d.index]
                     if place_above:
-                        ref_hi = max(hi_ci, y_pt + 0.025)
+                        ref_hi = max(hi_ci, y_pt + (0.018 if y_pt >= 0.88 else 0.025))
                         if d == 's461':
                             for k in nbr_js:
                                 rk = sub_d.loc[models[k]]
                                 if isinstance(rk, pd.DataFrame):
                                     rk = rk.iloc[0]
                                 ref_hi = max(ref_hi, float(rk['hi']))
-                        pad_top = 0.022 if d == 'ssym' else 0.034
+                        pad_top = 0.012 if ref_hi >= 0.88 else 0.030
                         y_txt = ref_hi + pad_top
                         va_txt = 'bottom'
                         anchor_y = max(hi_ci, y_pt + 0.024)
@@ -909,13 +909,13 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     #   Row 3 (full width): d (External Thermostability vs Non-Stability ProteinGym continuous 2-way Pareto)
     #   No in-figure footnote.)
     assert pg_main is not None
-    fig3 = plt.figure(figsize=(16.8, 20.4), facecolor='white')
-    axa = fig3.add_axes([0.066, 0.752, 0.920, 0.220])
-    axb = fig3.add_axes([0.066, 0.424, 0.460, 0.232])
-    axc = fig3.add_axes([0.598, 0.424, 0.388, 0.232])
-    axd = fig3.add_axes([0.078, 0.048, 0.908, 0.276])
+    fig3 = plt.figure(figsize=(16.8, 17.6), facecolor='white')
+    axa = fig3.add_axes([0.066, 0.741, 0.920, 0.236])
+    axb = fig3.add_axes([0.066, 0.418, 0.460, 0.247])
+    axc = fig3.add_axes([0.598, 0.418, 0.388, 0.247])
+    axd = fig3.add_axes([0.078, 0.051, 0.908, 0.287])
 
-    hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.24))
+    hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.27))
     axa.set_yticks([t for t in np.arange(np.ceil(th['ymin'] * 5) / 5, 1.0001, 0.2)])
     axa.legend(
         handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.994), ncol=6, fontsize=13.0,
@@ -964,7 +964,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     from pareto_thermo_vs_nonstab_pgym import draw_fig3d_thermo_vs_nonstab_pairwise
     draw_fig3d_thermo_vs_nonstab_pairwise(axd, B=B, layout='wide')
 
-    # Apply Nature-standard printed typography hierarchy on the 16.8 x 20.4 in canvas (scale ~0.420x at 180 mm):
+    # Apply Nature-standard printed typography hierarchy on the 16.8 x 17.6 in canvas (scale ~0.422x at 180 mm):
     #   - Panel letters (a-d): 19.2 pt canvas (~8.06 pt bold printed; Nature exact 8 pt spec)
     #   - Axis titles: 15.6-16.2 pt canvas (~6.5-6.8 pt printed; Nature 6-7 pt ideal)
     #   - Ticks, category headers, Pareto callouts, legends: 13.0-14.5 pt canvas (~5.5-6.1 pt printed)
@@ -1007,10 +1007,10 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
 
     fig3.canvas.draw()
     for ax_x, lt, dx, dy in (
-        (axa, 'a', -0.058, 0.022),
-        (axb, 'b', -0.058, 0.050),
-        (axc, 'c', -0.058, 0.050),
-        (axd, 'd', -0.070, 0.026),
+        (axa, 'a', -0.058, 0.019),
+        (axb, 'b', -0.058, 0.045),
+        (axc, 'c', -0.058, 0.045),
+        (axd, 'd', -0.070, 0.024),
     ):
         pos = ax_x.get_position()
         fig3.text(pos.x0 + dx, pos.y1 + dy, lt, ha='left', va='top', fontsize=19.2, fontweight='bold')
