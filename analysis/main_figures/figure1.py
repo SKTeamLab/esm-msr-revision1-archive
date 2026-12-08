@@ -532,68 +532,150 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
     p_epi_df = _compute_epi_vs_add_pvalues(fr, drawn_b, double, B=B)
     p_epi_ser = p_epi_df.set_index('model')['p_one'] if len(p_epi_df) else pd.Series(dtype=float)
 
-    cats_mega = dict(M.GROUP_TITLE, transfer='Retrained on Full MegaScale (mega_splits)')
-    w_fig = max(11.8, fig_width(drawn_a))
-    fig = plt.figure(figsize=(w_fig, 14.4), facecolor='white')
-    rx0, rx1 = 0.088, 0.988
-    ax_a = fig.add_axes([rx0, 0.700, rx1 - rx0, 0.250])
-    ax_nd = fig.add_axes([rx0, 0.422, rx1 - rx0, 0.246])
-    ax_b = fig.add_axes([rx0, 0.084, rx1 - rx0, 0.246])
+    # Match Main-Text Figure 1 (Dec 5 polish): significance stars under a & b, unified labels under c
+    p_ov_a = _load_or_compute_overall_pvalues(
+        fr, drawn_a, name_map,
+        split='mega',
+        pval_csv_name='_mega_splits_fig1a_stab_destab_pvalues.csv',
+        subset_metric='per_domain_mean_spearman_overall',
+        metric_fn=rho_fn,
+        min_n=3,
+        B=B,
+        seed=301,
+    )
+    p_ov_nd = _load_or_compute_overall_pvalues(
+        fr, drawn_a, name_map,
+        split='mega',
+        pval_csv_name='_mega_splits_fig1b_ndcg96_pvalues.csv',
+        subset_metric='rectified_NDCG96_overall',
+        metric_fn=ndcg96_rectified,
+        min_n=1,
+        B=B,
+        seed=520,
+    )
+    _lbl_c = {
+        'ProSST': 'ProSST\n(WT- → Dual-view)',
+        'ProteinMPNN': 'ProteinMPNN\n(One- → Two-shot)',
+        'ESM3-small-open': 'ESM3-small-open\n(Masked → Indep.)',
+        'ESM-MSR': 'ESM-MSR\n(WT- → Dual-view)',
+        'MutateEverything': 'Mutate Everything\n(Stg. 1 → 2)',
+        'ThermoMPNN': 'ThermoMPNN\n(Single → -D)',
+        'SPURS': 'SPURS\n(Single → -multi)',
+        'GeoDDG-3D': 'GeoDDG-3D\n(Singles → double)',
+        'best other ddG': 'GeoDDG-3D\n(Singles → double)',
+        'Rosetta': 'Rosetta\n(Singles → double)',
+    }
+    drawn_b_plot = [dict(c, label=_lbl_c.get(c['name'], c['label'])) for c in drawn_b]
 
-    style.bar_panel(
+    cats_mega = {
+        'zeroshot': 'Zero-shot',
+        'transfer': 'Retrained on Canonical\nMegaScale (mega_splits)',
+        'supervised': 'Supervised,\nnot MegaScale',
+    }
+    n_stab = int(t_a_st[t_a_st['subset'] == 'stabilizing']['n_variants'].max())
+    n_dest = int(t_a_st[t_a_st['subset'] == 'destabilizing']['n_variants'].max())
+    n_sng = int(t_nd_sd[t_nd_sd['subset'] == 'singles']['n_variants'].max())
+    n_dbl = int(t_nd_sd[t_nd_sd['subset'] == 'doubles']['n_variants'].max())
+    n_dbl3 = int(t_b['n_variants'].max())
+
+    fig = plt.figure(figsize=(13.2, 14.8), facecolor='white')
+    rx0, rx1 = 0.112, 0.988
+    ax_a = fig.add_axes([rx0, 0.706, rx1 - rx0, 0.228])
+    ax_nd = fig.add_axes([rx0, 0.418, rx1 - rx0, 0.228])
+    ax_b = fig.add_axes([rx0, 0.130, rx1 - rx0, 0.228])
+
+    xs_a, _ = style.bar_panel(
         ax_a, drawn_a, t_a_st, ('stabilizing', 'destabilizing'),
-        (
-            count_text(t_a_st, 'stabilizing', 'stabilizing, ΔΔG > 0'),
-            count_text(t_a_st, 'destabilizing', 'destabilizing, ΔΔG < 0'),
-        ),
-        "Spearman's ρ\n(mean over test domains)", (-0.2, 1.15),
-        overall_df=ov_a_st, overall_label=f'overall (n = {int(ov_a_st.n_variants.max()):,})',
-        headers=True, zero_line=True, tick_fs=8.4, cats=cats_mega,
+        (f'stabilizing, ΔΔG>0 (n={n_stab:,})', f'destabilizing, ΔΔG<0 (n={n_dest:,})'),
+        "Spearman's ρ\n(mean over test domains)", (-0.12, 1.26),
+        overall_df=ov_a_st, overall_label=f'overall (n={int(ov_a_st.n_variants.max()):,})',
+        headers=True, annotate=False, zero_line=True, tick_fs=12.5, cats=cats_mega,
     )
-    ax_a.set_xticklabels([])
+    ax_a.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    ax_a.set_xticks([x - 0.11 for x in xs_a])
+    ax_a.set_xticklabels(
+        _overall_star_ticklabels(drawn_a, p_ov_a, name_map),
+        rotation=0, ha='center', rotation_mode='default', fontsize=12.5,
+    )
+    if ax_a.get_legend() is not None:
+        leg_a = ax_a.get_legend()
+        ax_a.legend(handles=list(leg_a.legend_handles), labels=[t.get_text() for t in leg_a.get_texts()], ncol=2, loc='upper right', fontsize=11.5, framealpha=0.92, borderpad=0.28, columnspacing=0.85, handlelength=1.35)
 
-    style.bar_panel(
+    xs_nd, _ = style.bar_panel(
         ax_nd, drawn_a, t_nd_sd, ('singles', 'doubles'),
-        (
-            count_text(t_nd_sd, 'singles', 'singles'),
-            count_text(t_nd_sd, 'doubles', 'doubles'),
-        ),
-        f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.16),
+        (f'singles (n={n_sng:,})', f'doubles (n={n_dbl:,})'),
+        f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.12),
         overall_df=ov_nd_sd if draw_ov_nd else None,
-        overall_label=f'overall (n = {int(ov_nd_sd.n_variants.max()):,})',
-        headers=False, tick_fs=8.4, cats=cats_mega,
+        overall_label=f'overall (n={int(ov_nd_sd.n_variants.max()):,})',
+        headers=False, annotate=False, tick_fs=12.5, cats=cats_mega,
     )
+    ax_nd.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    nd_mid = -0.11 if draw_ov_nd else 0.0
+    ax_nd.set_xticks([x + nd_mid for x in xs_nd])
+    ax_nd.set_xticklabels(
+        _overall_star_ticklabels(drawn_a, p_ov_nd, name_map),
+        rotation=0, ha='center', rotation_mode='default', fontsize=12.5,
+    )
+    if ax_nd.get_legend() is not None:
+        leg_nd = ax_nd.get_legend()
+        ax_nd.legend(handles=list(leg_nd.legend_handles), labels=[t.get_text() for t in leg_nd.get_texts()], ncol=3, loc='upper right', fontsize=11.5, framealpha=0.92, borderpad=0.28, columnspacing=0.75, handlelength=1.3)
 
     style.bar_panel(
-        ax_b, drawn_b, t_b, ('additive', 'epistatic'),
-        (
-            count_text(t_b, 'additive', 'additive: singles model summed'),
-            count_text(t_b, 'epistatic', 'epistatic: model scores the double'),
-        ),
-        "Spearman's ρ,\ndouble mutants", (0.0, 1.18),
-        headers=False, tick_fs=8.4, cats=cats_mega,
+        ax_b, drawn_b_plot, t_b, ('additive', 'epistatic'),
+        (f'additive (n={n_dbl3:,})', f'epistatic (n={n_dbl3:,})'),
+        "Spearman's ρ,\ndouble mutants", (0.0, 1.28),
+        headers=False, annotate=False, tick_fs=12.2, cats=cats_mega,
     )
+    ax_b.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
     if len(p_epi_ser):
-        top_y = _draw_pair_brackets(ax_b, drawn_b, t_b, p_epi_ser, p_name_map={}, B_p=B)
-        if top_y > 1.18:
-            ax_b.set_ylim(0.0, top_y)
+        top_y = _draw_pair_brackets(ax_b, drawn_b_plot, t_b, p_epi_ser, p_name_map={}, B_p=B, score_annotated=False)
+        for txt in ax_b.texts:
+            txt.set_fontsize(11.4)
+        if top_y > 1.28:
+            ax_b.set_ylim(0.0, top_y + 0.04)
+    if ax_b.get_legend() is not None:
+        leg_b = ax_b.get_legend()
+        ax_b.legend(handles=list(leg_b.legend_handles), labels=[t.get_text() for t in leg_b.get_texts()], ncol=2, loc='upper left', fontsize=11.5, framealpha=0.92, borderpad=0.28, columnspacing=0.85, handlelength=1.35)
 
     for ax_s in (ax_a, ax_nd, ax_b):
-        for txt in ax_s.texts:
-            if txt.get_fontsize() < 7.8:
-                txt.set_fontsize(7.8)
+        ax_s.yaxis.label.set_fontsize(14.0)
+        ax_s.tick_params(axis='y', labelsize=12.2)
+    for txt in ax_a.texts:
+        txt.set_fontsize(12.5)
+    for lbl in ax_b.get_xticklabels():
+        lbl.set_rotation(45)
+        lbl.set_ha('right')
+        lbl.set_rotation_mode('anchor')
+        lbl.set_linespacing(0.88)
 
     fig.canvas.draw()
     pa = ax_a.get_position()
     pnd = ax_nd.get_position()
     pb = ax_b.get_position()
-    fig.text(0.012, pa.y1 + 0.028, 'a', ha='left', va='top', fontsize=16, fontweight='bold')
-    fig.text(0.012, pnd.y1 + 0.018, 'b', ha='left', va='top', fontsize=16, fontweight='bold')
-    fig.text(0.012, pb.y1 + 0.018, 'c', ha='left', va='top', fontsize=16, fontweight='bold')
+    fig.text(0.012, pa.y1 + 0.048, 'a', ha='left', va='top', fontsize=18.5, fontweight='bold')
+    fig.text(0.012, pnd.y1 + 0.022, 'b', ha='left', va='top', fontsize=18.5, fontweight='bold')
+    fig.text(0.012, pb.y1 + 0.022, 'c', ha='left', va='top', fontsize=18.5, fontweight='bold')
 
     supp_dir = results_dir('supplementary_figs')
     out_path = supp_dir / '_mega_splits_fig1'
     style.save(fig, out_path)
+
+    ann_dir = supp_dir / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(
+        ann_dir / '_mega_splits_fig1.txt',
+        f"""Supplementary Figure — Canonical MegaScale Split (mega_splits) Recreation of Main Figure 1b–d
+===============================================================================================
+
+Non-diagrammatic panels of Main Figure 1 (panels b–d; architecture schematic 1a omitted) reproduced on the canonical MegaScale split (`mega_splits`, {len(libs)} test domains, {int(ov_a_st.n_variants.max()):,} uncensored test variants) with all transfer models trained on `mega_splits` train (3 seeds each, averaged; B = {B:,} paired domain-cluster x replicate bootstrap).
+
+a. Mean per-domain Spearman's rho across stabilizing (ddG > 0, n = {n_stab:,}), destabilizing (ddG < 0, n = {n_dest:,}), and overall (horizontal bars, n = {int(ov_a_st.n_variants.max()):,}) test variants. Symbols below bars report one-sided paired bootstrap superiority of ESM-MSR over each comparator on overall rho (- = reference, * p < 0.05, ** p < 1e-2, *** p < 1e-3, **** p < 1e-4, ns p >= 0.05).
+b. Mean per-domain Rectified NDCG@96 across single mutants (n = {n_sng:,}), double mutants (n = {n_dbl:,}), and overall (horizontal bars). Symbols below bars report one-sided paired bootstrap superiority of ESM-MSR on overall Rectified NDCG@96.
+c. Mean per-domain Spearman's rho on double mutants (n = {n_dbl3:,}) comparing additive summed single-mutant predictions (hatched) versus direct epistatic double-mutant predictions (solid), with paired one-sided bootstrap p-value brackets (H1: epistatic > additive).
+
+Data completeness: Complete for all 9 benchmarked models (ProSST, ProteinMPNN, ESM3-small-open, ESM-MSR, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta). ESM3ΔG is omitted on MegaScale as in Main Figure 1 due to homologous overlap with its MGnify training set.
+""",
+    )
 
     # Export source data (with Pearson's r, RMSE, and sample sizes) + paired one-sided bootstrap p-value tables
     src_dir = supp_dir / 'source_data'
