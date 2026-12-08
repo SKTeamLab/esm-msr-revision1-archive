@@ -673,12 +673,8 @@ def load_all_models_pgym(
             per_model_rows['ProteinMPNN'][dms] = [float(pm.loc[dms, col]) for col in PMPNN_RUNS]
             pub_prosst = float(pub.loc[dms, 'ProSST-2048 rho_full'])
             per_model_rows['ProSST published'][dms] = [pub_prosst]
-            pm_file = prosst_multi_dir / f'{dms}.csv.gz'
-            if has_mm and pm_file.exists():
-                dpm = pd.read_csv(pm_file, usecols=['comb_pred', 'DMS_score'])
-                per_model_rows['ProSST'][dms] = [_safe_rho(dpm['comb_pred'].to_numpy(dtype=float), dpm['DMS_score'].to_numpy(dtype=float))]
-            else:
-                per_model_rows['ProSST'][dms] = [_score_rowid_dir(prosst_dir, dms, y_full)] if have_prosst_ours else [pub_prosst]
+            # Canonical ProSST is WT-view additive across all ProteinGym assays (strictly Pareto-dominates Dual-view)
+            per_model_rows['ProSST'][dms] = [_score_rowid_dir(prosst_dir, dms, y_full)] if have_prosst_ours else [pub_prosst]
 
             e3_file = ESM3_S0_PGYM_COMB / f'{dms}.csv'
             e3_wt_file = ESM3_S0_PGYM_WT / f'{dms}.csv'

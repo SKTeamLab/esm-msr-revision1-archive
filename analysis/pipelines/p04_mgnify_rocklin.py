@@ -750,14 +750,12 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
         if not any(p is None for p in P):
             P_pool = [linked(p, dg_wt, **TOBIT) for p in P] if mn in KCAL_TOBIT_MODELS else P
             preds[mn] = (readout, P, P_pool)
-    # Use ProSST dual-view unmasked where full coverage exists (Rocklin) and for multi-mutant strata on MGnify.
+    # Use ProSST dual-view unmasked on multi-mutant MGnify and Rocklin suites (matching ESM-MSR Dual-view).
     pm_s = _read_prosst_multi_chunks(cfg['src'], 'comb_pred')
     if pm_s is not None:
         pm_arr = pm_s.reindex(ids).to_numpy(float)
-        if cfg['src'] == 'rocklin_denovo' and np.isfinite(pm_arr).mean() >= 0.99:
-            preds['ProSST'] = ('Dual-view', [pm_arr], [pm_arr])
-        else:
-            preds['_ProSST_multi'] = ('Dual-view (multi)', [pm_arr], [pm_arr])
+        preds['ProSST'] = ('Dual-view', [pm_arr], [pm_arr])
+        preds['_ProSST_multi'] = ('Dual-view (multi)', [pm_arr], [pm_arr])
     if cfg['src'] == 'rocklin_denovo':
         me = [_read_me_rocklin(k, ids) for k in (1, 2, 3)]
         if all(x is not None for x in me):
