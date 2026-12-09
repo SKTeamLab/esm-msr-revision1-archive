@@ -721,7 +721,7 @@ def main_(args):
     # EXTERNAL BENCHMARKS
     # =========================================================================
     if not args.skip_external:
-        external_test_dataloaders_names = ['s571', 's783', 's2648', 's8754', 's669', 's461', 'ssym', 'q3421', 'k3822', 'k2369', 'ptmul', 'ptmuld']
+        external_test_dataloaders_names = ['s571', 's783', 's2648', 's8754', 's669', 's461', 'ssym', 'q3421', 'k3822', 'k2369', 'ptmul', 'ptmuld', 'm1261']
         if getattr(args, 'external_sets', None):
             wanted = {s.strip().lower() for s in args.external_sets.split(',') if s.strip()}
             external_test_dataloaders_names = [n for n in external_test_dataloaders_names if n.lower() in wanted]
@@ -752,7 +752,8 @@ def main_(args):
                 df_true = utils.sort_mutations_by_position(df_true, 'mut_info_seq_pos', 'mut_type')
                 df_true['id'] = df_true['code'] + df_true['chain'] + '_' + df_true['mut_type']
                 df_true = df_true.set_index('id')
-                df_true = utils.parse_multimutant_column(df_true, 'mut_type', max_mutations=10)
+                max_k = max(10, int(df_true['mut_type'].str.count(':').max()) + 1)
+                df_true = utils.parse_multimutant_column(df_true, 'mut_type', max_mutations=max_k)
 
             if args.max_proteins:       # smoke subset: the first N structures of the set
                 keep = list(dict.fromkeys(df_true['code']))[:args.max_proteins]

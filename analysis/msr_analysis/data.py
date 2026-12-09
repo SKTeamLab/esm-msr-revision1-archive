@@ -433,6 +433,7 @@ _PROSST_MULTI_MAP = {
     'tsuboyama_mega_test': 'megascale/mega_splits_test.csv.gz',
     'ptmul': 'external/ptmul.csv.gz',
     'ptmuld': 'external/ptmuld.csv.gz',
+    'm1261': 'external/m1261.csv.gz',
     'DLG4_HUMAN_Faure_2021_binding_domain': 'dms/DLG4_HUMAN_Faure_2021_binding_domain.csv.gz',
     'GRB2_HUMAN_Faure_2021_binding_domain': 'dms/GRB2_HUMAN_Faure_2021_binding_domain.csv.gz',
     'MYO_HUMAN_Kung_2025_display': 'dms/MYO_HUMAN_Kung_2025_display.csv.gz',

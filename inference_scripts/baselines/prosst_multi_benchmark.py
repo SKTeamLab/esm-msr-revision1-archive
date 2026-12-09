@@ -157,7 +157,8 @@ def run_megascale(out_dir: Path, get_sst, model, tok, args, dev: str, tmp_dir: P
 
 
 def run_external(out_dir: Path, get_sst, model, tok, args, dev: str, tmp_dir: Path) -> None:
-    for ext_name in ('ptmul', 'ptmuld'):
+    ext_names = ('ptmul', 'ptmuld', 'm1261')
+    for ext_name in ext_names:
         dest = out_dir / 'external' / f'{ext_name}.csv.gz'
         if dest.exists():
             print(f'[External] {ext_name} already exists; skipping.', flush=True)

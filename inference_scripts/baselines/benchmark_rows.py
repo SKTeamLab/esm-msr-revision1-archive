@@ -21,6 +21,8 @@ import dms_source  # noqa: E402
 import paths  # noqa: E402
 
 EXTERNAL = ['s571', 's783', 's2648', 's8754', 's669', 's461', 'ssym', 'q3421', 'k3822', 'k2369', 'ptmul', 'ptmuld']
+EXTRA_EXTERNAL = ['m1261']
+EXTERNAL_ALL = EXTERNAL + EXTRA_EXTERNAL
 SEQPOS_SETS = {'s669', 's461', 'ssym', 'q3421', 'k3822', 'k2369', 's571', 's783', 's2648', 's8754'}
 
 

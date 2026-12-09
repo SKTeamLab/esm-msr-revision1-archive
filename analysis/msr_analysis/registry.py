@@ -59,6 +59,8 @@ from .paths import (
 # datasets
 # ----------------------------------------------------------------------------------------------
 EXT12 = ['s571', 's783', 's2648', 's8754', 's669', 's461', 'ssym', 'q3421', 'k3822', 'k2369', 'ptmul', 'ptmuld']
+EXTRA_EXTERNAL = ['m1261']
+EXT13 = EXT12 + EXTRA_EXTERNAL
 DMS3 = ['DLG4_HUMAN_Faure_2021_binding_domain', 'GRB2_HUMAN_Faure_2021_binding_domain', 'MYO_HUMAN_Kung_2025_display']
 DMS_AUX = [
     'DLG4_HUMAN_Faure_2021_abundance_domain',
@@ -95,7 +97,7 @@ def all_datasets(split: str = 'capped') -> list[str]:
 
 LABEL = MappingProxyType({
     's571': 'S571', 's783': 'S783', 's2648': 'S2648', 's8754': 'S8754', 's669': 'S669', 's461': 'S461',
-    'ssym': 'Ssym', 'q3421': 'Q3421', 'k3822': 'K3822', 'k2369': 'K2369', 'ptmul': 'PTMUL', 'ptmuld': 'PTMUL-D',
+    'ssym': 'Ssym', 'q3421': 'Q3421', 'k3822': 'K3822', 'k2369': 'K2369', 'ptmul': 'PTMUL', 'ptmuld': 'PTMUL-D', 'm1261': 'M1261',
     'DLG4_HUMAN_Faure_2021_binding_domain': 'DLG4 bind.',
     'GRB2_HUMAN_Faure_2021_binding_domain': 'GRB2 bind.',
     'DLG4_HUMAN_Faure_2021_abundance_domain': 'DLG4 abund.',

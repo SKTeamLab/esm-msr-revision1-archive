@@ -398,6 +398,8 @@ def external(args, tracker, models, mode):
     from thermompnn.protein_mpnn_utils import alt_parse_PDB
     os.makedirs(args.out, exist_ok=True)
     names, rows_fn, prefix = (EXTERNAL, external_rows, 'external') if mode == 'external' else (DMS, dms_rows, 'dms')
+    if mode == 'external' and getattr(args, 'external_sets', None):
+        names = [s.strip() for s in args.external_sets.split(',') if s.strip()]
     if mode == 'dms' and args.max_proteins:          # each assay is one protein: the smoke subset is the first N assays
         names = names[:args.max_proteins]
     for name in names:
@@ -636,6 +638,7 @@ def main():
     ap.add_argument('--epistatic_ckpt')
     ap.add_argument('--max_proteins', type=int, default=0,
                     help='smoke test: only the first N proteins of every benchmark (0 = all); ProteinGym: use --pgym_dms')
+    ap.add_argument('--external_sets', default=None, help='comma-separated external sets (e.g. m1261; default: EXTERNAL)')
     ap.add_argument('--mutants', choices=['single', 'multi', 'both'], default='both',
                     help='which rows to score (the others get NaN predictions and no inference)')
     ap.add_argument('--mgnify_dir', default=None, help='mgnify: the directory with codes.csv.gz, rows.csv.gz and structures/ (mgnify_rows.py)')
