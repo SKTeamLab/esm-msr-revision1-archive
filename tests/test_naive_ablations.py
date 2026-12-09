@@ -174,14 +174,17 @@ def test_frozen_nn_raw_output_cache_grad_and_checkpoint_roundtrip(tmp_path):
     backbone.call_count = 0
 
     # forward_site_llr: identical rows hit frozen embedding cache and only train mlp_head_fused
-    llr1 = m.forward_site_llr(seq, torch.tensor([1, 2]), torch.tensor([5, 6]), 'wt')
+    # Include realistic 4D [1, L, 37, 3] and 5D [1, 1, L, 37, 3] coords with NaNs to guard cache key extraction
+    coords_5d = torch.randn(1, 1, 5, 37, 3)
+    coords_5d[0, 0, 0, 0, 0] = float('nan')
+    llr1 = m.forward_site_llr(seq, torch.tensor([1, 2]), torch.tensor([5, 6]), 'wt', coords=coords_5d)
     assert backbone.call_count == 1
     assert llr1.shape == (2, 20)
     assert llr1[0, 5 - 4].item() == pytest.approx(0.0, abs=1e-6)
     assert llr1[1, 6 - 4].item() == pytest.approx(0.0, abs=1e-6)
 
-    # Second call with same sequence must hit cache (0 extra backbone calls!) and still backprop to MLP
-    llr2 = m.forward_site_llr(seq, torch.tensor([1, 2]), torch.tensor([5, 6]), 'wt')
+    # Second call with same sequence & coords must hit cache (0 extra backbone calls!) and still backprop to MLP
+    llr2 = m.forward_site_llr(seq, torch.tensor([1, 2]), torch.tensor([5, 6]), 'wt', coords=coords_5d)
     assert backbone.call_count == 1
     llr2.sum().backward()
     assert any(p.grad is not None and p.grad.abs().sum() > 0 for p in m.mlp_head_fused.parameters())

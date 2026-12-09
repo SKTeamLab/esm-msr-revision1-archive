@@ -862,7 +862,12 @@ class MSRModel(ESM3PredictorBase):
                 emb = None
                 cache_key = None
                 if n == 1:
-                    c_sig = float(coords[0, 0, 0, 0].item()) if (coords is not None and coords.numel() > 0 and torch.isfinite(coords[0, 0, 0, 0])) else 0.0
+                    if coords is not None and coords.numel() > 0:
+                        flat_c = coords.reshape(-1)
+                        finite_c = flat_c[torch.isfinite(flat_c)]
+                        c_sig = float(finite_c[:16].sum().item()) if finite_c.numel() > 0 else 0.0
+                    else:
+                        c_sig = 0.0
                     cache_key = (uniq[0].detach().cpu().numpy().tobytes(), round(c_sig, 4))
                     emb = self._frozen_emb_cache.get(cache_key)
                 if emb is None:

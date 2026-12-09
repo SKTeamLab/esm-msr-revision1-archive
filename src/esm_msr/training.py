@@ -463,7 +463,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
     def _block_llr(self, b, seqs, read_pos, wt_at, side, grad):
         chunk = int(self.hparams.get('block_row_chunk', 0) or 0)
         R = int(seqs.shape[0])
-        if grad and chunk > 0 and R > chunk:
+        if grad and chunk > 0 and R > chunk and not getattr(self.model, 'freeze_backbone', False):
             # --block_row_chunk: the passes run in checkpointed chunks. Only a chunk's activations are alive at a time (the rest are recomputed
             # inside backward, with the dropout draw restored), so a 40-row pair block fits a 20 GB card; the gradient is exact.
             from torch.utils.checkpoint import checkpoint
