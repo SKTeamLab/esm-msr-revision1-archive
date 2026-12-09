@@ -1119,7 +1119,7 @@ def render_delta_tables(
     specs = {
         'main': dict(
             head='primary',
-            exclude={'FINAL_p0_mega', 'FINAL_p0_sigmoid_mse'},
+            exclude={'FINAL_p0_mega'},
             cols=[
                 'tsuboyama_capped_test', 'tsuboyama_capped_test|multi',
                 'tsuboyama_capped_test|beyond_rho', 'tsuboyama_capped_test|cell_mag',
@@ -1134,7 +1134,7 @@ def render_delta_tables(
         ),
         'wt': dict(
             head='wt',
-            exclude={'FINAL_p0_mega', 'FINAL_p0_sigmoid_mse'} | MT_ONLY,
+            exclude={'FINAL_p0_mega'} | MT_ONLY,
             cols=[
                 'tsuboyama_capped_test', 'tsuboyama_capped_test|singles', 'tsuboyama_capped_test|multi',
                 'ext_singles_mean', 'ext_multi_mean', 'domainome|lowid', 'pg|avg',

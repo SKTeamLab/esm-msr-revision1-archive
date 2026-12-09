@@ -15,9 +15,9 @@ ESM-MSR (WT-view only) & 0.696 $\pm$ 0.004 & 0.589 $\pm$ 0.004 & 0.540 $\pm$ 0.0
 ESM-MSR (MT-view only) & 0.680 $\pm$ 0.005 & 0.528 $\pm$ 0.012 & 0.485 $\pm$ 0.010 & 0.453 $\pm$ 0.005 \\
 ESM-MSR (context control) & --- & 0.590 $\pm$ 0.004 & --- & --- \\
 ESM-MSR (indep. mask., eval only) & 0.689 $\pm$ 0.005 & 0.571 $\pm$ 0.005 & 0.551 $\pm$ 0.003 & 0.502 $\pm$ 0.003 \\
-ESM-MSR ($\sigma=0.25$) & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & 0.479 $\pm$ 0.001 \\
+ESM-MSR ($\sigma=0.25$) & 0.534 $\pm$ 0.003 & 0.370 $\pm$ 0.006 & 0.566 $\pm$ 0.000 & 0.479 $\pm$ 0.001 \\
 ESM-MSR ($\sigma=0.5$) & 0.619 $\pm$ 0.003 & 0.502 $\pm$ 0.009 & \textbf{0.568 $\pm$ 0.001} & 0.505 $\pm$ 0.001 \\
-ESM-MSR ($\sigma=0.75$) & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & \textbf{0.514 $\pm$ 0.001} \\
+ESM-MSR ($\sigma=0.75$) & 0.671 $\pm$ 0.002 & 0.570 $\pm$ 0.007 & 0.559 $\pm$ 0.002 & \textbf{0.514 $\pm$ 0.001} \\
 ESM-MSR ($\sigma=0$) & 0.439 & 0.192 & 0.550 & 0.446 \\
 \midrule
 ESM3-small-open & 0.482 & 0.225 & 0.564 & 0.467 \\
@@ -28,13 +28,16 @@ Masked marg. MT & 0.685 $\pm$ 0.004 & 0.558 $\pm$ 0.015 & 0.540 $\pm$ 0.006 & 0.
 No pair loss & 0.698 $\pm$ 0.003 & 0.594 $\pm$ 0.011 & 0.539 $\pm$ 0.004 & 0.507 $\pm$ 0.001 \\
 No rank loss & \textbf{0.703 $\pm$ 0.002} & 0.591 $\pm$ 0.005 & 0.541 $\pm$ 0.003 & 0.504 $\pm$ 0.000 \\
 No reg. loss / rank only & 0.690 $\pm$ 0.002 & 0.584 $\pm$ 0.003 & 0.540 $\pm$ 0.002 & 0.505 $\pm$ 0.004 \\
-Rank censor $\tau=0$ & 0.696 $\pm$ 0.006 & \textbf{0.601 $\pm$ 0.006} & 0.541 $\pm$ 0.004 & 0.508 $\pm$ 0.003 \\
+Rank censor $\tau=0$ & 0.696 $\pm$ 0.006 & 0.601 $\pm$ 0.006 & 0.541 $\pm$ 0.004 & 0.508 $\pm$ 0.003 \\
 No range cells & 0.693 $\pm$ 0.004 & 0.584 $\pm$ 0.008 & 0.543 $\pm$ 0.001 & 0.507 $\pm$ 0.000 \\
 MSE, no range & 0.694 $\pm$ 0.001 & 0.586 $\pm$ 0.007 & 0.538 $\pm$ 0.002 & 0.505 $\pm$ 0.002 \\
+Sigmoid range head + MSE & 0.695 $\pm$ 0.004 & 0.592 $\pm$ 0.003 & 0.540 $\pm$ 0.003 & 0.505 $\pm$ 0.002 \\
+Measured TF labels & 0.695 $\pm$ 0.006 & 0.590 $\pm$ 0.005 & 0.542 $\pm$ 0.002 & 0.506 $\pm$ 0.002 \\
 Naive & 0.695 $\pm$ 0.002 & 0.585 $\pm$ 0.001 & 0.539 $\pm$ 0.002 & 0.506 $\pm$ 0.002 \\
 Tobit floor ($-1, 1$) & 0.697 $\pm$ 0.003 & 0.597 $\pm$ 0.006 & 0.541 $\pm$ 0.002 & 0.506 $\pm$ 0.001 \\
 Tobit floor ($0, 0.5$) & 0.697 $\pm$ 0.003 & 0.599 $\pm$ 0.006 & 0.539 $\pm$ 0.005 & 0.507 $\pm$ 0.002 \\
 No seq. head & 0.697 $\pm$ 0.004 & 0.584 $\pm$ 0.010 & 0.544 $\pm$ 0.004 & 0.508 $\pm$ 0.001 \\
+No calibration heads & 0.695 $\pm$ 0.001 & \textbf{0.604 $\pm$ 0.008} & 0.530 $\pm$ 0.004 & 0.498 $\pm$ 0.002 \\
 MT LoRA rank 2 & 0.695 $\pm$ 0.006 & 0.590 $\pm$ 0.003 & 0.541 $\pm$ 0.004 & 0.507 $\pm$ 0.003 \\
 WT+MT LoRA rank 1 & 0.698 $\pm$ 0.001 & 0.599 $\pm$ 0.007 & 0.540 $\pm$ 0.000 & 0.505 $\pm$ 0.000 \\
 Last 4 layers LoRA & 0.699 $\pm$ 0.002 & 0.581 $\pm$ 0.005 & 0.529 $\pm$ 0.003 & 0.502 $\pm$ 0.000 \\
