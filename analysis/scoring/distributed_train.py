@@ -152,6 +152,12 @@ TRAIN_SPECS: tuple[TrainSpec, ...] = (
         tag="wtr1",
         extra_args=("--lora_rank_wt", "1", "--lora_alpha_wt", "2"),
     ),
+    TrainSpec(
+        family="FINAL_p0_r32a32",
+        worktree="wt-naive-ablations",
+        tag="r32a32",
+        extra_args=("--lora_rank_wt", "32", "--lora_alpha_wt", "32", "--lora_rank_mt", "32", "--lora_alpha_mt", "32"),
+    ),
 )
 
 SPEC_BY_FAMILY: dict[str, TrainSpec] = {s.family: s for s in TRAIN_SPECS}
