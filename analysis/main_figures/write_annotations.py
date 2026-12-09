@@ -116,8 +116,9 @@ ANNOTATIONS: dict[str, str] = {
         "ESM-MSR WT-view -> Dual-view, Mutate Everything Stage 1 -> Stage 2, ThermoMPNN -> ThermoMPNN-D, "
         "SPURS -> SPURS-multi, and GeoDDG-3D / Rosetta additive singles -> simulated double. "
         "Retrained models average 3 training seeds; error bars show 95% domain x seed "
-        "bootstrap confidence intervals (B = 10,000). Brackets report paired one-sided domain x seed bootstrap p-values "
-        "(B = 10,000) testing H1: rho_epistatic > rho_additive.\n"
+        "bootstrap confidence intervals (B = 10,000). Brackets report Holm-adjusted paired one-sided domain x seed "
+        "bootstrap significance tiers (B = 10,000) testing H1: rho_epistatic > rho_additive "
+        "(* p < 0.05, ** p < 1e-2, *** p < 1e-3, **** p < 1e-4, ns p >= 0.05; see figure1d_doubles_add_vs_epi_pvalues.csv).\n"
     ),
 
     # -------------------------------------------------------------------------

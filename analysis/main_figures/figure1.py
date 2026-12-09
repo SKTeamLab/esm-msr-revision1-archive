@@ -203,6 +203,7 @@ def _draw_pair_brackets(
     p_name_map: dict[str, str] | None = None,
     B_p: int | None = None,
     score_annotated: bool = True,
+    use_stars: bool = False,
 ) -> float:
     nm = p_name_map or {}
     drawn = [c for c in cols if c.get('draw', True)]
@@ -211,8 +212,8 @@ def _draw_pair_brackets(
     prev_y = -1e9
     prev_cat = None
     y_pad = 0.23 if score_annotated else 0.035
-    min_sep = 0.11 if score_annotated else 0.085
-    step_up = 0.115 if score_annotated else 0.095
+    min_sep = 0.0 if (use_stars and not score_annotated) else (0.11 if score_annotated else 0.085)
+    step_up = 0.0 if (use_stars and not score_annotated) else (0.115 if score_annotated else 0.095)
     for c, x in zip(drawn, xs):
         if c.get('cat') != prev_cat:
             prev_y = -1e9
@@ -223,16 +224,21 @@ def _draw_pair_brackets(
             continue
         hi = max(float(q.iloc[0]['hi']) for q in r)
         y = hi + y_pad
-        if abs(y - prev_y) < min_sep:
+        if min_sep > 0 and abs(y - prev_y) < min_sep:
             y = max(y, prev_y) + step_up
         prev_y = y
         x0, x1 = x - 0.16, x + 0.16
         h = 0.015
         ax.plot([x0, x0, x1, x1], [y - h, y, y, y - h], color='#333333', lw=1.0, solid_capstyle='butt', clip_on=False, zorder=9)
-        p_txt = fmt_p(float(p_series[name]), B=B_p, prefix='p=').replace('< 1.0e-04', '<1e-4').replace('<1.0e-04', '<1e-4').replace('p=<', 'p<')
+        if use_stars:
+            p_txt = _p_to_stars(float(p_series[name]))
+            fs = 20.0 if not score_annotated else 15.0
+        else:
+            p_txt = fmt_p(float(p_series[name]), B=B_p, prefix='p=').replace('< 1.0e-04', '<1e-4').replace('<1.0e-04', '<1e-4').replace('p=<', 'p<')
+            fs = 18.6 if not score_annotated else 15.0
         t_p = ax.text(
             (x0 + x1) / 2, y + 0.012, p_txt,
-            ha='center', va='bottom', fontsize=18.6 if not score_annotated else 15.0, color='#333333', zorder=9,
+            ha='center', va='bottom', fontsize=fs, color='#333333', zorder=9,
         )
         if score_annotated:
             t_p._skip_min_text_floor = True
@@ -425,7 +431,7 @@ def build_figure1(
     )
     ax_d.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
     if p_spearman_ser is not None:
-        top_y = _draw_pair_brackets(ax_d, cols3, t3, p_spearman_ser, p_name_map=name_map, B_p=B_p, score_annotated=False)
+        top_y = _draw_pair_brackets(ax_d, cols3, t3, p_spearman_ser, p_name_map=name_map, B_p=B_p, score_annotated=False, use_stars=True)
         if top_y > 1.28:
             ax_d.set_ylim(0.0, top_y + 0.05)
     if ax_d.get_legend() is not None:
