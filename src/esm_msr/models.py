@@ -322,12 +322,15 @@ class MSRModel(ESM3PredictorBase):
             native_cond_mt_input: bool = False, mask_native_cond_struct: bool = False,
             fused_antisymmetric: bool = False, epistasis_weight: float = 0.5,
             disable_calibration: bool = False, mlp_head: bool = False, mlp_hidden_dim: int = 512,
-            mlp_raw_output: bool = False, freeze_backbone: bool = False
+            mlp_raw_output: bool = False, freeze_backbone: bool = False, mlp_antisym_diff: bool = False
         ):
         if (combined_mode or 'mean') != 'mean':
             raise AssertionError(f"combined_mode {combined_mode!r} was removed: the reported prediction is the mean of the two heads.")
         if lora_mode != 'ensemble':
             raise AssertionError(f"lora_mode {lora_mode!r} was removed: the MT head is always an ensemble partner of the WT head.")
+        if mlp_antisym_diff:
+            mlp_head = True
+            mlp_raw_output = True
         if freeze_backbone:
             if not mlp_head:
                 raise ValueError("freeze_backbone=True requires mlp_head=True so there are trainable readout parameters.")
@@ -343,6 +346,7 @@ class MSRModel(ESM3PredictorBase):
         self.mlp_head = bool(mlp_head)
         self.mlp_hidden_dim = int(mlp_hidden_dim)
         self.mlp_raw_output = bool(mlp_raw_output)
+        self.mlp_antisym_diff = bool(mlp_antisym_diff)
         self.freeze_backbone = bool(freeze_backbone)
         self._frozen_emb_cache: Dict[Any, torch.Tensor] = {}
         logging.info("Initializing ESM3 Base Model...")
@@ -376,7 +380,7 @@ class MSRModel(ESM3PredictorBase):
         if self.mlp_head:
             seq_head = base_esm3.output_heads.sequence_head
             d_model = int(seq_head[0].in_features)
-            out_dim = int(seq_head[-1].out_features)
+            out_dim = 1 if self.mlp_antisym_diff else int(seq_head[-1].out_features)
             seed = lora_config.get('seed', None)
             if seed is not None:
                 torch.manual_seed(seed)
@@ -765,7 +769,7 @@ class MSRModel(ESM3PredictorBase):
         if self.training: raise AssertionError("forward_batch is for inference only. Use forward_partitioned for training.")
 
         wt_out = self.forward_partitioned(batch_in, pass_type='wt', cached_wt_esm3=cached_wt_esm3, mask_strategy=_per_pass(mask_strategy, 'wt'))
-        if not skip_reverse and not getattr(self, 'freeze_backbone', False):
+        if not skip_reverse and (not getattr(self, 'freeze_backbone', False) or getattr(self, 'mlp_antisym_diff', False)):
             mt_out = self.forward_partitioned(batch_in, pass_type='mt', mask_strategy=_per_pass(mask_strategy, 'mt'))
         else:
             mt_out = wt_out
@@ -773,11 +777,16 @@ class MSRModel(ESM3PredictorBase):
         wt_pred_cal, mt_pred_cal = wt_out['pred_calibrated'], mt_out['pred_calibrated']
         wt_pred_raw, mt_pred_raw = wt_out['pred_raw'], mt_out['pred_raw']
 
-        combined_pred = combine_predictions(wt_pred_cal, mt_pred_cal, epistasis_weight=getattr(self, 'epistasis_weight', 0.5))
+        if getattr(self, 'mlp_antisym_diff', False):
+            # Antisymmetric local potential difference: sum_k (g(h_MT[p_k]) - g(h_WT[p_k]))
+            combined_pred = mt_pred_cal + wt_pred_cal
+            epi_pred = torch.zeros_like(combined_pred)
+        else:
+            combined_pred = combine_predictions(wt_pred_cal, mt_pred_cal, epistasis_weight=getattr(self, 'epistasis_weight', 0.5))
 
-        # Epistasis prediction: ensemble combined prediction minus the wild-type additive baseline,
-        # i.e. epistasis_weight * (mt_pred_cal - wt_pred_cal) = 0.5 * (MT - WT) at default epistasis_weight=0.5.
-        epi_pred = combined_pred - wt_pred_cal
+            # Epistasis prediction: ensemble combined prediction minus the wild-type additive baseline,
+            # i.e. epistasis_weight * (mt_pred_cal - wt_pred_cal) = 0.5 * (MT - WT) at default epistasis_weight=0.5.
+            epi_pred = combined_pred - wt_pred_cal
 
         if skip_reverse:
             mt_pred_raw, mt_pred_cal, combined_pred, epi_pred = float('nan'), float('nan'), float('nan'), float('nan')
@@ -1073,7 +1082,11 @@ class MSRModel(ESM3PredictorBase):
                     out = self._get_esm3_outputs(seq, coords, struct_tokens, plddt, active_model=active_model)
                     logits_B = self._logits_from_esm3_output(out, pass_type)
 
-            if pass_type == 'wt':
+            if getattr(self, 'mlp_antisym_diff', False):
+                g_pos = logits_B[b_idx, safe_pos, 0]
+                sign = -1.0 if pass_type == 'wt' else 1.0
+                unsummed_llr = torch.where(mut_mask, sign * g_pos, torch.zeros_like(g_pos))
+            elif pass_type == 'wt':
                 mt_logits, wt_logits = logits_B[b_idx, safe_pos, safe_mt_id], logits_B[b_idx, safe_pos, safe_wt_id]
                 unsummed_llr = torch.where(mut_mask, mt_logits - wt_logits, torch.zeros_like(mt_logits))
             elif pass_type == 'mt':
@@ -1136,7 +1149,7 @@ class MSRModel(ESM3PredictorBase):
             def _dense_chunk(start_idx, end_idx):
                 curr_B = end_idx - start_idx
 
-                if (skip_reverse or getattr(self, 'freeze_backbone', False)) and cached_wt_esm3 is not None:
+                if (skip_reverse or (getattr(self, 'freeze_backbone', False) and not getattr(self, 'mlp_antisym_diff', False))) and cached_wt_esm3 is not None:
                     # WT-only cached path: the WT pass is served entirely from
                     # the cached logits, so neither dense sequence tensor is
                     # ever read. Skip the O(B) clones and the per-row

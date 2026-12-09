@@ -588,6 +588,7 @@ def main_(args):
         ckpt_mlp_head = bool(parsed_config.get('mlp_head', False))
         ckpt_mlp_hidden_dim = int(parsed_config.get('mlp_hidden_dim', 512))
         ckpt_mlp_raw_output = bool(parsed_config.get('mlp_raw_output', False))
+        ckpt_mlp_antisym_diff = bool(parsed_config.get('mlp_antisym_diff', False))
         ckpt_freeze_backbone = bool(parsed_config.get('freeze_backbone', False))
         if args.sigma != 1:
             parsed_config['wt_config']['lora_alpha'] *= args.sigma
@@ -624,6 +625,7 @@ def main_(args):
         ckpt_mlp_head = False
         ckpt_mlp_hidden_dim = 512
         ckpt_mlp_raw_output = False
+        ckpt_mlp_antisym_diff = False
         ckpt_freeze_backbone = False
         lora_config = {'wt_config': wt_lora_config, 'mt_config': mt_lora_config, 'seed': args.seed}        
 
@@ -680,6 +682,7 @@ def main_(args):
         mlp_head=ckpt_mlp_head,
         mlp_hidden_dim=ckpt_mlp_hidden_dim,
         mlp_raw_output=ckpt_mlp_raw_output,
+        mlp_antisym_diff=ckpt_mlp_antisym_diff,
         freeze_backbone=ckpt_freeze_backbone,
     ).to(target_device)
 

@@ -148,6 +148,7 @@ def parse_hparams_to_lora_config(hparams_path: str, sigma: float = 1.0) -> dict:
         'mlp_head': bool(hparams.get('mlp_head', False)),
         'mlp_hidden_dim': int(hparams.get('mlp_hidden_dim', 512)),
         'mlp_raw_output': bool(hparams.get('mlp_raw_output', False)),
+        'mlp_antisym_diff': bool(hparams.get('mlp_antisym_diff', False)),
         'freeze_backbone': bool(hparams.get('freeze_backbone', False)),
     }
 
