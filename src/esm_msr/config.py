@@ -148,6 +148,14 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     arch.add_argument('--disable_calibration', action=argparse.BooleanOptionalAction, default=False,
                       help="Opt-in no-calibration ablation: omit the affine calibration heads (scale & bias) during training and validation so raw logit "
                            "differences enter the regression and ranking losses directly, forcing the LoRA adapters alone to rescale logits (default False).")
+    arch.add_argument('--residual_mt_lora', action=argparse.BooleanOptionalAction, default=False,
+                      help="Compose the MT LoRA as a residual adapter on top of the WT LoRA (W_base + dW_WT + dW_MT during MT forwards, "
+                           "W_base + dW_WT during WT forwards) on a single shared PeftModel, with gradients into WT strictly stopped during MT passes.")
+    arch.add_argument('--wt_init_checkpoint', type=str, default=None,
+                      help="Optional checkpoint path to warm-start wt_adapter and calibration_head_wt before training (e.g. converged ESM-MSR best.ckpt).")
+    arch.add_argument('--freeze_wt', action=argparse.BooleanOptionalAction, default=False,
+                      help="Freeze wt_adapter and calibration_head_wt (requires_grad=False, zero WT dropout, skip WT training/convergence) "
+                           "so training optimizes only the MT adapter and calibration_head_mt.")
 
     obj = parser.add_argument_group("Objective")
     obj.add_argument('--lambda_rank_wt', type=float, default=1.0)

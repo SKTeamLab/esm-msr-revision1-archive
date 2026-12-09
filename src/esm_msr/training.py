@@ -5,6 +5,7 @@ import os
 import logging
 import warnings
 from collections import defaultdict
+from contextlib import contextmanager
 import gc
 
 import numpy as np
@@ -165,6 +166,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         lora_config = {'wt_config': lora('wt'), 'mt_config': lora('mt'), 'seed': hp.seed}
 
         disable_cal = bool(hp.get('disable_calibration', False))
+        residual_mt_lora = bool(hp.get('residual_mt_lora', False))
         self.model = MSRModel(
             lora_config=lora_config,
             shared_scale_init=None if disable_cal else SHARED_SCALE_INIT,
@@ -172,8 +174,17 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             plddt_mode=plddt_mode_from_hparams(hp),
             sequence_only=bool(hp.get('sequence_only', False)),
             disable_calibration=disable_cal,
+            residual_mt_lora=residual_mt_lora,
             model_dtype=torch.float32,
         )
+        if residual_mt_lora:
+            logging.info("Residual MT LoRA enabled (--residual_mt_lora): MT pass evaluates W_base + dW_WT + dW_MT with gradients into WT stopped.")
+        wt_init_ckpt = hp.get('wt_init_checkpoint', None)
+        if wt_init_ckpt:
+            logging.info(f"Warm-starting WT adapter + calibration_head_wt from: {wt_init_ckpt}")
+            self.model.load_lora_weights(wt_init_ckpt, load_wt_only=True)
+        if bool(hp.get('freeze_wt', False)):
+            self.model.freeze_wt_adapter()
         if disable_cal:
             logging.info("Calibration heads disabled (--disable_calibration): raw logit differences fed directly to loss and validation.")
 
@@ -268,10 +279,12 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         every re-shared parameter is frozen (requires_grad=False, no optimizer
         updates ever write to it).
         """
-        peft_wt, peft_mt = self.model.peft_wt, self.model.peft_mt
         # Cast the frozen WT transformer Linears to bf16 first so the re-share
         # below points MT at the same bf16 storage (no extra copy).
         self._cast_frozen_linears_bf16()
+        if getattr(self.model, 'residual_mt_lora', False):
+            return
+        peft_wt, peft_mt = self.model.peft_wt, self.model.peft_mt
 
         def _clean(n: str) -> str:
             return n.replace("base_model.model.", "").replace(".base_layer.", ".").replace(".original_module.", ".")
@@ -539,6 +552,24 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         base = wt_cal.detach()
         return torch.where(has_label, tf_mix * label_lat + (1.0 - tf_mix) * base, base)
 
+    @contextmanager
+    def _pause_wt_grad(self):
+        """Temporarily set requires_grad=False on wt_adapter during residual MT forward + backward so MT losses never leak into WT."""
+        if not getattr(self.model, 'residual_mt_lora', False):
+            yield
+            return
+        wt_name = getattr(self.model, 'wt_adapter_name', 'wt_adapter')
+        saved = []
+        for name, p in self.model.named_parameters():
+            if wt_name in name and p.requires_grad:
+                saved.append(p)
+                p.requires_grad = False
+        try:
+            yield
+        finally:
+            for p in saved:
+                p.requires_grad = True
+
     def _block_step(self, b):
         self._block_sums, self._block_cnts = defaultdict(float), defaultdict(float)
         (self._block_singles if b['block'] == 'single' else self._block_pair)(b)
@@ -582,23 +613,24 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             self._block_backward(self._block_reg_rank(c, wt_cal, wt_rank, hp.lambda_reg_wt, hp.lambda_rank_wt, self.crit_rank_wt, 'wt'), 'WT')      # freed before the MT pass builds its graph
         if not mt_on:
             return
-        llr_mt = self._block_singles_llr(b, seqs, pos, wt_ids, 'mt', grad=True)       # with --block_mask_* 1 a masked single is the same input for both adapters
-        mt_cal = self._block_cal('mt')(llr_mt, n)
-        if hp.get('tf_label', 'measured') == 'measured':
-            lat = c.y.detach()
-            has = torch.isfinite(lat) & c.dg_ok & c.obs_rank
-            t_single, tf_cut = hp.get('rank_censor_threshold'), hp.get('tf_cut')
-            if tf_cut is not None:                               # a single read at or below the cut gives no label
-                has = has & ~((c.dG_wt + c.y) <= float(tf_cut))
-            elif t_single is not None:
-                has = has & (c.cens == 0)
-        else:
-            lat = tf_single_label(c.y, c.cens, lab['cens_src'], wt_cal.detach(), c.dG_wt, post=self.tf_post)
-            lat = torch.where(n == 0, torch.zeros_like(lat), lat)      # the identity cell: the wild type has no effect to estimate
-            has = torch.isfinite(lat) & c.dg_ok & c.obs_rank
-        comb_cal = combine_predictions(self._block_forced(wt_cal, lat, has), mt_cal)
-        comb_rank = combine_predictions(self._block_forced(self._block_cal_sg('wt', llr_wt, n), lat, has), self._block_cal_sg('mt', llr_mt, n)) / s_wt
-        self._block_backward(self._block_reg_rank(c, comb_cal, comb_rank, hp.lambda_reg_mt, hp.lambda_rank_mt, self.crit_rank_mt, 'combined'), 'MT')
+        with self._pause_wt_grad():
+            llr_mt = self._block_singles_llr(b, seqs, pos, wt_ids, 'mt', grad=True)       # with --block_mask_* 1 a masked single is the same input for both adapters
+            mt_cal = self._block_cal('mt')(llr_mt, n)
+            if hp.get('tf_label', 'measured') == 'measured':
+                lat = c.y.detach()
+                has = torch.isfinite(lat) & c.dg_ok & c.obs_rank
+                t_single, tf_cut = hp.get('rank_censor_threshold'), hp.get('tf_cut')
+                if tf_cut is not None:                               # a single read at or below the cut gives no label
+                    has = has & ~((c.dG_wt + c.y) <= float(tf_cut))
+                elif t_single is not None:
+                    has = has & (c.cens == 0)
+            else:
+                lat = tf_single_label(c.y, c.cens, lab['cens_src'], wt_cal.detach(), c.dG_wt, post=self.tf_post)
+                lat = torch.where(n == 0, torch.zeros_like(lat), lat)      # the identity cell: the wild type has no effect to estimate
+                has = torch.isfinite(lat) & c.dg_ok & c.obs_rank
+            comb_cal = combine_predictions(self._block_forced(wt_cal, lat, has), mt_cal)
+            comb_rank = combine_predictions(self._block_forced(self._block_cal_sg('wt', llr_wt, n), lat, has), self._block_cal_sg('mt', llr_mt, n)) / s_wt
+            self._block_backward(self._block_reg_rank(c, comb_cal, comb_rank, hp.lambda_reg_mt, hp.lambda_rank_mt, self.crit_rank_mt, 'combined'), 'MT')
 
 
     def _block_cond_legs(self, b, llr_m, Xa, Ya, wi, wj, full, ident):
@@ -678,63 +710,64 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         if p_wt < 1.0:                                                                         # --block_mask_wt: each WT read sees its site visible with prob 1 - p
             wt_rows = blocks.unmasked_rows(wt_rows, b['seq'], torch.rand(2, device=dev) >= p_wt)
         llr_w = self._block_llr(b, wt_rows, wt_pos, b['wt_ids'], 'wt', grad=False)           # 2 wild-type passes (one forward when both are visible); the MT loss never trains the WT head
-        llr_m = None
-        if p_mt < 1.0 and bool(torch.rand(()) >= p_mt):
-            # --block_mask_mt: this block's mutant passes read every site VISIBLE. One sequence per cell (x at i, y at j), read at both sites: the
-            # per-item unmasked double. 20 x 20 sequences instead of 40, so it needs --block_row_chunk, and it has no row / column passes to condition on.
-            useqs, uread = blocks.pair_unmasked_sequences(b['seq'], i, j, Xa, Ya)
-            out = self._block_llr(b, useqs, uread, torch.as_tensor([wt_i, wt_j], device=dev).repeat(nx * ny), 'mt', grad=True)
-            cell = torch.arange(nx * ny, device=dev)
-            mt_raw = (out[0::2][cell, xi.repeat_interleave(ny)] + out[1::2][cell, yj.repeat(nx)]).view(nx, ny)
-            wt_raw = llr_w[0][xi].unsqueeze(1) + llr_w[1][yj].unsqueeze(0)
-        elif bool(hp.get('block_marginal_mt', False)):
-            # --block_marginal_mt: mask all mutated residues simultaneously on the MT pass (both i and j masked on doubles; single site masked on the identity row / column).
-            mseqs = blocks.pair_marginal_sequences(b['seq'], i, j, wt_rows)
-            mread = torch.as_tensor([i, j, i, j], device=dev)
-            mwt = torch.as_tensor([wt_i, wt_j, wt_i, wt_j], device=dev)
-            out = self._block_llr(b, mseqs, mread, mwt, 'mt', grad=True)
-            wt_raw, mt_raw = blocks.assemble_pair_marginal(llr_w[0], llr_w[1], out, Xa, Ya, wi, wj)
-        else:
-            mt_seqs = torch.cat([row_seqs, col_seqs])                                          # 40 mutant passes
-            read = torch.as_tensor([j] * nx + [i] * ny, device=dev)
-            wt_at = torch.as_tensor([wt_j] * nx + [wt_i] * ny, device=dev)
-            llr_m = self._block_llr(b, mt_seqs, read, wt_at, 'mt', grad=True)
-            wt_raw, mt_raw = blocks.assemble_pair(llr_w[0], llr_w[1], llr_m[:nx], llr_m[nx:], Xa, Ya)
-        wt_cal, mt_cal = self._block_cal('wt')(wt_raw, n), self._block_cal('mt')(mt_raw, n)
-        # The teacher-forcing label of a cell: its two singles, one at a time and summed, each from the block's own singles (a double with a tagged or missing single has no ddG_A / ddG_B).
-        # A single without a usable measurement is read from the WT head, so it never costs its partner's measurement: one measurement and one guess beat two guesses.
-        t_single, tf_cut = hp.get('rank_censor_threshold'), hp.get('tf_cut')
-        dG0 = c.dG_wt.reshape(-1)[0]
-        cut = float(tf_cut) if tf_cut is not None else float(t_single) if t_single is not None else config.ASSAY_FLOOR
-        cal_w = self._block_cal('wt')
-
-        def one(aa, wt_aa, llr, tag):
-            """The labels of one position's singles, and which of them carry a measurement; the wild type has no effect to estimate."""
-            w = cal_w(llr[aa], (aa != wt_aa).long()).detach()
-            y, cens, src = b[tag + 'y'][aa].float(), b[tag + 'cens'][aa], b[tag + 'cens_src'][aa]
-            if hp.get('tf_label', 'measured') == 'measured':
-                z = y.detach()
-                ok = torch.isfinite(z) & ((dG0 + y) > cut) & ~((cens != 0) & (src == censoring.SRC_RANGE))
+        with self._pause_wt_grad():
+            llr_m = None
+            if p_mt < 1.0 and bool(torch.rand(()) >= p_mt):
+                # --block_mask_mt: this block's mutant passes read every site VISIBLE. One sequence per cell (x at i, y at j), read at both sites: the
+                # per-item unmasked double. 20 x 20 sequences instead of 40, so it needs --block_row_chunk, and it has no row / column passes to condition on.
+                useqs, uread = blocks.pair_unmasked_sequences(b['seq'], i, j, Xa, Ya)
+                out = self._block_llr(b, useqs, uread, torch.as_tensor([wt_i, wt_j], device=dev).repeat(nx * ny), 'mt', grad=True)
+                cell = torch.arange(nx * ny, device=dev)
+                mt_raw = (out[0::2][cell, xi.repeat_interleave(ny)] + out[1::2][cell, yj.repeat(nx)]).view(nx, ny)
+                wt_raw = llr_w[0][xi].unsqueeze(1) + llr_w[1][yj].unsqueeze(0)
+            elif bool(hp.get('block_marginal_mt', False)):
+                # --block_marginal_mt: mask all mutated residues simultaneously on the MT pass (both i and j masked on doubles; single site masked on the identity row / column).
+                mseqs = blocks.pair_marginal_sequences(b['seq'], i, j, wt_rows)
+                mread = torch.as_tensor([i, j, i, j], device=dev)
+                mwt = torch.as_tensor([wt_i, wt_j, wt_i, wt_j], device=dev)
+                out = self._block_llr(b, mseqs, mread, mwt, 'mt', grad=True)
+                wt_raw, mt_raw = blocks.assemble_pair_marginal(llr_w[0], llr_w[1], out, Xa, Ya, wi, wj)
             else:
-                z = tf_single_label(y, cens, src, w, dG0, post=self.tf_post)
-                ok = torch.isfinite(z)
-            wild = aa == wt_aa
-            return torch.where(wild, torch.zeros_like(z), torch.where(ok, z, w)), ok & ~wild
-        zA, measA = one(xi, wi, llr_w[0], 'si_')
-        zB, measB = one(yj, wj, llr_w[1], 'sj_')
-        lat = zA.unsqueeze(1) + zB.unsqueeze(0)
-        measA, measB = measA.unsqueeze(1), measB.unsqueeze(0)
-        has = (measA | measB | (n == 0)) & c.dg_ok                           # with neither single measured the WT half stays the WT head's own
-        comb_cal = combine_predictions(self._block_forced(wt_cal, lat, has), mt_cal)
-        s_wt = self._block_s_wt()
-        comb_rank = combine_predictions(self._block_forced(self._block_cal_sg('wt', wt_raw, n), lat, has), self._block_cal_sg('mt', mt_raw, n)) / s_wt
-        terms = self._block_reg_rank(c, comb_cal, comb_rank, hp.lambda_reg_mt, hp.lambda_rank_mt, self.crit_rank_mt, 'combined')
-        if lam_cond > 0 and llr_m is not None:                                             # the conditional legs are the masked row / column passes
-            terms += self._block_cond_legs(b, llr_m, Xa, Ya, wi, wj, full, ident_cells)
-        if 'n_lib_pairs' in b:                                                             # --block_domain_steps: this pair's share of its library's doubles
-            w = float(hp.block_pair_weight) / int(b['n_lib_pairs'])
-            terms = [w * t for t in terms]
-        self._block_backward(terms, 'MT')
+                mt_seqs = torch.cat([row_seqs, col_seqs])                                          # 40 mutant passes
+                read = torch.as_tensor([j] * nx + [i] * ny, device=dev)
+                wt_at = torch.as_tensor([wt_j] * nx + [wt_i] * ny, device=dev)
+                llr_m = self._block_llr(b, mt_seqs, read, wt_at, 'mt', grad=True)
+                wt_raw, mt_raw = blocks.assemble_pair(llr_w[0], llr_w[1], llr_m[:nx], llr_m[nx:], Xa, Ya)
+            wt_cal, mt_cal = self._block_cal('wt')(wt_raw, n), self._block_cal('mt')(mt_raw, n)
+            # The teacher-forcing label of a cell: its two singles, one at a time and summed, each from the block's own singles (a double with a tagged or missing single has no ddG_A / ddG_B).
+            # A single without a usable measurement is read from the WT head, so it never costs its partner's measurement: one measurement and one guess beat two guesses.
+            t_single, tf_cut = hp.get('rank_censor_threshold'), hp.get('tf_cut')
+            dG0 = c.dG_wt.reshape(-1)[0]
+            cut = float(tf_cut) if tf_cut is not None else float(t_single) if t_single is not None else config.ASSAY_FLOOR
+            cal_w = self._block_cal('wt')
+
+            def one(aa, wt_aa, llr, tag):
+                """The labels of one position's singles, and which of them carry a measurement; the wild type has no effect to estimate."""
+                w = cal_w(llr[aa], (aa != wt_aa).long()).detach()
+                y, cens, src = b[tag + 'y'][aa].float(), b[tag + 'cens'][aa], b[tag + 'cens_src'][aa]
+                if hp.get('tf_label', 'measured') == 'measured':
+                    z = y.detach()
+                    ok = torch.isfinite(z) & ((dG0 + y) > cut) & ~((cens != 0) & (src == censoring.SRC_RANGE))
+                else:
+                    z = tf_single_label(y, cens, src, w, dG0, post=self.tf_post)
+                    ok = torch.isfinite(z)
+                wild = aa == wt_aa
+                return torch.where(wild, torch.zeros_like(z), torch.where(ok, z, w)), ok & ~wild
+            zA, measA = one(xi, wi, llr_w[0], 'si_')
+            zB, measB = one(yj, wj, llr_w[1], 'sj_')
+            lat = zA.unsqueeze(1) + zB.unsqueeze(0)
+            measA, measB = measA.unsqueeze(1), measB.unsqueeze(0)
+            has = (measA | measB | (n == 0)) & c.dg_ok                           # with neither single measured the WT half stays the WT head's own
+            comb_cal = combine_predictions(self._block_forced(wt_cal, lat, has), mt_cal)
+            s_wt = self._block_s_wt()
+            comb_rank = combine_predictions(self._block_forced(self._block_cal_sg('wt', wt_raw, n), lat, has), self._block_cal_sg('mt', mt_raw, n)) / s_wt
+            terms = self._block_reg_rank(c, comb_cal, comb_rank, hp.lambda_reg_mt, hp.lambda_rank_mt, self.crit_rank_mt, 'combined')
+            if lam_cond > 0 and llr_m is not None:                                             # the conditional legs are the masked row / column passes
+                terms += self._block_cond_legs(b, llr_m, Xa, Ya, wi, wj, full, ident_cells)
+            if 'n_lib_pairs' in b:                                                             # --block_domain_steps: this pair's share of its library's doubles
+                w = float(hp.block_pair_weight) / int(b['n_lib_pairs'])
+                terms = [w * t for t in terms]
+            self._block_backward(terms, 'MT')
 
     def _log_lrs(self):
         opts = self.trainer.optimizers
@@ -957,7 +990,8 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             self._score_regime(prefix, avg_metrics)
 
         if not self.trainer.sanity_checking and self.global_step > 0:
-            self._convergence_step('wt', avg_metrics)
+            if not bool(self.hparams.get('freeze_wt', False)):
+                self._convergence_step('wt', avg_metrics)
             self._convergence_step('mt', avg_metrics)
             self._stop_if_nothing_is_training()
 
@@ -967,6 +1001,8 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
 
     def _head_is_frozen(self, head: str) -> bool:
         """True once ``head`` ('wt' or 'mt') has started and finished its post-convergence cosine decay (all its optimizer groups at lr <= 0)."""
+        if head == 'wt' and bool(self.hparams.get('freeze_wt', False)):
+            return True
         if getattr(self, '_trainer', None) is None or not getattr(self.trainer, 'optimizers', None):
             return False
         if getattr(self, '_decay_start_step', {}).get(head) is None:

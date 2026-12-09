@@ -145,6 +145,7 @@ def parse_hparams_to_lora_config(hparams_path: str, sigma: float = 1.0) -> dict:
         'default_plddt_one': plddt_mode_from_hparams(hparams) == 'one',
         'sequence_only': bool(hparams.get('sequence_only', False)),
         'disable_calibration': bool(hparams.get('disable_calibration', False)),
+        'residual_mt_lora': bool(hparams.get('residual_mt_lora', False)),
     }
 
 
@@ -714,6 +715,7 @@ if __name__ == "__main__":
     ckpt_plddt_mode = 'zero'
     ckpt_sequence_only = False
     ckpt_disable_calibration = False
+    ckpt_residual_mt_lora = False
 
     if args.lora_config:
         try:
@@ -733,6 +735,7 @@ if __name__ == "__main__":
             ckpt_plddt_mode = plddt_mode_from_hparams(lora_config)
             ckpt_sequence_only = bool(lora_config.get('sequence_only', False))
             ckpt_disable_calibration = bool(lora_config.get('disable_calibration', False))
+            ckpt_residual_mt_lora = bool(lora_config.get('residual_mt_lora', False))
 
             # Apply sigma
             if args.sigma < 0:
@@ -760,6 +763,7 @@ if __name__ == "__main__":
         ckpt_plddt_mode = plddt_mode_from_hparams(parsed_config)
         ckpt_sequence_only = bool(parsed_config.get('sequence_only', False))
         ckpt_disable_calibration = bool(parsed_config.get('disable_calibration', False))
+        ckpt_residual_mt_lora = bool(parsed_config.get('residual_mt_lora', False))
         lora_config = {
             'wt_config': parsed_config['wt_config'],
             'mt_config': parsed_config['mt_config']
@@ -820,6 +824,7 @@ if __name__ == "__main__":
         fused_antisymmetric=fused_antisymmetric,
         epistasis_weight=args.epistasis_weight,
         disable_calibration=eff_disable_calibration,
+        residual_mt_lora=ckpt_residual_mt_lora,
     )
 
     if args.base_model_loc:
