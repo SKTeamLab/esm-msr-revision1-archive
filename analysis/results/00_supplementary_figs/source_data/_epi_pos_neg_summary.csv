@@ -1,0 +1,28 @@
+column,category,subset,value,lo,hi,n_scaffolds,n_variants,n_seeds,B
+ProSST,zeroshot,overall,0.22696,0.10425,0.34546,13,12455,1,100
+ProteinMPNN,zeroshot,overall,0.20757,0.05076,0.31908,13,12455,3,100
+ESM3-small-open,zeroshot,overall,0.29758,0.19666,0.38053,13,12455,1,100
+ESM-MSR,transfer,overall,0.49799,0.43363,0.55501,13,12455,3,100
+Mutate Everything,transfer,overall,0.22106,0.14770,0.29958,13,12455,3,100
+ThermoMPNN,transfer,overall,0.13033,0.05010,0.21380,13,12455,3,100
+SPURS,transfer,overall,0.26665,0.18645,0.35384,13,12455,3,100
+GeoDDG-3D,supervised,overall,0.07815,-0.00908,0.14246,13,12455,1,100
+Rosetta,supervised,overall,0.23809,0.15661,0.31701,13,12455,3,100
+ProSST,zeroshot,positive,0.17610,0.10273,0.24578,13,5871,1,100
+ProteinMPNN,zeroshot,positive,0.16795,0.06880,0.26550,13,5871,3,100
+ESM3-small-open,zeroshot,positive,0.20782,0.14746,0.26632,13,5871,1,100
+ESM-MSR,transfer,positive,0.32993,0.23789,0.41600,13,5871,3,100
+Mutate Everything,transfer,positive,0.19401,0.09310,0.30561,13,5871,3,100
+ThermoMPNN,transfer,positive,0.08418,0.02421,0.15917,13,5871,3,100
+SPURS,transfer,positive,0.20634,0.08925,0.31337,13,5871,3,100
+GeoDDG-3D,supervised,positive,0.08385,0.01500,0.15725,13,5871,1,100
+Rosetta,supervised,positive,0.14616,0.04916,0.23759,13,5871,3,100
+ProSST,zeroshot,negative,0.16320,0.02571,0.26248,13,6584,1,100
+ProteinMPNN,zeroshot,negative,0.10874,-0.03027,0.19703,13,6584,3,100
+ESM3-small-open,zeroshot,negative,0.16123,0.05958,0.24770,13,6584,1,100
+ESM-MSR,transfer,negative,0.27861,0.13160,0.37494,13,6584,3,100
+Mutate Everything,transfer,negative,0.05354,-0.03650,0.13376,13,6584,3,100
+ThermoMPNN,transfer,negative,0.12552,0.01115,0.21231,13,6584,3,100
+SPURS,transfer,negative,0.11801,0.03560,0.21033,13,6584,3,100
+GeoDDG-3D,supervised,negative,0.06940,-0.02799,0.14253,13,6584,1,100
+Rosetta,supervised,negative,0.08845,0.02520,0.15543,13,6584,3,100
