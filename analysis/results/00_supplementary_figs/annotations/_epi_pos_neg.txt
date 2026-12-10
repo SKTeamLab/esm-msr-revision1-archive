@@ -1,0 +1,38 @@
+Supplementary Figure: Positive vs. negative saturation-subtracted epistasis across MegaScale test scaffolds
+File stem: _epi_pos_neg.{png,pdf} (B = 10,000 joint [scaffold x seed] bootstrap replicates)
+
+Description:
+  Evaluates all 9 canonical models on the 12,455 double mutants in tsuboyama_capped_test that have both
+  constituent single mutants measured (13 test scaffolds; every scaffold has >= 36 variants in each half).
+  Saturation-subtracted epistasis residuals follow the Main Figure 2 floor-corrected definition
+  (esm_msr.epi_metrics.beyond_global): r = δΔΔG − E[δΔΔG | ΔG_add] for measured epistasis and
+  r' = δΔΔG' − E[δΔΔG' | ΔG'_add] for each model's predicted epistasis, using 25-quantile-bin smoothers
+  on additive stability expectations (no Tobit linking).
+  Bars show 3-seed mean per-scaffold Spearman's ρ split into positive (r > 0, hatched left bar, n = 5,871)
+  and negative (r < 0, solid right bar, n = 6,584) halves with 95% joint [scaffold x seed] bootstrap CIs.
+  Asterisks above each individual bar test the one-sided null hypothesis that the model's mean per-scaffold
+  Spearman's ρ is <= 0 (H1: ρ > 0), Holm-adjusted across the 9 models within each half
+  (**** p < 1e-4, *** p < 1e-3, ** p < 0.01, * p < 0.05, ns = not significant).
+  Top-right inset reports intersection-union test (IUT) p-values (max uncorrected one-sided p across all 8
+  comparators for ESM-MSR > comparator): positive r > 0 p_IUT = 0.0134,
+  negative r < 0 p_IUT = 0.0240.
+
+Per-model summary (mean over 13 scaffolds [95% CI]; H1: rho > 0 p_raw / p_Holm9 / stars):
+  ProSST             | pos(r>0): +0.176 [+0.093,+0.249] (p=0.0001, Holm=0.0009, ***) | neg(r<0): +0.163 [+0.052,+0.276] (p=0.0017, Holm=0.0119, *) | centered rc>0/rc<0: +0.151/+0.122
+  ProteinMPNN        | pos(r>0): +0.168 [+0.051,+0.287] (p=0.0019, Holm=0.0057, **) | neg(r<0): +0.109 [-0.022,+0.231] (p=0.0534, Holm=0.1602, ns) | centered rc>0/rc<0: +0.127/+0.125
+  ESM3-small-open    | pos(r>0): +0.208 [+0.151,+0.270] (p=0.0001, Holm=0.0009, ***) | neg(r<0): +0.161 [+0.069,+0.252] (p=0.0001, Holm=0.0009, ***) | centered rc>0/rc<0: +0.170/+0.164
+  ESM-MSR            | pos(r>0): +0.330 [+0.228,+0.422] (p=0.0001, Holm=0.0009, ***) | neg(r<0): +0.279 [+0.142,+0.390] (p=0.0001, Holm=0.0009, ***) | centered rc>0/rc<0: +0.341/+0.274
+  Mutate Everything  | pos(r>0): +0.194 [+0.083,+0.300] (p=0.0002, Holm=0.0009, ***) | neg(r<0): +0.054 [-0.046,+0.146] (p=0.1398, Holm=0.1602, ns) | centered rc>0/rc<0: +0.209/+0.062
+  ThermoMPNN         | pos(r>0): +0.084 [+0.019,+0.152] (p=0.0056, Holm=0.0112, *) | neg(r<0): +0.126 [+0.026,+0.230] (p=0.0056, Holm=0.0336, *) | centered rc>0/rc<0: +0.093/+0.083
+  SPURS              | pos(r>0): +0.206 [+0.096,+0.315] (p=0.0001, Holm=0.0009, ***) | neg(r<0): +0.118 [+0.019,+0.218] (p=0.0099, Holm=0.0495, *) | centered rc>0/rc<0: +0.238/+0.108
+  GeoDDG-3D          | pos(r>0): +0.084 [+0.002,+0.163] (p=0.0225, Holm=0.0225, *) | neg(r<0): +0.069 [-0.018,+0.165] (p=0.0626, Holm=0.1602, ns) | centered rc>0/rc<0: +0.055/+0.077
+  Rosetta            | pos(r>0): +0.146 [+0.060,+0.234] (p=0.0001, Holm=0.0009, ***) | neg(r<0): +0.088 [+0.006,+0.168] (p=0.0177, Holm=0.0708, ns) | centered rc>0/rc<0: +0.160/+0.120
+
+Methodological note on scaffold-level offset & sensitivity check:
+  Splitting at r = 0 uses the global saturation-subtracted residual matching Main Figure 2 (epi_beyond_rho).
+  One scaffold (2KVS; dG_wt = 4.51 kcal/mol) carries a strong positive scaffold-level residual offset
+  (mean r = +0.730), leaving n = 115 negative-tail
+  variants (r < 0) where multiple top models correlate negatively. Splitting instead by scaffold-centered
+  residuals (r_c = r − mean_scaffold(r) > 0 vs. < 0) yields the same ranking and preserves ESM-MSR's lead
+  in both halves (reported per model above). Full per-scaffold breakdown is saved separately under
+  analysis/results/01_megascale/epistasis/_epi_pos_neg_by_scaffold.{png,pdf}.

@@ -1,0 +1,13 @@
+Epistasis Diagnostic Figure: Per-scaffold saturation-subtracted epistasis ranking across all 13 MegaScale test scaffolds
+File stem: 01_megascale/epistasis/_epi_pos_neg_by_scaffold.{png,pdf}
+
+Description:
+  Three aligned 13-scaffold x 9-model annotated heatmaps showing exact 3-seed mean per-scaffold Spearman's ρ
+  for overall (left), positive r > 0 (middle), and negative r < 0 (right) saturation-subtracted epistasis.
+  Scaffolds are ordered by ESM-MSR overall Spearman's ρ descending; y-axis labels report each scaffold's
+  (+positive / −negative) variant counts. Bold boxed cells mark the #1 ranked model within each scaffold.
+  Bottom summary rows report each model's mean within-scaffold rank (1 = best, 9 = worst) and #1 win count
+  out of 13 scaffolds:
+    - Overall (all r):  ESM-MSR wins 11/13 scaffolds (mean rank 1.15 vs. next best 4.15)
+    - Positive (r > 0): ESM-MSR wins 7/13 scaffolds (mean rank 2.54 vs. next best 4.23)
+    - Negative (r < 0): ESM-MSR wins 7/13 scaffolds (mean rank 2.62 vs. next best 4.31)
