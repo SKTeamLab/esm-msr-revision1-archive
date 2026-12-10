@@ -1196,6 +1196,60 @@ def export_figure3bc() -> None:
                 iut_test_type='iut_sigma05_beats_all_clean',
             ))
 
+    # (0) Homology-Restricted MegaScale test (33 held-out domains; 48,740 variants) — includes ESM3ΔG (H 41% overlap)
+    import pickle as _pkl
+    from msr_analysis.paths import CACHE as _CACHE
+    from pipelines._tsu_common import load_tsu_test_frame as _load_tsu_test_frame, per_library as _per_library, rho_fn as _rho_fn
+
+    fr_ms_clean, _ = _load_tsu_test_frame(split='capped')
+    with open(_CACHE / 'frame_tsuboyama_capped_test.pkl', 'rb') as _f:
+        fr_ms_raw = _pkl.load(_f)
+    use_ms = fr_ms_clean.spine['use'].to_numpy()
+    is_dbl_ms = fr_ms_clean.spine['n_mut'].to_numpy() >= 2
+
+    def _ms_comp(fr_src, k_s: str, k_d: str) -> np.ndarray:
+        out = fr_src.preds[k_s].copy()
+        out[:, is_dbl_ms] = fr_src.preds[k_d][:, is_dbl_ms]
+        return out
+
+    ms_preds_3b = {
+        'ProSST': fr_ms_clean.preds['prosst'],
+        'ProteinMPNN': fr_ms_clean.preds['pmpnn'],
+        'ESM3-small-open': _ms_comp(fr_ms_clean, 'msrrel@0:wt', 'msrrel@0:comb'),
+        'ESM-MSR σ=0.5': _ms_comp(fr_ms_raw, 'msrp0@0.5:wt', 'msrp0@0.5:comb'),
+        'ESM-MSR': _ms_comp(fr_ms_clean, 'msrp0:wt', 'msrp0:comb'),
+        'MutateEverything': _ms_comp(fr_ms_clean, 'me1', 'me2'),
+        'ThermoMPNN': _ms_comp(fr_ms_clean, 'tmpnn', 'tmpnnd'),
+        'SPURS': _ms_comp(fr_ms_clean, 'spurs', 'spursm'),
+        'GeoDDG-3D': fr_ms_clean.preds['geoddg'],
+        'Rosetta': fr_ms_clean.preds['rosetta'],
+        'ESM3ΔG': fr_ms_raw.preds['esm3dg'],
+    }
+    fr_ms_3b = Frame('tsu_capped_test', fr_ms_clean.spine, ms_preds_3b)
+    vmap_ms = {m: _per_library(fr_ms_3b, m, use_ms, _rho_fn, 3) for m in ms_preds_3b}
+    common_ms_d = sorted(set.intersection(*(set(v.index) for v in vmap_ms.values())))
+    d_cnt_ms, _ = make_domain_seed_draws(len(common_ms_d), B=B_FAST, seed=101, seed_counts=(3,))
+    pt_ms_map, rep_ms_map, sd_ms_map = {}, {}, {}
+    for m, df_v in vmap_ms.items():
+        arr_ms = df_v.reindex(common_ms_d).to_numpy(float)
+        pt_v, rep_v = boot_domain_seeds(arr_ms, B=B_FAST, seed=101, counts=d_cnt_ms, family=m)
+        pt_ms_map[m] = float(pt_v)
+        rep_ms_map[m] = rep_v
+        sd_ms_map[m] = _seed_sd_from_matrix(arr_ms)
+    _emit_3b_block(
+        benchmark='MegaScale_capped_test',
+        subset_or_metric='per_domain_mean_spearman_rho',
+        resampling_unit='domain_cluster_x_seed',
+        pt_map=pt_ms_map,
+        rep_map=rep_ms_map,
+        sd_map=sd_ms_map,
+        n_units=len(common_ms_d),
+        n_variants=int(use_ms.sum()),
+        family_prefix='Figure3b_MegaScale',
+        overlap_models={'ESM3ΔG'},
+        overlap_note_map={'ESM3ΔG': 'Documented training overlap (H 41% strong homologs in MGnify training set); excluded from clean family.'},
+    )
+
     # (i) ProteinGym avg (176 held-out assays; official ProteinGym (UniProt_ID, category) -> category macro-average)
     mean_pg, seeds_pg = load_all_models_pgym(heldout=True)
     sum_pg, reps_pg = boot_pgym_categories(
@@ -1303,9 +1357,14 @@ def export_figure3bc() -> None:
         MAIN_PVAL / 'figure3b_heldout_benchmarks_pvalues.csv',
         f"""Statistical Annotation: figure3b_heldout_benchmarks_pvalues.csv
 =================================================================
-Figure / Panel: Main-Text Figure 3, Panel b (Held-out external benchmarks: ProteinGym avg., Domainome avg., MGnify per-WT avg., Rocklin Designs per-WT avg.).
+Figure / Panel: Main-Text Figure 3, Panel b (MegaScale test and held-out external benchmarks: Homology-Restricted MegaScale test, MGnify per-WT avg., Rocklin Designs per-WT avg., ProteinGym avg., Domainome avg.).
 
-Metrics & Resampling Units (per-protein / per-WT averages and paired per-protein/per-WT bootstrap across all 4 benchmarks, matching Figure 3b exactly):
+Metrics & Resampling Units (per-domain / per-WT averages and paired per-domain/per-WT bootstrap across all 5 benchmarks, matching Figure 3b exactly):
+  0. Homology-Restricted MegaScale test (33 held-out domains; 48,740 variants: 35,421 singles + 13,319 doubles):
+     Mean per-domain Spearman's rho using deployed single/double readouts (ProSST canonical WT-view additive).
+     Resampling unit: paired domain-cluster x replicate bootstrap (B = {B_FAST:,}).
+     ESM3ΔG is shown here (omitted from Figure 1) and excluded from the clean family due to 41% strong-homolog
+     overlap (H 41%) between MegaScale test domains and its MGnify Stability training set.
   1. ProteinGym avg. (176 held-out assays across {n_pg_units} unique (UniProt_ID, Selection Type) units):
      Official ProteinGym 3-level hierarchy (performance_DMS_benchmarks.py): per-assay Spearman's rho is first
      averaged across assays sharing (UniProt_ID, Selection Type), then averaged across unique units within each

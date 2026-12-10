@@ -146,10 +146,10 @@ def test_figure3_audit_checks() -> None:
     assert ssym_e3 > 0.50, f'Expected live schema-v7 ESM3-small-open on Ssym > 0.50, got {ssym_e3}'
 
     df3b = pd.read_csv(PVAL_DIR / 'figure3b_heldout_benchmarks_pvalues.csv')
-    assert {'MGnify_heldout_per_wt', 'Rocklin_designs_heldout_per_wt'}.issubset(set(df3b['benchmark']))
+    assert {'MegaScale_capped_test', 'MGnify_heldout_per_wt', 'Rocklin_designs_heldout_per_wt'}.issubset(set(df3b['benchmark']))
     assert not df3b['benchmark'].str.endswith('_pooled').any(), 'Figure 3b should be strictly per-protein / per-WT'
     assert (df3b['test_type'] == 'pairwise_sigma05').any()
-    assert (df3b['test_type'] == 'iut_beats_all_clean').sum() == 4
+    assert (df3b['test_type'] == 'iut_beats_all_clean').sum() == 5
 
     df3c = pd.read_csv(PVAL_DIR / 'figure3c_proteingym_sigma_pvalues.csv')
     assert not (df3c['comparator'] == 'ESM-MSR (σ=0)').any(), 'Figure 3c must use ESM3-small-open baseline'

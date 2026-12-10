@@ -1042,12 +1042,13 @@ def draw_property_sigma_panel(
     show_medians: bool = True,
     bracket_uniform_stars: bool = False,
     use_holm: bool = True,
+    include_zero: bool = True,
 ) -> None:
     """Draw the paired ``sigma`` sweep box/trajectory panel onto ``ax`` without mutating global rcParams."""
     from . import style
 
     rng = np.random.default_rng(1)
-    sigs_plot = [s for s in SIGMAS if s == 0.0 or f'rho_dep_{s}' in df.columns]
+    sigs_plot = [s for s in SIGMAS if (include_zero and s == 0.0) or (s != 0.0 and f'rho_dep_{s}' in df.columns)]
     n_s = len(sigs_plot)
     dense = n_s >= 4
     if compact:
@@ -1087,10 +1088,13 @@ def draw_property_sigma_panel(
         if g.empty:
             continue
         col = CATEGORY_COLOR[cat]
-        cols_y = [np.zeros(len(g), dtype=float)]
-        for sg in sigs_plot[1:]:
-            d_col = f'd_{sg}'
-            cols_y.append((g[d_col] if d_col in g else (g[f'rho_dep_{sg}'] - g['rho_dep_0.0'])).to_numpy(dtype=float))
+        cols_y = []
+        for sg in sigs_plot:
+            if sg == 0.0:
+                cols_y.append(np.zeros(len(g), dtype=float))
+            else:
+                d_col = f'd_{sg}'
+                cols_y.append((g[d_col] if d_col in g else (g[f'rho_dep_{sg}'] - g['rho_dep_0.0'])).to_numpy(dtype=float))
         Y = np.column_stack(cols_y)
         jit = (rng.random(len(g)) - 0.5) * (w * 0.56)
         leaked = g['leaked'].astype(bool).to_numpy() if 'leaked' in g else np.zeros(len(g), dtype=bool)
@@ -1116,7 +1120,7 @@ def draw_property_sigma_panel(
             y = Y[:, k]
             fin_k = np.isfinite(y)
             use_k = use & fin_k
-            if k > 0 and use_k.any():
+            if sg_k != 0.0 and use_k.any():
                 q1, med, q3 = np.quantile(y[use_k], [0.25, 0.5, 0.75])
                 mean_k = float(r_cat_p.loc[sg_k, 'mean_delta']) if (sg_k in r_cat_p.index and 'mean_delta' in r_cat_p.columns) else float(y[use_k].mean())
                 ax.add_patch(plt.Rectangle((c - w / 2, q1), w, q3 - q1, fc=col, alpha=0.22, ec='none', zorder=1))
@@ -1128,7 +1132,7 @@ def draw_property_sigma_panel(
             if use_k.any():
                 med = float(np.median(y[use_k]))
                 ax.plot([c - w / 2, c + w / 2], [med, med], color='#333333', lw=1.7, zorder=5)
-                if k > 0 and show_medians:
+                if sg_k != 0.0 and show_medians:
                     if not compact:
                         # Place median Δρ values cleanly in two staggered sub-rows just inside the bottom x-axis
                         # so adjacent labels stay well separated even at the Nature 5 pt printed floor,
@@ -1208,11 +1212,12 @@ def draw_property_sigma_panel(
             else:
                 p_str = ''
             cat_p_strs.append(p_str)
-        nz_stars = [s for s in cat_p_strs[1:] if s]
+        nz_stars = [s for sg_k, s in zip(sigs_plot, cat_p_strs) if sg_k != 0.0 and s]
+        n_nz = sum(1 for sg_k in sigs_plot if sg_k != 0.0)
         use_bracket = (
             bracket_uniform_stars
             and p_stars
-            and len(nz_stars) == len(sigs_plot) - 1
+            and len(nz_stars) == n_nz
             and len(set(nz_stars)) == 1
             and nz_stars[0] == '****'
         )
@@ -1236,8 +1241,9 @@ def draw_property_sigma_panel(
         tr_b = ax.get_xaxis_transform()
         yb = -0.080
         bh = 0.014
+        first_nz = next((idx for idx, s in enumerate(sigs_plot) if s != 0.0), 0)
         for cat_b, star_b in bracket_cats:
-            bx0 = pos[(cat_b, 1)] - 0.26
+            bx0 = pos[(cat_b, first_nz)] - 0.26
             bx1 = pos[(cat_b, len(sigs_plot) - 1)] + 0.26
             ax.plot(
                 [bx0, bx0, bx1, bx1], [yb + bh, yb, yb, yb + bh],

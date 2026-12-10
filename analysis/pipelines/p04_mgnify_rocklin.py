@@ -630,8 +630,8 @@ def _read_harness(model_dir: str, ids: np.ndarray) -> np.ndarray | None:
     return d.reindex(ids).to_numpy(float)
 
 
-def _read_me_rocklin(seed: int, ids: np.ndarray) -> np.ndarray | None:
-    f = BASE_DIR / f'me_st2_s{seed}' / 'results_rocklin_denovo.csv'
+def _read_me_rocklin_stage(stage: str, seed: int, ids: np.ndarray) -> np.ndarray | None:
+    f = BASE_DIR / f'me_{stage}_s{seed}' / 'results_rocklin_denovo.csv'
     if not f.exists():
         return None
     d = pd.read_csv(f, usecols=['pdb_id', 'mut_info', 'scores'])
@@ -639,14 +639,22 @@ def _read_me_rocklin(seed: int, ids: np.ndarray) -> np.ndarray | None:
     return s[~s.index.duplicated()].reindex(ids).to_numpy(float)
 
 
-def _read_me_mgnify(seed: int, ids: np.ndarray) -> tuple[np.ndarray | None, int]:
-    """Load MutateEverything Stage 2 partial MGnify shard predictions (`results_mgnify_*.csv`)."""
-    fs = sorted(glob.glob(str(BASE_DIR / f'me_st2_s{seed}' / 'results_mgnify_*.csv')))
+def _read_me_rocklin(seed: int, ids: np.ndarray) -> np.ndarray | None:
+    return _read_me_rocklin_stage('st2', seed, ids)
+
+
+def _read_me_mgnify_stage(stage: str, seed: int, ids: np.ndarray) -> tuple[np.ndarray | None, int]:
+    """Load MutateEverything Stage 1 or Stage 2 MGnify shard predictions (`results_mgnify_*.csv`)."""
+    fs = sorted(glob.glob(str(BASE_DIR / f'me_{stage}_s{seed}' / 'results_mgnify_*.csv')))
     if not fs:
         return None, 0
     d = pd.concat([pd.read_csv(f, usecols=['pdb_id', 'mut_info', 'scores']) for f in fs], ignore_index=True)
     s = pd.Series(d['scores'].to_numpy(float), index=(d['pdb_id'].astype(str) + '_' + d['mut_info'].astype(str)).to_numpy())
     return s[~s.index.duplicated()].reindex(ids).to_numpy(float), len(fs)
+
+
+def _read_me_mgnify(seed: int, ids: np.ndarray) -> tuple[np.ndarray | None, int]:
+    return _read_me_mgnify_stage('st2', seed, ids)
 
 
 ROSETTA_SCALE = 1.0 / 2.94
@@ -758,21 +766,38 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
         pm_arr = pm_s.reindex(ids).to_numpy(float)
         preds['ProSST'] = ('Dual-view', [pm_arr], [pm_arr])
         preds['_ProSST_multi'] = ('Dual-view (multi)', [pm_arr], [pm_arr])
+    is_sing = (d['n_mut'].to_numpy() == 1)
     if cfg['src'] == 'rocklin_denovo':
-        me = [_read_me_rocklin(k, ids) for k in (1, 2, 3)]
-        if all(x is not None for x in me):
-            preds['MutateEverything'] = ('stage 2, every variant', me, [linked(p, dg_wt, **TOBIT) for p in me])
+        me2 = [_read_me_rocklin_stage('st2', k, ids) for k in (1, 2, 3)]
+        me1 = [_read_me_rocklin_stage('st1', k, ids) for k in (1, 2, 3)]
+        if all(x is not None for x in me2):
+            if all(x is not None and np.isfinite(x[is_sing]).all() for x in me1):
+                me = [np.where(is_sing, p1, p2) for p1, p2 in zip(me1, me2)]
+                ro_rk = 'stage 1 (singles) + stage 2 (multi)'
+            else:
+                me = me2
+                ro_rk = 'stage 2, every variant'
+            preds['MutateEverything'] = (ro_rk, me, [linked(p, dg_wt, **TOBIT) for p in me])
         ros = _read_rosetta_rocklin(ids)
         if ros is not None and any(np.isfinite(p).any() for p in ros):
             preds['Rosetta'] = ('Cartesian ddG (3 iter., 1/2.94)', ros, [linked(p, dg_wt, **TOBIT) for p in ros])
     elif cfg['src'] == 'mgnify':
-        me_pairs = [_read_me_mgnify(k, ids) for k in (1, 2, 3)]
-        me = [x[0] for x in me_pairs]
-        n_sh = [x[1] for x in me_pairs]
-        if all(x is not None and np.isfinite(x).any() for x in me):
+        me2_pairs = [_read_me_mgnify_stage('st2', k, ids) for k in (1, 2, 3)]
+        me1_pairs = [_read_me_mgnify_stage('st1', k, ids) for k in (1, 2, 3)]
+        me2 = [x[0] for x in me2_pairs]
+        me1 = [x[0] for x in me1_pairs]
+        n_sh = [x[1] for x in me2_pairs]
+        if all(x is not None and np.isfinite(x).any() for x in me2):
+            has_st1 = all(x is not None and np.isfinite(x[is_sing]).all() for x in me1)
+            me = [np.where(is_sing, p1, p2) for p1, p2 in zip(me1, me2)] if has_st1 else me2
             all_fin = all(bool(np.isfinite(x).all()) for x in me)
             sh_tag = '/'.join(str(n) for n in n_sh)
-            ro_lbl = 'stage 2, every variant' if all_fin else f'stage 2 partial ({sh_tag} shards)'
+            if has_st1 and all_fin:
+                ro_lbl = 'stage 1 (singles) + stage 2 (multi)'
+            elif all_fin:
+                ro_lbl = 'stage 2, every variant'
+            else:
+                ro_lbl = f'stage 2 partial ({sh_tag} shards)'
             preds['MutateEverything'] = (
                 ro_lbl,
                 me,

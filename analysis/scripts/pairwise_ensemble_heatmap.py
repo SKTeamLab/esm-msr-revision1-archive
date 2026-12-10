@@ -73,7 +73,18 @@ from msr_analysis.tobit import linked
 SEEDS = (1, 2, 3)
 
 MIN_N = 10
-EXT8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'm1261', 'ptmul']
+EXT8 = ['ssym', 's461', 's669', 'k2369', 'k3822', 's783', 's2648', 'q3421', 's8754', 'ptmul', 'ptmuld', 'm1261']
+MULTI_THERMO_SETS = frozenset({'ptmul', 'ptmuld', 'm1261'})
+
+
+def canonical_thermo_id(codes: np.ndarray, muts: np.ndarray) -> np.ndarray:
+    """Canonical (PDB_chain, sorted-mutation) deduplication key across experimental ΔΔG datasets."""
+    out = []
+    for c, m in zip(codes, muts):
+        ms = str(m)
+        cm = ':'.join(sorted(ms.split(':'))) if ':' in ms else ms
+        out.append(f'{str(c).upper()}_{cm}')
+    return np.asarray(out, dtype=object)
 
 DISPLAY_SHORT = {
     'ProSST': 'ProSST',
@@ -827,13 +838,13 @@ def compute_thermostability_benchmark(
         sp = fr.spine
         use = sp['use'].to_numpy() & np.isfinite(sp['y'].to_numpy(dtype=np.float64))
         meta_parts.append(pd.DataFrame({
-            'id': sp['id'].astype(str).to_numpy()[use],
+            'id': canonical_thermo_id(sp['code'].to_numpy()[use], sp['mut'].to_numpy()[use]),
             'cluster': sp['cluster'].astype(str).to_numpy()[use],
             'n_mut': sp['n_mut'].to_numpy()[use],
             'y': sp['y'].to_numpy(dtype=np.float64)[use],
         }))
         for m, ns in zip(models, n_seeds_by_m):
-            arr = _extract_model_seeds(fr, m, singles_only=(ds not in ('ptmul', 'm1261')), tobit_msr=False)[:, use]
+            arr = _extract_model_seeds(fr, m, singles_only=(ds not in MULTI_THERMO_SETS), tobit_msr=False)[:, use]
             if m in cal_all:
                 a, b = cal_all[m]
                 arr = a * arr + b
