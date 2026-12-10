@@ -17,11 +17,11 @@
 \begin{document}
 
 \noindent{\large\bfseries ESM-MSR Manuscript --- Supplementary Tables (S0--S7)}\\[2pt]
-{\footnotesize\textit{Draft compilation generated with uniform bootstrap $B=100$ (final publication requires $B=10{,}000$). Missing/pending entries are highlighted in \textcolor{red!70!black}{\textit{[red]}}; partial coverage / seed counts in \textsuperscript{\textcolor{orange!80!black}{\textbf{orange}}}.}}
+{\footnotesize\textit{Pre-publication compilation generated with uniform bootstrap $B=1{,}000$ (final publication requires $B=10{,}000$). Missing/pending entries are highlighted in \textcolor{red!70!black}{\textit{[red]}}; partial coverage / seed counts in \textsuperscript{\textcolor{orange!80!black}{\textbf{orange}}}.}}
 \vspace{0.3em}
 \begin{table}[H]
     \centering
-    \caption{\textbf{Summary of Training, Validation, and Test Data}. Unique Structures reports total unique parent structures/domains prior to holdout or censoring exclusions, Unique Mutations reports deduplicated $(\text{structure}, \text{mutation})$ pairs, and Retained Mutations per Protein equals $(\text{Unique Mutations} - \text{Excluded Mutations}) / (\text{Unique Structures} - \text{Excluded Structures})$. For MegaScale, parent wild-type structures are counted (destabilized mutant backbones share their parent structure: Homology-Restricted Train/Validation/Test/Excluded contain 173/25/37/169 libraries across 172/23/33/142 parent structures, with 142 structures [132 external homologs and 10 bridge domains] quarantined to enforce global homology bounds; Full Split [\texttt{mega\_splits}] Train/Validation/Test contain 243/31/30 libraries across 239/31/28 parent structures, including two destabilized backbone variants of 2K5H in Test, while 72 of the 370 usable Tsuboyama parent structures are unassigned). $^\dagger$MegaScale Train retains all range-censored variants for Tobit likelihood training (13,792 unique range-censored + 207,546 uncensored on Homology-Restricted; 30,212 + 328,549 on Full Split), whereas Validation and Test exclude range-censored variants from evaluation metrics (leaving 34,957 and 48,740 uncensored variants on Homology-Restricted; 37,610 and 49,048 on Full Split). All 12 external thermostability sets are quarantined from Homology-Restricted Train and Validation (0 exclusions); Unique Structures counts distinct PDB chains (Q3421: 149 chains/148 PDBs; S571: 39/37; S2648: 132/131; S8754: 305/301), and Unique Mutations deduplicates replicate measurements (PTMUL: 912 unique/914 rows; S571: 557/571; S8754: 6,411/8,754; all rows are scored). *For Ssym, each direct and reverse mutation has its own crystal structure (357 structures across 15 wild-type proteins), reducing the apparent mutations per structure (45.60 per wild-type protein). For Domainome, ProteinGym, MGnify, and Rocklin \textit{de novo}, exclusions enforce the four-part sequence/structure holdout rule against Homology-Restricted MegaScale Train (MMseqs2 $E \le 10^{-3}$, shorter-chain identity $>0.40$, Foldseek $E \le 10^{-3}$, or $\mathrm{TM}_{\max} > 0.70$): Domainome counts measured unique variants (450,689 unique retained [451,569 rows] across 436 held-out domains; 86 homologous domains excluded; 36,059 additional unmeasured NaN-label variants are omitted prior to analysis). $^\ddagger$ProteinGym spans 186 unique UniProt/AF2 structures (217 DMS assays); 38 structures (41 homologous assays; zero length-based exclusions) are excluded, retaining 148 structures (176 assays) with 2,248,137 unique $(\text{protein}, \text{mutation})$ pairs (2,367,688 assay-variant measurements out of 2,465,767 total across 217 assays, as 119,551 retained variants appear in multiple assays). MGnify (180,367 scaffolds) excludes 27,687 homologous scaffolds (100,365 variants) plus 11,986 non-homologous all-censored scaffolds and 54,019 off-scale/censored variants on held-out scaffolds, retaining 140,694 scaffolds and 612,406 scored variants. Rocklin \textit{de novo} (1,000 designs) excludes 258 homologous designs (52,642 variants) plus 119 non-homologous all-censored designs and 47,595 off-scale/censored variants on held-out designs, retaining 623 designs and 109,581 scored variants.}
+    \caption{\textbf{Summary of Training, Validation, and Test Data}. Unique Structures reports total unique parent structures/domains prior to holdout or censoring exclusions, Unique Mutations reports deduplicated $(\text{structure}, \text{mutation})$ pairs, and Retained Mutations per Protein equals $(\text{Unique Mutations} - \text{Excluded Mutations}) / (\text{Unique Structures} - \text{Excluded Structures})$. For MegaScale, parent wild-type structures are counted (destabilized mutant backbones share their parent structure: Homology-Restricted Train/Validation/Test/Excluded contain 173/25/37/169 libraries across 172/23/33/142 parent structures, with 142 structures [132 external homologs and 10 bridge domains] quarantined to enforce global homology bounds; Full Split [\texttt{mega\_splits}] Train/Validation/Test contain 243/31/30 libraries across 239/31/28 parent structures, including two destabilized backbone variants of 2K5H in Test, while 72 of the 370 usable Tsuboyama parent structures are unassigned). $^\dagger$MegaScale Train retains all range-censored variants for Tobit likelihood training (13,792 unique range-censored + 207,546 uncensored on Homology-Restricted; 30,212 + 328,549 on Full Split), whereas Validation and Test exclude range-censored variants from evaluation metrics (leaving 34,957 and 48,740 uncensored variants on Homology-Restricted; 37,610 and 49,048 on Full Split). All 13 external thermostability sets are held out from Homology-Restricted Train and Validation (0 exclusions; M1261 contains 1 homologous protein [1SAN, 1 row]); Unique Structures counts distinct PDB chains (Q3421: 149 chains/148 PDBs; S571: 39/37; S2648: 132/131; S8754: 305/301), and Unique Mutations deduplicates replicate measurements (M1261: 1,005 unique/1,261 rows; PTMUL: 912/914; S571: 557/571; S8754: 6,411/8,754; all rows are scored). *For Ssym, each direct and reverse mutation has its own crystal structure (357 structures across 15 wild-type proteins), reducing the apparent mutations per structure (45.60 per wild-type protein). For Domainome, ProteinGym, MGnify, and Rocklin \textit{de novo}, exclusions enforce the four-part sequence/structure holdout rule against Homology-Restricted MegaScale Train (MMseqs2 $E \le 10^{-3}$, shorter-chain identity $>0.40$, Foldseek $E \le 10^{-3}$, or $\mathrm{TM}_{\max} > 0.70$): Domainome counts measured unique variants (450,689 unique retained [451,569 rows] across 436 held-out domains; 86 homologous domains excluded; 36,059 additional unmeasured NaN-label variants are omitted prior to analysis). $^\ddagger$ProteinGym spans 186 unique UniProt/AF2 structures (217 DMS assays); 38 structures (41 homologous assays; zero length-based exclusions) are excluded, retaining 148 structures (176 assays) with 2,248,137 unique $(\text{protein}, \text{mutation})$ pairs (2,367,688 assay-variant measurements out of 2,465,767 total across 217 assays, as 119,551 retained variants appear in multiple assays). MGnify (180,367 scaffolds) excludes 27,687 homologous scaffolds (100,365 variants) plus 11,986 non-homologous all-censored scaffolds and 54,019 off-scale/censored variants on held-out scaffolds, retaining 140,694 scaffolds and 612,406 scored variants. Rocklin \textit{de novo} (1,000 designs) excludes 258 homologous designs (52,642 variants) plus 119 non-homologous all-censored designs and 47,595 off-scale/censored variants on held-out designs, retaining 623 designs and 109,581 scored variants.}
     \label{tab:complexity_final}
     \renewcommand{\arraystretch}{1.3}
     \adjustbox{max width=\textwidth,max totalheight=0.60\textheight}{%
@@ -38,6 +38,7 @@
         \midrule
         K2369 & 181 & 0 & 2,369 & 0 & 13.09 \\
         K3822 & 201 & 0 & 3,822 & 0 & 19.01 \\
+        M1261 & 133 & 0 & 1,005 & 0 & 7.56 \\
         PTMUL & 90 & 0 & 912 & 0 & 10.13 \\
         PTMUL-D & 83 & 0 & 536 & 0 & 6.46 \\
         Q3421 & 149 & 0 & 3,421 & 0 & 22.96 \\
@@ -78,6 +79,40 @@
         Full Split -- Test & 28 & 21 (75.0\%) & 7 (25.0\%) & 49,048 & 42,721 (87.1\%) & 6,327 (12.9\%) \\
         \textbf{Full Split -- Total (Train+Val+Test)} & \textbf{298} & \textbf{189 (63.4\%)} & \textbf{109 (36.6\%)} & \textbf{445,419} & \textbf{352,182 (79.1\%)} & \textbf{93,237 (20.9\%)} \\
         \textit{Full Split -- Unassigned$^\ddagger$} & \textit{72} & \textit{35 (48.6\%)} & \textit{37 (51.4\%)} & \textit{107,670} & \textit{74,859 (69.5\%)} & \textit{32,811 (30.5\%)} \\
+    \bottomrule
+    \end{tabular}
+    }
+    
+\end{table}
+
+\clearpage
+\begin{table}[H]
+    \centering
+    \caption{\textbf{Architecture and parameter counts of all transfer-learned stability models.} Exact trainable, frozen, and total parameter counts (excluding non-parameter buffers such as rotary \texttt{inv\_freq} and \texttt{position\_ids}) were audited directly from the saved training checkpoints, optimizer states, and foundation-backbone weights used in this benchmark. Top block: models trained from scratch or fine-tuned on the homology-restricted MegaScale split (three independent seeds evaluated individually; reported metrics are mean across single-seed models, not ensembles). Bottom block: externally supervised models evaluated from authors\textquotesingle{} released weights or web servers. $^\dagger$Mutate Everything fine-tunes the AlphaFold2 \texttt{finetuning\_ptm\_2} trunk end-to-end (92,637,772 of 92,899,720 backbone parameters; only \texttt{angle\_resnet} and unused \texttt{aux\_heads} are frozen) plus 1,713,538 mutation-head parameters; in Stage 1 ($\lambda_{\text{double}}=0$), \texttt{multi\_decoder} (66,945 params) receives no task-loss gradient (94,284,319 actively supervised), though all 94,351,264 parameters have \texttt{requires\_grad=True} in both stages. $^\ddagger$ThermoMPNN and ThermoMPNN-D share the same frozen ProteinMPNN (\texttt{v\_48\_020}) backbone (1,660,485 params) with separate single-mutant (323,093) and epistatic double-mutant (116,225) heads; composite deployment uses both heads (439,318 trainable params). $^\S$Retrained SPURS uses \texttt{legacy\_esm\_forward=false} (training the ESM-2 layer-30 structural adapter [5,582,720 params], ProteinMPNN encoder [1,657,776 active params; unused \texttt{W\_out} 2,709 frozen], \texttt{flat\_layers} [163,968], and 4-layer MLP [2,514,965]), matching the SPURS paper; SPURS-multi adds \texttt{aa\_embedding} (2,560) and \texttt{multi.fcs} (1,575,937). Under the released frozen-adapter configuration (\texttt{legacy\_esm\_forward=true}), trainable counts are 4,336,709 (SPURS) and 5,915,206 (SPURS-multi). $^\parallel$ESM3$\Delta$G releases an ensemble of three LoRA checkpoints ($r{=}4$, 1,778,688 LoRA + 2,365,441 stability head + 2 scaling params = 4,144,131 per checkpoint; 12,432,393 trainable parameters across the 3-checkpoint ensemble sharing the frozen 1.43\,B ESM3-small-open + structure-encoder backbone). $^\#$IFUM trains a 453,412-parameter cross-modal head over frozen ProtT5-XL-half encoder (1,208,272,896) and ESM-IF1 (141,662,154) embeddings; native per-variant folding additionally invokes frozen ESMFold-v1 (3,527,664,056 params, including its ESM-2 3B trunk). $^\P$GeoDDG-3D trains 1,114,538 parameters in Stage-1 DMS pretraining (GeoFitness) and 2,045,813 parameters in Stage-2 $\Delta\Delta G$ fine-tuning (3,160,351 total trainable + 1 fixed \texttt{finetune\_rmse\_coef} scalar) over frozen ESM-2 650M embeddings (651,084,833). DDGemb and DDMut are closed web servers without public code or weights.}
+    \label{tab:si_model_parameter_counts}
+    \renewcommand{\arraystretch}{1.25}
+    \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
+    \begin{tabular}{@{}lllrrrr}\toprule
+        Model & Pretrained Backbone(s) & Adaptation Mechanism & Trainable Params & Frozen Params & Total Params & Trainable (\%) \\\midrule
+        \multicolumn{7}{@{}l}{\textit{MegaScale-Retrained Transfer Models (Homology-Restricted Split)}} \\\midrule
+        \textbf{ESM-MSR (WT-view; singles default)} & ESM3-small-open + Struct.\ Enc. & WT rsLoRA ($r{=}2, \alpha{=}4$) + affine cal. & 2,073,730 & 1,432,904,644 & 1,434,978,374 & 0.14\% \\
+        \textbf{ESM-MSR (Dual-View; multis default)} & ESM3-small-open + Struct.\ Enc. & WT ($r{=}2$) + MT ($r{=}16$) rsLoRA + 2 cal. & 18,663,556 & 1,432,904,644 & 1,451,568,200 & 1.29\% \\
+        Mutate Everything (Stage 1 / Stage 2)$^\dagger$ & AlphaFold2 (\texttt{finetuning\_ptm\_2}) & End-to-end AF2 trunk + mut.\ heads & 94,351,264 & 261,948 & 94,613,212 & 99.72\% \\
+        ThermoMPNN (singles) & ProteinMPNN (\texttt{v\_48\_020}) & Light attention + MLP readout & 323,093 & 1,660,485 & 1,983,578 & 16.29\% \\
+        ThermoMPNN-D (epistatic head)$^\ddagger$ & ProteinMPNN (\texttt{v\_48\_020}) & Epistatic attention + MLP readout & 116,225 & 1,660,485 & 1,776,710 & 6.54\% \\
+        ThermoMPNN + ThermoMPNN-D (composite)$^\ddagger$ & ProteinMPNN (\texttt{v\_48\_020}) & Shared backbone + both heads & 439,318 & 1,660,485 & 2,099,803 & 20.92\% \\
+        SPURS (singles; trained adapter)$^\S$ & ESM-2 650M + ProteinMPNN & Fine-tuned MPNN + ESM-L30 adapter + MLP & 9,919,429 & 651,088,203 & 661,007,632 & 1.50\% \\
+        SPURS-multi (multis; trained adapter)$^\S$ & ESM-2 650M + ProteinMPNN & SPURS + AA emb.\ + multi-mut.\ MLP & 11,497,926 & 651,088,203 & 662,586,129 & 1.74\% \\
+        \midrule
+        \multicolumn{7}{@{}l}{\textit{Externally Supervised Transfer Models (Authors\textquotesingle{} Released Weights or Web Servers)}} \\\midrule
+        ESM3$\Delta$G (single ckpt)$^\parallel$ & ESM3-small-open + Struct.\ Enc. & LoRA ($r{=}4$) + stability head + scaling & 4,144,131 & 1,432,904,644 & 1,437,048,775 & 0.29\% \\
+        ESM3$\Delta$G (3-ckpt ensemble, evaluated)$^\parallel$ & ESM3-small-open + Struct.\ Enc. & 3$\times$ LoRA ($r{=}4$) + stability heads & 12,432,393 & 1,432,904,644 & 1,445,337,037 & 0.86\% \\
+        ESMtherm & ESM-2 35M & End-to-end fine-tuning + seq.\ head & 33,993,121 & 241 & 33,993,362 & 100.00\% \\
+        IFUM (WT backbone)$^\#$ & ProtT5-XL-enc + ESM-IF1 & Cross-modal interaction net + heads & 453,412 & 1,349,935,050 & 1,350,388,462 & 0.03\% \\
+        IFUM (ESMFold per variant)$^\#$ & ProtT5-XL + ESM-IF1 + ESMFold & Same head + per-variant ESMFold-v1 & 453,412 & 4,877,599,106 & 4,878,052,518 & 0.01\% \\
+        GeoDDG-3D (FASPR)$^\P$ & ESM-2 650M & GeoFitness DMS (1.11\,M) + $\Delta\Delta G$ GNN (2.05\,M) & 3,160,351 & 651,084,834 & 654,245,185 & 0.48\% \\
+        DDGemb (web server) & ESM-2 650M & 1D-Conv (128, $k{=}15$) + 1L Transformer & N/A (closed) & 651,084,833 & N/A (closed) & --- \\
+        DDMut (web server) & None (from scratch) & Siamese graph-signature CNN + Transf. & N/A (closed) & 0 & N/A (closed) & --- \\
     \bottomrule
     \end{tabular}
     }
@@ -1045,6 +1080,58 @@ ProteinMPNN & 0.624 & $<10^{-3}$ & 0.437 & $<10^{-3}$ & 0.342 & $<10^{-3}$ & 0.3
 ProSST (additive, published) & 0.654 & $<10^{-3}$ & 0.530 & 0.707 & \textbf{0.465} & 0.868 & \textbf{0.445} & 0.995 & \textbf{0.434} & 0.986 & 0.506 & 0.425 & --- \\
 ProSST (additive, reproduced) & 0.651 & $<10^{-3}$ & 0.531 & 0.726 & 0.464 & 0.844 & 0.442 & 0.995 & \textbf{0.434} & 0.985 & 0.504 & 0.388 & --- \\
 ProSST (dual-view, unmasked) & 0.645 & $<10^{-3}$ & \textbf{0.532} & 0.745 & 0.438 & 0.414 & 0.433 & 0.987 & 0.426 & 0.933 & 0.495 & 0.158 & --- \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\clearpage
+\begin{table}[H]
+\centering
+\caption{\textbf{Paired Comparison of Homology-Restricted vs.\ Canonical MegaScale Training Splits for ESM-MSR on Mutually Held-Out Benchmarks}. Every benchmark is restricted to the exact intersection of units passing the four-part sequence + structure homology filter (MMseqs2 $E \le 10^{-3}$, BLOSUM62 shorter-chain local identity $>0.40$, Foldseek $E \le 10^{-3}$, or Foldseek TM-score $>0.70$) against \emph{both} Homology-Restricted (HR) train+validation (195 domains; 36.6\% natural) and Canonical MegaScale (\texttt{mega\_splits}) train+validation (270 domains; 61.5\% natural), eliminating test-set composition and homology confounds. Both models use identical architecture, loss, and hyperparameters (triplicate-seed mean Spearman's $\rho$, deployed singles-for-singles / Dual-view-for-multi readout). \textbf{External Thermostability}: (i) unweighted average across the 8 main-text benchmarks (Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL; 15,383 mutually held-out rows across 338 protein clusters), and (ii) the Figure~3d pooled and mean-deduplicated 12-set experimental $\Delta\Delta G$ benchmark (10,123 full unique variants reduced under mutual holdout to $n=7,987$ unique variants [6,753 singles + 1,234 multi-mutants] across 376 protein clusters; Win~\%$^{\ddagger}$ is computed across the 196 clusters with $\ge 5$ variants). \textbf{Held-Out OOD}: ProteinGym aggregates assays sharing the same (\texttt{UniProt\_ID}, Selection Type) prior to category averaging, matching Table~\ref{tab:si_proteingym_all_models_categories}; Domainome, MGnify ($\ge 10$ in-range variants), and Rocklin de novo ($\ge 10$ in-range variants) report per-domain / per-WT mean Spearman's $\rho$. 95\% confidence intervals for $\Delta = \rho_{\text{Canonical}} - \rho_{\text{HR}}$ are computed via paired joint [unit/cluster $\times$ independent training seed] bootstrap ($B=100$), propagating both unit and independent-seed variance. Two-sided paired $p$-values use exact paired Wilcoxon signed-rank tests on per-unit triplicate means where per-unit scores are defined, and two-sided paired bootstrap ($^\dagger$) on dataset-averaged, pooled, and macro-averaged rows. Bold $\Delta$ entries denote two-sided $p < 0.05$ (uncorrected).}
+\label{tab:si_split_paired_esm_msr}
+\adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
+\begin{tabular}{llccccc}
+\toprule
+Benchmark & Mutually held-out units & HR ($\rho$) & Canonical ($\rho$) & $\Delta$ (Canonical $-$ HR) [95\% CI] & Win \% & Paired $p$ \\
+\midrule
+\multicolumn{7}{l}{\textbf{External Thermostability (Mutually Held-Out)}} \\
+\midrule
+Main-text thermostability (8-set avg.) & 8 sets (15,383 rows; 338 cl.) & \textbf{0.6749} & 0.6631 & \textbf{$-$0.0118} [$-$0.0271, $-$0.0008] & 12.5\% (1/8) & 0.04$^\dagger$ \\
+External thermostability (Fig.\ 3d pooled, dedup.) & 7,987 / 10,123 vars (376 cl.) & \textbf{0.6337} & 0.6190 & \textbf{$-$0.0147} [$-$0.0239, $-$0.0033] & 43.9\%$^\ddagger$ & 0.02$^\dagger$ \\
+\midrule
+\multicolumn{7}{l}{\textbf{Held-Out Out-of-Distribution Benchmarks (Mutually Held-Out)}} \\
+\midrule
+ProteinGym (Macro 5-category avg.) & 128 assays (117 units) & 0.4592 & \textbf{0.4666} & \textbf{+0.0075} [+0.0022, +0.0139] & 100.0\% (5/5) & $<0.02^\dagger$ \\
+ProteinGym (All UniProt-cat.\ units) & 128 assays (117 units) & 0.4345 & \textbf{0.4430} & \textbf{+0.0085} [+0.0050, +0.0129] & 76.1\% & $3.5\times 10^{-9}$ \\
+\quad --- Non-Stability (4 categories) & 123 assays (112 units) & 0.4270 & \textbf{0.4355} & \textbf{+0.0085} [+0.0046, +0.0130] & 77.7\% & $2.4\times 10^{-9}$ \\
+\quad --- Stability & 5 assays (5 units) & 0.6030 & 0.6107 & +0.0077 [$-$0.0164, +0.0249] & 40.0\% & 0.812 \\
+\quad --- Expression & 18 assays (18 units) & 0.5192 & \textbf{0.5265} & \textbf{+0.0073} [+0.0015, +0.0135] & 72.2\% & 0.038 \\
+\quad --- Activity & 34 assays (34 units) & 0.4508 & \textbf{0.4563} & \textbf{+0.0055} [$-$0.0007, +0.0116] & 76.5\% & 0.0081 \\
+\quad --- Binding & 9 assays (9 units) & 0.3265 & 0.3319 & +0.0054 [$-$0.0035, +0.0154] & 66.7\% & 0.570 \\
+\quad --- Organismal Fitness & 62 assays (51 units) & 0.3963 & \textbf{0.4079} & \textbf{+0.0116} [+0.0078, +0.0170] & 82.4\% & $7.1\times 10^{-7}$ \\
+Domainome (per-domain) & 275 domains (309,643 vars) & 0.5168 & \textbf{0.5240} & \textbf{+0.0072} [+0.0007, +0.0130] & 71.3\% & $4.0\times 10^{-15}$ \\
+MGnify Stability (per-WT) & 3,602 WTs (175,977 vars) & 0.5961 & \textbf{0.6048} & \textbf{+0.0087} [+0.0073, +0.0102] & 60.8\% & $3.4\times 10^{-44}$ \\
+Rocklin De Novo Designs (per-WT) & 494 WTs (85,742 vars) & 0.2586 & \textbf{0.2841} & \textbf{+0.0255} [+0.0159, +0.0328] & 65.8\% & $7.3\times 10^{-18}$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Cross-Architecture Split Sensitivity Across All Transfer-Learned Models on Mutually Held-Out Benchmarks}. Each cell reports $\Delta\rho = \rho_{\text{Canonical}} - \rho_{\text{HR}}$ (with HR $\rightarrow$ Canonical triplicate-seed means in parentheses) on the exact same mutually held-out subsets as Table~\ref{tab:si_split_paired_esm_msr}. Significance markers denote two-sided paired tests ($^{*}p<0.05$, $^{**}p<10^{-2}$, $^{***}p<10^{-3}$; paired Wilcoxon on per-unit columns, paired joint [cluster/unit $\times$ independent-seed] bootstrap at $B=100$ on Thermo 8-set avg., Thermo pooled, and ProteinGym Macro 5-cat.). On the Figure~3d 12-set pooled thermostability benchmark, Mutate Everything, ThermoMPNN, and SPURS cover \textsuperscript{\textcolor{orange!80!black}{\textbf{11/12}}} sets (7,478/7,987 mutually held-out variants; M1261 lacks Canonical MegaScale baseline runs). On ProteinGym, ESM-MSR ($\sigma=0.5$) covers 125/128 mutually held-out assays (114/117 units; missing long $>2{,}000$-aa assays) and Mutate Everything covers 125/128 assays (114/117 units). \textcolor{red!70!black}{\textit{[not eval.]}} marks Canonical Mutate Everything on MGnify (pending cluster backfill).}
+\label{tab:si_split_paired_all_models}
+\adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
+\begin{tabular}{lccccccc}
+\toprule
+Model & Thermo (8-set avg.) & Thermo (Fig.\ 3d pool) & PGym (Macro 5-cat.) & PGym (Non-Stab.) & Domainome (275) & MGnify (3,602) & Rocklin (494) \\
+\midrule
+ESM-MSR & \textbf{$-$0.012}$^{*}$ \scriptsize{(0.675$\to$0.663)} & \textbf{$-$0.015}$^{*}$ \scriptsize{(0.634$\to$0.619)} & \textbf{+0.007}$^{*}$ \scriptsize{(0.459$\to$0.467)} & \textbf{+0.009}$^{***}$ \scriptsize{(0.427$\to$0.436)} & \textbf{+0.007}$^{***}$ \scriptsize{(0.517$\to$0.524)} & \textbf{+0.009}$^{***}$ \scriptsize{(0.596$\to$0.605)} & \textbf{+0.026}$^{***}$ \scriptsize{(0.259$\to$0.284)} \\
+ESM-MSR ($\sigma=0.5$) & \textbf{$-$0.007}$^{*}$ \scriptsize{(0.593$\to$0.586)} & $-$0.006 \scriptsize{(0.557$\to$0.551)} & +0.002 \scriptsize{(0.464$\to$0.466)} & \textbf{+0.003}$^{***}$ \scriptsize{(0.435$\to$0.438)} & \textbf{+0.004}$^{***}$ \scriptsize{(0.545$\to$0.549)} & \textbf{+0.013}$^{***}$ \scriptsize{(0.497$\to$0.510)} & \textbf{+0.014}$^{***}$ \scriptsize{(0.185$\to$0.199)} \\
+Mutate Everything & \textbf{+0.034}$^{*}$ \scriptsize{(0.652$\to$0.686)} & \textbf{+0.030}$^{*}$\,\textsuperscript{\textcolor{orange!80!black}{\textbf{11/12}}} \scriptsize{(0.639$\to$0.669)} & +0.008 \scriptsize{(0.416$\to$0.424)} & \textbf{+0.009}$^{***}$ \scriptsize{(0.377$\to$0.386)} & \textbf{+0.013}$^{***}$ \scriptsize{(0.483$\to$0.496)} & \textcolor{red!70!black}{\textit{[not eval.]}} & \textbf{+0.014}$^{***}$ \scriptsize{(0.229$\to$0.243)} \\
+ThermoMPNN & +0.017 \scriptsize{(0.624$\to$0.640)} & \textbf{+0.016}$^{*}$\,\textsuperscript{\textcolor{orange!80!black}{\textbf{11/12}}} \scriptsize{(0.589$\to$0.605)} & +0.015 \scriptsize{(0.389$\to$0.403)} & \textbf{+0.014}$^{***}$ \scriptsize{(0.352$\to$0.366)} & \textbf{$-$0.012}$^{***}$ \scriptsize{(0.396$\to$0.383)} & +0.000 \scriptsize{(0.536$\to$0.536)} & +0.002 \scriptsize{(0.192$\to$0.193)} \\
+SPURS & +0.014 \scriptsize{(0.624$\to$0.638)} & +0.008\,\textsuperscript{\textcolor{orange!80!black}{\textbf{11/12}}} \scriptsize{(0.605$\to$0.613)} & +0.006 \scriptsize{(0.416$\to$0.423)} & \textbf{+0.010}$^{***}$ \scriptsize{(0.368$\to$0.378)} & \textbf{$-$0.007}$^{**}$ \scriptsize{(0.437$\to$0.431)} & $-$0.003 \scriptsize{(0.552$\to$0.549)} & \textbf{$-$0.009}$^{*}$ \scriptsize{(0.235$\to$0.226)} \\
 \bottomrule
 \end{tabular}
 }
