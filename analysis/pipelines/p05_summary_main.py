@@ -118,6 +118,55 @@ def _read_pg_summary_df(B: int) -> tuple[pd.DataFrame, int, int, str]:
     return R, k05, n_mm, tsu_note
 
 
+def _megascale_test_panel_b(B: int) -> tuple[dict[str, float], dict[str, tuple[float, float]], int, int]:
+    """Compute per-domain mean Spearman's rho and 95% domain x seed CIs on Homology-Restricted MegaScale test
+    for all Figure 3b models (including ESM-MSR σ=0.5 and ESM3ΔG, which is omitted from Fig. 1 due to H 41% overlap).
+    Uses deployed readouts (singles-on-singles, doubles-on-doubles; ProSST canonical WT-view additive)."""
+    import pickle
+    from msr_analysis.paths import CACHE
+    from msr_analysis.stats import boot_domain_seeds, make_domain_seed_draws
+    from pipelines._tsu_common import load_tsu_test_frame, per_library, rho_fn
+
+    fr_clean, _ = load_tsu_test_frame(split='capped')
+    with open(CACHE / 'frame_tsuboyama_capped_test.pkl', 'rb') as f:
+        fr_raw = pickle.load(f)
+
+    use = fr_clean.spine['use'].to_numpy()
+    is_dbl = fr_clean.spine['n_mut'].to_numpy() >= 2
+
+    def _comp(fr_src: Frame, k_s: str, k_d: str) -> np.ndarray:
+        out = fr_src.preds[k_s].copy()
+        out[:, is_dbl] = fr_src.preds[k_d][:, is_dbl]
+        return out
+
+    preds = {
+        'ProSST': fr_clean.preds['prosst'],
+        'ProteinMPNN': fr_clean.preds['pmpnn'],
+        'ESM3-small-open': _comp(fr_clean, 'msrrel@0:wt', 'msrrel@0:comb'),
+        'ESM-MSR σ=0.5': _comp(fr_raw, 'msrp0@0.5:wt', 'msrp0@0.5:comb'),
+        'ESM-MSR': _comp(fr_clean, 'msrp0:wt', 'msrp0:comb'),
+        'MutateEverything': _comp(fr_clean, 'me1', 'me2'),
+        'ThermoMPNN': _comp(fr_clean, 'tmpnn', 'tmpnnd'),
+        'SPURS': _comp(fr_clean, 'spurs', 'spursm'),
+        'GeoDDG-3D': fr_clean.preds['geoddg'],
+        'Rosetta': fr_clean.preds['rosetta'],
+        'ESM3ΔG': fr_raw.preds['esm3dg'],
+    }
+    fr_all = Frame('tsu_capped_test', fr_clean.spine, preds)
+    vmap = {m: per_library(fr_all, m, use, rho_fn, 3) for m in preds}
+    common_d = sorted(set.intersection(*(set(v.index) for v in vmap.values())))
+    d_cnt, _ = make_domain_seed_draws(len(common_d), B=B, seed=101, seed_counts=(3,))
+    pts: dict[str, float] = {}
+    cis_out: dict[str, tuple[float, float]] = {}
+    for m, df_v in vmap.items():
+        arr = df_v.reindex(common_d).to_numpy(float)
+        pt, reps = boot_domain_seeds(arr, B=B, seed=101, counts=d_cnt, family=m)
+        pts[m] = float(pt)
+        lo_v, hi_v = ci(reps)
+        cis_out[m] = (float(lo_v), float(hi_v))
+    return pts, cis_out, len(common_d), int(use.sum())
+
+
 def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd.DataFrame] | None = None) -> dict:
     R, k05, n_mm, tsu_note = _read_pg_summary_df(B=B)
     label_overrides = {
@@ -163,6 +212,15 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
     if ('PG avg', 'ESM3ΔG') in table:
         rings.add(('PG avg', 'ESM3ΔG'))
     hollow = {('Domainome', m) for m in HOLLOW_DOMAINOME} | {('PG avg', 'ProSST')}
+    if not pooled:
+        ms_pts, ms_cis, n_ms_dom, _n_ms_var = _megascale_test_panel_b(B=max(B, 10_000))
+        for m, v in ms_pts.items():
+            table[('MegaScale', m)] = v
+            cis[('MegaScale', m)] = ms_cis[m]
+        groups = ['MegaScale'] + groups
+        labels = [f'MegaScale test\n({n_ms_dom} held-out domains)'] + labels
+        rings.add(('MegaScale', 'ESM3ΔG'))
+        hollow.add(('MegaScale', 'ProSST'))
 
     if sigma_cache is not None:
         t_all, Rp = sigma_cache
@@ -232,7 +290,8 @@ def _overlap_short_labels() -> dict[tuple[str, str], str]:
                 if pct_p >= 10.0:
                     lbl = f'{lbl}, P {pct_p:.0f}%'
             out[(str(r.dataset), disp_m)] = lbl
-    # Map panel b group names for ESM3ΔG (x0 = MGnify Pooled, x1 = Rocklin Pooled)
+    # Map panel b group names for ESM3ΔG (MegaScale = tsu_capped_test, x0 = MGnify, x1 = Rocklin)
+    out[('MegaScale', 'ESM3ΔG')] = out.get(('tsu_capped_test', 'ESM3ΔG'), 'H 41%')
     out[('x0', 'ESM3ΔG')] = 'train src'
     out[('x1', 'ESM3ΔG')] = 'train src'
     return out
@@ -267,7 +326,7 @@ def _draw_pg_left(
         lbl = ov_labels.get((g, m))
         if lbl:
             lo_ci, hi_ci = pg['cis'].get((g, m), (y_pt, y_pt))
-            if g == 'x0':
+            if g in ('MegaScale', 'x0'):
                 y_txt, va_txt = (hi_ci if np.isfinite(hi_ci) else y_pt) + 0.030, 'bottom'
             else:
                 y_txt, va_txt = (lo_ci if np.isfinite(lo_ci) else y_pt) - 0.030, 'top'
@@ -285,7 +344,7 @@ def _draw_pg_left(
     hs += style.version_handles()
     ax.legend(
         handles=hs, loc=leg_loc, bbox_to_anchor=leg_anchor, ncol=ncol_leg, fontsize=leg_fs,
-        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.85, handletextpad=0.28, borderpad=0.34, labelspacing=0.28,
+        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.60, handletextpad=0.22, borderpad=0.30, labelspacing=0.26,
     )
 
 
@@ -916,8 +975,8 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     assert pg_main is not None
     fig3 = plt.figure(figsize=(16.8, 17.6), facecolor='white')
     axa = fig3.add_axes([0.066, 0.741, 0.920, 0.236])
-    axb = fig3.add_axes([0.066, 0.418, 0.460, 0.247])
-    axc = fig3.add_axes([0.598, 0.418, 0.388, 0.247])
+    axb = fig3.add_axes([0.066, 0.418, 0.495, 0.247])
+    axc = fig3.add_axes([0.615, 0.418, 0.371, 0.247])
     axd = fig3.add_axes([0.078, 0.051, 0.908, 0.287])
 
     hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.27))
@@ -954,7 +1013,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
 
     _draw_pg_left(
         axb, pg_main, ylim=(0.04, 1.16),
-        leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=2, leg_fs=13.0,
+        leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=2, leg_fs=11.6,
     )
     axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
     # Compact p_IUT (< 0.05) callouts on Panel b benchmarks where ESM-MSR beats all clean comparators simultaneously
@@ -963,6 +1022,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
         df3b_p = pd.read_csv(p3b_csv)
         iut3b = df3b_p[df3b_p['test_type'] == 'iut_beats_all_clean'].set_index('benchmark')['p_one_sided_uncorrected']
         b_key_map = {
+            'MegaScale': 'MegaScale_capped_test',
             'PG avg': 'ProteinGym_heldout_176_assays',
             'Domainome': 'Domainome_heldout_436_domains',
             'x0': 'MGnify_heldout_per_wt',
@@ -1001,7 +1061,8 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
             else:
                 _me_mg_note = f'ME MGnify St2\n({_cov * 100:.1f}% WTs)'
     if _me_mg_partial:
-        _add_partial_watermark(axb, _me_mg_note, xy=(0.14, 0.20), fontsize=12.2)
+        _mg_x_frac = (pg_main['groups'].index('x0') + 0.5) / len(pg_main['groups']) if 'x0' in pg_main['groups'] else 0.14
+        _add_partial_watermark(axb, _me_mg_note, xy=(_mg_x_frac, 0.24), fontsize=10.8)
 
     draw_property_sigma_panel(
         axc, pg_main['t_all'], pg_main['Rp'],
@@ -1029,15 +1090,15 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
 
     axb.yaxis.label.set_fontsize(15.6)
     axb.tick_params(axis='y', labelsize=14.4)
-    axb.tick_params(axis='x', labelsize=13.7)
+    axb.tick_params(axis='x', labelsize=13.0)
     for lbl in axb.get_xticklabels():
-        lbl.set_fontsize(13.7)
+        lbl.set_fontsize(13.0)
     for t in axb.texts:
         if 'PARTIAL DATA' not in t.get_text():
-            t.set_fontsize(13.0)
+            t.set_fontsize(12.6)
 
     axc.yaxis.label.set_fontsize(15.6)
-    axc.xaxis.label.set_fontsize(13.5)
+    axc.xaxis.label.set_fontsize(12.2)
     axc.xaxis.labelpad = 12
     axc.tick_params(axis='y', labelsize=14.4)
     axc.tick_params(axis='x', labelsize=12.2)

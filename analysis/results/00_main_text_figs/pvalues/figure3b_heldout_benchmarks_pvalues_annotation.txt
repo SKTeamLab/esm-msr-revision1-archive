@@ -1,8 +1,13 @@
 Statistical Annotation: figure3b_heldout_benchmarks_pvalues.csv
 =================================================================
-Figure / Panel: Main-Text Figure 3, Panel b (Held-out external benchmarks: ProteinGym avg., Domainome avg., MGnify per-WT avg., Rocklin Designs per-WT avg.).
+Figure / Panel: Main-Text Figure 3, Panel b (MegaScale test and held-out external benchmarks: Homology-Restricted MegaScale test, MGnify per-WT avg., Rocklin Designs per-WT avg., ProteinGym avg., Domainome avg.).
 
-Metrics & Resampling Units (per-protein / per-WT averages and paired per-protein/per-WT bootstrap across all 4 benchmarks, matching Figure 3b exactly):
+Metrics & Resampling Units (per-protein / per-WT averages and paired per-protein/per-WT bootstrap across all 5 benchmarks, matching Figure 3b exactly):
+  0. Homology-Restricted MegaScale test (33 held-out domains; 48,740 variants: 35,421 singles + 13,319 doubles):
+     Mean per-domain Spearman's rho using deployed single/double readouts (ProSST canonical WT-view additive).
+     Resampling unit: paired domain-cluster x replicate bootstrap (B = 10,000).
+     ESM3ΔG is shown here (omitted from Figure 1) and excluded from the clean family due to 41% strong-homolog
+     overlap (H 41%) between MegaScale test domains and its MGnify Stability training set.
   1. ProteinGym avg. (176 held-out assays across 162 unique (UniProt_ID, Selection Type) units):
      Official ProteinGym 3-level hierarchy (performance_DMS_benchmarks.py): per-assay Spearman's rho is first
      averaged across assays sharing (UniProt_ID, Selection Type), then averaged across unique units within each
