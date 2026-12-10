@@ -286,7 +286,7 @@ ANNOTATIONS: dict[str, str] = {
         "26,322 raw rows collapsed by canonical (PDB_chain, sorted-mutation) key to n = 10,123 unique variants [8,726 singles + 1,397 multi-mutants] across "
         "444 protein clusters, averaging experimental ΔΔG labels and per-seed predictions across duplicate entries; ΔT_m set S571 in deg C is excluded). "
         "Rosetta is scaled by 1/2.94 (REU -> kcal/mol). Error bars at representative 50/50 anchors show 95% joint [cluster x seed] bootstrap CIs "
-        "(B = 1,000).\n"
+        "(B = 10,000).\n"
         "- Vertical axis (Non-stability ProteinGym): 4-category macro-average Spearman's rho across all 139 unseen non-stability ProteinGym assays "
         "(125 unique (UniProt_ID, Selection Type) units under the four-part sequence + structure homology filter: Expression [18 assays], Activity "
         "[38], Binding [13], Organismal fitness [70]; all 37 held-out Stability assays excluded). Error bars at representative 50/50 anchors show "

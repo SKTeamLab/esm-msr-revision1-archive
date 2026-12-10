@@ -140,7 +140,7 @@ def test_figure2e_audit_checks() -> None:
 
 def test_figure3_audit_checks() -> None:
     df3a = pd.read_csv(PVAL_DIR / 'figure3a_thermostability_pvalues.csv')
-    assert (df3a['test_type'] == 'iut_beats_all_clean').sum() == 9
+    assert (df3a['test_type'] == 'iut_beats_all_clean').sum() == 8
     # Schema-v7 check: ESM3-small-open independent true ZS on Ssym should be > 0.50 (was ~0.46 unmasked/pLDDT=0)
     ssym_e3 = df3a[(df3a['benchmark'] == 'Ssym') & (df3a['comparator'] == 'ESM3-small-open')]['value_comparator'].iloc[0]
     assert ssym_e3 > 0.50, f'Expected live schema-v7 ESM3-small-open on Ssym > 0.50, got {ssym_e3}'
@@ -171,7 +171,7 @@ def test_figure3_audit_checks() -> None:
 
     df3a_cl = pd.read_csv(SUPP_PVAL_DIR / 'figure3a_thermostability_protein_clusters_pvalues.csv')
     assert (df3a_cl['resampling_unit'] == 'cluster_x_seed').all()
-    assert (df3a_cl['test_type'] == 'iut_beats_all_clean').sum() == 9
+    assert (df3a_cl['test_type'] == 'iut_beats_all_clean').sum() == 8
 
     df_sr = pd.read_csv(SUPP_PVAL_DIR / 'seed_reproducibility_summary.csv')
     assert len(df_sr) > 20 and {'seed_sd', 'median_pairwise_se_boot', 'ratio_seed_sd_to_se_boot'}.issubset(set(df_sr.columns))

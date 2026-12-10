@@ -7,7 +7,7 @@ Axes & Metrics Tested:
   - NonStab_PGym_4cat_macro: equal 4-category macro-average of held-out non-stability ProteinGym categories (Expression, Activity, Binding, Organismal fitness; 139 assays across 125 unique (UniProt_ID, category) units).
 
 Statistical Test & Resampling Procedure:
-  Exact paired nonparametric cluster x independent-architecture training-seed bootstrap (B = 1,000, from `pareto_thermo_vs_nonstab_bundle_valsd_prosst_wt_B1000.pkl`):
+  Exact paired nonparametric cluster x independent-architecture training-seed bootstrap (B = 10,000, from `pareto_thermo_vs_nonstab_bundle_valsd_prosst_wt_B10000.pkl`):
     - On External_Thermo_EXT8_pooled: 444 protein clusters resampled identically across all models and ensembles.
     - On NonStab_PGym_4cat_macro: 125 category-stratified (UniProt_ID, category) units resampled identically across all models and ensembles.
     - Multi-seed models draw independent per-architecture seed weights; both Holm-Bonferroni (`p_*_holm`) and standard Bonferroni (`p_*_bonf`) adjusted p-values plus separate cross-seed SD (`seed_sd_msr`, `seed_sd_comparator`) are reported.
@@ -16,4 +16,4 @@ Test Types Included:
   1. `pairwise_sigma10` / `pairwise_sigma05` + `iut_*_beats_all_clean`: Paired tests of ESM-MSR (σ=1.0) and ESM-MSR (σ=0.5) against all single models on both axes.
   2. `pareto_claim_iut`: Exact Berger (1982) 2D Pareto dominance Intersection-Union Tests (zero multiplicity penalty) testing simultaneous superiority on BOTH axes.
   3. `ensemble_comparison`: Paired tests of the frontier `ProSST + ESM-MSR` 2-way ensemble against its constituents and competing 2-way ensembles.
-  4. `pareto_frontier_bootstrap`: Bootstrap probability across B = 1,000 draws that each key model/ensemble lies on the 2D Pareto frontier (and upper convex hull).
+  4. `pareto_frontier_bootstrap`: Bootstrap probability across B = 10,000 draws that each key model/ensemble lies on the 2D Pareto frontier (and upper convex hull).
