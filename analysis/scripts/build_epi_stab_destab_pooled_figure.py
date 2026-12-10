@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Build Supplementary Figure: Stabilizing double-mutant stability ranking (Panel a) and
-raw epistasis-sign classification across stabilizing vs. destabilizing doubles (Panel b)
+"""Build Supplementary Figure: Pooled stabilizing double-mutant classification (Panel a)
+and raw epistasis-sign classification across stabilizing vs. destabilizing doubles (Panel b)
 on MegaScale test (`tsuboyama_capped_test`, n = 12,455 doubles across 13 test scaffolds).
 
 Two vertically aligned panels sharing the exact 9-model canonical Figure 1b x-axis:
-  a) Stabilizing double mutants (ΔΔG_double > 0, n = 274 pooled across 7 scaffolds):
-     Pooled Spearman's ρ (predicted vs. measured ΔΔG_double; Tobit-linked observed scale
-     for ESM-MSR), split into additive (constituent singles summed, left hatched) vs.
-     epistatic (double mutant scored directly, right solid), plus ESM-MSR's Dual-view
-     singles middle cross-hatched bar. Paired brackets test H1: epistatic > additive
-     (and H1: epistatic > Dual-view singles on ESM-MSR).
-  b) All double mutants (n = 12,455), split into stabilizing (ΔΔG_double > 0, n = 274,
-     7 scaffolds; left hatched) vs. destabilizing (ΔΔG_double <= 0, n = 12,181,
-     13 scaffolds; right solid): Pooled AUROC classifying raw epistasis δΔΔG > 0 vs.
-     δΔΔG <= 0 from predicted raw epistasis dddG_hat = pred_AB - (pred_A + pred_B).
-     Dashed line marks chance / any strictly additive latent model (0.50); horizontal
-     black dashes on ESM-MSR's bars mark the observed-scale Tobit-additive floor control
-     (0.583 stabilizing / 0.607 destabilizing).
+  a) Stabilizing vs. destabilizing double-mutant classification (ΔΔG_double > 0 vs. <= 0;
+     n = 274 vs. 12,181 pooled across all 13 scaffolds): Pooled AUROC comparing additive
+     (constituent singles summed, left hatched) vs. epistatic (double mutant scored
+     directly, right solid), plus ESM-MSR's Dual-view singles middle cross-hatched bar.
+     Paired brackets test H1: epistatic > additive (and H1: epistatic > Dual-view singles
+     on ESM-MSR). ESM-MSR uses Tobit-linked observed scale for cross-protein pooling.
+  b) Raw epistasis-sign classification (δΔΔG > 0 vs. δΔΔG <= 0) across all doubles
+     (n = 12,455), split into stabilizing (ΔΔG_double > 0, n = 274 across 7 scaffolds,
+     251 vs. 23; left hatched) vs. destabilizing (ΔΔG_double <= 0, n = 12,181 across
+     13 scaffolds, 10,193 vs. 1,988; right solid): Pooled AUROC scored strictly by
+     predicted raw latent epistasis dddG_hat = pred_AB - (pred_A + pred_B) (no Tobit
+     link applied). Dashed line marks chance / any strictly additive model (0.50).
 
-All CIs and p-values use joint [scaffold x seed] cluster bootstrap resampling.
+All CIs and p-values use exact vectorized joint [scaffold x seed] cluster bootstrap
+resampling (verified < 1e-12 against sklearn.metrics.roc_auc_score).
 
 Exports (clean SI figure: zero embedded titles/captions, companion annotation text):
   - analysis/results/00_supplementary_figs/_epi_stab_destab_pooled.{png,pdf}
@@ -43,7 +43,6 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 import numpy as np
 import pandas as pd
-from scipy.stats import rankdata, spearmanr
 from sklearn.metrics import average_precision_score, roc_auc_score
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -200,100 +199,16 @@ def _eval_cluster_auroc_batch(
     return out
 
 
-def _weighted_spearman_batch(
-    x: np.ndarray,
-    y: np.ndarray,
-    scaf_code: np.ndarray,
-    cnt_d: np.ndarray,
-) -> np.ndarray:
-    """Fast exact weighted Spearman's rho for B scaffold-cluster multiplicity vectors on small n (n = 274).
-
-    Equivalent to duplicating each variant in scaffold g by cnt_d[b, g] times and computing scipy.stats.spearmanr.
-    Handles ties via exact mid-rank formula under integer sample weights.
-    """
-    ok = np.isfinite(x) & np.isfinite(y)
-    xv = x[ok].astype(float)
-    yv = y[ok].astype(float)
-    gc = scaf_code[ok].astype(int)
-    n = len(xv)
-    B = len(cnt_d)
-
-    # Sort indices once for x and y to compute exact weighted mid-ranks in O(n) per replicate
-    ox = np.argsort(xv, kind='mergesort')
-    oy = np.argsort(yv, kind='mergesort')
-    xs = xv[ox]
-    ys = yv[oy]
-    gx = gc[ox]
-    gy = gc[oy]
-
-    # Identify tie runs once (typically all unique for float predictions, still exact with ties)
-    x_tie_starts = np.flatnonzero(np.concatenate(([True], xs[1:] != xs[:-1])))
-    x_tie_ends = np.concatenate((x_tie_starts[1:], [n]))
-    has_x_ties = len(x_tie_starts) < n
-
-    y_tie_starts = np.flatnonzero(np.concatenate(([True], ys[1:] != ys[:-1])))
-    y_tie_ends = np.concatenate((y_tie_starts[1:], [n]))
-    has_y_ties = len(y_tie_starts) < n
-
-    # Inverse permutations to map sorted ranks back to original index order
-    inv_ox = np.empty(n, dtype=int)
-    inv_ox[ox] = np.arange(n)
-    inv_oy = np.empty(n, dtype=int)
-    inv_oy[oy] = np.arange(n)
-
-    # Vectorized over B!
-    W = cnt_d[:, gc].astype(float)  # (B, n)
-    Wx = W[:, ox]                   # (B, n)
-    Wy = W[:, oy]                   # (B, n)
-
-    # Mid-rank of each sorted element: cumsum(w) - 0.5 * w + 0.5
-    cx = np.cumsum(Wx, axis=1)
-    rx_s = cx - 0.5 * Wx + 0.5
-    if has_x_ties:
-        for s_i, e_i in zip(x_tie_starts, x_tie_ends):
-            if e_i - s_i > 1:
-                w_run = Wx[:, s_i:e_i].sum(axis=1, keepdims=True)
-                c_prev = cx[:, s_i - 1:s_i] if s_i > 0 else 0.0
-                rx_s[:, s_i:e_i] = c_prev + 0.5 * w_run + 0.5
-
-    cy = np.cumsum(Wy, axis=1)
-    ry_s = cy - 0.5 * Wy + 0.5
-    if has_y_ties:
-        for s_i, e_i in zip(y_tie_starts, y_tie_ends):
-            if e_i - s_i > 1:
-                w_run = Wy[:, s_i:e_i].sum(axis=1, keepdims=True)
-                c_prev = cy[:, s_i - 1:s_i] if s_i > 0 else 0.0
-                ry_s[:, s_i:e_i] = c_prev + 0.5 * w_run + 0.5
-
-    rx = rx_s[:, inv_ox]
-    ry = ry_s[:, inv_oy]
-
-    wtot = W.sum(axis=1, keepdims=True)
-    mx = (W * rx).sum(axis=1, keepdims=True) / np.maximum(wtot, 1.0)
-    my = (W * ry).sum(axis=1, keepdims=True) / np.maximum(wtot, 1.0)
-    dx = rx - mx
-    dy = ry - my
-    cov = (W * dx * dy).sum(axis=1)
-    vx = (W * dx * dx).sum(axis=1)
-    vy = (W * dy * dy).sum(axis=1)
-    den = np.sqrt(vx * vy)
-    out = np.full(B, np.nan, dtype=float)
-    good = (wtot[:, 0] >= 3.0) & (den > 1e-12)
-    out[good] = cov[good] / den[good]
-    return out
-
-
 def load_data() -> tuple[
     np.ndarray,
     np.ndarray,
     np.ndarray,
-    np.ndarray,
     dict[str, dict[str, np.ndarray]],
-    dict[str, dict[str, np.ndarray]],
+    dict[str, np.ndarray],
     dict[str, float],
 ]:
     """Load MegaScale test doubles, Panel a stability predictions (additive/dual_sng/epistatic),
-    and Panel b raw epistasis predictions (pred_AB - pred_A - pred_B, plus Tobit-additive control).
+    and Panel b raw latent epistasis predictions (pred_AB - pred_A - pred_B; no Tobit link).
     """
     fr = load_frame('tsuboyama_capped_test')
     epi_sp = p06._prep_epi_spine(fr.spine)
@@ -356,10 +271,8 @@ def load_data() -> tuple[
     dpos = (dddg > 0.0).astype(int)
     link_fn = tobit_link(**TOBIT)
 
-    # Panel a predictions: stability predictions on all doubles (Tobit-linked observed scale for ESM-MSR pooled)
     panel_a_preds: dict[str, dict[str, np.ndarray]] = {}
-    # Panel b predictions: raw predicted epistasis dddG_hat = pred_AB - (pred_A + pred_B)
-    panel_b_preds: dict[str, dict[str, np.ndarray]] = {}
+    panel_b_preds: dict[str, np.ndarray] = {}
 
     for spec in CANONICAL_SPECS:
         name = spec['name']
@@ -372,8 +285,11 @@ def load_data() -> tuple[
             for si in range(ns)
         ])
         mat_epi = np.vstack([p_dbl[si][dbl_f].astype(float) for si in range(ns)])
-        mat_dddg = mat_epi - mat_add
 
+        # Panel b strictly uses raw latent epistasis pred_AB - (pred_A + pred_B) (no Tobit link)
+        panel_b_preds[name] = mat_epi - mat_add
+
+        # Panel a uses Tobit-linked observed scale for cross-protein pooled ESM-MSR stability
         if spec.get('tobit_pooled'):
             a_add = link_fn(c[None, :] + mat_add) - c[None, :]
             a_epi = link_fn(c[None, :] + mat_epi) - c[None, :]
@@ -385,17 +301,6 @@ def load_data() -> tuple[
             mat_ds = np.vstack([(p_dbl[si][s1_f] + p_dbl[si][s2_f]).astype(float) for si in range(ns)])
             d_a['dual_sng'] = (link_fn(c[None, :] + mat_ds) - c[None, :]) if spec.get('tobit_pooled') else mat_ds
         panel_a_preds[name] = d_a
-        panel_b_preds[name] = dict(raw_epi=mat_dddg)
-
-    # Observed-scale Tobit-additive floor control for Panel b
-    p_wt = fr.preds['msrp0:wt']
-    ns_wt = int(p_wt.shape[0])
-    tobit_add_dddg = np.zeros((ns_wt, len(y)), dtype=float)
-    for si in range(ns_wt):
-        s1 = p_wt[si][s1_f].astype(float)
-        s2 = p_wt[si][s2_f].astype(float)
-        tobit_add_dddg[si] = (link_fn(c + s1 + s2) - c) - (link_fn(c + s1) - c) - (link_fn(c + s2) - c)
-    panel_b_preds['ESM-MSR (Tobit add.)'] = dict(raw_epi=tobit_add_dddg)
 
     meta = dict(
         n_total=int(len(y)),
@@ -406,18 +311,45 @@ def load_data() -> tuple[
         n_dest_dpos=int(dpos[~stab].sum()),
         n_dest_dneg=int((1 - dpos[~stab]).sum()),
         n_scaf_stab=int(len(np.unique(libs[stab]))),
-        n_scaf_dest=int(len(np.unique(libs[~stab]))),
+        n_scaf_all=int(len(np.unique(libs))),
     )
-    return libs, y, stab, dpos, panel_a_preds, panel_b_preds, meta
+    return libs, stab, dpos, panel_a_preds, panel_b_preds, meta
+
+
+def _boot_auroc_matrix(
+    y_bin: np.ndarray,
+    mat: np.ndarray,
+    g_code: np.ndarray,
+    n_scaf: int,
+    cnt_d: np.ndarray,
+    family: str,
+    base_seed: int,
+) -> tuple[float, float, float, np.ndarray]:
+    """Return (pt_auroc, pt_auprc_pos, pt_auprc_neg, boot_auroc_reps)."""
+    ns = mat.shape[0]
+    B = len(cnt_d)
+    pt_auc = float(np.mean([roc_auc_score(y_bin, mat[si]) for si in range(ns)]))
+    pt_ap_pos = float(np.mean([average_precision_score(y_bin, mat[si]) for si in range(ns)]))
+    pt_ap_neg = float(np.mean([average_precision_score(1 - y_bin, -mat[si]) for si in range(ns)]))
+
+    sw = seed_weights_for_family(family, ns, B, base_seed=base_seed) if ns > 1 else np.ones((B, 1))
+    per_seed = np.empty((ns, B), dtype=float)
+    for si in range(ns):
+        U, P, N = _precompute_auroc_dominance(y_bin, mat[si], g_code, n_scaf)
+        per_seed[si] = _eval_cluster_auroc_batch(U, P, N, cnt_d)
+
+    valid = np.isfinite(per_seed).all(axis=0)
+    reps = np.full(B, np.nan, dtype=float)
+    reps[valid] = np.sum(sw[valid] * per_seed[:, valid].T, axis=1) / np.maximum(np.sum(sw[valid], axis=1), 1e-12)
+    return pt_auc, pt_ap_pos, pt_ap_neg, reps
 
 
 def compute_all_bootstraps(
     libs: np.ndarray,
-    y: np.ndarray,
     stab: np.ndarray,
     dpos: np.ndarray,
     panel_a_preds: dict[str, dict[str, np.ndarray]],
-    panel_b_preds: dict[str, dict[str, np.ndarray]],
+    panel_b_preds: dict[str, np.ndarray],
     meta: dict[str, float],
     *,
     B: int = 100,
@@ -428,56 +360,60 @@ def compute_all_bootstraps(
     pval_rows: list[dict] = []
     stats_out: dict = {'a': {}, 'b': {}}
 
-    # ---- Panel a: Pooled Spearman's rho on stabilizing doubles (ddG > 0, n = 274, 7 scaffolds) ----
+    scafs_13 = sorted(np.unique(libs).tolist())
+    g_13 = np.searchsorted(scafs_13, libs)
+    cnt_13, _ = make_domain_seed_draws(len(scafs_13), B=B, seed=seed, seed_counts=(3,))
+
     stab_idx = np.flatnonzero(stab)
+    dest_idx = np.flatnonzero(~stab)
     scafs_7 = sorted(np.unique(libs[stab_idx]).tolist())
     g_7 = np.searchsorted(scafs_7, libs[stab_idx])
-    y_stab = y[stab_idx]
-    cnt_7, _ = make_domain_seed_draws(len(scafs_7), B=B, seed=seed, seed_counts=(3,))
+    g_13_dest = np.searchsorted(scafs_13, libs[dest_idx])
+    cnt_7, _ = make_domain_seed_draws(len(scafs_7), B=B, seed=seed + 5, seed_counts=(3,))
+    cnt_13_b, _ = make_domain_seed_draws(len(scafs_13), B=B, seed=seed + 10, seed_counts=(3,))
 
-    # Exact verification of vectorized weighted Spearman against scipy.stats.spearmanr on replicate 0
-    _chk_x = panel_a_preds['ESM-MSR']['epistatic'][0, stab_idx]
-    _chk_vec = _weighted_spearman_batch(_chk_x, y_stab, g_7, cnt_7[:3])
+    # Exact mathematical verification against sklearn on replicates 0..2
+    y_stab_bin = stab.astype(int)
+    _s0 = panel_a_preds['ESM-MSR']['epistatic'][0]
+    _U0, _P0, _N0 = _precompute_auroc_dominance(y_stab_bin, _s0, g_13, len(scafs_13))
+    _vec0 = _eval_cluster_auroc_batch(_U0, _P0, _N0, cnt_13[:3])
     for _bi in range(3):
-        _dup = np.concatenate([
-            np.repeat(np.flatnonzero(g_7 == j), int(cnt_7[_bi, j]))
-            for j in range(len(scafs_7)) if cnt_7[_bi, j] > 0
-        ])
-        _chk_ref = float(spearmanr(_chk_x[_dup], y_stab[_dup]).statistic)
-        assert abs(_chk_vec[_bi] - _chk_ref) < 1e-12, f'Weighted Spearman mismatch: {_chk_vec[_bi]} vs {_chk_ref}'
+        _wb = cnt_13[_bi, g_13].astype(float)
+        if _wb[y_stab_bin == 1].sum() > 0 and _wb[y_stab_bin == 0].sum() > 0:
+            _ref0 = float(roc_auc_score(y_stab_bin, _s0, sample_weight=_wb))
+            assert abs(_vec0[_bi] - _ref0) < 1e-12, f'Panel a AUROC mismatch: {_vec0[_bi]} vs {_ref0}'
 
+    # ---- Panel a: Pooled stabilizing double-mutant AUROC (ddG > 0 vs. <= 0, n = 12,455, 13 scaffolds) ----
     rep_a: dict[tuple[str, str], np.ndarray] = {}
     pt_a: dict[tuple[str, str], float] = {}
     for spec in CANONICAL_SPECS:
         name = spec['name']
         modes = ['additive', 'dual_sng', 'epistatic'] if spec.get('has_dual_sng') else ['additive', 'epistatic']
         for mode in modes:
-            mat = panel_a_preds[name][mode][:, stab_idx]
-            ns = mat.shape[0]
-            pt = float(np.mean([spearmanr(mat[si], y_stab).statistic for si in range(ns)]))
-            sw = seed_weights_for_family(name, ns, B, base_seed=seed) if ns > 1 else np.ones((B, 1))
-            per_seed_reps = np.vstack([_weighted_spearman_batch(mat[si], y_stab, g_7, cnt_7) for si in range(ns)])
-            reps = np.sum(sw * per_seed_reps.T, axis=1) / np.maximum(np.sum(sw, axis=1), 1e-12)
+            mat = panel_a_preds[name][mode]
+            pt, ap_pos, ap_neg, reps = _boot_auroc_matrix(
+                y_stab_bin, mat, g_13, len(scafs_13), cnt_13, family=name, base_seed=seed,
+            )
             lo, hi = ci(reps)
             pt_a[(name, mode)] = pt
             rep_a[(name, mode)] = reps
             summary_rows.append(
                 dict(
                     panel='a',
-                    metric='pooled_spearman_stab',
+                    metric='pooled_stab_auroc',
                     model=name,
                     subset=mode,
                     category=spec['cat'],
                     value=pt,
                     lo=float(lo),
                     hi=float(hi),
-                    n_scaffolds=len(scafs_7),
-                    n_variants=int(len(stab_idx)),
-                    n_pos=np.nan,
-                    n_neg=np.nan,
-                    auprc_pos=np.nan,
-                    auprc_neg=np.nan,
-                    n_seeds=ns,
+                    n_scaffolds=len(scafs_13),
+                    n_variants=int(len(y_stab_bin)),
+                    n_pos=int(y_stab_bin.sum()),
+                    n_neg=int((1 - y_stab_bin).sum()),
+                    auprc_pos=ap_pos,
+                    auprc_neg=ap_neg,
+                    n_seeds=int(mat.shape[0]),
                     B=B,
                 )
             )
@@ -504,7 +440,7 @@ def compute_all_bootstraps(
                 p_one_sided_uncorrected=p1,
                 p_one_sided_holm=p1,
                 stars_uncorrected=_p_to_stars(p1),
-                n_scaffolds=len(scafs_7),
+                n_scaffolds=len(scafs_13),
                 B=B,
             )
         )
@@ -528,68 +464,38 @@ def compute_all_bootstraps(
                     p_one_sided_uncorrected=p1_d,
                     p_one_sided_holm=p1_d,
                     stars_uncorrected=_p_to_stars(p1_d),
-                    n_scaffolds=len(scafs_7),
+                    n_scaffolds=len(scafs_13),
                     B=B,
                 )
             )
     stats_out['a']['within_p'] = within_p_a
 
-    # ---- Panel b: Pooled raw epistasis classification AUROC (stabilizing vs. destabilizing doubles) ----
-    dest_idx = np.flatnonzero(~stab)
-    scafs_13 = sorted(np.unique(libs[dest_idx]).tolist())
-    g_13 = np.searchsorted(scafs_13, libs[dest_idx])
-    cnt_13, _ = make_domain_seed_draws(len(scafs_13), B=B, seed=seed + 10, seed_counts=(3,))
-
+    # ---- Panel b: Pooled raw latent epistasis AUROC (stabilizing vs. destabilizing doubles) ----
     external_names = [s['name'] for s in CANONICAL_SPECS if s['name'] != 'ESM-MSR']
-    b_entries = [s['name'] for s in CANONICAL_SPECS] + ['ESM-MSR (Tobit add.)']
-
     for sub_name, sub_idx, scafs, g_code, cnt_d, seed_off in [
-        ('stabilizing',   stab_idx, scafs_7,  g_7,  cnt_7,  0),
-        ('destabilizing', dest_idx, scafs_13, g_13, cnt_13, 10),
+        ('stabilizing',   stab_idx, scafs_7,  g_7,       cnt_7,    5),
+        ('destabilizing', dest_idx, scafs_13, g_13_dest, cnt_13_b, 10),
     ]:
         y_bin = dpos[sub_idx]
         n_sc = len(scafs)
-
-        # Exact verification of vectorized K x K dominance AUROC against sklearn on replicate 0
-        _s0 = panel_b_preds['ESM-MSR']['raw_epi'][0, sub_idx]
-        _U0, _P0, _N0 = _precompute_auroc_dominance(y_bin, _s0, g_code, n_sc)
-        _vec0 = _eval_cluster_auroc_batch(_U0, _P0, _N0, cnt_d[:3])
-        for _bi in range(3):
-            _wb = cnt_d[_bi, g_code].astype(float)
-            if _wb[y_bin == 1].sum() > 0 and _wb[y_bin == 0].sum() > 0:
-                _ref0 = float(roc_auc_score(y_bin, _s0, sample_weight=_wb))
-                assert abs(_vec0[_bi] - _ref0) < 1e-12, f'Dominance AUROC mismatch: {_vec0[_bi]} vs {_ref0}'
 
         rep_b: dict[str, np.ndarray] = {}
         pt_b: dict[str, float] = {}
         gt_raw: list[float] = []
         gt_meta: list[tuple[str, float, float, float, float]] = []
 
-        for name in b_entries:
-            mat = panel_b_preds[name]['raw_epi'][:, sub_idx]
-            ns = mat.shape[0]
-            pt_auc = float(np.mean([roc_auc_score(y_bin, mat[si]) for si in range(ns)]))
-            pt_ap_pos = float(np.mean([average_precision_score(y_bin, mat[si]) for si in range(ns)]))
-            pt_ap_neg = float(np.mean([average_precision_score(1 - y_bin, -mat[si]) for si in range(ns)]))
-
-            sw = seed_weights_for_family(name, ns, B, base_seed=seed + seed_off) if ns > 1 else np.ones((B, 1))
-            per_seed = np.empty((ns, B), dtype=float)
-            for si in range(ns):
-                U, P, N = _precompute_auroc_dominance(y_bin, mat[si], g_code, n_sc)
-                per_seed[si] = _eval_cluster_auroc_batch(U, P, N, cnt_d)
-
-            valid = np.isfinite(per_seed).all(axis=0)
-            reps = np.full(B, np.nan, dtype=float)
-            reps[valid] = np.sum(sw[valid] * per_seed[:, valid].T, axis=1) / np.maximum(np.sum(sw[valid], axis=1), 1e-12)
+        for spec in CANONICAL_SPECS:
+            name = spec['name']
+            mat = panel_b_preds[name][:, sub_idx]
+            pt, ap_pos, ap_neg, reps = _boot_auroc_matrix(
+                y_bin, mat, g_code, n_sc, cnt_d, family=name, base_seed=seed + seed_off,
+            )
             lo, hi = ci(reps)
             p_gt50 = float(boot_pvalue(reps - 0.50, alternative='greater'))
-
-            pt_b[name] = pt_auc
+            pt_b[name] = pt
             rep_b[name] = reps
-            cat = 'transfer' if name == 'ESM-MSR (Tobit add.)' else next(s['cat'] for s in CANONICAL_SPECS if s['name'] == name)
-            if name != 'ESM-MSR (Tobit add.)':
-                gt_raw.append(p_gt50)
-                gt_meta.append((name, pt_auc, float(lo), float(hi), p_gt50))
+            gt_raw.append(p_gt50)
+            gt_meta.append((name, pt, float(lo), float(hi), p_gt50))
 
             summary_rows.append(
                 dict(
@@ -597,17 +503,17 @@ def compute_all_bootstraps(
                     metric='pooled_raw_epi_auroc',
                     model=name,
                     subset=sub_name,
-                    category=cat,
-                    value=pt_auc,
+                    category=spec['cat'],
+                    value=pt,
                     lo=float(lo),
                     hi=float(hi),
                     n_scaffolds=n_sc,
                     n_variants=int(len(sub_idx)),
                     n_pos=int(y_bin.sum()),
                     n_neg=int((1 - y_bin).sum()),
-                    auprc_pos=pt_ap_pos,
-                    auprc_neg=pt_ap_neg,
-                    n_seeds=ns,
+                    auprc_pos=ap_pos,
+                    auprc_neg=ap_neg,
+                    n_seeds=int(mat.shape[0]),
                     B=B,
                 )
             )
@@ -635,7 +541,7 @@ def compute_all_bootstraps(
             )
 
         p_by_comp: dict[str, float] = {}
-        for comp in external_names + ['ESM-MSR (Tobit add.)']:
+        for comp in external_names:
             diff = rep_b['ESM-MSR'] - rep_b[comp]
             p1 = float(boot_pvalue(diff, alternative='greater'))
             lo_d, hi_d = ci(diff)
@@ -644,7 +550,7 @@ def compute_all_bootstraps(
                 dict(
                     panel='b',
                     subset=sub_name,
-                    test_type='pairwise_vs_tobit_add' if comp == 'ESM-MSR (Tobit add.)' else 'pairwise_vs_external',
+                    test_type='pairwise_vs_external',
                     model='ESM-MSR',
                     comparator=comp,
                     value=pt_b['ESM-MSR'],
@@ -686,12 +592,7 @@ def compute_all_bootstraps(
                 )
             )
 
-        stats_out['b'][sub_name] = dict(
-            tobit_add_val=pt_b['ESM-MSR (Tobit add.)'],
-            p_vs_tobit_add=p_by_comp['ESM-MSR (Tobit add.)'],
-            p_iut_retr=p_iut_retr,
-            p_iut_ext=p_iut_ext,
-        )
+        stats_out['b'][sub_name] = dict(p_iut_retr=p_iut_retr, p_iut_ext=p_iut_ext)
 
     return pd.DataFrame(summary_rows), pd.DataFrame(pval_rows), stats_out
 
@@ -743,11 +644,10 @@ def build_figure(
     ax_a = fig.add_axes([0.082, 0.540, 0.898, 0.378])
     ax_b = fig.add_axes([0.082, 0.095, 0.898, 0.388])
 
-    # ---- Panel a: Stabilizing doubles (ddG > 0, n = 274), pooled Spearman's rho, additive vs. epistatic ----
+    # ---- Panel a: Pooled stabilizing double-mutant AUROC (ddG > 0 vs. <= 0, n = 12,455) ----
     sub_a = summary_df[summary_df['panel'] == 'a']
     within_p_a = stats_out['a']['within_p']
-    ylo_a = min(-0.42, float(sub_a['lo'].min()) - 0.05)
-    yhi_a = 0.78
+    ylo_a, yhi_a = 0.45, 1.22
     yrng_a = yhi_a - ylo_a
 
     ax_a.set_ylim(ylo_a, yhi_a)
@@ -758,7 +658,7 @@ def build_figure(
     ax_a.set_axisbelow(True)
     for sp in ('top', 'right'):
         ax_a.spines[sp].set_visible(False)
-    ax_a.axhline(0.0, color='#222222', lw=0.95, zorder=2)
+    ax_a.axhline(0.50, color='#444444', ls='--', lw=1.1, zorder=2)
 
     for x, spec in zip(xs, CANONICAL_SPECS):
         name = spec['name']
@@ -790,21 +690,21 @@ def build_figure(
             )
             pos_map[mode] = (xx, val, hi)
 
-        tick_h = 0.020 * yrng_a
+        tick_h = 0.018 * yrng_a
         if has3:
             x_add, v_add, hi_add = pos_map['additive']
             x_ds, v_ds, hi_ds = pos_map['dual_sng']
             x_epi, v_epi, hi_epi = pos_map['epistatic']
-            y_in = max(hi_ds, hi_epi, v_ds, v_epi, 0.0) + 0.025 * yrng_a
+            y_in = max(hi_ds, hi_epi, v_ds, v_epi) + 0.022 * yrng_a
             p_ds = within_p_a[f'{name}:dual_sng']
             _draw_bracket(ax_a, x_ds, x_epi, y_in, tick_h, _fmt_p(p_ds, B), highlight=(p_ds < 0.05 and v_epi > v_ds), fontsize=8.4)
-            y_out = y_in + 0.095 * yrng_a
+            y_out = y_in + 0.092 * yrng_a
             p_wt = within_p_a[name]
             _draw_bracket(ax_a, x_add, x_epi, y_out, tick_h, _fmt_p(p_wt, B), highlight=False, fontsize=8.3)
         else:
             x_add, v_add, hi_add = pos_map['additive']
             x_epi, v_epi, hi_epi = pos_map['epistatic']
-            y_br = max(hi_add, hi_epi, v_add, v_epi, 0.0) + 0.025 * yrng_a
+            y_br = max(hi_add, hi_epi, v_add, v_epi) + 0.022 * yrng_a
             p_w = within_p_a[name]
             _draw_bracket(ax_a, x_add, x_epi, y_br, tick_h, _fmt_p(p_w, B), highlight=(p_w < 0.05 and v_epi > v_add), fontsize=8.3)
 
@@ -820,11 +720,11 @@ def build_figure(
         )
 
     ax_a.set_ylabel(
-        f"Stabilizing doubles (ΔΔG > 0, n = {meta['n_stab']})\nPooled Spearman's ρ",
-        fontsize=10.4,
+        f'Stabilizing doubles (ΔΔG > 0 vs. ≤ 0)\nPooled AUROC (n = {meta["n_stab"]} / {meta["n_total"]:,})',
+        fontsize=10.3,
     )
-    ax_a.set_yticks([-0.4, -0.2, 0.0, 0.2, 0.4, 0.6])
-    ax_a.set_yticklabels(['−0.4', '−0.2', '0.0', '0.2', '0.4', '0.6'], fontsize=9.8)
+    ax_a.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+    ax_a.set_yticklabels(['0.5', '0.6', '0.7', '0.8', '0.9', '1.0'], fontsize=9.8)
     ax_a.set_xticks(xs)
     ax_a.set_xticklabels(['' for _ in cols])
     ax_a.tick_params(axis='x', length=3)
@@ -833,20 +733,22 @@ def build_figure(
         Patch(facecolor='#666666', alpha=0.52, edgecolor='#666666', hatch='////', lw=0.8),
         Patch(facecolor='#555555', alpha=0.66, edgecolor='#222222', hatch='xxxx', lw=0.85),
         Patch(facecolor='#333333', alpha=0.95, edgecolor='black', lw=0.9),
+        Line2D([0], [0], color='#444444', ls='--', lw=1.15),
     ]
     labels_a = [
         'additive: constituent singles summed',
         'Dual-view singles: ESM-MSR Dual-view summed',
         'epistatic: model scores double mutant directly',
+        'Chance (0.50)',
     ]
     ax_a.legend(
         handles=handles_a, labels=labels_a, ncol=1, loc='upper left',
-        fontsize=8.6, framealpha=0.94, borderpad=0.32,
-        handlelength=1.45, handletextpad=0.45, labelspacing=0.25,
+        fontsize=8.4, framealpha=0.94, borderpad=0.30,
+        handlelength=1.45, handletextpad=0.45, labelspacing=0.22,
     )
 
-    # ---- Panel b: All doubles, raw epistasis classification (AUROC), stabilizing vs. destabilizing ----
-    sub_b = summary_df[(summary_df['panel'] == 'b') & (summary_df['model'] != 'ESM-MSR (Tobit add.)')]
+    # ---- Panel b: All doubles, raw latent epistasis classification (AUROC), stabilizing vs. destabilizing ----
+    sub_b = summary_df[summary_df['panel'] == 'b']
     ylo_b, yhi_b = 0.25, 1.13
     ax_b.set_ylim(ylo_b, yhi_b)
     ax_b.set_xlim(xs[0] - 0.68, xs[-1] + 0.68)
@@ -875,13 +777,6 @@ def build_figure(
                 yerr=[[max(val - lo, 0.0)], [max(hi - val, 0.0)]],
                 fmt='none', ecolor=style.RING, elinewidth=1.3, capsize=2.5, zorder=5,
             )
-            # Mark ESM-MSR Tobit-additive floor baseline directly across ESM-MSR's bars
-            if name == 'ESM-MSR':
-                tv = stats_out['b'][sub_key]['tobit_add_val']
-                ax_b.plot(
-                    [xx - 0.46 * w_b, xx + 0.46 * w_b], [tv, tv],
-                    color='#f59e0b', lw=2.3, solid_capstyle='butt', zorder=7,
-                )
 
     ax_b.set_ylabel('Raw epistasis (δΔΔG > 0 vs. ≤ 0)\nPooled AUROC', fontsize=10.4)
     ax_b.set_yticks([0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
@@ -896,41 +791,27 @@ def build_figure(
         Patch(facecolor='#666666', alpha=0.52, edgecolor='#666666', hatch='////', lw=0.8),
         Patch(facecolor='#333333', alpha=0.95, edgecolor='black', lw=0.9),
         Line2D([0], [0], color='#444444', ls='--', lw=1.15),
-        Line2D([0], [0], color='#f59e0b', ls='-', lw=2.3),
     ]
     labels_b = [
         f'Stabilizing, ΔΔG > 0 (n = {meta["n_stab"]:,}; {meta["n_stab_dpos"]} vs. {meta["n_stab_dneg"]})',
         f'Destabilizing, ΔΔG ≤ 0 (n = {meta["n_dest"]:,}; {meta["n_dest_dpos"]:,} vs. {meta["n_dest_dneg"]:,})',
-        'Chance / latent additive (0.50)',
-        (
-            f'ESM-MSR Tobit additive '
-            f'({stats_out["b"]["stabilizing"]["tobit_add_val"]:.2f} / '
-            f'{stats_out["b"]["destabilizing"]["tobit_add_val"]:.2f})'
-        ),
+        'Chance / additive (0.50)',
     ]
     ax_b.legend(
-        handles=handles_b, labels=labels_b, ncol=2, loc='upper left',
-        fontsize=8.3, framealpha=0.94, borderpad=0.28,
-        columnspacing=0.85, handlelength=1.40, handletextpad=0.40, labelspacing=0.25,
+        handles=handles_b, labels=labels_b, ncol=3, loc='upper left',
+        fontsize=8.5, framealpha=0.94, borderpad=0.28,
+        columnspacing=0.80, handlelength=1.40, handletextpad=0.40,
     )
 
     ss = stats_out['b']['stabilizing']
     sd = stats_out['b']['destabilizing']
     box_b = '\n'.join([
-        (
-            rf'Stab.: vs. Tobit add. $p{_fmt_p_math(ss["p_vs_tobit_add"], B)}$, '
-            rf'retrained $p_{{\mathrm{{IUT}}}}{_fmt_p_math(ss["p_iut_retr"], B)}$, '
-            rf'all 8 $p_{{\mathrm{{IUT}}}}{_fmt_p_math(ss["p_iut_ext"], B)}$'
-        ),
-        (
-            rf'Destab.: vs. Tobit add. $p{_fmt_p_math(sd["p_vs_tobit_add"], B)}$, '
-            rf'retrained $p_{{\mathrm{{IUT}}}}{_fmt_p_math(sd["p_iut_retr"], B)}$, '
-            rf'all 8 $p_{{\mathrm{{IUT}}}}{_fmt_p_math(sd["p_iut_ext"], B)}$'
-        ),
+        rf'Stab.: retrained $p_{{\mathrm{{IUT}}}}{_fmt_p_math(ss["p_iut_retr"], B)}$, all 8 $p_{{\mathrm{{IUT}}}}{_fmt_p_math(ss["p_iut_ext"], B)}$',
+        rf'Destab.: retrained $p_{{\mathrm{{IUT}}}}{_fmt_p_math(sd["p_iut_retr"], B)}$, all 8 $p_{{\mathrm{{IUT}}}}{_fmt_p_math(sd["p_iut_ext"], B)}$',
     ])
     ax_b.text(
         0.993, 0.96, box_b,
-        transform=ax_b.transAxes, ha='right', va='top', fontsize=8.1, color='#222222',
+        transform=ax_b.transAxes, ha='right', va='top', fontsize=8.3, color='#222222',
         bbox=dict(boxstyle='round,pad=0.28', fc='white', ec='#dddddd', alpha=0.93),
         zorder=10,
     )
@@ -961,40 +842,36 @@ def write_annotation(
         return f"{r['value']:.3f} [{r['lo']:.3f}, {r['hi']:.3f}]"
 
     lines = [
-        'Figure: Pooled Stabilizing Double-Mutant Stability Ranking and Raw Epistasis-Sign Classification on MegaScale Test',
+        'Figure: Pooled Stabilizing Double-Mutant Classification and Raw Epistasis-Sign Classification on MegaScale Test',
         '',
-        'Panel a — Pooled Spearman\'s ρ on stabilizing double mutants (ΔΔG_double > 0; n = 274 across 7 scaffolds):',
+        'Panel a — Pooled stabilizing double-mutant classification AUROC (ΔΔG_double > 0 vs. <= 0; n = 274 vs. 12,181 across 13 scaffolds):',
         '  Compares each model\'s additive prediction (left hatched bar: constituent singles summed from the canonical '
         'singles-trained model) against its epistatic prediction (right solid bar: canonical multi-mutant model '
-        'scoring the double directly) on ranking measured ΔΔG_double among stabilizing doubles. For ESM-MSR, a middle '
-        'cross-hatched bar shows Dual-view singles summed, and all three ESM-MSR bars use the Tobit-linked observed '
-        'scale for cross-protein pooling. Brackets above each model report paired one-sided [scaffold x seed] cluster '
-        'bootstrap p-values for H1: epistatic > additive (plus H1: epistatic > Dual-view singles on ESM-MSR). '
-        f'ESM-MSR shifts from {_v("a", "ESM-MSR", "additive")} (WT additive) and {_v("a", "ESM-MSR", "dual_sng")} '
+        'scoring the double directly). For ESM-MSR, a middle cross-hatched bar shows Dual-view singles summed, and '
+        'all three ESM-MSR bars use the Tobit-linked observed scale for cross-protein pooling. Brackets above each '
+        'model report paired one-sided [scaffold x seed] cluster bootstrap p-values for H1: epistatic > additive '
+        '(plus H1: epistatic > Dual-view singles on ESM-MSR). '
+        f'ESM-MSR improves from {_v("a", "ESM-MSR", "additive")} (WT additive) and {_v("a", "ESM-MSR", "dual_sng")} '
         f'(Dual-view singles) to {_v("a", "ESM-MSR", "epistatic")} (epistatic; p = '
         f'{stats_out["a"]["within_p"]["ESM-MSR"]:.4f} vs. WT additive, p = '
-        f'{stats_out["a"]["within_p"]["ESM-MSR:dual_sng"]:.4f} vs. Dual-view singles), while Mutate Everything '
-        f'({_v("a", "Mutate Everything", "additive")} -> {_v("a", "Mutate Everything", "epistatic")}) and ThermoMPNN '
-        f'({_v("a", "ThermoMPNN", "additive")} -> {_v("a", "ThermoMPNN", "epistatic")}) decline from additive to '
-        f'epistatic and ProSST improves ({_v("a", "ProSST", "additive")} -> {_v("a", "ProSST", "epistatic")}, '
-        f'p = {stats_out["a"]["within_p"]["ProSST"]:.4f}).',
+        f'{stats_out["a"]["within_p"]["ESM-MSR:dual_sng"]:.4f} vs. Dual-view singles), whereas all three other '
+        f'MegaScale-retrained baselines decline under multi-mutant inference (Mutate Everything: '
+        f'{_v("a", "Mutate Everything", "additive")} -> {_v("a", "Mutate Everything", "epistatic")}; ThermoMPNN: '
+        f'{_v("a", "ThermoMPNN", "additive")} -> {_v("a", "ThermoMPNN", "epistatic")}; SPURS: '
+        f'{_v("a", "SPURS", "additive")} -> {_v("a", "SPURS", "epistatic")}).',
         '',
-        'Panel b — Pooled raw epistasis classification AUROC (δΔΔG > 0 vs. δΔΔG <= 0) across all doubles (n = 12,455):',
+        'Panel b — Pooled raw latent epistasis classification AUROC (δΔΔG > 0 vs. δΔΔG <= 0) across all doubles (n = 12,455):',
         f'  Splits all {meta["n_total"]:,} MegaScale test doubles into stabilizing (ΔΔG_double > 0; n = {meta["n_stab"]:,} '
         f'across {meta["n_scaf_stab"]} scaffolds, {meta["n_stab_dpos"]} positive vs. {meta["n_stab_dneg"]} negative; '
-        f'left hatched bars) and destabilizing (ΔΔG_double <= 0; n = {meta["n_dest"]:,} across {meta["n_scaf_dest"]} '
+        f'left hatched bars) and destabilizing (ΔΔG_double <= 0; n = {meta["n_dest"]:,} across {meta["n_scaf_all"]} '
         f'scaffolds, {meta["n_dest_dpos"]:,} positive vs. {meta["n_dest_dneg"]:,} negative; right solid bars). '
-        'Each model is scored strictly by its predicted raw epistasis dddG_hat = pred_AB - (pred_A + pred_B). '
-        'Dashed horizontal line marks chance / any strictly additive latent model (0.50); amber dashes across '
-        'ESM-MSR\'s bars mark the observed-scale Tobit-additive floor control '
-        f'({stats_out["b"]["stabilizing"]["tobit_add_val"]:.3f} stabilizing; '
-        f'{stats_out["b"]["destabilizing"]["tobit_add_val"]:.3f} destabilizing). '
-        f'ESM-MSR leads on both stabilizing ({_v("b", "ESM-MSR", "stabilizing")}; vs. Tobit add. '
-        f'p = {stats_out["b"]["stabilizing"]["p_vs_tobit_add"]:.4f}, retrained p_IUT = '
+        'Each model is scored strictly by its raw latent predicted epistasis dddG_hat = pred_AB - (pred_A + pred_B) '
+        'without any Tobit link applied; any strictly additive model yields dddG_hat = 0 (chance AUROC = 0.50, '
+        'dashed horizontal line). '
+        f'ESM-MSR leads on both stabilizing ({_v("b", "ESM-MSR", "stabilizing")}; retrained p_IUT = '
         f'{stats_out["b"]["stabilizing"]["p_iut_retr"]:.4f}, all 8 p_IUT = '
         f'{stats_out["b"]["stabilizing"]["p_iut_ext"]:.4f}) and destabilizing ({_v("b", "ESM-MSR", "destabilizing")}; '
-        f'vs. Tobit add. p = {stats_out["b"]["destabilizing"]["p_vs_tobit_add"]:.4f}, retrained p_IUT = '
-        f'{stats_out["b"]["destabilizing"]["p_iut_retr"]:.4f}, all 8 p_IUT = '
+        f'retrained p_IUT = {stats_out["b"]["destabilizing"]["p_iut_retr"]:.4f}, all 8 p_IUT = '
         f'{stats_out["b"]["destabilizing"]["p_iut_ext"]:.4f}) doubles, whereas Mutate Everything '
         f'({_v("b", "Mutate Everything", "stabilizing")} / {_v("b", "Mutate Everything", "destabilizing")}), '
         f'ThermoMPNN ({_v("b", "ThermoMPNN", "stabilizing")} / {_v("b", "ThermoMPNN", "destabilizing")}), and '
@@ -1003,9 +880,9 @@ def write_annotation(
         '',
         'Statistical methodology:',
         f'  Error bars show 95% percentile CIs from B = {B:,} exact joint [scaffold x seed] cluster bootstrap '
-        'replicates (seeds 1-3 averaged; variants of the same model share paired training-seed draws). '
-        'ESM3-small-open uses independent-masked true zero-shot (per_res_plddt = 1.0, calibration bypassed). '
-        'Rosetta predictions are scaled by 1 / 2.94.',
+        'replicates (seeds 1-3 averaged; additive and epistatic variants of the same architecture share paired '
+        'training-seed draws). ESM3-small-open uses independent-masked true zero-shot (per_res_plddt = 1.0, '
+        'calibration bypassed). Rosetta predictions are scaled by 1 / 2.94.',
     ]
     atomic_write_text(out_path, '\n'.join(lines) + '\n')
 
@@ -1018,9 +895,9 @@ def main() -> None:
     args = ap.parse_args()
     B = 100 if args.fast else int(args.B)
 
-    libs, y, stab, dpos, panel_a_preds, panel_b_preds, meta = load_data()
+    libs, stab, dpos, panel_a_preds, panel_b_preds, meta = load_data()
     summary_df, pval_df, stats_out = compute_all_bootstraps(
-        libs, y, stab, dpos, panel_a_preds, panel_b_preds, meta, B=B, seed=args.seed,
+        libs, stab, dpos, panel_a_preds, panel_b_preds, meta, B=B, seed=args.seed,
     )
 
     supp_dir = results_dir() / '00_supplementary_figs'
@@ -1035,7 +912,7 @@ def main() -> None:
     atomic_to_csv(pval_df, supp_dir / 'pvalues' / '_epi_stab_destab_pooled_pvalues.csv')
 
     print(f'Wrote {fig_stem}.{{png,pdf}} (B={B})')
-    print('\n=== Panel a: Pooled Spearman rho on ddG > 0 (n=274) ===')
+    print('\n=== Panel a: Pooled Stabilizing Double AUROC (ddG > 0 vs. <= 0, n = 274 / 12,455) ===')
     sub_a = summary_df[summary_df['panel'] == 'a']
     for spec in CANONICAL_SPECS:
         name = spec['name']
@@ -1046,10 +923,10 @@ def main() -> None:
         if spec.get('has_dual_sng'):
             vd = sub_a[(sub_a['model'] == name) & (sub_a['subset'] == 'dual_sng')].iloc[0]['value']
             pd_ = stats_out['a']['within_p'][f'{name}:dual_sng']
-            extra = f' | dual_sng={vd:+.3f} (p={pd_:.4f})'
-        print(f'  {name:18s}: add={va:+.3f} -> epi={ve:+.3f} (Δ={ve - va:+.3f}, p={pw:.4f}){extra}')
+            extra = f' | dual_sng={vd:.3f} (p={pd_:.4f})'
+        print(f'  {name:18s}: add={va:.3f} -> epi={ve:.3f} (Δ={ve - va:+.3f}, p={pw:.4f}){extra}')
 
-    print('\n=== Panel b: Pooled Raw Epistasis AUROC (Stab vs Destab) ===')
+    print('\n=== Panel b: Pooled Raw Latent Epistasis AUROC (Stab vs Destab) ===')
     sub_b = summary_df[summary_df['panel'] == 'b']
     for spec in CANONICAL_SPECS:
         name = spec['name']
@@ -1058,7 +935,7 @@ def main() -> None:
         print(f"  {name:18s}: stab={rs['value']:.3f} [{rs['lo']:.2f},{rs['hi']:.2f}] | destab={rd['value']:.3f} [{rd['lo']:.2f},{rd['hi']:.2f}]")
     for k in ('stabilizing', 'destabilizing'):
         st = stats_out['b'][k]
-        print(f"  [{k:13s}] Tobit add={st['tobit_add_val']:.3f} | p_tobit={st['p_vs_tobit_add']:.4f}, p_retr={st['p_iut_retr']:.4f}, p_all8={st['p_iut_ext']:.4f}")
+        print(f"  [{k:13s}] p_retr={st['p_iut_retr']:.4f}, p_all8={st['p_iut_ext']:.4f}")
 
 
 if __name__ == '__main__':
