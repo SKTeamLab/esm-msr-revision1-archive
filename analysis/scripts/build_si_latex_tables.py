@@ -3624,8 +3624,11 @@ def main() -> None:
     if s4d_p.exists():
         generated.append(s4d_p)
 
-    print('[5/7] Building Tables S5a–S5c (Held-Out OOD All Models Longtable, ProteinGym Sigma & All-Model Category Breakdown)...')
+    print('[5/7] Building Tables S5a–S5d (Held-Out OOD All Models Longtable, ProteinGym Sigma, Category Breakdown & Split Comparison)...')
     generated.extend(build_table_s5_heldout_ood(extra_df, tobit_df))
+    s5d_p = OUT_DIR / 'table_S5d_split_comparison_mutually_heldout.tex'
+    if s5d_p.exists():
+        generated.append(s5d_p)
 
     print('[6/7] Building Tables S6a–S6b (NDCG@96, Property Gain & Practical Screening + Tobit Link + Homology Notes)...')
     generated.extend(build_table_s6_screening_and_ndcg(extra_df, tobit_df))
@@ -3639,7 +3642,10 @@ def main() -> None:
         if old_p.exists():
             old_p.unlink()
 
+    standalone_tables = {s4d_p, s5d_p}
     for gp in generated:
+        if gp in standalone_tables:
+            continue
         gp.write_text(_apply_b_caption(gp.read_text(encoding='utf-8'), B_REPORTED), encoding='utf-8')
 
     combined_parts = [
