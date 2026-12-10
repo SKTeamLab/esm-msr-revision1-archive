@@ -328,18 +328,30 @@ def _draw_pg_left(
         lbl = ov_labels.get((g, m))
         if lbl:
             lo_ci, hi_ci = pg['cis'].get((g, m), (y_pt, y_pt))
-            if g in ('MegaScale', 'x0'):
-                y_txt, va_txt = (hi_ci if np.isfinite(hi_ci) else y_pt) + 0.026, 'bottom'
-                x_txt = x_pt - (0.09 if g == 'x0' else 0.0)
+            if g == 'x0':
+                # Place MGnify overlap label cleanly in the open upper-center of the MGnify column
+                # with a crisp red leader stick to the ring so it never touches the Panel b legend.
+                x_txt = x_pt - 0.30
+                y_txt = (hi_ci if np.isfinite(hi_ci) else y_pt) + 0.135
+                ax.annotate(
+                    lbl, (x_pt, y_pt), xytext=(x_txt, y_txt), textcoords='data',
+                    ha='center', va='bottom', fontsize=6.6, fontweight='semibold', color=style.RING,
+                    linespacing=0.95,
+                    arrowprops=dict(arrowstyle='-', color=style.RING, lw=0.95, alpha=0.82, shrinkA=2.0, shrinkB=7.5),
+                    bbox=dict(fc='white', ec='none', alpha=0.78, pad=0.35),
+                    zorder=8,
+                )
             else:
-                y_txt, va_txt = (lo_ci if np.isfinite(lo_ci) else y_pt) - 0.030, 'top'
-                x_txt = x_pt
-            ax.text(
-                x_txt, y_txt, lbl, ha='center', va=va_txt,
-                fontsize=6.6, fontweight='semibold', color=style.RING, zorder=8,
-                linespacing=0.95,
-                bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.35),
-            )
+                if g == 'MegaScale':
+                    y_txt, va_txt = (hi_ci if np.isfinite(hi_ci) else y_pt) + 0.026, 'bottom'
+                else:
+                    y_txt, va_txt = (lo_ci if np.isfinite(lo_ci) else y_pt) - 0.030, 'top'
+                ax.text(
+                    x_pt, y_txt, lbl, ha='center', va=va_txt,
+                    fontsize=6.6, fontweight='semibold', color=style.RING, zorder=8,
+                    linespacing=0.95,
+                    bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.35),
+                )
     hs = [
         Line2D([0], [0], label=pg['label_overrides'].get(m, MODELS[m]['label']), **style.marker_kwargs(m, size=6.8))
         for m in MODEL_ORDER
