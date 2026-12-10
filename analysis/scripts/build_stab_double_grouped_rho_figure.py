@@ -551,17 +551,6 @@ def build_figure(
         handlelength=1.45, handletextpad=0.45, labelspacing=0.25,
     )
 
-    box = '\n'.join([
-        rf'ESM-MSR epi. vs. 3 retrained epi.: $p_{{\mathrm{{IUT}}}}{_fmt_p_math(stats_out["p_iut_retr"], B)}$',
-        rf'vs. all 8 external epi.: $p_{{\mathrm{{IUT}}}}{_fmt_p_math(stats_out["p_iut_ext"], B)}$',
-    ])
-    ax.text(
-        0.992, 0.96, box,
-        transform=ax.transAxes, ha='right', va='top', fontsize=8.8, color='#222222',
-        bbox=dict(boxstyle='round,pad=0.30', fc='white', ec='#dddddd', alpha=0.93),
-        zorder=10,
-    )
-
     out_stem.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_stem.with_suffix('.png'), dpi=300, facecolor='white')
     fig.savefig(out_stem.with_suffix('.pdf'), facecolor='white')
@@ -614,8 +603,7 @@ def write_annotation(
         'variants of the same architecture share paired training-seed draws). Brackets above each model report paired '
         'one-sided bootstrap p-values for H1: epistatic > additive (highlighted in bold blue when p < 0.05 and '
         'epistatic > additive); the inner bracket on ESM-MSR tests H1: epistatic > Dual-view singles. '
-        'Upper-right readout reports intersection-union test p_IUT for ESM-MSR (epistatic) vs. the 3 other '
-        'MegaScale-retrained models and all 8 external models. ESM3-small-open uses independent-masked true zero-shot '
+        'ESM3-small-open uses independent-masked true zero-shot '
         '(per_res_plddt = 1.0, calibration bypassed). Rosetta predictions are scaled by 1 / 2.94.',
     ]
     atomic_write_text(out_path, '\n'.join(lines) + '\n')
