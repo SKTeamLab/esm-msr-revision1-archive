@@ -61,6 +61,7 @@ def resolve_sets(sets, split_name):
     one = {**{n: root / 'external_test_feb' / 'mutations' / f'{n}.csv' for n in EXTERNAL_E},
            **{n: root / 'additional_test_march' / 'mutations' / f'{n}.csv' for n in EXTERNAL_A},
            's461': root / 's461' / 'mutations' / 's461.csv',
+           'm1261': root / 'm1261' / 'mutations' / 'm1261.csv',
            **{n: tsu(n) for n in ('val', 'valfull', 'test', 'testcomp')},
            **{n: root / 'dms_oct06' / 'mutations' / f'{n}.csv' for n in DMS},
            'domainome': root / 'domainome_oct06' / 'mutations' / 'domainome.csv',

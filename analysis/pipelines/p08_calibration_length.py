@@ -24,7 +24,7 @@ from msr_analysis.common import primary_key
 from msr_analysis.data import Frame, load_frame
 from msr_analysis.external import model_key_for_dataset
 from msr_analysis.paths import atomic_to_csv, atomic_write_text, results_dir
-from msr_analysis.registry import DMS3, EXT12, LABEL, MAIN_BENCHMARK_DATASETS, MODELS, TSU_CAPPED
+from msr_analysis.registry import DMS3, EXT13, LABEL, MAIN_BENCHMARK_DATASETS, MODELS, TSU_CAPPED
 
 from . import base_parser, resolve_b
 
@@ -32,7 +32,7 @@ STAGE = 'calibration_length'
 DESCRIPTION = 'Sequence-length performance analysis, Ssym antisymmetry, and raw thermostability RMSE'
 
 LEN_MODELS = ['msr', 'me1', 'tmpnn', 'spursm']
-LEN_SETS = [d for d in EXT12 if d not in ('ptmul', 'ptmuld')]
+LEN_SETS = [d for d in EXT13 if d not in ('ptmul', 'ptmuld', 'm1261')]
 LEN_LABEL = {'msr': 'ESM-MSR WT-view', 'me1': 'Mutate Everything Stage 1', 'tmpnn': 'ThermoMPNN', 'spursm': 'SPURS-multi'}
 MIN_PROT_N = 5
 
@@ -116,13 +116,13 @@ def run_sequence_length(B: int) -> None:
     atomic_to_csv(pd.DataFrame(rows_dms), out_dms / 'length_summary.csv', index=False, float_format='%.1f')
 
     # Sequence-length distribution figure (main non-DMS3 benchmarks only)
-    order = EXT12 + ['domainome', TSU_CAPPED[1]]
+    order = EXT13 + ['domainome', TSU_CAPPED[1]]
     fig_d, ax_d = plt.subplots(figsize=(10, 4.1))
     style.band_axis(ax_d, len(order))
     rng = np.random.default_rng(0)
     for i, ds in enumerate(order):
         L = per_prot[ds].to_numpy()
-        col = '#2c7fb8' if ds in EXT12 else '#7f7f7f'
+        col = '#2c7fb8' if ds in EXT13 else '#7f7f7f'
         ax_d.scatter(i + rng.uniform(-0.28, 0.28, len(L)), L, s=7, color=col, alpha=0.55, lw=0, zorder=3, rasterized=True)
         q = np.percentile(L, [25, 50, 75])
         ax_d.plot([i - 0.36, i + 0.36], [q[1]] * 2, color='k', lw=1.8, zorder=4)
@@ -171,7 +171,7 @@ def run_sequence_length(B: int) -> None:
 
     # 3-DMS sequence-length metrics saved separately under 99_misc/dms3/
     dms_metric_rows = []
-    dms_models = [('msr', 'ESM-MSR'), ('me2', 'Mutate Everything'), ('tmpnnd', 'ThermoMPNN'), ('spursm', 'SPURS')]
+    dms_models = [('msr', 'ESM-MSR'), ('me2', 'MutateEverything'), ('tmpnnd', 'ThermoMPNN'), ('spursm', 'SPURS')]
     for fam_tag, roster_name in dms_models:
         for ds in DMS3:
             fr = load_frame(ds)
@@ -263,6 +263,7 @@ def build_supp_figure6() -> Path:
     thermo_order = [
         ('ssym', 'Ssym'),
         ('ptmul', 'PTMUL'),
+        ('m1261', 'M1261'),
         ('s461', 'S461'),
         ('k2369', 'K2369'),
         ('q3421', 'Q3421'),
@@ -429,6 +430,7 @@ def build_supp_sequence_length_combined():
     thermo_order = [
         ('ssym', 'Ssym'),
         ('ptmul', 'PTMUL'),
+        ('m1261', 'M1261'),
         ('s461', 'S461'),
         ('k2369', 'K2369'),
         ('q3421', 'Q3421'),
@@ -462,11 +464,11 @@ def build_supp_sequence_length_combined():
     atomic_to_csv(pd.DataFrame(summary_rows), out_len / 'structure_length_summary.csv', index=False, float_format='%.1f')
 
     # --- Data for panel c (all EXT12 under central singles-for-singles / doubles-for-doubles paradigm) ---
-    frames_ext = {ds: load_frame(ds) for ds in EXT12}
+    frames_ext = {ds: load_frame(ds) for ds in EXT13}
     rows_c = []
     for s_key, m_key, label, _col, _grp in DEPLOYED_LEN_MODELS:
         key_tag = s_key if s_key == m_key else f'{s_key}|{m_key}'
-        for ds in EXT12:
+        for ds in EXT13:
             fr = frames_ext[ds]
             preds = _deployed_preds_for_frame(fr, s_key, m_key)
             if preds is None:
@@ -620,7 +622,7 @@ def build_supp_sequence_length_combined():
     n_multi = int(d_ref['has_multi'].sum())
     c_handles = [
         Line2D([0], [0], marker='o', ls='', color='#444444', ms=4.5, alpha=0.55, label=f'Single-mutant protein (n = {n_single})'),
-        Line2D([0], [0], marker='o', ls='', color='#444444', markeredgecolor='#e31a1c', markeredgewidth=0.95, ms=5.8, alpha=0.85, label=f'Contains multi-mutants: PTMUL / PTMUL-D (n = {n_multi})'),
+        Line2D([0], [0], marker='o', ls='', color='#444444', markeredgecolor='#e31a1c', markeredgewidth=0.95, ms=5.8, alpha=0.85, label=f'Contains multi-mutants: PTMUL / PTMUL-D / M1261 (n = {n_multi})'),
     ]
     fig.legend(
         handles=c_handles, loc='lower right',
@@ -643,7 +645,7 @@ def build_supp_sequence_length_combined():
         f'ProteinGym* ({n_pg}/217 assays), Domainome* ({n_dom}/522 domains), MGnify* ({n_mgn:,}/180,367 scaffolds; 1,800-point subsample plotted), '
         f'and Rocklin designs* ({n_rk}/1,000 designs).\n'
         f"c. Per-protein Spearman's ρ vs wild-type sequence length across all 12 external thermostability sets (proteins with ≥ {MIN_PROT_N} mutations, "
-        f'n = {n_tot}: {n_single} single-mutant proteins and {n_multi} proteins containing multi-mutants from PTMUL / PTMUL-D, red outline); '
+        f'n = {n_tot}: {n_single} single-mutant proteins and {n_multi} proteins containing multi-mutants from PTMUL / PTMUL-D / M1261, red outline); '
         'all models use the deployed singles-for-singles / doubles-for-doubles readout (3-seed mean ρ for retrained models and ProteinMPNN; '
         'independent-masked true zero-shot for ESM3-small-open).\n'
     )
@@ -1073,10 +1075,10 @@ def build_supp_thermostability_rmse(B: int = 10_000) -> Path:
     from .p05_summary_main import _overlap_short_labels
 
     # Exact Figure 1 + Figure 3a dataset order
-    datasets = ['tsuboyama_capped_test', 'ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'ptmul']
+    datasets = ['tsuboyama_capped_test', 'ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'm1261', 'ptmul']
     ds_labels_a = {
         'tsuboyama_capped_test': 'MegaScale\ntest', 'ssym': 'Ssym', 's461': 'S461',
-        'k2369': 'K2369', 's783': 'S783', 's2648': 'S2648', 'q3421': 'Q3421', 's8754': 'S8754', 'ptmul': 'PTMUL',
+        'k2369': 'K2369', 's783': 'S783', 's2648': 'S2648', 'q3421': 'Q3421', 's8754': 'S8754', 'm1261': 'M1261', 'ptmul': 'PTMUL',
     }
 
     all_models = list(M.UNIFIED)  # 10 canonical main methods
@@ -1090,7 +1092,7 @@ def build_supp_thermostability_rmse(B: int = 10_000) -> Path:
             if m.single != m.multi and m.single in fr.preds and m.multi in fr.preds:
                 return ('composite', m.single, m.multi, 'doubles')
             return ('single', m.single, None, '') if m.single in fr.preds else None
-        if ds == 'ptmul':
+        if ds in ('ptmul', 'm1261'):
             if m.multi in fr.preds:
                 return ('single', m.multi, None, 'doubles' if m.two_versions else '')
             return ('single', m.single, None, 'singles' if m.two_versions else '') if m.single in fr.preds else None

@@ -36,14 +36,14 @@ from msr_analysis.common import leak_table
 from msr_analysis.data import Frame, load_frame
 from msr_analysis.external import EXT_ORDER, load_mutation_boot, model_key_for_dataset, seed_frame
 from msr_analysis.paths import CACHE, CORE_RHO_BOOTSTRAP_CSV, atomic_pickle_dump, atomic_to_csv, results_dir
-from msr_analysis.registry import DMS3, EXT12, LABEL, MODELS, PER_PROTEIN, TSU_CAPPED
+from msr_analysis.registry import DMS3, EXT13, LABEL, MODELS, PER_PROTEIN, TSU_CAPPED
 
 from . import base_parser, resolve_b
 
 STAGE = 'benchmarks_external'
 DESCRIPTION = 'Task spines, core Spearman bootstrap, 12 external thermostability sets, Domainome & 3-DMS'
 
-EXT10 = ['s571', 's783', 's2648', 's8754', 's461', 'ssym', 'q3421', 'k2369', 'ptmul', 'ptmuld']
+EXT10 = ['s571', 's783', 's2648', 's8754', 's461', 'ssym', 'q3421', 'k2369', 'ptmul', 'ptmuld', 'm1261']
 OVERVIEW_MODELS = [m.name for m in R.ROSTER if not m.sigma]
 CORE_KEYS = tuple(dict.fromkeys(
     [k for m in R.ROSTER for k in (m.single, m.multi) if k] + ['ifum_esmfold']
@@ -552,7 +552,7 @@ def _fast_bootstrap_rho(frames: dict[str, Frame], keys: list[str], kind: str, B:
 
 def run_core_rho(B: int, ext_boot: dict | None = None, refresh: bool = False) -> pd.DataFrame:
     """Compute protein-, site-, and mutation-level Spearman bootstrap intervals across all benchmark datasets."""
-    expected_ds = set(EXT12) | set(DMS3) | {'domainome', *TSU_CAPPED}
+    expected_ds = set(EXT13) | set(DMS3) | {'domainome', *TSU_CAPPED}
     if not refresh and CORE_RHO_BOOTSTRAP_CSV.exists():
         cached = pd.read_csv(CORE_RHO_BOOTSTRAP_CSV)
         if (
@@ -632,14 +632,14 @@ def run_core_rho(B: int, ext_boot: dict | None = None, refresh: bool = False) ->
             print(f'  [core_rho] {kind:8s} {name:12s} B={B:4d} {len(keys):2d} models  {time.perf_counter() - t0:5.1f}s', flush=True)
 
     _run_kind('protein', {
-        'external': EXT12,
+        'external': EXT13,
         'tsu_val': [TSU_CAPPED[0]],
         'tsu_test': [TSU_CAPPED[1]],
         'domainome': ['domainome'],
     })
     _run_kind('site', {d: [d] for d in DMS3})
     _run_kind('mutation', {
-        'external': EXT12,
+        'external': EXT13,
         **{d: [d] for d in DMS3 + list(TSU_CAPPED) + ['domainome']},
     })
 
@@ -667,7 +667,7 @@ def _get_ext_mutation_boot(B: int, refresh: bool = False) -> dict:
                 reps_out[ds][m] = rp[ds][m]
 
     ext_frames = {}
-    for ds in EXT12:
+    for ds in EXT13:
         fr, used = seed_frame(ds, load_frame(ds))
         ext_frames[ds] = fr
         for m, rk in used.items():
@@ -695,7 +695,7 @@ def _load_thermo_overview_boot(B: int, refresh: bool = False) -> dict:
         import pickle
         with open(cache_path, 'rb') as fh:
             cached = pickle.load(fh)
-        if isinstance(cached, dict) and cached.get('models') == OVERVIEW_MODELS and cached.get('B') == 1000:
+        if isinstance(cached, dict) and cached.get('models') == OVERVIEW_MODELS and cached.get('B') == 1000 and set(cached.get('meta', {})) == set(EXT10):
             return cached
 
     frames, meta, used = {}, {}, {}
@@ -822,9 +822,12 @@ def run_thermostability(boot_payload: dict, B: int, refresh: bool = False) -> pd
     star_labels = {'GeoDDG-3D': 'GeoDDG-3D*', 'DDGemb': 'DDGemb*', 'DDMut': 'DDMut*'}
     display_labels = {k: star_labels.get(k, MODELS[k]['label']) for k in names}
 
-    row_sets = [EXT10[:5], EXT10[5:]]
-    fig3, axes = plt.subplots(2, 5, figsize=(17.8, 2 * (0.28 * len(names) + 1.2)), sharey=True)
+    ncols = int(np.ceil(len(EXT10) / 2))
+    row_sets = [EXT10[:ncols], EXT10[ncols:]]
+    fig3, axes = plt.subplots(2, ncols, figsize=(3.55 * ncols, 2 * (0.28 * len(names) + 1.2)), sharey=True)
     for r_idx, row_ds in enumerate(row_sets):
+        for c_idx in range(len(row_ds), ncols):
+            axes[r_idx, c_idx].set_visible(False)
         for c_idx, ds in enumerate(row_ds):
             ax_cell = axes[r_idx, c_idx]
             vals = [P_prot[(ds, k)] for k in names if (ds, k) in P_prot]

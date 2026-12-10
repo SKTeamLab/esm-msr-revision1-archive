@@ -1,6 +1,7 @@
 panel,dataset,label,n_structures,median,q25,q75,min,max
 a_thermostability,ssym,Ssym,357,164.0,130.0,164.0,58,396
 a_thermostability,ptmul,PTMUL,90,122.5,87.0,173.8,33,453
+a_thermostability,m1261,M1261,133,131.0,94.0,213.0,30,470
 a_thermostability,s461,S461,48,125.0,90.0,189.0,33,550
 a_thermostability,k2369,K2369,181,123.0,87.0,169.0,20,550
 a_thermostability,q3421,Q3421,149,123.0,87.0,189.0,21,724

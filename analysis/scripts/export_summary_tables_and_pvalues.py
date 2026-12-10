@@ -40,7 +40,7 @@ from msr_analysis.proteingym import (
     load_sigma_pgym,
     pgym_reference,
 )
-from msr_analysis.registry import EXT12, LABEL, TSU_CAPPED
+from msr_analysis.registry import EXT13 as EXT12, LABEL, TSU_CAPPED
 from msr_analysis.stats import (
     bonferroni,
     boot_domain_seeds,
@@ -2131,7 +2131,7 @@ def export_figure3d() -> None:
             id_parts.append(sp_t['id'].astype(str).to_numpy()[use_t])
             y_parts.append(sp_t['y'].to_numpy(float)[use_t])
             for m_nm, ns_m in ns_th.items():
-                arr_t = _extract_model_seeds(fr_t, m_nm, singles_only=(ds != 'ptmul'), tobit_msr=False)[:, use_t]
+                arr_t = _extract_model_seeds(fr_t, m_nm, singles_only=(ds not in ('ptmul', 'm1261')), tobit_msr=False)[:, use_t]
                 for si in range(ns_m):
                     seed_parts_th[(m_nm, si)].append(arr_t[si])
         all_ids = np.concatenate(id_parts)
@@ -2457,7 +2457,7 @@ def export_figure3d() -> None:
 Figure / Panel: Main-Text Figure 3, Panel d (External Thermostability EXT8 pooled vs Non-Stability ProteinGym 4-category macro 2D Pareto frontier: single models + 50/50 2-way ensembles).
 
 Axes & Metrics Tested:
-  - External_Thermo_EXT8_pooled: pooled Spearman's rho across all 8 external thermostability benchmarks (n = {n_var_th:,} variants across {n_cl_th} homology clusters; per-model predictions standardized by MegaScale validation SD before 2-way ensembling).
+  - External_Thermo_EXT8_pooled: pooled Spearman's rho across all 9 external thermostability benchmarks (n = {n_var_th:,} variants across {n_cl_th} homology clusters; per-model predictions standardized by MegaScale validation SD before 2-way ensembling).
   - NonStab_PGym_4cat_macro: equal 4-category macro-average of held-out non-stability ProteinGym categories (Expression, Activity, Binding, Organismal fitness; {n_ass_pg} assays across {n_u_pg} unique (UniProt_ID, category) units).
 
 Statistical Test & Resampling Procedure:

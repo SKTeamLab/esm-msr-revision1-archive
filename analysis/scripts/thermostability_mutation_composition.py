@@ -114,6 +114,7 @@ EXT8_ORDER: list[tuple[str, str]] = [
     ('s2648', 'S2648'),
     ('q3421', 'Q3421'),
     ('s8754', 'S8754'),
+    ('m1261', 'M1261*'),
     ('ptmul', 'PTMUL*'),
 ]
 
@@ -284,7 +285,7 @@ def load_ext8_substitutions(
             bc = dssp_by_pdb.get(p, {})
             cl = bc.get(ch) or (next(iter(bc.values())) if bc else [])
             rmap = {resseq: (aa, ss, rasa) for resseq, aa, ss, rasa in cl}
-            if ds == 'ptmul':
+            if ds in ('ptmul', 'm1261'):
                 muts = [
                     (m.group(1), int(m.group(2)), m.group(3))
                     for pt in str(r.mut_info_seq_pos).split(':')
@@ -651,7 +652,7 @@ def plot_standalone_physicochem(
     xlabels = []
     for ds, disp in order:
         n_ev = int(tbl_idx.loc[ds, 'n_evaluated'])
-        if ds == 'ptmul':
+        if ds in ('ptmul', 'm1261'):
             xlabels.append(f'{disp}\n({_fmt_count(n_ev)} subs)')
         else:
             xlabels.append(f'{disp}\n(n={_fmt_count(n_ev)})')

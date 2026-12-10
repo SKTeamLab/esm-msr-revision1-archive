@@ -59,6 +59,8 @@ from .paths import (
 # datasets
 # ----------------------------------------------------------------------------------------------
 EXT12 = ['s571', 's783', 's2648', 's8754', 's669', 's461', 'ssym', 'q3421', 'k3822', 'k2369', 'ptmul', 'ptmuld']
+EXTRA_EXTERNAL = ['m1261']
+EXT13 = EXT12 + EXTRA_EXTERNAL
 DMS3 = ['DLG4_HUMAN_Faure_2021_binding_domain', 'GRB2_HUMAN_Faure_2021_binding_domain', 'MYO_HUMAN_Kung_2025_display']
 DMS_AUX = [
     'DLG4_HUMAN_Faure_2021_abundance_domain',
@@ -70,8 +72,8 @@ TSU_CAPPED = ['tsuboyama_capped_val', 'tsuboyama_capped_test']
 TSU_MEGA = ['tsuboyama_mega_val', 'tsuboyama_mega_test']
 TSU_SPLIT = 'capped'
 TSU = list(TSU_CAPPED)
-MAIN_BENCHMARK_DATASETS = EXT12 + ['domainome'] + TSU_CAPPED
-ALL_DATASETS = EXT12 + DMS3 + ['domainome'] + TSU_CAPPED
+MAIN_BENCHMARK_DATASETS = EXT13 + ['domainome'] + TSU_CAPPED
+ALL_DATASETS = EXT13 + DMS3 + ['domainome'] + TSU_CAPPED
 
 
 def tsu_datasets(split: str = 'capped') -> list[str]:
@@ -84,18 +86,18 @@ def tsu_datasets(split: str = 'capped') -> list[str]:
 
 
 def main_benchmark_datasets(split: str = 'capped') -> list[str]:
-    """Return the main non-DMS3 benchmark dataset list (``EXT12 + ['domainome'] + tsu_datasets(split)``)."""
-    return EXT12 + ['domainome'] + tsu_datasets(split)
+    """Return the main non-DMS3 benchmark dataset list (``EXT13 + ['domainome'] + tsu_datasets(split)``)."""
+    return EXT13 + ['domainome'] + tsu_datasets(split)
 
 
 def all_datasets(split: str = 'capped') -> list[str]:
     """Return the full benchmark dataset list (including ``DMS3``) for ``split`` ('capped' or 'mega')."""
-    return EXT12 + DMS3 + ['domainome'] + tsu_datasets(split)
+    return EXT13 + DMS3 + ['domainome'] + tsu_datasets(split)
 
 
 LABEL = MappingProxyType({
     's571': 'S571', 's783': 'S783', 's2648': 'S2648', 's8754': 'S8754', 's669': 'S669', 's461': 'S461',
-    'ssym': 'Ssym', 'q3421': 'Q3421', 'k3822': 'K3822', 'k2369': 'K2369', 'ptmul': 'PTMUL', 'ptmuld': 'PTMUL-D',
+    'ssym': 'Ssym', 'q3421': 'Q3421', 'k3822': 'K3822', 'k2369': 'K2369', 'ptmul': 'PTMUL', 'ptmuld': 'PTMUL-D', 'm1261': 'M1261',
     'DLG4_HUMAN_Faure_2021_binding_domain': 'DLG4 bind.',
     'GRB2_HUMAN_Faure_2021_binding_domain': 'GRB2 bind.',
     'DLG4_HUMAN_Faure_2021_abundance_domain': 'DLG4 abund.',

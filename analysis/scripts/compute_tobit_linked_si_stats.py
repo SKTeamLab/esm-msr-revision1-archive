@@ -771,7 +771,7 @@ def compute_s4c_megascale_rmse() -> list[dict]:
 def compute_s4_ctx_ptmul() -> list[dict]:
     print('[3b/6] Computing context-control stats for S4 (PTMUL & PTMUL-D) and S4c (PTMUL RMSE)...')
     rows: list[dict] = []
-    for bm_lbl, ds_key, folder in (('PTMUL', 'ptmul', 'PTMUL'), ('PTMUL-D', 'ptmuld', 'ptmuld')):
+    for bm_lbl, ds_key, folder in (('PTMUL', 'ptmul', 'PTMUL'), ('PTMUL-D', 'ptmuld', 'ptmuld'), ('M1261', 'm1261', 'm1261')):
         fr = load_frame(ds_key)
         ctx = load_ctx_preds(fr, folder, 'FINAL_p0')
         if ctx is None:
@@ -808,7 +808,7 @@ def compute_s4_ctx_ptmul() -> list[dict]:
             'thermostability_ctx', bm_lbl, 'pooled_spearman_rho', 'ESM-MSR ctx ctrl',
             val=rho_c, r=r_c, rmse=rm_c, p=p_mut, B=B_p,
         ))
-        if ds_key == 'ptmul':
+        if ds_key in ('ptmul', 'm1261'):
             rows.append(_row(
                 'thermo_rmse_s4c', 'ptmul', 'rmse_raw', 'ESM-MSR ctx ctrl',
                 val=rm_c, r=r_c, rmse=rm_c, p=p_rmse, B=B_p,

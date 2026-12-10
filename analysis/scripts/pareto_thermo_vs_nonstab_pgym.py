@@ -255,7 +255,7 @@ def compute_clean_thermostability(
             'y': sp['y'].to_numpy(dtype=np.float64)[use],
         }))
         for m, ns in zip(CLEAN9_MODELS, n_seeds_by_m):
-            arr = _extract_model_seeds(fr, m, singles_only=(ds != 'ptmul'), tobit_msr=False)[:, use]
+            arr = _extract_model_seeds(fr, m, singles_only=(ds not in ('ptmul', 'm1261')), tobit_msr=False)[:, use]
             if m in cal_all:
                 a, b = cal_all[m]
                 arr = a * arr + b
@@ -263,7 +263,7 @@ def compute_clean_thermostability(
                 seed_parts[(m, s)].append(arr[s])
         for nm in EXTRA_ESM3_SINGLES:
             d = load_model_on_frame(fr, ds, nm)
-            key = 'wt' if ds != 'ptmul' else 'dep'
+            key = 'wt' if ds not in ('ptmul', 'm1261') else 'dep'
             v = d[key][0][use] if key in d else np.full(int(use.sum()), np.nan, dtype=np.float64)
             extra_parts[nm].append(v)
 
@@ -1054,7 +1054,7 @@ def render_single_pareto(
         fontsize=7.6, handlelength=2.1, borderpad=0.50, labelspacing=0.34,
     )
 
-    ax.set_xlabel("External thermostability: pooled Spearman's ρ\n(8 datasets, n = 9,410 unique mutations; 403 clusters)", fontsize=10.0)
+    ax.set_xlabel(f"External thermostability: pooled Spearman's ρ\n({len(EXT8)} datasets, n = {n_thermo:,} unique mutations; {n_clusters} clusters)", fontsize=10.0)
     ax.set_ylabel("Non-stability ProteinGym: 4-category macro Spearman's ρ\n(Expression [18], Activity [38], Binding [13], Org. fitness [70])", fontsize=10.0)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
@@ -1092,9 +1092,9 @@ Overview:
 
 Axes & Evaluation Protocols:
   - Horizontal axis (External thermostability): Pooled and deduplicated Spearman's ρ across the
-    8 main-text external thermostability datasets (Ssym, S461, K2369, S783, S2648, Q3421, S8754,
+    9 main-text external thermostability datasets (Ssym, S461, K2369, S783, S2648, Q3421, S8754, M1261,
     PTMUL; n = {n_thermo:,} unique (structure, mutation) pairs across {n_clusters} protein clusters).
-    Singles-trained views are used on the 7 single-mutant sets and multi-mutant views on PTMUL
+    Singles-trained views are used on the 7 single-mutant sets and multi-mutant views on M1261 and PTMUL
     (ProSST uses WT-view throughout). Rosetta is scaled by 1/2.94 (REU -> kcal/mol).
     Error bars show 95% joint [cluster x seed] bootstrap CIs (B = {B:,}).
   - Vertical axis (Non-stability ProteinGym): 4-category macro-average Spearman's ρ across all
@@ -1109,9 +1109,9 @@ Model Roster (12 clean models):
     true zero-shot, pLDDT = 1, no calibration), ESM-MSR σ = 0.5, ESM-MSR (σ = 1.0), Mutate
     Everything, ThermoMPNN, SPURS, and Rosetta.
   - 3 ESM3 reference models: ESM-MSR σ = 0 (unmasked, pLDDT = 0, calibrated start of the ESM-MSR
-    LoRA-scale trajectory; 139/139 non-stability ProteinGym, 9,410/9,410 thermostability),
-    ESM3-medium (independent-masked true zero-shot; 136/139 non-stability ProteinGym, 9,410/9,410
-    thermostability), and ESM3-large (independent-masked true zero-shot; 136/139, 9,410/9,410).
+    LoRA-scale trajectory; 139/139 non-stability ProteinGym, 9,974/9,974 thermostability),
+    ESM3-medium (independent-masked true zero-shot; 136/139 non-stability ProteinGym, 9,974/9,974
+    thermostability), and ESM3-large (independent-masked true zero-shot; 136/139, 9,974/9,974).
 
 2D Pareto Frontier (3 of 12 clean single models):
 {pf_lines}
@@ -1280,7 +1280,7 @@ def render_pairwise_pareto(
         fontsize=7.6, handlelength=2.1, borderpad=0.52, labelspacing=0.36,
     )
 
-    ax.set_xlabel("External thermostability: pooled Spearman's ρ\n(8 datasets, n = 9,410 unique mutations; 403 clusters)", fontsize=10.0)
+    ax.set_xlabel(f"External thermostability: pooled Spearman's ρ\n({len(EXT8)} datasets, n = {n_thermo:,} unique mutations; {n_clusters} clusters)", fontsize=10.0)
     ax.set_ylabel("Non-stability ProteinGym: 4-category macro Spearman's ρ\n(Expression [18], Activity [38], Binding [13], Org. fitness [70])", fontsize=10.0)
     ax.set_xlim(0.325, 0.792)
     ax.set_ylim(0.280, 0.550)
@@ -1651,7 +1651,7 @@ def compute_continuous_2way_curves(
         use = sp['use'].to_numpy() & np.isfinite(sp['y'].to_numpy(dtype=np.float64))
         meta_parts.append(pd.DataFrame({'id': sp['id'].astype(str).to_numpy()[use], 'y': sp['y'].to_numpy(dtype=np.float64)[use]}))
         for m, ns in zip(models, n_seeds):
-            arr = _extract_model_seeds(fr, m, singles_only=(ds != 'ptmul'), tobit_msr=False)[:, use]
+            arr = _extract_model_seeds(fr, m, singles_only=(ds not in ('ptmul', 'm1261')), tobit_msr=False)[:, use]
             a, b = cal_a[m]
             arr = a * arr + b
             for s in range(ns):
@@ -2243,11 +2243,13 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         fontsize=6.8, handlelength=1.4, columnspacing=0.85, handletextpad=0.38, borderpad=0.36, labelspacing=0.28,
     )
 
+    _n_ext_sets = len(EXT8)
+    _n_ext_vars = int(bundle['thermo']['n_variants'])
     if layout == 'tall':
-        ax.set_xlabel("External thermostability: pooled Spearman's ρ\n(8 clean sets, n = 9,410)", fontsize=9.2)
+        ax.set_xlabel(f"External thermostability: pooled Spearman's ρ\n({_n_ext_sets} clean sets, n = {_n_ext_vars:,})", fontsize=9.2)
         ax.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=9.0)
     else:
-        ax.set_xlabel("External thermostability: pooled Spearman's ρ (8 clean sets, n = 9,410)", fontsize=9.2)
+        ax.set_xlabel(f"External thermostability: pooled Spearman's ρ ({_n_ext_sets} clean sets, n = {_n_ext_vars:,})", fontsize=9.2)
         ax.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=9.0)
     ax.set_xlim(*xlim_vals)
     ax.set_ylim(*ylim_vals)
@@ -2288,7 +2290,7 @@ def main() -> None:
         cal_singles = fit_all_val_zmatch(fr_val, CLEAN9_MODELS, singles_only=True)
         cal_all = fit_all_val_zmatch(fr_val, CLEAN9_MODELS, singles_only=False)
 
-        print(f'[1/2] Computing External Thermostability (8 sets pooled & deduplicated; Val-SD; B={B}, workers={args.workers})...')
+        print(f'[1/2] Computing External Thermostability ({len(EXT8)} sets pooled & deduplicated; Val-SD; B={B}, workers={args.workers})...')
         thermo = compute_clean_thermostability(cal_all, B=B, seed=args.seed, workers=args.workers)
 
         print(f'[2/2] Computing Non-Stability ProteinGym (139 unseen assays, 4-cat macro avg; Val-SD; B={B})...')

@@ -55,14 +55,14 @@ from msr_analysis.data import Frame, MSR_HEAD_COLS, _align_id, build_spine, sum_
 from msr_analysis.final_runs import FAMILIES, MEGA_FOLDER, REFERENCE as REF, SEEDS, _pred_file, load_final_frame
 from msr_analysis.heldout import excluded
 from msr_analysis.paths import CACHE, FINAL_PGYM_COMB, atomic_pickle_dump, atomic_to_csv, atomic_write_text, results_dir
-from msr_analysis.registry import DMS3, EXT12, LABEL, PER_PROTEIN
+from msr_analysis.registry import DMS3, EXT13 as EXT12, LABEL, PER_PROTEIN
 from msr_analysis.tables import write_stat_table
 
 STAGE = 'ablations_and_heads'
 DESCRIPTION = '11-family FINAL_* ablation tables, joint 3-seed paired bootstraps, and Dual-view vs WT-view mechanistic suite.'
 
-EXT_SINGLE = [d for d in EXT12 if d not in ('ptmul', 'ptmuld')]
-EXT_MULTI = ['ptmul', 'ptmuld']
+EXT_SINGLE = [d for d in EXT12 if d not in ('ptmul', 'ptmuld', 'm1261')]
+EXT_MULTI = ['ptmul', 'ptmuld', 'm1261']
 DMS_MULTI = list(DMS3)
 DMS3_SET = frozenset(DMS3)
 DMS3_COLS = DMS3_SET | {f'{d}|multi' for d in DMS3} | {f'{d}|singles' for d in DMS3} | {'dms_mean', 'dms_multi_mean'}
@@ -119,7 +119,7 @@ LAYOUTS = {
     ),
     'E_multi_readouts': dict(
         heads=['wt', 'wt+', 'comb'],
-        cols=['tsuboyama_capped_test|multi', 'ptmul', 'ptmuld'],
+        cols=['tsuboyama_capped_test|multi', 'ptmul', 'ptmuld', 'm1261'],
     ),
 }
 COL_LABEL = {
@@ -1399,6 +1399,7 @@ def build_dual_view_study(
         ('tsuboyama_capped_test|multi', 'MegaScale test doubles'),
         ('ptmul', 'PTMUL'),
         ('ptmuld', 'PTMUL-D'),
+        ('m1261', 'M1261'),
         ('dms_multi_mean', 'DMS multi-mutants (3)'),
         ('domainome', 'Domainome held-out'),
     ]
@@ -1540,9 +1541,10 @@ def draw_ablation_architecture_suite(
             ('q3421', 'Q3421', 'both'),
         ]),
         ('External\nmulti', [
-            ('ext_multi_mean', 'PTMUL/-D', 'both'),
+            ('ext_multi_mean', 'PTMUL/-D/M1261', 'both'),
             ('ptmul', 'PTMUL', 'both'),
             ('ptmuld', 'PTMUL-D', 'both'),
+            ('m1261', 'M1261', 'both'),
         ]),
         ('MegaScale\nheld-out test', [
             ('tsuboyama_capped_test|singles', 'Singles', 'both'),
@@ -1703,6 +1705,7 @@ def draw_dual_view_summary(
         ('tsuboyama_capped_test|multi', 'MegaScale test doubles'),
         ('ptmul', 'PTMUL (multi)'),
         ('ptmuld', 'PTMUL-D (doubles)'),
+        ('m1261', 'M1261 (multi)'),
         ('DLG4_HUMAN_Faure_2021_binding_domain|multi', 'DLG4 binding (multi)'),
         ('GRB2_HUMAN_Faure_2021_binding_domain|multi', 'GRB2 binding (multi)'),
         ('MYO_HUMAN_Kung_2025_display|multi', 'MYO display (multi)'),

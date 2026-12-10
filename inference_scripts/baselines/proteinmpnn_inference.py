@@ -863,7 +863,8 @@ def main(args):
         if not args.skip_tsuboyama and args.split:
             mpnn.tsuboyama(args.split, out)
         if not args.skip_external:
-            for name in EXTERNAL:
+            ext_names = [s.strip() for s in args.external_sets.split(',') if s.strip()] if getattr(args, 'external_sets', None) else EXTERNAL
+            for name in ext_names:
                 dest = out / f'external_{name}.csv'
                 if not (args.skip_existing and dest.exists()):
                     mpnn.score_table(_limit(external_rows(name), args.max_proteins), f'external_{name}').to_csv(dest, index=False)
@@ -903,6 +904,7 @@ if __name__ == '__main__':
     parser.add_argument('--mgnify_sources', default='rocklin_denovo,mgnify')
     parser.add_argument('--mgnify_chunk', type=int, default=20000, help='rows per output chunk, whole scaffolds (a rerun resumes after the finished chunks)')
     parser.add_argument('--max_proteins', type=int, default=0, help='smoke test: only the first N proteins of every benchmark (0 = all); ProteinGym: use --pgym_dms')
+    parser.add_argument('--external_sets', default=None, help='comma-separated external sets (e.g. m1261; default: EXTERNAL)')
     parser.add_argument('--skip_existing', action='store_true', help='skip an external/DMS/Domainome output that exists')
     parser.add_argument('--pgym_dir', default=str(paths.PGYM_INPUTS), help='pgym_inputs (preprocessing/pgym_preprocess.py)')
     parser.add_argument('--pgym_dms', default='all', help="comma-separated DMS ids, or 'all'")

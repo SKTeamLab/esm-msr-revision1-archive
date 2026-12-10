@@ -281,7 +281,7 @@ def _ext_dataset_worker(args: tuple[str, bool, list[tuple[str, str]]]) -> list[d
 
 def compute_thermostability_extras() -> list[dict]:
     print('[1/5] Computing extra models for all 12 external thermostability benchmarks...')
-    main8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'ptmul']
+    main8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'm1261', 'ptmul']
     extra4 = ['s571', 's669', 'k3822', 'ptmuld']
 
     def model_list(is_multi: bool, include_main: bool) -> list[tuple[str, str]]:
@@ -316,7 +316,7 @@ def compute_thermostability_extras() -> list[dict]:
 
     tasks = []
     for ds in main8:
-        mlist = model_list(ds in ('ptmul', 'ptmuld'), include_main=False)
+        mlist = model_list(ds in ('ptmul', 'ptmuld', 'm1261'), include_main=False)
         # Re-score corrected Rosetta (task.uid join fix), GeoDDG-3D (CA-only coverage tracking),
         # and MutateEverything (synonymous 0.0 fix) where main-text CSVs predated those fixes.
         if ds in ('s783', 's2648', 's8754'):
@@ -325,9 +325,9 @@ def compute_thermostability_extras() -> list[dict]:
             mlist = mlist + [('GeoDDG-3D', 'geoddg')]
         if ds == 'q3421':
             mlist = mlist + [('MutateEverything', 'me1')]
-        tasks.append((ds, ds in ('ptmul', 'ptmuld'), mlist))
+        tasks.append((ds, ds in ('ptmul', 'ptmuld', 'm1261'), mlist))
     for ds in extra4:
-        tasks.append((ds, ds in ('ptmul', 'ptmuld'), model_list(ds in ('ptmul', 'ptmuld'), include_main=True)))
+        tasks.append((ds, ds in ('ptmul', 'ptmuld', 'm1261'), model_list(ds in ('ptmul', 'ptmuld', 'm1261'), include_main=True)))
 
     rows: list[dict] = []
     with ProcessPoolExecutor(max_workers=8) as ex:
@@ -1166,13 +1166,13 @@ def compute_thermo_rmse_dualview_extras() -> list[dict]:
     print('[6/7] Computing Dual-View, ESM-MSR (sigma=0), and ESM3 family raw RMSE + Ssym antisymmetry for Table S4c...')
     from msr_analysis.paths import TASKS
     rows: list[dict] = []
-    bms = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'ptmul']
+    bms = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'm1261', 'ptmul']
     for idx_b, ds in enumerate(bms):
         fr = load_frame(ds)
         _inject_si_esm3_models(fr, ds, apply_tobit_to_s0=False)
         sp = fr.spine
         y = sp['y'].to_numpy(float)
-        is_multi = ds in ('ptmul', 'ptmuld')
+        is_multi = ds in ('ptmul', 'ptmuld', 'm1261')
         msr_ref = np.atleast_2d(fr.preds['msrp0:comb' if is_multi else 'msrp0:wt'])
         cands: list[tuple[str, np.ndarray]] = [
             ('ESM-MSR Dual-View (incl. singles)', np.atleast_2d(fr.preds['msrp0:comb'])),

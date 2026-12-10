@@ -1,0 +1,32 @@
+\begin{table}[H]
+    \centering
+    \caption{\textbf{Architecture and parameter counts of all transfer-learned stability models.} Exact trainable, frozen, and total parameter counts (excluding non-parameter buffers such as rotary \texttt{inv\_freq} and \texttt{position\_ids}) were audited directly from the saved training checkpoints, optimizer states, and foundation-backbone weights used in this benchmark. Top block: models trained from scratch or fine-tuned on the homology-restricted MegaScale split (three independent seeds evaluated individually; reported metrics are mean across single-seed models, not ensembles). Bottom block: externally supervised models evaluated from authors\textquotesingle{} released weights or web servers. $^\dagger$Mutate Everything fine-tunes the AlphaFold2 \texttt{finetuning\_ptm\_2} trunk end-to-end (92,637,772 of 92,899,720 backbone parameters; only \texttt{angle\_resnet} and unused \texttt{aux\_heads} are frozen) plus 1,713,538 mutation-head parameters; in Stage 1 ($\lambda_{\text{double}}=0$), \texttt{multi\_decoder} (66,945 params) receives no task-loss gradient (94,284,319 actively supervised), though all 94,351,264 parameters have \texttt{requires\_grad=True} in both stages. $^\ddagger$ThermoMPNN and ThermoMPNN-D share the same frozen ProteinMPNN (\texttt{v\_48\_020}) backbone (1,660,485 params) with separate single-mutant (323,093) and epistatic double-mutant (116,225) heads; composite deployment uses both heads (439,318 trainable params). $^\S$Retrained SPURS uses \texttt{legacy\_esm\_forward=false} (training the ESM-2 layer-30 structural adapter [5,582,720 params], ProteinMPNN encoder [1,657,776 active params; unused \texttt{W\_out} 2,709 frozen], \texttt{flat\_layers} [163,968], and 4-layer MLP [2,514,965]), matching the SPURS paper; SPURS-multi adds \texttt{aa\_embedding} (2,560) and \texttt{multi.fcs} (1,575,937). Under the released frozen-adapter configuration (\texttt{legacy\_esm\_forward=true}), trainable counts are 4,336,709 (SPURS) and 5,915,206 (SPURS-multi). $^\parallel$ESM3$\Delta$G releases an ensemble of three LoRA checkpoints ($r{=}4$, 1,778,688 LoRA + 2,365,441 stability head + 2 scaling params = 4,144,131 per checkpoint; 12,432,393 trainable parameters across the 3-checkpoint ensemble sharing the frozen 1.43\,B ESM3-small-open + structure-encoder backbone). $^\#$IFUM trains a 453,412-parameter cross-modal head over frozen ProtT5-XL-half encoder (1,208,272,896) and ESM-IF1 (141,662,154) embeddings; native per-variant folding additionally invokes frozen ESMFold-v1 (3,527,664,056 params, including its ESM-2 3B trunk). $^\P$GeoDDG-3D trains 1,114,538 parameters in Stage-1 DMS pretraining (GeoFitness) and 2,045,813 parameters in Stage-2 $\Delta\Delta G$ fine-tuning (3,160,351 total trainable + 1 fixed \texttt{finetune\_rmse\_coef} scalar) over frozen ESM-2 650M embeddings (651,084,833). DDGemb and DDMut are closed web servers without public code or weights.}
+    \label{tab:si_model_parameter_counts}
+    \renewcommand{\arraystretch}{1.25}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lllrrrr}\toprule
+        Model & Pretrained Backbone(s) & Adaptation Mechanism & Trainable Params & Frozen Params & Total Params & Trainable (\%) \\\midrule
+        \multicolumn{7}{@{}l}{\textit{MegaScale-Retrained Transfer Models (Homology-Restricted Split)}} \\\midrule
+        \textbf{ESM-MSR (WT-view; singles default)} & ESM3-small-open + Struct.\ Enc. & WT rsLoRA ($r{=}2, \alpha{=}4$) + affine cal. & 2,073,730 & 1,432,904,644 & 1,434,978,374 & 0.14\% \\
+        \textbf{ESM-MSR (Dual-View; multis default)} & ESM3-small-open + Struct.\ Enc. & WT ($r{=}2$) + MT ($r{=}16$) rsLoRA + 2 cal. & 18,663,556 & 1,432,904,644 & 1,451,568,200 & 1.29\% \\
+        Mutate Everything (Stage 1 / Stage 2)$^\dagger$ & AlphaFold2 (\texttt{finetuning\_ptm\_2}) & End-to-end AF2 trunk + mut.\ heads & 94,351,264 & 261,948 & 94,613,212 & 99.72\% \\
+        ThermoMPNN (singles) & ProteinMPNN (\texttt{v\_48\_020}) & Light attention + MLP readout & 323,093 & 1,660,485 & 1,983,578 & 16.29\% \\
+        ThermoMPNN-D (epistatic head)$^\ddagger$ & ProteinMPNN (\texttt{v\_48\_020}) & Epistatic attention + MLP readout & 116,225 & 1,660,485 & 1,776,710 & 6.54\% \\
+        ThermoMPNN + ThermoMPNN-D (composite)$^\ddagger$ & ProteinMPNN (\texttt{v\_48\_020}) & Shared backbone + both heads & 439,318 & 1,660,485 & 2,099,803 & 20.92\% \\
+        SPURS (singles; trained adapter)$^\S$ & ESM-2 650M + ProteinMPNN & Fine-tuned MPNN + ESM-L30 adapter + MLP & 9,919,429 & 651,088,203 & 661,007,632 & 1.50\% \\
+        SPURS-multi (multis; trained adapter)$^\S$ & ESM-2 650M + ProteinMPNN & SPURS + AA emb.\ + multi-mut.\ MLP & 11,497,926 & 651,088,203 & 662,586,129 & 1.74\% \\
+        \midrule
+        \multicolumn{7}{@{}l}{\textit{Externally Supervised Transfer Models (Authors\textquotesingle{} Released Weights or Web Servers)}} \\\midrule
+        ESM3$\Delta$G (single ckpt)$^\parallel$ & ESM3-small-open + Struct.\ Enc. & LoRA ($r{=}4$) + stability head + scaling & 4,144,131 & 1,432,904,644 & 1,437,048,775 & 0.29\% \\
+        ESM3$\Delta$G (3-ckpt ensemble, evaluated)$^\parallel$ & ESM3-small-open + Struct.\ Enc. & 3$\times$ LoRA ($r{=}4$) + stability heads & 12,432,393 & 1,432,904,644 & 1,445,337,037 & 0.86\% \\
+        ESMtherm & ESM-2 35M & End-to-end fine-tuning + seq.\ head & 33,993,121 & 241 & 33,993,362 & 100.00\% \\
+        IFUM (WT backbone)$^\#$ & ProtT5-XL-enc + ESM-IF1 & Cross-modal interaction net + heads & 453,412 & 1,349,935,050 & 1,350,388,462 & 0.03\% \\
+        IFUM (ESMFold per variant)$^\#$ & ProtT5-XL + ESM-IF1 + ESMFold & Same head + per-variant ESMFold-v1 & 453,412 & 4,877,599,106 & 4,878,052,518 & 0.01\% \\
+        GeoDDG-3D (FASPR)$^\P$ & ESM-2 650M & GeoFitness DMS (1.11\,M) + $\Delta\Delta G$ GNN (2.05\,M) & 3,160,351 & 651,084,834 & 654,245,185 & 0.48\% \\
+        DDGemb (web server) & ESM-2 650M & 1D-Conv (128, $k{=}15$) + 1L Transformer & N/A (closed) & 651,084,833 & N/A (closed) & --- \\
+        DDMut (web server) & None (from scratch) & Siamese graph-signature CNN + Transf. & N/A (closed) & 0 & N/A (closed) & --- \\
+    \bottomrule
+    \end{tabular}
+    }
+    \par\bigskip
+\end{table}

@@ -937,6 +937,45 @@ def run_ptmul(predictor: ESM3ForgePredictor, args, out_root: Path):
     predictor.log_throughput("[PTMUL] ")
 
 
+def run_m1261(predictor: ESM3ForgePredictor, args, out_root: Path):
+    """Run independent-masked Forge inference on M1261 (1,261 rows, 133 PDB chains)."""
+    out_dir = out_root / "m1261"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_csv = out_dir / "m1261.csv"
+    if out_csv.is_file() and not args.overwrite:
+        print(f"[M1261] Already complete: {out_csv}", flush=True)
+        return
+
+    df_true = pd.read_csv(DATA_DIR / "m1261_mapped.csv")
+    df_true = df_true.reset_index(drop=True)
+    df_true = utils.sort_mutations_by_position(df_true, "mut_info_seq_pos", "mut_type")
+    df_true["id"] = df_true["code"].astype(str) + df_true["chain"].astype(str) + "_" + df_true["mut_type"].astype(str)
+    df_true = df_true.set_index("id")
+
+    parts_dir = out_dir / "per_pdb"
+    parts_dir.mkdir(exist_ok=True)
+    dfs = []
+    for (pdb, code, chain), data in tqdm(df_true.groupby(["pdb_file", "code", "chain"]), desc="M1261"):
+        safe = f"{code}_{chain}".replace("/", "_")
+        part_csv = parts_dir / f"{safe}.csv"
+        if part_csv.is_file() and not args.overwrite:
+            dfs.append(pd.read_csv(part_csv, index_col=0))
+            continue
+        resolved_pdb = resolve_pdb_path(pdb, args.structures_dir)
+        res = predictor.infer_mutants_independent(
+            resolved_pdb, data, chain=chain, mut_col="mut_type", skip_reverse=args.skip_reverse
+        )
+        res.to_csv(part_csv)
+        dfs.append(res)
+
+    full = pd.concat(dfs, axis=0)
+    full.to_csv(out_csv)
+    valid = full[["ddG", "esm3_score"]].dropna()
+    rho = spearmanr(valid["ddG"], valid["esm3_score"]).statistic if len(valid) > 1 else float("nan")
+    print(f"[M1261] DONE -> {out_csv} rows={len(full)} ok={full['esm3_score'].notna().sum()} rho={rho:.4f}", flush=True)
+    predictor.log_throughput("[M1261] ")
+
+
 def run_domainome(predictor: ESM3ForgePredictor, args, out_root: Path):
     """Run independent-masked Forge inference on all 522 Domainome domains (resumable per-domain)."""
     out_dir = out_root / "domainome"
@@ -1310,6 +1349,7 @@ def main():
 
     # Dataset selectors
     parser.add_argument("--run_ptmul", action="store_true")
+    parser.add_argument("--run_m1261", action="store_true")
     parser.add_argument("--run_dms", action="store_true")
     parser.add_argument("--dms_names", type=str, default="", help="Comma-separated DMS dataset names (default: all 3 active DMS)")
     parser.add_argument("--run_domainome", action="store_true")
@@ -1344,6 +1384,8 @@ def main():
 
     if args.run_ptmul:
         run_ptmul(predictor, args, out_root)
+    if args.run_m1261:
+        run_m1261(predictor, args, out_root)
     if args.run_dms:
         run_dms(predictor, args, out_root)
     if args.run_domainome:

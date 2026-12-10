@@ -1,0 +1,4 @@
+Supplementary Figure — Full MegaScale (mega_splits) Test Domains: Homologous vs. Homology-Clean Strata
+======================================================================================================
+
+All retrained models in panels b–c were trained on mega_splits train (3 seeds each; published checkpoints carry overlap with test). Whiskers: 95% joint domain × seed bootstrap (B = 1,000).

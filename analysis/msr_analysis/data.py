@@ -33,7 +33,7 @@ from .paths import (
     runner_folder,
     source_signature,
 )
-from .registry import DMS3, EXT12, PER_PROTEIN, TSU_CAPPED, TSU_MEGA
+from .registry import DMS3, EXT12, EXT13, PER_PROTEIN, TSU_CAPPED, TSU_MEGA
 
 CACHE_SCHEMA_VERSION = 7
 TSU_SETS = frozenset(TSU_CAPPED) | frozenset(TSU_MEGA)
@@ -108,7 +108,7 @@ def build_spine(ds: str) -> pd.DataFrame:
 def _wt_cluster(ds: str, s: pd.DataFrame) -> pd.Series:
     """Cluster Ssym and external sets on WT protein code rather than variant PDB entry where available."""
     p = MSR / 'baseline_w2a4_m16a16' / 'seed1' / 'sigma1' / f'{ds}.csv'
-    if p.exists() and ds in EXT12:
+    if p.exists() and ds in EXT13:
         hdr = pd.read_csv(p, nrows=0).columns
         if 'wt_code' in hdr:
             h = pd.read_csv(p, usecols=['id', 'wt_code'])
@@ -433,6 +433,7 @@ _PROSST_MULTI_MAP = {
     'tsuboyama_mega_test': 'megascale/mega_splits_test.csv.gz',
     'ptmul': 'external/ptmul.csv.gz',
     'ptmuld': 'external/ptmuld.csv.gz',
+    'm1261': 'external/m1261.csv.gz',
     'DLG4_HUMAN_Faure_2021_binding_domain': 'dms/DLG4_HUMAN_Faure_2021_binding_domain.csv.gz',
     'GRB2_HUMAN_Faure_2021_binding_domain': 'dms/GRB2_HUMAN_Faure_2021_binding_domain.csv.gz',
     'MYO_HUMAN_Kung_2025_display': 'dms/MYO_HUMAN_Kung_2025_display.csv.gz',

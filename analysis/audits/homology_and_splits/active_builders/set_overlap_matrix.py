@@ -25,7 +25,7 @@ from msr_analysis.paths import DATA_DIR, REFERENCE, SALVAGED_HOMOLOGY_CSV, atomi
 WD = Path(OUT_DIR) / 'set_matrix'
 HOM = Path(os.environ.get('HOMOLOGY_DIR', SALVAGED_HOMOLOGY_CSV.parent.parent / 'homology')).expanduser()
 QUERIES = Path(WORK_DATA_DIR) / 'foldseek_dom_pg' / 'queries'
-THERMO = ['ssym', 'ptmul', 's461', 'k2369', 'q3421', 's571', 's783', 's2648', 's8754']
+THERMO = ['ssym', 'ptmul', 'm1261', 's461', 'k2369', 'q3421', 's571', 's783', 's2648', 's8754']
 E_SIG = 1e-3
 NEW = ['ProteinGym', 'Domainome', 'MGnify', 'Rocklin designs']
 SETS = ['train', 'val', 'test'] + THERMO + NEW
@@ -48,6 +48,15 @@ def members():
             pdbs[k] = HOM / 'single_chain_pdbs' / f
     surviving = {f.replace('.pdb', '') for f in sp['thermostability']}
     for d in THERMO:
+        if d == 'm1261':
+            df = pd.read_csv(repo_data('preprocessed', 'm1261_mapped.csv'), usecols=['code', 'chain', 'pdb_file'])
+            for code, chain, pf in df[['code', 'chain', 'pdb_file']].drop_duplicates(['code', 'chain']).itertuples(index=False):
+                name = f'test_{code}_{chain}'
+                k = 'th::' + name
+                sets[d].append(k)
+                cand = HOM / 'single_chain_pdbs' / f'{name}.pdb'
+                pdbs[k] = cand if cand.exists() else Path(str(pf))
+            continue
         df = pd.read_csv(repo_data('preprocessed', f'{d}_mapped.csv'), usecols=['code', 'chain'])
         for code, chain in df[['code', 'chain']].drop_duplicates().itertuples(index=False):
             name = f'test_{code}_{chain}'

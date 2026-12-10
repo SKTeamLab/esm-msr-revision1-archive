@@ -49,7 +49,7 @@ FAMILIES = {
 }
 NATIVE_TAG = {'FINAL_p1': 'independent', 'FINAL_p1_marg': 'wt-independent_mt-marginal'}
 SEEDS = (1, 2, 3)
-FOLDER = {'tsuboyama_capped_val': 'splits_oct06_capped-val', 'tsuboyama_capped_test': 'splits_oct06_capped-test', 'ptmul': 'PTMUL'}
+FOLDER = {'tsuboyama_capped_val': 'splits_oct06_capped-val', 'tsuboyama_capped_test': 'splits_oct06_capped-test', 'ptmul': 'PTMUL', 'm1261': 'm1261'}
 MEGA_FOLDER = {'tsuboyama_capped_val': 'mega_splits-val', 'tsuboyama_capped_test': 'mega_splits-test'}
 
 

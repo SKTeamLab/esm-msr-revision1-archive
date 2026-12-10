@@ -11,12 +11,12 @@ from . import models as R
 from .boot import bootstrap_rho, ci
 from .data import Frame, load_frame
 from .paths import CACHE, atomic_pickle_dump
-from .registry import DMS3, EXT12, MODELS
+from .registry import DMS3, EXT13, MODELS
 
 EXT_ORDER = list(R.UNIFIED)
 EXT_MODELS = MappingProxyType({m.name: MODELS[m.name] for m in R.ROSTER})
 
-_CACHE_VERSION = 7
+_CACHE_VERSION = 8
 
 
 def register_ext_styles() -> None:
@@ -50,7 +50,7 @@ def seed_frame(ds: str, fr: Frame, models=None) -> tuple[Frame, dict[str, str]]:
 
 
 def load_mutation_boot(refresh: bool = False) -> dict:
-    """Compute (or load cached) mutation-level bootstrap intervals across ``EXT12``, ``DMS3``, and ``domainome``."""
+    """Compute (or load cached) mutation-level bootstrap intervals across ``EXT13``, ``DMS3``, and ``domainome``."""
     cache_path = CACHE / 'boot_ext_mutation.pkl'
     if cache_path.exists() and not refresh:
         with open(cache_path, 'rb') as fh:
@@ -72,7 +72,7 @@ def load_mutation_boot(refresh: bool = False) -> dict:
                 reps_out[ds][m] = rp[ds][m]
 
     ext_frames = {}
-    for ds in EXT12:
+    for ds in EXT13:
         fr, used = seed_frame(ds, load_frame(ds))
         ext_frames[ds] = fr
         for m, rk in used.items():

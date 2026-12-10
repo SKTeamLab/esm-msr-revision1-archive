@@ -8,7 +8,7 @@ Metric Tested:
   independent-masked true zero-shot ESM3-small-open with per_res_plddt = 1.0 and calibration disabled).
 
 Statistical Test & Resampling Unit:
-  Paired nonparametric bootstrap with joint mutation x replicate resampling (`mutation_x_seed`, B = 10,000),
+  Paired nonparametric bootstrap with joint mutation x replicate resampling (`mutation_x_seed`, B = 1,000),
   matching Figure 3a's plotted 95% error bars and pooled variant-level metric granularity:
   individual mutations are resampled with replacement identically across all models, while multi-replicate models
   (3-seed transfer models, 3-iter Rosetta, 3-run ProteinMPNN) draw independent per-architecture Multinomial(n_s, 1/n_s)
@@ -26,8 +26,3 @@ Hypotheses, Multiple-Testing Adjustment & Seed Variance:
     m_clean = 8 on Ssym, S461, S783, Q3421).
   - Cross-seed reproducibility SD (`seed_sd_msr`, `seed_sd_comparator`, ddof=1 across training seeds / runs) is
     reported separately from bootstrap uncertainty (`se_boot`).
-
-Companion Point Metrics (No Additional Significance Testing):
-Columns `pearson_r_msr`, `pearson_r_comparator`, `rmse_msr`, and `rmse_comparator` report the
-  raw (unrecalibrated) pooled Pearson r and RMSE (kcal/mol, seed-averaged) on each benchmark set;
-  `n_variants` = total variants, `n_units` = mutations (for mutation_x_seed).

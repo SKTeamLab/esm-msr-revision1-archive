@@ -32,7 +32,8 @@ from msr_analysis import heldout
 from msr_analysis import models as M
 from msr_analysis import style
 from msr_analysis.boot import ci as boot_ci
-from msr_analysis.data import EXT12, load_frame
+from msr_analysis.registry import EXT13 as EXT12
+from msr_analysis.data import load_frame
 from msr_analysis.paths import (
     ESM3_ZS_CATALOG_CAL,
     FINAL_MGNIFY,
@@ -53,6 +54,7 @@ LOCAL_MSA_CACHE = REFERENCE / 'me_local_openfold_depths.csv'
 ME_LOCAL_SUBS = (
     'external_test_feb',
     'additional_test_march',
+    'm1261',
     's461',
     'oct06_capped_allbl',
     'domainome_oct06',
@@ -63,6 +65,7 @@ DS_TO_ME = {
     'ssym': ('external_test_feb',),
     'ptmul': ('external_test_feb',),
     'ptmuld': ('external_test_feb',),
+    'm1261': ('m1261',),
     's461': ('s461',),
     'k2369': ('external_test_feb', 'additional_test_march'),
     'k3822': ('external_test_feb', 'additional_test_march'),
@@ -383,6 +386,7 @@ def build_supp_msa_depth(B: int = 100) -> Path:
     thermo_order = [
         ('ssym', 'Ssym'),
         ('ptmul', 'PTMUL'),
+        ('m1261', 'M1261'),
         ('s461', 'S461†'),
         ('k2369', 'K2369'),
         ('q3421', 'Q3421'),
@@ -741,7 +745,7 @@ def build_supp_msa_depth(B: int = 100) -> Path:
     n_multi = int(d_ref['has_multi'].sum())
     c_handles = [
         Line2D([0], [0], marker='o', ls='', color='#444444', ms=4.5, alpha=0.55, label=f'Single-mutant protein (n = {n_single})'),
-        Line2D([0], [0], marker='o', ls='', color='#444444', markeredgecolor='#e31a1c', markeredgewidth=0.95, ms=5.8, alpha=0.85, label=f'Contains multi-mutants: PTMUL / PTMUL-D (n = {n_multi})'),
+        Line2D([0], [0], marker='o', ls='', color='#444444', markeredgecolor='#e31a1c', markeredgewidth=0.95, ms=5.8, alpha=0.85, label=f'Contains multi-mutants: PTMUL / PTMUL-D / M1261 (n = {n_multi})'),
     ]
     fig.legend(
         handles=c_handles, loc='lower right',
@@ -772,7 +776,7 @@ def build_supp_msa_depth(B: int = 100) -> Path:
         'all single-sequence depth 1).\n'
         f"c. Per-protein Spearman's ρ vs MSA aligned sequences across all 12 external thermostability sets "
         f'(proteins with ≥ {MIN_PROT_N} mutations, n = {len(d_ref)}: {n_single} single-mutant proteins and {n_multi} '
-        'proteins containing multi-mutants from PTMUL / PTMUL-D, red outline); deployed singles-for-singles / '
+        'proteins containing multi-mutants from PTMUL / PTMUL-D / M1261, red outline); deployed singles-for-singles / '
         'doubles-for-doubles readout (3-seed mean ρ for retrained models and ProteinMPNN; independent-masked true '
         'zero-shot for ESM3-small-open). Because external thermostability benchmarks consist overwhelmingly of deep-MSA '
         'natural proteins (Q25 > 3,000 on 8 of 9 sets), performance is essentially uncorrelated with MSA depth (|ρ| <= 0.07).\n'
