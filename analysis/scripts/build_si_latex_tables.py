@@ -781,7 +781,7 @@ def _compute_extra_ablation_row_stats(sigma_str: str) -> dict[str, tuple[float, 
         return {}
     ov_agg, sng_agg, dbl_agg = _compute_megascale_deployed_overall('splits_oct06_capped-test', fam, tag, seeds, use_tobit=True)
     bey_agg, cmag_agg = _compute_epi_beyond_cellmag('splits_oct06_capped-test', fam, tag, seeds, use_tobit=True)
-    ext_s, ext_m, dom_l, pg_m = [], [], [], []
+    ext_s, ext_m, ext_m1261, dom_l, pg_m = [], [], [], [], []
     for s in seeds:
         p_ew = fb / 'external/final_checkpoints' / fam / f's{s}' / f'best.ckpt_{tag}_WT_LoRA.csv'
         p_ec = fb / 'external/final_checkpoints' / fam / f's{s}' / f'best.ckpt_{tag}_Combined.csv'
@@ -817,6 +817,16 @@ def _compute_extra_ablation_row_stats(sigma_str: str) -> dict[str, tuple[float, 
                     ok = np.isfinite(yv) & np.isfinite(pv)
                     if ok.sum() >= 3:
                         ext_m.append(float(spearmanr(pv[ok], yv[ok]).statistic))
+        p_m1261 = _pred_path_for_s1('m1261', fam, tag, s)
+        if p_m1261 is not None and p_m1261.exists():
+            dd = pd.read_csv(p_m1261, low_memory=False)
+            yc = 'ddG' if 'ddG' in dd.columns else ('DDG' if 'DDG' in dd.columns else 'ddG_ML')
+            if yc in dd.columns and 'combined_pred' in dd.columns:
+                yv = dd[yc].to_numpy(float)
+                pv = dd['combined_pred'].to_numpy(float)
+                ok = np.isfinite(yv) & np.isfinite(pv)
+                if ok.sum() >= 3:
+                    ext_m1261.append(float(spearmanr(pv[ok], yv[ok]).statistic))
         p_d = fb / 'domainome/final_checkpoints' / fam / f's{s}' / f'best.ckpt_{tag.replace("unmasked", "skip_reverse_unmasked")}_WT_LoRA.csv'
         if p_d.exists():
             d = pd.read_csv(p_d)
@@ -865,7 +875,7 @@ def _compute_extra_ablation_row_stats(sigma_str: str) -> dict[str, tuple[float, 
     return {
         'tsu_overall': ov_agg, 'tsu_singles': sng_agg, 'tsu_doubles': dbl_agg,
         'tsu_beyond': bey_agg, 'tsu_cellmag': cmag_agg,
-        'ext_singles': agg(ext_s), 'ext_multi': agg(ext_m),
+        'ext_singles': agg(ext_s), 'ext_multi': agg(ext_m), 'ext_m1261': agg(ext_m1261),
         'domainome': agg(dom_l), 'pgym': agg(pg_m),
     }
 
@@ -877,7 +887,7 @@ def _compute_ctx_s1_stats() -> dict[str, tuple[float, float]]:
     bey_agg, cmag_agg = _compute_epi_beyond_cellmag(
         'splits_oct06_capped-test', 'FINAL_p0', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=True, root_base=ROOT / 'final_ctx/predictions'
     )
-    ptmul_vals = []
+    ptmul_vals, m1261_vals = [], []
     for s in (1, 2, 3):
         p = _pred_path_for_s1('PTMUL', 'FINAL_p0', 'sigma1.0_unmasked', s, root_base=ROOT / 'final_ctx/predictions')
         if p is not None:
@@ -887,8 +897,19 @@ def _compute_ctx_s1_stats() -> dict[str, tuple[float, float]]:
                 ok = np.isfinite(d[ycol].to_numpy(float)) & np.isfinite(d['combined_pred'].to_numpy(float))
                 if ok.sum() >= 3:
                     ptmul_vals.append(float(spearmanr(d.loc[ok, 'combined_pred'], d.loc[ok, ycol]).statistic))
+        pm = _pred_path_for_s1('m1261', 'FINAL_p0', 'sigma1.0_unmasked', s, root_base=ROOT / 'final_ctx/predictions')
+        if pm is not None:
+            dm = pd.read_csv(pm, low_memory=False)
+            ycol = 'ddG_ML' if 'ddG_ML' in dm.columns else ('ddG' if 'ddG' in dm.columns else None)
+            if ycol and 'combined_pred' in dm.columns:
+                ok = np.isfinite(dm[ycol].to_numpy(float)) & np.isfinite(dm['combined_pred'].to_numpy(float))
+                if ok.sum() >= 3:
+                    m1261_vals.append(float(spearmanr(dm.loc[ok, 'combined_pred'], dm.loc[ok, ycol]).statistic))
     ext_m = (float(np.mean(ptmul_vals)), float(np.std(ptmul_vals, ddof=1))) if len(ptmul_vals) > 1 else (
         (float(ptmul_vals[0]), np.nan) if ptmul_vals else (np.nan, np.nan)
+    )
+    ext_m12 = (float(np.mean(m1261_vals)), float(np.std(m1261_vals, ddof=1))) if len(m1261_vals) > 1 else (
+        (float(m1261_vals[0]), np.nan) if m1261_vals else (np.nan, np.nan)
     )
     return {
         'tsu_overall': ov_agg,
@@ -898,6 +919,7 @@ def _compute_ctx_s1_stats() -> dict[str, tuple[float, float]]:
         'tsu_cellmag': cmag_agg,
         'ext_singles': (np.nan, np.nan),
         'ext_multi': ext_m,
+        'ext_m1261': ext_m12,
         'domainome': (np.nan, np.nan),
         'pgym': (np.nan, np.nan),
     }
@@ -1017,6 +1039,13 @@ def _compute_si_esm3_s1_row(model_name: str, use_tobit: bool) -> dict[str, tuple
     okp = fp.spine['use'].to_numpy(bool) & np.isfinite(yp) & np.isfinite(pp)
     out['ext_multi'] = (float(spearmanr(pp[okp], yp[okp]).statistic), np.nan)
 
+    fm = load_frame('m1261')
+    lm = load_model_on_frame(fm, 'm1261', model_name)
+    ym = fm.spine['y'].to_numpy(float)
+    pm = lm['comb'][0]
+    okm = fm.spine['use'].to_numpy(bool) & np.isfinite(ym) & np.isfinite(pm)
+    out['ext_m1261'] = (float(spearmanr(pm[okm], ym[okm]).statistic), np.nan)
+
     # Held-out Domainome (436)
     fdom = load_frame('domainome')
     ldom = load_model_on_frame(fdom, 'domainome', model_name)
@@ -1064,6 +1093,23 @@ def build_table_s1_ablations() -> list[Path]:
 
     def get_cl(fam: str, col: str, head: str = 'primary', df_src: pd.DataFrame = cl) -> tuple[float, float, int]:
         sub = df_src[(df_src['family'] == fam) & (df_src['column'] == col) & (df_src['head'] == head)]
+        if len(sub) == 0 and col == 'm1261':
+            _, f_base, f_tag = _family_split_and_tag(fam)
+            pcol = {'primary': 'combined_pred', 'comb': 'combined_pred', 'wt': 'wt_lora_pred', 'mt': 'mt_lora_pred'}.get(head, 'combined_pred')
+            vals_l = []
+            for s in (1, 2, 3):
+                pm = _pred_path_for_s1('m1261', f_base, f_tag, s)
+                if pm is not None and pm.exists():
+                    dm = pd.read_csv(pm, low_memory=False)
+                    yc = 'ddG' if 'ddG' in dm.columns else ('DDG' if 'DDG' in dm.columns else 'ddG_ML')
+                    if yc in dm.columns and pcol in dm.columns:
+                        yv, pv = dm[yc].to_numpy(float), dm[pcol].to_numpy(float)
+                        ok = np.isfinite(yv) & np.isfinite(pv)
+                        if ok.sum() >= 3:
+                            vals_l.append(float(spearmanr(pv[ok], yv[ok]).statistic))
+            if not vals_l:
+                return (np.nan, np.nan, 0)
+            return (float(np.mean(vals_l)), float(np.std(vals_l, ddof=1)) if len(vals_l) > 1 else np.nan, len(vals_l))
         if len(sub) == 0:
             return (np.nan, np.nan, 0)
         vals = sub['rho'].to_numpy(float)
@@ -1132,7 +1178,7 @@ def build_table_s1_ablations() -> list[Path]:
     ])
 
     id_cols = ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'mgnify', 'rocklin']
-    ood_cols = ['ext_singles', 'ext_multi', 'domainome', 'pgym']
+    ood_cols = ['ext_singles', 'ext_multi', 'ext_m1261', 'domainome', 'pgym']
     all_cols = id_cols + ood_cols
 
     # Structurally N/A cells (NOT missing/pending evaluations)
@@ -1165,6 +1211,7 @@ def build_table_s1_ablations() -> list[Path]:
             rec['tsu_cellmag'] = (cmag_lk[0], cmag_lk[1], n_seeds_avail)
             rec['ext_singles'] = get_cl_ext7(key, 'primary')
             rec['ext_multi'] = get_cl(key, 'ptmul', 'primary')
+            rec['ext_m1261'] = get_cl(key, 'm1261', 'primary')
             rec['domainome'] = get_cl(key, 'domainome|lowid', 'primary')
             rec['pgym'] = get_cl(key, 'pg|avg_lowid', 'wt')
         elif mode == 'cl_comb':
@@ -1176,6 +1223,7 @@ def build_table_s1_ablations() -> list[Path]:
             rec['tsu_cellmag'] = (cmag_lk[0], cmag_lk[1], 3)
             rec['ext_singles'] = get_cl_ext7('FINAL_p0', 'comb')
             rec['ext_multi'] = get_cl('FINAL_p0', 'ptmul', 'comb')
+            rec['ext_m1261'] = get_cl('FINAL_p0', 'm1261', 'comb')
             rec['domainome'] = get_cl('FINAL_p0', 'domainome|lowid', 'comb')
             rec['pgym'] = get_cl('FINAL_p0', 'pg|avg_lowid', 'comb')
         elif mode == 'cl_wt':
@@ -1186,6 +1234,7 @@ def build_table_s1_ablations() -> list[Path]:
             rec['tsu_cellmag'] = (np.nan, np.nan, 0)
             rec['ext_singles'] = get_cl_ext7('FINAL_p0', 'wt')
             rec['ext_multi'] = get_cl('FINAL_p0', 'ptmul', 'wt')
+            rec['ext_m1261'] = get_cl('FINAL_p0', 'm1261', 'wt')
             rec['domainome'] = get_cl('FINAL_p0', 'domainome|lowid', 'wt')
             rec['pgym'] = get_cl('FINAL_p0', 'pg|avg_lowid', 'wt')
         elif mode == 'cl_mt':
@@ -1196,6 +1245,7 @@ def build_table_s1_ablations() -> list[Path]:
             rec['tsu_cellmag'] = (np.nan, np.nan, 0)
             rec['ext_singles'] = get_cl_ext7('FINAL_p0', 'mt')
             rec['ext_multi'] = get_cl('FINAL_p0', 'ptmul', 'mt')
+            rec['ext_m1261'] = get_cl('FINAL_p0', 'm1261', 'mt')
             rec['domainome'] = get_cl('FINAL_p0', 'domainome|lowid', 'mt')
             rec['pgym'] = _to3(pgym_mt_p0)
         elif mode == 'unlinked':
@@ -1208,15 +1258,15 @@ def build_table_s1_ablations() -> list[Path]:
             for ck in ood_cols:
                 rec[ck] = (np.nan, np.nan, 0)
         elif mode == 'ctx':
-            for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'domainome', 'pgym']:
+            for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'ext_m1261', 'domainome', 'pgym']:
                 rec[ck] = _to3(ctx_stats.get(ck, (np.nan, np.nan)))
         elif mode in ('extra_s025', 'extra_s05', 'extra_s075'):
             src_ex = {'extra_s025': extra_s025, 'extra_s05': extra_s05, 'extra_s075': extra_s075}[mode]
-            for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'domainome', 'pgym']:
+            for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'ext_m1261', 'domainome', 'pgym']:
                 rec[ck] = _to3(src_ex.get(ck, (np.nan, np.nan)))
         elif mode in ('s0_literal', 'esm3_so'):
             src_ex = s0_stats if mode == 's0_literal' else so_stats
-            for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'domainome', 'pgym']:
+            for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'ext_m1261', 'domainome', 'pgym']:
                 v = src_ex.get(ck, (np.nan, np.nan))
                 rec[ck] = (v[0], np.nan, 0)
         elif mode == 'cl_mega':
@@ -1229,6 +1279,7 @@ def build_table_s1_ablations() -> list[Path]:
             rec['tsu_cellmag'] = (cmag_m[0], cmag_m[1], 3)
             rec['ext_singles'] = get_cl_ext7('FINAL_p0_mega', 'primary')
             rec['ext_multi'] = get_cl('FINAL_p0_mega', 'ptmul', 'primary')
+            rec['ext_m1261'] = get_cl('FINAL_p0_mega', 'm1261', 'primary')
             rec['domainome'] = get_cl('FINAL_p0_mega', 'domainome|lowid', 'primary')
             rec['pgym'] = get_cl('FINAL_p0_mega', 'pg|avg_lowid', 'wt')
 
@@ -1330,13 +1381,13 @@ def build_table_s1_ablations() -> list[Path]:
         caption_body=(
             r"Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on out-of-distribution benchmarks "
             r"under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_in_distribution} "
-            r"(WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL; except ESM-MSR [Dual View always], ESM-MSR [WT-view only], ESM-MSR [MT-view only], and ESM-MSR [context control]). "
+            r"(WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL and M1261; except ESM-MSR [Dual View always], ESM-MSR [WT-view only], ESM-MSR [MT-view only], and ESM-MSR [context control]). "
             r"Rows match Supplementary Table~\ref{tab:si_ablations_in_distribution} (omitting ESM-MSR [unlinked], as the proteolysis observation link does not apply to OOD benchmarks without $\Delta G_{\mathrm{wt}}$): "
             r"top rows prefixed with ESM-MSR share the exact weights of \textbf{ESM-MSR (Dual-view multis, WT singles)}, "
             r"followed by zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and retrained ablations on the Homology-Restricted MegaScale split. "
             r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked), distinct from zero-shot ESM3-small-open. "
-            r"Thermostability columns match the 8 main-text benchmarks: Singles (7) averages pooled $\rho$ across Ssym, S461, K2369, S783, S2648, Q3421, and S8754; "
-            r"PTMUL reports pooled $\rho$ on the multi-mutant thermostability set ($n=914$). "
+            r"Thermostability columns match the 9 main-text benchmarks: Singles (7) averages pooled $\rho$ across Ssym, S461, K2369, S783, S2648, Q3421, and S8754; "
+            r"PTMUL ($n=914$) and M1261 ($n=1{,}261$) report pooled $\rho$ on the multi-mutant thermostability sets. "
             r"Held-out DMS columns strictly use the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train: Domainome reports mean per-domain $\rho$ across 436 held-out domains ($n=451{,}569$) "
             r"and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-View except ESM-MSR [Dual View always], ESM-MSR [MT-view only], ESM-MSR [$\sigma=0$], and ESM3-small-open). "
             r"Highest performing 3-seed Homology-Restricted models in each column are indicated in bold; the reference is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
@@ -1346,9 +1397,9 @@ def build_table_s1_ablations() -> list[Path]:
         label='tab:si_ablations_ood',
         col_spec='l' + 'c' * len(ood_cols),
         header_lines=[
-            r'{} & \multicolumn{2}{c}{Thermostability} & \multicolumn{2}{c}{Held-out DMS} \\',
-            r'\cmidrule(lr){2-3} \cmidrule(lr){4-5}',
-            r'ID & Singles (7) & PTMUL & Domainome & ProteinGym \\',
+            r'{} & \multicolumn{3}{c}{Thermostability} & \multicolumn{2}{c}{Held-out DMS} \\',
+            r'\cmidrule(lr){2-4} \cmidrule(lr){5-6}',
+            r'ID & Singles (7) & PTMUL & M1261 & Domainome & ProteinGym \\',
         ],
         body_rows=rows_ood,
     )
@@ -2054,6 +2105,7 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
     dataset_specs = [
         ('K2369', 'k2369', False, True, r'$\subset$ K3822; 91\% in S8754'),
         ('K3822', 'k3822', False, False, r'$\supset$ K2369; 89\% in S8754'),
+        ('M1261', 'm1261', True, True, r'950/1,261 rows shared w/\ PTMUL'),
         ('PTMUL', 'ptmul', True, True, r'$\supset$ PTMUL-D'),
         ('PTMUL-D', 'ptmuld', True, False, r'doubles $\subset$ PTMUL'),
         ('Q3421', 'q3421', False, True, r'98\% in S8754'),
@@ -2162,14 +2214,14 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             body_rows.append(' & '.join(cells) + r' \\')
 
     tex_s4 = render_longtable(
-        caption_title='Comprehensive All-Model Comparison Across All 12 External Thermostability Benchmarks',
+        caption_title='Comprehensive All-Model Comparison Across All 13 External Thermostability Benchmarks',
         caption_body=(
-            r"Vertical breakdown stacking all 12 external thermostability benchmarks in alphabetical order "
-            r"(K2369, K3822, PTMUL, PTMUL-D, Q3421, S461, S571, S669, S783, S2648, S8754, Ssym; 8 main-text and 4 additional sets), "
+            r"Vertical breakdown stacking all 13 external thermostability benchmarks in alphabetical order "
+            r"(K2369, K3822, M1261, PTMUL, PTMUL-D, Q3421, S461, S571, S669, S783, S2648, S8754, Ssym; 9 main-text and 4 additional sets), "
             r"with section headers indicating exact subset/superset relationships ($\subset$/$\supset$) and major compilation overlaps "
             r"(strict curated pairs: K2369 $\subset$ K3822, PTMUL-D $\subset$ PTMUL, S461 $\subset$ S669, S2648 $\subset$ S8754, and Ssym direct $\subset$ S8754). "
             r"Every model with available predictions is shown "
-            r"(singles-only heads on single-mutant datasets; multi-mutant heads on PTMUL and PTMUL-D; 3-seed mean for retrained models), "
+            r"(singles-only heads on single-mutant datasets; multi-mutant heads on M1261, PTMUL, and PTMUL-D; 3-seed mean for retrained models), "
             r"including literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), "
             r"and zero-shot ESM3-small/medium/large. "
             r"Columns report pooled Spearman's $\rho$, Pearson's $r$, raw (unrecalibrated) RMSE (kcal/mol, except S571 which measures $\Delta T_m$ in $^\circ$C), one-sided paired bootstrap $p$-values testing "
@@ -2177,6 +2229,7 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             r"($B=10{,}000$; uncorrected), and per-(dataset, model) homology / training-set overlap notes. "
             r"Partial variant coverage is flagged with orange superscripts: on S8754, both GeoDDG-3D$^*$ (8752/8754) and Rosetta (8751/8754) "
             r"cannot score two C$\alpha$-only crystal residues (\texttt{1GSB} F56S, \texttt{1LZ2} V2A; plus \texttt{4HXJ} A40G absent for Rosetta); "
+            r"on M1261, GeoDDG-3D$^*$ (1253/1261) cannot score the C$\alpha$-only \texttt{1GSB} and \texttt{2TMA} structures, and Rosetta (1249/1261) additionally omits the incomplete-backbone \texttt{1YYJ} structure; "
             r"all other model--dataset pairs have 100\% coverage. "
             + HOMOLOGY_LEGEND
         ),
@@ -2202,6 +2255,7 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
         ('s2648', 'S2648', 's2648', False),
         ('q3421', 'Q3421', 'q3421', False),
         ('s8754', 'S8754', 's8754', False),
+        ('m1261', 'M1261', 'm1261', True),
         ('ptmul', 'PTMUL', 'ptmul', True),
     ]
     panels_raw, all_mr, msr_r = [], set(), None
@@ -2210,7 +2264,7 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             df_rmse, bk, 'rmse_raw', primary_val_is_rmse=True, dataset_key=ds_k, multi=is_m,
             extra_df=extra_df, extra_section='thermo_rmse_s4c_extra',
         )
-        if bk in ('tsuboyama_capped_test', 'ptmul'):
+        if bk in ('tsuboyama_capped_test', 'ptmul', 'm1261'):
             _apply_tobit_overrides(prw, msr, tobit_df, 'thermo_rmse_s4c', bk, 'rmse_raw', primary_val_is_rmse=True, dataset_key=ds_k, multi=is_m)
         msr_r = msr
         panels_raw.append((label_b, prw, B))
@@ -2231,9 +2285,9 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
         rows_r.append(' & '.join(cells) + r' \\')
     cmids = ' '.join(f'\\cmidrule(lr){{{2 + 2*i}-{3 + 2*i}}}' for i in range(len(panels_raw)))
     tex_raw = render_table(
-        caption_title='Raw Calibration RMSE Comparison Across MegaScale and 8 External Thermostability Benchmarks',
+        caption_title='Raw Calibration RMSE Comparison Across MegaScale and 9 External Thermostability Benchmarks',
         caption_body=(
-            r"Raw (unrecalibrated) RMSE (kcal/mol, lower is better) across Homology-Restricted MegaScale test (33 domains) and 8 external thermostability sets. "
+            r"Raw (unrecalibrated) RMSE (kcal/mol, lower is better) across Homology-Restricted MegaScale test (33 domains) and 9 external thermostability sets. "
             r"On MegaScale, ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE and paired $p$-value on MegaScale "
             r"(external thermostability sets have no cDNA proteolysis $\Delta G_{\mathrm{wt}}$). "
             r"Zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and ESM3-small/medium/large report raw log-likelihood-ratio RMSE without calibration. "
@@ -2912,6 +2966,7 @@ def build_table_s0_dataset_summary() -> Path:
         [
             ('K2369', 181, 0, 2369, 0, '', ''),
             ('K3822', 201, 0, 3822, 0, '', ''),
+            ('M1261', 133, 0, 1005, 0, '', ''),
             ('PTMUL', 90, 0, 912, 0, '', ''),
             ('PTMUL-D', 83, 0, 536, 0, '', ''),
             ('Q3421', 149, 0, 3421, 0, '', ''),
@@ -2962,9 +3017,9 @@ def build_table_s0_dataset_summary() -> Path:
         r'(13,792 unique range-censored + 207,546 uncensored on Homology-Restricted; 30,212 + 328,549 on Full Split), '
         r'whereas Validation and Test exclude range-censored variants from evaluation metrics (leaving 34,957 and 48,740 uncensored variants on Homology-Restricted; '
         r'37,610 and 49,048 on Full Split). '
-        r'All 12 external thermostability sets are quarantined from Homology-Restricted Train and Validation (0 exclusions); '
+        r'All 13 external thermostability sets are held out from Homology-Restricted Train and Validation (0 exclusions; M1261 contains 1 homologous protein [1SAN, 1 row]); '
         r'Unique Structures counts distinct PDB chains (Q3421: 149 chains/148 PDBs; S571: 39/37; S2648: 132/131; S8754: 305/301), '
-        r'and Unique Mutations deduplicates replicate measurements (PTMUL: 912 unique/914 rows; S571: 557/571; S8754: 6,411/8,754; all rows are scored). '
+        r'and Unique Mutations deduplicates replicate measurements (M1261: 1,005 unique/1,261 rows; PTMUL: 912/914; S571: 557/571; S8754: 6,411/8,754; all rows are scored). '
         r'*For Ssym, each direct and reverse mutation has its own crystal structure (357 structures across 15 wild-type proteins), '
         r'reducing the apparent mutations per structure (45.60 per wild-type protein). '
         r'For Domainome, ProteinGym, MGnify, and Rocklin \textit{de novo}, exclusions enforce the four-part sequence/structure holdout rule against '
@@ -3111,6 +3166,83 @@ def build_table_s0_dataset_summary() -> Path:
     return write_tex('table_S0_dataset_summary.tex', '\n'.join(lines))
 
 
+def build_table_s0b_model_parameter_counts() -> Path:
+    """Table S0b (tab:si_model_parameter_counts):
+    Exact checkpoint-verified trainable, frozen, and total parameter counts for all
+    transfer-learned models (both MegaScale-retrained baselines and externally supervised models).
+    """
+    caption = (
+        r'\textbf{Architecture and parameter counts of all transfer-learned stability models.} '
+        r'Exact trainable, frozen, and total parameter counts (excluding non-parameter buffers such as '
+        r'rotary \texttt{inv\_freq} and \texttt{position\_ids}) were audited directly from the saved training '
+        r'checkpoints, optimizer states, and foundation-backbone weights used in this benchmark. '
+        r'Top block: models trained from scratch or fine-tuned on the homology-restricted MegaScale split '
+        r'(three independent seeds evaluated individually; reported metrics are mean across single-seed models, not ensembles). '
+        r'Bottom block: externally supervised models evaluated from authors\textquotesingle{} released weights or web servers. '
+        r'$^\dagger$Mutate Everything fine-tunes the AlphaFold2 \texttt{finetuning\_ptm\_2} trunk end-to-end '
+        r'(92,637,772 of 92,899,720 backbone parameters; only \texttt{angle\_resnet} and unused \texttt{aux\_heads} are frozen) '
+        r'plus 1,713,538 mutation-head parameters; in Stage 1 ($\lambda_{\text{double}}=0$), \texttt{multi\_decoder} (66,945 params) '
+        r'receives no task-loss gradient (94,284,319 actively supervised), though all 94,351,264 parameters have \texttt{requires\_grad=True} in both stages. '
+        r'$^\ddagger$ThermoMPNN and ThermoMPNN-D share the same frozen ProteinMPNN (\texttt{v\_48\_020}) backbone (1,660,485 params) '
+        r'with separate single-mutant (323,093) and epistatic double-mutant (116,225) heads; composite deployment uses both heads (439,318 trainable params). '
+        r'$^\S$Retrained SPURS uses \texttt{legacy\_esm\_forward=false} (training the ESM-2 layer-30 structural adapter [5,582,720 params], '
+        r'ProteinMPNN encoder [1,657,776 active params; unused \texttt{W\_out} 2,709 frozen], \texttt{flat\_layers} [163,968], and 4-layer MLP [2,514,965]), '
+        r'matching the SPURS paper; SPURS-multi adds \texttt{aa\_embedding} (2,560) and \texttt{multi.fcs} (1,575,937). '
+        r'Under the released frozen-adapter configuration (\texttt{legacy\_esm\_forward=true}), trainable counts are 4,336,709 (SPURS) and 5,915,206 (SPURS-multi). '
+        r'$^\parallel$ESM3$\Delta$G releases an ensemble of three LoRA checkpoints ($r{=}4$, 1,778,688 LoRA + 2,365,441 stability head + 2 scaling params = 4,144,131 per checkpoint; '
+        r'12,432,393 trainable parameters across the 3-checkpoint ensemble sharing the frozen 1.43\,B ESM3-small-open + structure-encoder backbone). '
+        r'$^\#$IFUM trains a 453,412-parameter cross-modal head over frozen ProtT5-XL-half encoder (1,208,272,896) and ESM-IF1 (141,662,154) embeddings; '
+        r'native per-variant folding additionally invokes frozen ESMFold-v1 (3,527,664,056 params, including its ESM-2 3B trunk). '
+        r'$^\P$GeoDDG-3D trains 1,114,538 parameters in Stage-1 DMS pretraining (GeoFitness) and 2,045,813 parameters in Stage-2 $\Delta\Delta G$ fine-tuning '
+        r'(3,160,351 total trainable + 1 fixed \texttt{finetune\_rmse\_coef} scalar) over frozen ESM-2 650M embeddings (651,084,833). '
+        r'DDGemb and DDMut are closed web servers without public code or weights.'
+    )
+
+    rows = [
+        r'\multicolumn{7}{@{}l}{\textit{MegaScale-Retrained Transfer Models (Homology-Restricted Split)}} \\\midrule',
+        r'\textbf{ESM-MSR (WT-view; singles default)} & ESM3-small-open + Struct.\ Enc. & WT rsLoRA ($r{=}2, \alpha{=}4$) + affine cal. & 2,073,730 & 1,432,904,644 & 1,434,978,374 & 0.14\% \\',
+        r'\textbf{ESM-MSR (Dual-View; multis default)} & ESM3-small-open + Struct.\ Enc. & WT ($r{=}2$) + MT ($r{=}16$) rsLoRA + 2 cal. & 18,663,556 & 1,432,904,644 & 1,451,568,200 & 1.29\% \\',
+        r'Mutate Everything (Stage 1 / Stage 2)$^\dagger$ & AlphaFold2 (\texttt{finetuning\_ptm\_2}) & End-to-end AF2 trunk + mut.\ heads & 94,351,264 & 261,948 & 94,613,212 & 99.72\% \\',
+        r'ThermoMPNN (singles) & ProteinMPNN (\texttt{v\_48\_020}) & Light attention + MLP readout & 323,093 & 1,660,485 & 1,983,578 & 16.29\% \\',
+        r'ThermoMPNN-D (epistatic head)$^\ddagger$ & ProteinMPNN (\texttt{v\_48\_020}) & Epistatic attention + MLP readout & 116,225 & 1,660,485 & 1,776,710 & 6.54\% \\',
+        r'ThermoMPNN + ThermoMPNN-D (composite)$^\ddagger$ & ProteinMPNN (\texttt{v\_48\_020}) & Shared backbone + both heads & 439,318 & 1,660,485 & 2,099,803 & 20.92\% \\',
+        r'SPURS (singles; trained adapter)$^\S$ & ESM-2 650M + ProteinMPNN & Fine-tuned MPNN + ESM-L30 adapter + MLP & 9,919,429 & 651,088,203 & 661,007,632 & 1.50\% \\',
+        r'SPURS-multi (multis; trained adapter)$^\S$ & ESM-2 650M + ProteinMPNN & SPURS + AA emb.\ + multi-mut.\ MLP & 11,497,926 & 651,088,203 & 662,586,129 & 1.74\% \\',
+        r'\midrule',
+        r'\multicolumn{7}{@{}l}{\textit{Externally Supervised Transfer Models (Authors\textquotesingle{} Released Weights or Web Servers)}} \\\midrule',
+        r'ESM3$\Delta$G (single ckpt)$^\parallel$ & ESM3-small-open + Struct.\ Enc. & LoRA ($r{=}4$) + stability head + scaling & 4,144,131 & 1,432,904,644 & 1,437,048,775 & 0.29\% \\',
+        r'ESM3$\Delta$G (3-ckpt ensemble, evaluated)$^\parallel$ & ESM3-small-open + Struct.\ Enc. & 3$\times$ LoRA ($r{=}4$) + stability heads & 12,432,393 & 1,432,904,644 & 1,445,337,037 & 0.86\% \\',
+        r'ESMtherm & ESM-2 35M & End-to-end fine-tuning + seq.\ head & 33,993,121 & 241 & 33,993,362 & 100.00\% \\',
+        r'IFUM (WT backbone)$^\#$ & ProtT5-XL-enc + ESM-IF1 & Cross-modal interaction net + heads & 453,412 & 1,349,935,050 & 1,350,388,462 & 0.03\% \\',
+        r'IFUM (ESMFold per variant)$^\#$ & ProtT5-XL + ESM-IF1 + ESMFold & Same head + per-variant ESMFold-v1 & 453,412 & 4,877,599,106 & 4,878,052,518 & 0.01\% \\',
+        r'GeoDDG-3D (FASPR)$^\P$ & ESM-2 650M & GeoFitness DMS (1.11\,M) + $\Delta\Delta G$ GNN (2.05\,M) & 3,160,351 & 651,084,834 & 654,245,185 & 0.48\% \\',
+        r'DDGemb (web server) & ESM-2 650M & 1D-Conv (128, $k{=}15$) + 1L Transformer & N/A (closed) & 651,084,833 & N/A (closed) & --- \\',
+        r'DDMut (web server) & None (from scratch) & Siamese graph-signature CNN + Transf. & N/A (closed) & 0 & N/A (closed) & --- \\',
+    ]
+
+    lines = [
+        r'\begin{table}[H]',
+        r'    \centering',
+        f'    \\caption{{{caption}}}',
+        r'    \label{tab:si_model_parameter_counts}',
+        r'    \renewcommand{\arraystretch}{1.25}',
+        r'    \resizebox{\textwidth}{!}{%',
+        r'    \begin{tabular}{@{}lllrrrr}\toprule',
+        r'        Model & Pretrained Backbone(s) & Adaptation Mechanism & Trainable Params & Frozen Params & Total Params & Trainable (\%) \\\midrule',
+    ]
+    for r in rows:
+        lines.append('        ' + r)
+    lines.extend([
+        r'    \bottomrule',
+        r'    \end{tabular}',
+        r'    }',
+        r'    \par\bigskip',
+        r'\end{table}',
+        '',
+    ])
+    return write_tex('table_S0b_model_parameter_counts.tex', '\n'.join(lines))
+
+
 def build_table_s7_leakage_audit_summary() -> Path:
     """Table S7 (tab:si_leakage_audit_summary & tab:si_leakage_code_definitions):
     Full leakage audit summary matrix across all audited benchmarks and model training inventories,
@@ -3164,6 +3296,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         [
             ('K2369 ($n$=2,369)', 'k2369', {}),
             ('K3822 ($n$=3,822)', 'k3822', {}),
+            ('M1261 ($n$=1,261)', 'm1261', {}),
             ('PTMUL ($n$=914)', 'ptmul', {}),
             ('PTMUL-D ($n$=536)', 'ptmuld', {}),
             ('Q3421 ($n$=3,421)', 'q3421', {}),
@@ -3469,8 +3602,9 @@ def main() -> None:
     print(f'Loaded {len(extra_df)} extra-model rows from {EXTRA_CSV.name} and {len(tobit_df)} Tobit-linked override rows from {TOBIT_CSV.name}')
     generated: list[Path] = []
 
-    print('[0/7] Building Table S0 (Dataset Summary / tab:complexity_final)...')
+    print('[0/7] Building Table S0 (Dataset Summary / tab:complexity_final) & Table S0b (Transfer Model Parameter Counts)...')
     generated.append(build_table_s0_dataset_summary())
+    generated.append(build_table_s0b_model_parameter_counts())
 
     print('[1/7] Building Tables S1a–S1b (Ablations: In-Distribution & OOD)...')
     generated.extend(build_table_s1_ablations())

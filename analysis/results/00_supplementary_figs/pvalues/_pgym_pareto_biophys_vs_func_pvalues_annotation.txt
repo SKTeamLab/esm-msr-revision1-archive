@@ -12,5 +12,5 @@ Axes & Metrics Tested:
 
 Statistical Test & Resampling Procedure:
   Shared category-stratified paired (UniProt_ID, category) x independent-architecture training-seed bootstrap
-  (B = 10,000) across all models simultaneously. Both Holm-Bonferroni (`p_*_holm`) and standard Bonferroni
+  (B = 1,000) across all models simultaneously. Both Holm-Bonferroni (`p_*_holm`) and standard Bonferroni
   (`p_*_bonf`) adjusted p-values plus separate cross-seed SD (`seed_sd_msr`, `seed_sd_comparator`) are reported.

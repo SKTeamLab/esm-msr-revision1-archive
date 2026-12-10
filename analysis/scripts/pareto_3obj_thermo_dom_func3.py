@@ -286,10 +286,11 @@ def compute_func3_clean8(B: int, seed: int) -> dict:
     unips = ref176['uniprot'].astype(str)
 
     cand = _find_cache([
+        results_dir('99_misc/pareto_thermo_nonstab', create=False) / 'per_unit_proteingym_valsd_prosst_wt.pkl',
         results_dir('99_misc/pareto_thermo_nonstab', create=False) / 'per_unit_proteingym_valsd.pkl',
     ])
     if cand is None:
-        raise FileNotFoundError('Could not locate per_unit_proteingym_valsd.pkl cache (run pareto_thermo_vs_nonstab_pgym.py first).')
+        raise FileNotFoundError('Could not locate per_unit_proteingym_valsd[_prosst_wt].pkl cache (run pareto_thermo_vs_nonstab_pgym.py first).')
 
     with open(cand, 'rb') as fh:
         c = pickle.load(fh)
@@ -499,7 +500,7 @@ def compute_continuous_3obj_curves(*, workers: int = 12, refresh: bool = False) 
         use = sp['use'].to_numpy() & np.isfinite(sp['y'].to_numpy(dtype=np.float64))
         meta_parts.append(pd.DataFrame({'id': sp['id'].astype(str).to_numpy()[use], 'y': sp['y'].to_numpy(dtype=np.float64)[use]}))
         for m, ns in zip(models, n_seeds):
-            arr = _extract_model_seeds(fr, m, singles_only=(ds != 'ptmul'), tobit_msr=False)[:, use]
+            arr = _extract_model_seeds(fr, m, singles_only=(ds not in ('ptmul', 'm1261')), tobit_msr=False)[:, use]
             a, b = cal_a[m]
             arr = a * arr + b
             for s in range(ns):
@@ -896,7 +897,7 @@ def render_3obj_figure(
     _draw_2d_slice(
         ax_a, sdf, pdf, curves,
         xcol='thermo', ycol='func3', pf_col='pareto_tf', cont_pf_col='is_pareto_tf',
-        xlabel="External thermostability: pooled Spearman's ρ (8 sets, n = 9,410)",
+        xlabel=f"External thermostability: pooled Spearman's ρ ({len(EXT8)} sets, n = {bundle['thermo']['n_variants']:,})",
         ylabel="ProteinGym Functional-3: macro Spearman's ρ\n(Activity [38], Binding [13], Org. fitness [70])",
         xlim=(0.335, 0.805), ylim=(0.312, 0.520),
         pair_labels={
@@ -923,7 +924,7 @@ def render_3obj_figure(
     _draw_2d_slice(
         ax_b, sdf, pdf, curves,
         xcol='thermo', ycol='dom', pf_col='pareto_td', cont_pf_col='is_pareto_td',
-        xlabel="External thermostability: pooled Spearman's ρ (8 sets, n = 9,410)",
+        xlabel=f"External thermostability: pooled Spearman's ρ ({len(EXT8)} sets, n = {bundle['thermo']['n_variants']:,})",
         ylabel="Held-out Domainome: mean per-domain Spearman's ρ\n(436 unseen domains, n = 451,569)",
         xlim=(0.355, 0.805), ylim=(0.418, 0.625),
         pair_labels={
@@ -1064,8 +1065,8 @@ Panels (1 x 3 Pairwise 2D Slices):
      3 MSA-free crimson arcs, 1 MSA green arc).
 
 Benchmark & Uncertainty Definitions (B = {bundle['B']:,} bootstrap replicates at 50/50 anchors):
-  - External thermostability: pooled & deduplicated Spearman's ρ across 8 main-text datasets
-    (Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL; n = {th['n_variants']:,} unique
+  - External thermostability: pooled & deduplicated Spearman's ρ across 9 main-text datasets
+    (Ssym, S461, K2369, S783, S2648, Q3421, S8754, M1261, PTMUL; n = {th['n_variants']:,} unique
     mutations across {th['n_clusters']} protein clusters); 95% joint [cluster x seed] CIs.
   - Held-out Domainome: mean per-domain Spearman's ρ across {dm['n_domains']} unseen domains
     (n = {dm['n_variants']:,} uncensored singles); 95% joint [domain x seed] CIs.

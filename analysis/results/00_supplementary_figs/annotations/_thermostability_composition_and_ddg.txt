@@ -24,7 +24,7 @@ Panel b — Experimental stability distributions (ΔΔG, kcal/mol; positive = st
     5th–95th percentile; dashed horizontal line = ΔΔG = 0 kcal/mol (neutral). Top annotations report median, SD, and
     stabilizing fraction (% > 0).
   - Rare extreme outliers outside the displayed KDE window [-9.0, +7.5] kcal/mol (included in all summary statistics):
-    S783: 2 below -9.0, 0 above +7.5 (range [-12.00, +3.34]); Q3421: 8 below -9.0, 12 above +7.5 (range [-17.40, +13.70]); S8754: 32 below -9.0, 14 above +7.5 (range [-17.40, +13.70]); PTMUL*: 1 below -9.0, 0 above +7.5 (range [-10.80, +6.30]).
+    S783: 2 below -9.0, 0 above +7.5 (range [-12.00, +3.34]); Q3421: 8 below -9.0, 12 above +7.5 (range [-17.40, +13.70]); S8754: 32 below -9.0, 14 above +7.5 (range [-17.40, +13.70]); M1261*: 10 below -9.0, 11 above +7.5 (range [-14.00, +22.39]); PTMUL*: 1 below -9.0, 0 above +7.5 (range [-10.80, +6.30]).
 
 Key patterns:
   - MegaScale Train and Test single mutants are nearly evenly split between buried (52.2–54.5%) and exposed (45.5–47.8%)

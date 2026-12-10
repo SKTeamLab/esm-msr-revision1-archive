@@ -73,16 +73,16 @@ def load_wt_vs_combined_companions(*, refresh: bool = False) -> pd.DataFrame:
     # Main-Fig-3d/SI deployed convention (`thermo`: WT-view across EXT8 for ProSST) and raw PTMUL
     # `prosst:comb` (`thermo_raw_ptmul_comb`).
     prosst_th_wt = _eval_ext8(lambda fr, ds: fr.preds['prosst'])
-    prosst_th_raw_comb = _eval_ext8(lambda fr, ds: fr.preds['prosst:comb'] if ds == 'ptmul' else fr.preds['prosst'])
+    prosst_th_raw_comb = _eval_ext8(lambda fr, ds: fr.preds['prosst:comb'] if ds in ('ptmul', 'm1261') else fr.preds['prosst'])
 
     s0_th_wt = _eval_ext8(lambda fr, ds: load_model_on_frame(fr, ds, MSR_S0_NAME)['wt'])
-    s0_th_cb = _eval_ext8(lambda fr, ds: load_model_on_frame(fr, ds, MSR_S0_NAME)['dep' if ds == 'ptmul' else 'wt'])
+    s0_th_cb = _eval_ext8(lambda fr, ds: load_model_on_frame(fr, ds, MSR_S0_NAME)['dep' if ds in ('ptmul', 'm1261') else 'wt'])
 
     s05_th_wt = _eval_ext8(lambda fr, ds: fr.preds['msrp0@0.5:wt'])
-    s05_th_cb = _eval_ext8(lambda fr, ds: fr.preds['msrp0@0.5:comb'] if ds == 'ptmul' else fr.preds['msrp0@0.5:wt'])
+    s05_th_cb = _eval_ext8(lambda fr, ds: fr.preds['msrp0@0.5:comb'] if ds in ('ptmul', 'm1261') else fr.preds['msrp0@0.5:wt'])
 
     s10_th_wt = _eval_ext8(lambda fr, ds: fr.preds['msrp0:wt'])
-    s10_th_cb = _eval_ext8(lambda fr, ds: fr.preds['msrp0:comb'] if ds == 'ptmul' else fr.preds['msrp0:wt'])
+    s10_th_cb = _eval_ext8(lambda fr, ds: fr.preds['msrp0:comb'] if ds in ('ptmul', 'm1261') else fr.preds['msrp0:wt'])
 
     # 2. Held-out Domainome (436 single-mutant domains -> WT-view == deployed Combined)
     fr_dom = load_frame('domainome', heldout=True)

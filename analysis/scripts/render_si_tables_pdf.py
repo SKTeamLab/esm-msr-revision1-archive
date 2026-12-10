@@ -141,6 +141,7 @@ def main() -> None:
 
     main_table_files = [
         'table_S0_dataset_summary.tex',
+        'table_S0b_model_parameter_counts.tex',
         'table_S1a_ablations_in_distribution.tex',
         'table_S1b_ablations_ood.tex',
         'table_S2a_megascale_overall_stab_destab.tex',
@@ -165,7 +166,7 @@ def main() -> None:
     parts = [
         PREAMBLE,
         r'\noindent{\large\bfseries ESM-MSR Manuscript --- Supplementary Tables (S0--S7)}\\[2pt]',
-        r'{\footnotesize\textit{Draft compilation generated with uniform bootstrap $B=100$ (final publication requires $B=10{,}000$). '
+        r'{\footnotesize\textit{Pre-publication compilation generated with uniform bootstrap $B=1{,}000$ (final publication requires $B=10{,}000$). '
         r'Missing/pending entries are highlighted in \textcolor{red!70!black}{\textit{[red]}}; partial coverage / seed counts in \textsuperscript{\textcolor{orange!80!black}{\textbf{orange}}}.}}',
         r'\vspace{0.3em}',
     ]

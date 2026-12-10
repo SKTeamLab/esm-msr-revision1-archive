@@ -123,7 +123,7 @@ def _weighted_spearman(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> float:
         return np.nan
     return float(np.dot(wv, dx * dy) / np.sqrt(vx * vy))
 
-EXT8_LOW = [d.lower() for d in EXT8]
+EXT8_LOW = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'ptmul']
 NONSTAB_CATS = ('Expression', 'Activity', 'Binding', 'OrganismalFitness')
 ALL5_CATS = ('Stability', 'Expression', 'Activity', 'Binding', 'OrganismalFitness')
 CLEAN9_MODELS = [

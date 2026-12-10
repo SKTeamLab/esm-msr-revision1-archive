@@ -417,9 +417,6 @@ thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM3-small-open,7.830175559003044
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM3-small,7.842044480697072,,7.842044480697072,0.0009990009990009,1000,False
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM3-medium,9.325650182474908,,9.325650182474908,0.0009990009990009,1000,False
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM3-large,11.703197899356711,,11.703197899356711,0.0009990009990009,1000,False
-thermostability_ctx,PTMUL,pooled_spearman_rho,ESM-MSR ctx ctrl,0.589738192207825,0.6031927829210302,1.8791342820484296,0.3886113886113886,1000,False
-thermo_rmse_s4c,ptmul,rmse_raw,ESM-MSR ctx ctrl,1.8791342820484296,0.6031927829210302,1.8791342820484296,0.7552447552447552,1000,False
-thermostability_ctx,PTMUL-D,pooled_spearman_rho,ESM-MSR ctx ctrl,0.5897393537873142,0.5546829825051959,1.8917159021244128,0.1528471528471528,1000,False
 ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESM-MSR σ=0,0.3801807103316931,0.4407873031425518,1.9050694834868864,0.0009990009990009,1000,False
 ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESM3-small-open,0.3969845193099867,0.4707187748418509,8.065378271530571,0.0009990009990009,1000,False
 ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESM3-small,0.3980971903847036,0.4660407205737579,8.611638045585831,0.0009990009990009,1000,False
@@ -449,3 +446,8 @@ megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ESM-MS
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ESM-MSR (WT-view only),0.2853241616537115,0.2704997546583874,0.6214020194857987,0.3069306930693069,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ESM-MSR (WT-view only),0.7894723497931635,0.7920630414226596,0.7462447762039665,0.0099009900990099,1000,False
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM-MSR (WT-view only),0.6977677300219792,,0.6977677300219792,0.5841584158415841,1000,False
+thermostability_ctx,PTMUL,pooled_spearman_rho,ESM-MSR ctx ctrl,0.589738192207825,0.6031927829210302,1.8791342820484296,0.3886113886113886,1000,False
+thermo_rmse_s4c,ptmul,rmse_raw,ESM-MSR ctx ctrl,1.8791342820484296,0.6031927829210302,1.8791342820484296,0.7552447552447552,1000,False
+thermostability_ctx,PTMUL-D,pooled_spearman_rho,ESM-MSR ctx ctrl,0.5897393537873142,0.5546829825051959,1.8917159021244132,0.15284715284715283,1000,False
+thermostability_ctx,M1261,pooled_spearman_rho,ESM-MSR ctx ctrl,0.6130350121198233,0.4756133990271796,2.519178890012524,0.6753246753246753,1000,False
+thermo_rmse_s4c,ptmul,rmse_raw,ESM-MSR ctx ctrl,2.519178890012524,0.4756133990271796,2.519178890012524,0.07492507492507493,1000,False

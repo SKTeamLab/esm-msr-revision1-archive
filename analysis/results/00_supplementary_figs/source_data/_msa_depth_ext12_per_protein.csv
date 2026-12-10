@@ -722,6 +722,59 @@ ESM-MSR,msrp0:wt|msrp0:comb,ptmuld,2Q98,1688.0000,5,-0.7000,True
 ESM-MSR,msrp0:wt|msrp0:comb,ptmuld,2RN2,16175.0000,15,0.6959,True
 ESM-MSR,msrp0:wt|msrp0:comb,ptmuld,2ZTA,135.0000,6,0.8286,True
 ESM-MSR,msrp0:wt|msrp0:comb,ptmuld,4LYZ,5495.0000,17,0.5673,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1ARR,6864.0000,11,0.7788,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1AV1,579.0000,7,-0.7748,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1B26,21368.0000,7,0.7342,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1BNI,7906.0000,35,0.9019,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1BRF,7129.0000,8,0.1349,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1C9O,18519.0000,16,0.6849,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1CAH,11441.0000,8,-0.3810,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1CEY,12002.0000,15,0.7770,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1CFD,20711.0000,7,0.7976,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1CSP,19204.0000,31,0.8143,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1EY0,9198.0000,237,0.5076,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1FKJ,16732.0000,9,0.8278,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1FTG,9125.0000,7,0.9190,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1H7M,5468.0000,36,-0.6868,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1IGV,8486.0000,6,0.9810,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1JY0,3930.0000,6,0.6667,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1K5U,4033.0000,17,0.8031,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1LNI,7619.0000,32,0.3804,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1LRP,4616.0000,27,0.9109,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1LVE,13840.0000,9,0.3500,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1LZ1,5032.0000,6,0.5555,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1MJC,18826.0000,8,0.4830,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1OH0,5686.0000,6,0.4857,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1OIA,10353.0000,5,0.3591,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1OSI,17748.0000,6,-0.8286,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1OTR,20200.0000,13,0.6117,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1PGA,124.0000,6,0.4476,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1QJP,2595.0000,7,0.5476,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1RN1,1863.0000,9,0.4324,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1RTB,3110.0000,15,0.5432,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1SAK,581.0000,6,0.5238,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1SHF,10833.0000,9,0.5611,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1SHG,10179.0000,52,0.6014,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1TTG,6895.0000,11,0.8033,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1U7S,1282.0000,26,0.5445,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1VII,4432.0000,8,0.8175,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1VQB,718.0000,20,0.6416,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,1YCC,15591.0000,21,0.5874,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,2AFG,3620.0000,54,0.7547,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,2CI2,3444.0000,12,0.8023,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,2H6X,16150.0000,9,-0.0253,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,2LZM,4045.0000,136,0.7897,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,2OCJ,2005.0000,10,0.8303,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,2RN2,16175.0000,27,0.3207,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,2TMA,2644.0000,7,-0.1443,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,2TS1,19014.0000,5,-0.3947,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,2ZTA,135.0000,7,0.9643,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,3GDL,4309.0000,11,0.3697,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,3X3U,8221.0000,6,0.7524,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,451C,12574.0000,24,0.4648,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,4LYZ,5495.0000,18,0.5514,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,4NC0,10276.0000,10,-0.1879,True
+ESM-MSR,msrp0:wt|msrp0:comb,m1261,5PTI,13367.0000,9,0.4622,True
 Mutate Everything,me1|me2,s571,1ADO,8562.0000,5,0.7333,False
 Mutate Everything,me1|me2,s571,1ARR,6864.0000,38,0.7540,False
 Mutate Everything,me1|me2,s571,1CTS,8043.0000,6,-0.1353,False
@@ -1445,6 +1498,59 @@ Mutate Everything,me1|me2,ptmuld,2Q98,1688.0000,5,-0.3000,True
 Mutate Everything,me1|me2,ptmuld,2RN2,16175.0000,15,0.7424,True
 Mutate Everything,me1|me2,ptmuld,2ZTA,135.0000,6,0.6190,True
 Mutate Everything,me1|me2,ptmuld,4LYZ,5495.0000,17,0.4018,True
+Mutate Everything,me1|me2,m1261,1ARR,6864.0000,11,0.4576,True
+Mutate Everything,me1|me2,m1261,1AV1,579.0000,7,-0.6907,True
+Mutate Everything,me1|me2,m1261,1B26,21368.0000,7,0.9178,True
+Mutate Everything,me1|me2,m1261,1BNI,7906.0000,35,0.8575,True
+Mutate Everything,me1|me2,m1261,1BRF,7129.0000,8,-0.0476,True
+Mutate Everything,me1|me2,m1261,1C9O,18519.0000,16,0.5392,True
+Mutate Everything,me1|me2,m1261,1CAH,11441.0000,8,-0.3413,True
+Mutate Everything,me1|me2,m1261,1CEY,12002.0000,15,0.7352,True
+Mutate Everything,me1|me2,m1261,1CFD,20711.0000,7,0.8095,True
+Mutate Everything,me1|me2,m1261,1CSP,19204.0000,31,0.6780,True
+Mutate Everything,me1|me2,m1261,1EY0,9198.0000,237,0.2559,True
+Mutate Everything,me1|me2,m1261,1FKJ,16732.0000,9,0.8000,True
+Mutate Everything,me1|me2,m1261,1FTG,9125.0000,7,0.9430,True
+Mutate Everything,me1|me2,m1261,1H7M,5468.0000,36,-0.4759,True
+Mutate Everything,me1|me2,m1261,1IGV,8486.0000,6,0.7905,True
+Mutate Everything,me1|me2,m1261,1JY0,3930.0000,6,0.8600,True
+Mutate Everything,me1|me2,m1261,1K5U,4033.0000,17,0.7459,True
+Mutate Everything,me1|me2,m1261,1LNI,7619.0000,32,0.6831,True
+Mutate Everything,me1|me2,m1261,1LRP,4616.0000,27,0.8170,True
+Mutate Everything,me1|me2,m1261,1LVE,13840.0000,9,0.2944,True
+Mutate Everything,me1|me2,m1261,1LZ1,5032.0000,6,0.6789,True
+Mutate Everything,me1|me2,m1261,1MJC,18826.0000,8,0.3393,True
+Mutate Everything,me1|me2,m1261,1OH0,5686.0000,6,0.5619,True
+Mutate Everything,me1|me2,m1261,1OIA,10353.0000,5,0.1026,True
+Mutate Everything,me1|me2,m1261,1OSI,17748.0000,6,0.2952,True
+Mutate Everything,me1|me2,m1261,1OTR,20200.0000,13,0.8370,True
+Mutate Everything,me1|me2,m1261,1PGA,124.0000,6,0.8286,True
+Mutate Everything,me1|me2,m1261,1QJP,2595.0000,7,0.4286,True
+Mutate Everything,me1|me2,m1261,1RN1,1863.0000,9,0.1311,True
+Mutate Everything,me1|me2,m1261,1RTB,3110.0000,15,0.3561,True
+Mutate Everything,me1|me2,m1261,1SAK,581.0000,6,0.3905,True
+Mutate Everything,me1|me2,m1261,1SHF,10833.0000,9,0.3889,True
+Mutate Everything,me1|me2,m1261,1SHG,10179.0000,52,0.4544,True
+Mutate Everything,me1|me2,m1261,1TTG,6895.0000,11,0.7942,True
+Mutate Everything,me1|me2,m1261,1U7S,1282.0000,26,0.3989,True
+Mutate Everything,me1|me2,m1261,1VII,4432.0000,8,0.8492,True
+Mutate Everything,me1|me2,m1261,1VQB,718.0000,20,0.3439,True
+Mutate Everything,me1|me2,m1261,1YCC,15591.0000,21,0.5776,True
+Mutate Everything,me1|me2,m1261,2AFG,3620.0000,54,0.7103,True
+Mutate Everything,me1|me2,m1261,2CI2,3444.0000,12,0.8308,True
+Mutate Everything,me1|me2,m1261,2H6X,16150.0000,9,0.4135,True
+Mutate Everything,me1|me2,m1261,2LZM,4045.0000,136,0.6782,True
+Mutate Everything,me1|me2,m1261,2OCJ,2005.0000,10,0.7778,True
+Mutate Everything,me1|me2,m1261,2RN2,16175.0000,27,0.3371,True
+Mutate Everything,me1|me2,m1261,2TMA,2644.0000,7,-0.1443,True
+Mutate Everything,me1|me2,m1261,2TS1,19014.0000,5,-0.3947,True
+Mutate Everything,me1|me2,m1261,2ZTA,135.0000,7,0.6786,True
+Mutate Everything,me1|me2,m1261,3GDL,4309.0000,11,0.6455,True
+Mutate Everything,me1|me2,m1261,3X3U,8221.0000,6,0.3905,True
+Mutate Everything,me1|me2,m1261,451C,12574.0000,24,0.2027,True
+Mutate Everything,me1|me2,m1261,4LYZ,5495.0000,18,0.5452,True
+Mutate Everything,me1|me2,m1261,4NC0,10276.0000,10,-0.6606,True
+Mutate Everything,me1|me2,m1261,5PTI,13367.0000,9,0.3894,True
 ThermoMPNN,tmpnn|tmpnnd,s571,1ADO,8562.0000,5,0.5333,False
 ThermoMPNN,tmpnn|tmpnnd,s571,1ARR,6864.0000,38,0.5401,False
 ThermoMPNN,tmpnn|tmpnnd,s571,1CTS,8043.0000,6,0.0290,False
@@ -2168,6 +2274,59 @@ ThermoMPNN,tmpnn|tmpnnd,ptmuld,2Q98,1688.0000,5,0.4333,True
 ThermoMPNN,tmpnn|tmpnnd,ptmuld,2RN2,16175.0000,15,0.7752,True
 ThermoMPNN,tmpnn|tmpnnd,ptmuld,2ZTA,135.0000,6,0.5429,True
 ThermoMPNN,tmpnn|tmpnnd,ptmuld,4LYZ,5495.0000,17,0.3119,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1ARR,6864.0000,11,-0.2879,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1AV1,579.0000,7,-0.8229,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1B26,21368.0000,7,0.6241,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1BNI,7906.0000,35,0.7190,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1BRF,7129.0000,8,0.4921,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1C9O,18519.0000,16,0.5451,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1CAH,11441.0000,8,-0.4206,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1CEY,12002.0000,15,0.4347,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1CFD,20711.0000,7,0.7976,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1CSP,19204.0000,31,0.7343,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1EY0,9198.0000,237,0.3636,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1FKJ,16732.0000,9,0.7056,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1FTG,9125.0000,7,0.5826,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1H7M,5468.0000,36,-0.4636,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1IGV,8486.0000,6,0.3524,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1JY0,3930.0000,6,0.2029,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1K5U,4033.0000,17,0.8309,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1LNI,7619.0000,32,0.7123,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1LRP,4616.0000,27,0.6757,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1LVE,13840.0000,9,0.0722,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1LZ1,5032.0000,6,-0.3086,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1MJC,18826.0000,8,0.3992,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1OH0,5686.0000,6,0.7143,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1OIA,10353.0000,5,-0.5301,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1OSI,17748.0000,6,0.2571,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1OTR,20200.0000,13,0.2418,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1PGA,124.0000,6,0.5238,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1QJP,2595.0000,7,0.3690,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1RN1,1863.0000,9,-0.1646,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1RTB,3110.0000,15,0.1990,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1SAK,581.0000,6,0.0667,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1SHF,10833.0000,9,0.5333,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1SHG,10179.0000,52,0.4694,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1TTG,6895.0000,11,0.7244,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1U7S,1282.0000,26,0.2647,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1VII,4432.0000,8,0.5317,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1VQB,718.0000,20,0.6351,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,1YCC,15591.0000,21,0.2860,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,2AFG,3620.0000,54,-0.0137,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,2CI2,3444.0000,12,0.7476,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,2H6X,16150.0000,9,-0.2673,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,2LZM,4045.0000,136,0.6063,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,2OCJ,2005.0000,10,0.7697,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,2RN2,16175.0000,27,0.5372,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,2TMA,2644.0000,7,-0.1443,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,2TS1,19014.0000,5,-0.2193,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,2ZTA,135.0000,7,0.8333,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,3GDL,4309.0000,11,0.4545,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,3X3U,8221.0000,6,0.6000,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,451C,12574.0000,24,-0.3666,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,4LYZ,5495.0000,18,0.6732,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,4NC0,10276.0000,10,-0.4141,True
+ThermoMPNN,tmpnn|tmpnnd,m1261,5PTI,13367.0000,9,0.3221,True
 SPURS,spurs|spursm,s571,1ADO,8562.0000,5,0.7000,False
 SPURS,spurs|spursm,s571,1ARR,6864.0000,38,0.6555,False
 SPURS,spurs|spursm,s571,1CTS,8043.0000,6,-0.6184,False
@@ -2891,6 +3050,59 @@ SPURS,spurs|spursm,ptmuld,2Q98,1688.0000,5,-0.2333,True
 SPURS,spurs|spursm,ptmuld,2RN2,16175.0000,15,0.8229,True
 SPURS,spurs|spursm,ptmuld,2ZTA,135.0000,6,0.3524,True
 SPURS,spurs|spursm,ptmuld,4LYZ,5495.0000,17,0.5424,True
+SPURS,spurs|spursm,m1261,1ARR,6864.0000,11,-0.1545,True
+SPURS,spurs|spursm,m1261,1AV1,579.0000,7,-0.8829,True
+SPURS,spurs|spursm,m1261,1B26,21368.0000,7,0.9178,True
+SPURS,spurs|spursm,m1261,1BNI,7906.0000,35,0.8178,True
+SPURS,spurs|spursm,m1261,1BRF,7129.0000,8,0.0079,True
+SPURS,spurs|spursm,m1261,1C9O,18519.0000,16,0.5471,True
+SPURS,spurs|spursm,m1261,1CAH,11441.0000,8,-0.5556,True
+SPURS,spurs|spursm,m1261,1CEY,12002.0000,15,0.6070,True
+SPURS,spurs|spursm,m1261,1CFD,20711.0000,7,0.8929,True
+SPURS,spurs|spursm,m1261,1CSP,19204.0000,31,0.7098,True
+SPURS,spurs|spursm,m1261,1EY0,9198.0000,237,0.4038,True
+SPURS,spurs|spursm,m1261,1FKJ,16732.0000,9,0.6889,True
+SPURS,spurs|spursm,m1261,1FTG,9125.0000,7,0.8469,True
+SPURS,spurs|spursm,m1261,1H7M,5468.0000,36,-0.1725,True
+SPURS,spurs|spursm,m1261,1IGV,8486.0000,6,0.5810,True
+SPURS,spurs|spursm,m1261,1JY0,3930.0000,6,0.2416,True
+SPURS,spurs|spursm,m1261,1K5U,4033.0000,17,0.3611,True
+SPURS,spurs|spursm,m1261,1LNI,7619.0000,32,0.3434,True
+SPURS,spurs|spursm,m1261,1LRP,4616.0000,27,0.6623,True
+SPURS,spurs|spursm,m1261,1LVE,13840.0000,9,0.3444,True
+SPURS,spurs|spursm,m1261,1LZ1,5032.0000,6,-0.2469,True
+SPURS,spurs|spursm,m1261,1MJC,18826.0000,8,0.5230,True
+SPURS,spurs|spursm,m1261,1OH0,5686.0000,6,0.5048,True
+SPURS,spurs|spursm,m1261,1OIA,10353.0000,5,-0.6156,True
+SPURS,spurs|spursm,m1261,1OSI,17748.0000,6,0.4476,True
+SPURS,spurs|spursm,m1261,1OTR,20200.0000,13,0.6282,True
+SPURS,spurs|spursm,m1261,1PGA,124.0000,6,0.3333,True
+SPURS,spurs|spursm,m1261,1QJP,2595.0000,7,0.2381,True
+SPURS,spurs|spursm,m1261,1RN1,1863.0000,9,0.3152,True
+SPURS,spurs|spursm,m1261,1RTB,3110.0000,15,0.3993,True
+SPURS,spurs|spursm,m1261,1SAK,581.0000,6,0.1619,True
+SPURS,spurs|spursm,m1261,1SHF,10833.0000,9,0.5222,True
+SPURS,spurs|spursm,m1261,1SHG,10179.0000,52,0.6029,True
+SPURS,spurs|spursm,m1261,1TTG,6895.0000,11,0.5315,True
+SPURS,spurs|spursm,m1261,1U7S,1282.0000,26,0.3454,True
+SPURS,spurs|spursm,m1261,1VII,4432.0000,8,0.7302,True
+SPURS,spurs|spursm,m1261,1VQB,718.0000,20,0.5965,True
+SPURS,spurs|spursm,m1261,1YCC,15591.0000,21,0.5290,True
+SPURS,spurs|spursm,m1261,2AFG,3620.0000,54,0.6138,True
+SPURS,spurs|spursm,m1261,2CI2,3444.0000,12,0.6763,True
+SPURS,spurs|spursm,m1261,2H6X,16150.0000,9,0.3573,True
+SPURS,spurs|spursm,m1261,2LZM,4045.0000,136,0.5001,True
+SPURS,spurs|spursm,m1261,2OCJ,2005.0000,10,0.7212,True
+SPURS,spurs|spursm,m1261,2RN2,16175.0000,27,0.4569,True
+SPURS,spurs|spursm,m1261,2TMA,2644.0000,7,-0.1443,True
+SPURS,spurs|spursm,m1261,2TS1,19014.0000,5,-0.1667,True
+SPURS,spurs|spursm,m1261,2ZTA,135.0000,7,0.7381,True
+SPURS,spurs|spursm,m1261,3GDL,4309.0000,11,0.6424,True
+SPURS,spurs|spursm,m1261,3X3U,8221.0000,6,0.5429,True
+SPURS,spurs|spursm,m1261,451C,12574.0000,24,-0.1872,True
+SPURS,spurs|spursm,m1261,4LYZ,5495.0000,18,0.7882,True
+SPURS,spurs|spursm,m1261,4NC0,10276.0000,10,-0.4707,True
+SPURS,spurs|spursm,m1261,5PTI,13367.0000,9,0.1597,True
 ProteinMPNN,pmpnn,s571,1ADO,8562.0000,5,-0.4333,False
 ProteinMPNN,pmpnn,s571,1ARR,6864.0000,38,0.2865,False
 ProteinMPNN,pmpnn,s571,1CTS,8043.0000,6,-0.3479,False
@@ -3614,6 +3826,59 @@ ProteinMPNN,pmpnn,ptmuld,2Q98,1688.0000,5,-0.3667,True
 ProteinMPNN,pmpnn,ptmuld,2RN2,16175.0000,15,0.5593,True
 ProteinMPNN,pmpnn,ptmuld,2ZTA,135.0000,6,0.6571,True
 ProteinMPNN,pmpnn,ptmuld,4LYZ,5495.0000,17,-0.0233,True
+ProteinMPNN,pmpnn,m1261,1ARR,6864.0000,11,-0.2576,True
+ProteinMPNN,pmpnn,m1261,1AV1,579.0000,7,-0.7988,True
+ProteinMPNN,pmpnn,m1261,1B26,21368.0000,7,0.9178,True
+ProteinMPNN,pmpnn,m1261,1BNI,7906.0000,35,0.5606,True
+ProteinMPNN,pmpnn,m1261,1BRF,7129.0000,8,0.5476,True
+ProteinMPNN,pmpnn,m1261,1C9O,18519.0000,16,0.0187,True
+ProteinMPNN,pmpnn,m1261,1CAH,11441.0000,8,-0.5476,True
+ProteinMPNN,pmpnn,m1261,1CEY,12002.0000,15,0.1992,True
+ProteinMPNN,pmpnn,m1261,1CFD,20711.0000,7,1.0000,True
+ProteinMPNN,pmpnn,m1261,1CSP,19204.0000,31,0.5937,True
+ProteinMPNN,pmpnn,m1261,1EY0,9198.0000,237,0.5526,True
+ProteinMPNN,pmpnn,m1261,1FKJ,16732.0000,9,0.7222,True
+ProteinMPNN,pmpnn,m1261,1FTG,9125.0000,7,0.9069,True
+ProteinMPNN,pmpnn,m1261,1H7M,5468.0000,36,-0.5928,True
+ProteinMPNN,pmpnn,m1261,1IGV,8486.0000,6,0.8857,True
+ProteinMPNN,pmpnn,m1261,1JY0,3930.0000,6,0.5798,True
+ProteinMPNN,pmpnn,m1261,1K5U,4033.0000,17,0.5760,True
+ProteinMPNN,pmpnn,m1261,1LNI,7619.0000,32,0.4234,True
+ProteinMPNN,pmpnn,m1261,1LRP,4616.0000,27,-0.0935,True
+ProteinMPNN,pmpnn,m1261,1LVE,13840.0000,9,0.2833,True
+ProteinMPNN,pmpnn,m1261,1LZ1,5032.0000,6,-0.7407,True
+ProteinMPNN,pmpnn,m1261,1MJC,18826.0000,8,0.2555,True
+ProteinMPNN,pmpnn,m1261,1OH0,5686.0000,6,0.2952,True
+ProteinMPNN,pmpnn,m1261,1OIA,10353.0000,5,0.6669,True
+ProteinMPNN,pmpnn,m1261,1OSI,17748.0000,6,0.4286,True
+ProteinMPNN,pmpnn,m1261,1OTR,20200.0000,13,0.4890,True
+ProteinMPNN,pmpnn,m1261,1PGA,124.0000,6,0.6381,True
+ProteinMPNN,pmpnn,m1261,1QJP,2595.0000,7,0.1667,True
+ProteinMPNN,pmpnn,m1261,1RN1,1863.0000,9,-0.0474,True
+ProteinMPNN,pmpnn,m1261,1RTB,3110.0000,15,0.9065,True
+ProteinMPNN,pmpnn,m1261,1SAK,581.0000,6,-0.0857,True
+ProteinMPNN,pmpnn,m1261,1SHF,10833.0000,9,0.7778,True
+ProteinMPNN,pmpnn,m1261,1SHG,10179.0000,52,0.5616,True
+ProteinMPNN,pmpnn,m1261,1TTG,6895.0000,11,0.7487,True
+ProteinMPNN,pmpnn,m1261,1U7S,1282.0000,26,0.3947,True
+ProteinMPNN,pmpnn,m1261,1VII,4432.0000,8,0.5238,True
+ProteinMPNN,pmpnn,m1261,1VQB,718.0000,20,0.5464,True
+ProteinMPNN,pmpnn,m1261,1YCC,15591.0000,21,0.5364,True
+ProteinMPNN,pmpnn,m1261,2AFG,3620.0000,54,0.5429,True
+ProteinMPNN,pmpnn,m1261,2CI2,3444.0000,12,0.6715,True
+ProteinMPNN,pmpnn,m1261,2H6X,16150.0000,9,0.8861,True
+ProteinMPNN,pmpnn,m1261,2LZM,4045.0000,136,0.5688,True
+ProteinMPNN,pmpnn,m1261,2OCJ,2005.0000,10,0.8869,True
+ProteinMPNN,pmpnn,m1261,2RN2,16175.0000,27,0.2918,True
+ProteinMPNN,pmpnn,m1261,2TMA,2644.0000,7,-0.1443,True
+ProteinMPNN,pmpnn,m1261,2TS1,19014.0000,5,0.8158,True
+ProteinMPNN,pmpnn,m1261,2ZTA,135.0000,7,0.9048,True
+ProteinMPNN,pmpnn,m1261,3GDL,4309.0000,11,0.7121,True
+ProteinMPNN,pmpnn,m1261,3X3U,8221.0000,6,-0.0286,True
+ProteinMPNN,pmpnn,m1261,451C,12574.0000,24,-0.0626,True
+ProteinMPNN,pmpnn,m1261,4LYZ,5495.0000,18,0.6925,True
+ProteinMPNN,pmpnn,m1261,4NC0,10276.0000,10,-0.0909,True
+ProteinMPNN,pmpnn,m1261,5PTI,13367.0000,9,0.1933,True
 ESM3-small-open,msrrel@0:wt|msrrel@0:comb,s571,1ADO,8562.0000,5,0.4000,False
 ESM3-small-open,msrrel@0:wt|msrrel@0:comb,s571,1ARR,6864.0000,38,0.3294,False
 ESM3-small-open,msrrel@0:wt|msrrel@0:comb,s571,1CTS,8043.0000,6,-0.2899,False
@@ -4337,6 +4602,59 @@ ESM3-small-open,msrrel@0:wt|msrrel@0:comb,ptmuld,2Q98,1688.0000,5,-0.3000,True
 ESM3-small-open,msrrel@0:wt|msrrel@0:comb,ptmuld,2RN2,16175.0000,15,0.2379,True
 ESM3-small-open,msrrel@0:wt|msrrel@0:comb,ptmuld,2ZTA,135.0000,6,-0.3143,True
 ESM3-small-open,msrrel@0:wt|msrrel@0:comb,ptmuld,4LYZ,5495.0000,17,0.2612,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1ARR,6864.0000,11,0.1727,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1AV1,579.0000,7,-0.8469,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1B26,21368.0000,7,0.6241,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1BNI,7906.0000,35,0.3969,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1BRF,7129.0000,8,0.7857,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1C9O,18519.0000,16,-0.0768,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1CAH,11441.0000,8,-0.4286,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1CEY,12002.0000,15,0.4043,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1CFD,20711.0000,7,0.0000,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1CSP,19204.0000,31,0.3781,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1EY0,9198.0000,237,0.5662,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1FKJ,16732.0000,9,0.5167,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1FTG,9125.0000,7,0.9190,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1H7M,5468.0000,36,-0.2326,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1IGV,8486.0000,6,0.7714,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1JY0,3930.0000,6,-0.1160,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1K5U,4033.0000,17,-0.2059,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1LNI,7619.0000,32,0.4263,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1LRP,4616.0000,27,0.7000,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1LVE,13840.0000,9,0.3333,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1LZ1,5032.0000,6,-0.7407,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1MJC,18826.0000,8,0.2275,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1OH0,5686.0000,6,-0.5429,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1OIA,10353.0000,5,-0.9747,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1OSI,17748.0000,6,-0.2571,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1OTR,20200.0000,13,-0.5165,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1PGA,124.0000,6,0.5429,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1QJP,2595.0000,7,-0.1071,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1RN1,1863.0000,9,-0.2092,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1RTB,3110.0000,15,0.5720,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1SAK,581.0000,6,0.5429,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1SHF,10833.0000,9,0.5500,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1SHG,10179.0000,52,0.4804,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1TTG,6895.0000,11,0.8018,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1U7S,1282.0000,26,0.4518,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1VII,4432.0000,8,0.2857,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1VQB,718.0000,20,0.3940,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,1YCC,15591.0000,21,0.5700,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,2AFG,3620.0000,54,0.7192,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,2CI2,3444.0000,12,0.6953,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,2H6X,16150.0000,9,0.7849,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,2LZM,4045.0000,136,0.2941,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,2OCJ,2005.0000,10,0.8788,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,2RN2,16175.0000,27,0.1747,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,2TMA,2644.0000,7,-0.1443,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,2TS1,19014.0000,5,0.5526,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,2ZTA,135.0000,7,0.3214,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,3GDL,4309.0000,11,0.5545,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,3X3U,8221.0000,6,0.2571,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,451C,12574.0000,24,0.0948,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,4LYZ,5495.0000,18,0.5390,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,4NC0,10276.0000,10,0.6727,True
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,m1261,5PTI,13367.0000,9,0.4958,True
 GeoDDG-3D,geoddg,s571,1ADO,8562.0000,5,-0.2000,False
 GeoDDG-3D,geoddg,s571,1ARR,6864.0000,38,0.7872,False
 GeoDDG-3D,geoddg,s571,1CTS,8043.0000,6,-0.0290,False
@@ -5060,6 +5378,58 @@ GeoDDG-3D,geoddg,ptmuld,2Q98,1688.0000,5,0.3000,True
 GeoDDG-3D,geoddg,ptmuld,2RN2,16175.0000,15,0.8336,True
 GeoDDG-3D,geoddg,ptmuld,2ZTA,135.0000,6,0.2000,True
 GeoDDG-3D,geoddg,ptmuld,4LYZ,5495.0000,17,0.5064,True
+GeoDDG-3D,geoddg,m1261,1ARR,6864.0000,11,0.3455,True
+GeoDDG-3D,geoddg,m1261,1AV1,579.0000,7,-0.8469,True
+GeoDDG-3D,geoddg,m1261,1B26,21368.0000,7,0.5507,True
+GeoDDG-3D,geoddg,m1261,1BNI,7906.0000,35,0.7695,True
+GeoDDG-3D,geoddg,m1261,1BRF,7129.0000,8,0.4048,True
+GeoDDG-3D,geoddg,m1261,1C9O,18519.0000,16,0.6554,True
+GeoDDG-3D,geoddg,m1261,1CAH,11441.0000,8,-0.1905,True
+GeoDDG-3D,geoddg,m1261,1CEY,12002.0000,15,0.4204,True
+GeoDDG-3D,geoddg,m1261,1CFD,20711.0000,7,1.0000,True
+GeoDDG-3D,geoddg,m1261,1CSP,19204.0000,31,0.7471,True
+GeoDDG-3D,geoddg,m1261,1EY0,9198.0000,237,0.3456,True
+GeoDDG-3D,geoddg,m1261,1FKJ,16732.0000,9,0.5833,True
+GeoDDG-3D,geoddg,m1261,1FTG,9125.0000,7,0.8829,True
+GeoDDG-3D,geoddg,m1261,1H7M,5468.0000,36,-0.9750,True
+GeoDDG-3D,geoddg,m1261,1IGV,8486.0000,6,0.7714,True
+GeoDDG-3D,geoddg,m1261,1JY0,3930.0000,6,0.7537,True
+GeoDDG-3D,geoddg,m1261,1K5U,4033.0000,17,0.7770,True
+GeoDDG-3D,geoddg,m1261,1LNI,7619.0000,32,0.4733,True
+GeoDDG-3D,geoddg,m1261,1LRP,4616.0000,27,0.7257,True
+GeoDDG-3D,geoddg,m1261,1LVE,13840.0000,9,0.3333,True
+GeoDDG-3D,geoddg,m1261,1LZ1,5032.0000,6,0.9258,True
+GeoDDG-3D,geoddg,m1261,1MJC,18826.0000,8,0.6467,True
+GeoDDG-3D,geoddg,m1261,1OH0,5686.0000,6,0.3143,True
+GeoDDG-3D,geoddg,m1261,1OIA,10353.0000,5,0.3591,True
+GeoDDG-3D,geoddg,m1261,1OSI,17748.0000,6,0.1429,True
+GeoDDG-3D,geoddg,m1261,1OTR,20200.0000,13,0.8187,True
+GeoDDG-3D,geoddg,m1261,1PGA,124.0000,6,0.4857,True
+GeoDDG-3D,geoddg,m1261,1QJP,2595.0000,7,0.7500,True
+GeoDDG-3D,geoddg,m1261,1RN1,1863.0000,9,0.6444,True
+GeoDDG-3D,geoddg,m1261,1RTB,3110.0000,15,0.4604,True
+GeoDDG-3D,geoddg,m1261,1SAK,581.0000,6,0.1429,True
+GeoDDG-3D,geoddg,m1261,1SHF,10833.0000,9,0.4500,True
+GeoDDG-3D,geoddg,m1261,1SHG,10179.0000,52,0.6309,True
+GeoDDG-3D,geoddg,m1261,1TTG,6895.0000,11,0.8200,True
+GeoDDG-3D,geoddg,m1261,1U7S,1282.0000,26,0.0410,True
+GeoDDG-3D,geoddg,m1261,1VII,4432.0000,8,0.7143,True
+GeoDDG-3D,geoddg,m1261,1VQB,718.0000,20,0.8195,True
+GeoDDG-3D,geoddg,m1261,1YCC,15591.0000,21,0.6638,True
+GeoDDG-3D,geoddg,m1261,2AFG,3620.0000,54,0.7788,True
+GeoDDG-3D,geoddg,m1261,2CI2,3444.0000,12,0.9449,True
+GeoDDG-3D,geoddg,m1261,2H6X,16150.0000,9,0.4473,True
+GeoDDG-3D,geoddg,m1261,2LZM,4045.0000,136,0.8259,True
+GeoDDG-3D,geoddg,m1261,2OCJ,2005.0000,10,0.8061,True
+GeoDDG-3D,geoddg,m1261,2RN2,16175.0000,27,0.4880,True
+GeoDDG-3D,geoddg,m1261,2TS1,19014.0000,5,-0.5000,True
+GeoDDG-3D,geoddg,m1261,2ZTA,135.0000,7,0.3929,True
+GeoDDG-3D,geoddg,m1261,3GDL,4309.0000,11,0.9000,True
+GeoDDG-3D,geoddg,m1261,3X3U,8221.0000,6,0.0857,True
+GeoDDG-3D,geoddg,m1261,451C,12574.0000,24,0.7855,True
+GeoDDG-3D,geoddg,m1261,4LYZ,5495.0000,18,0.3077,True
+GeoDDG-3D,geoddg,m1261,4NC0,10276.0000,10,0.2970,True
+GeoDDG-3D,geoddg,m1261,5PTI,13367.0000,9,0.2605,True
 Rosetta,rosetta,s571,1ADO,8562.0000,5,0.3000,False
 Rosetta,rosetta,s571,1ARR,6864.0000,38,0.3087,False
 Rosetta,rosetta,s571,1CTS,8043.0000,6,0.4638,False
@@ -5783,3 +6153,55 @@ Rosetta,rosetta,ptmuld,2Q98,1688.0000,5,-0.1333,True
 Rosetta,rosetta,ptmuld,2RN2,16175.0000,15,0.7168,True
 Rosetta,rosetta,ptmuld,2ZTA,135.0000,6,0.8476,True
 Rosetta,rosetta,ptmuld,4LYZ,5495.0000,17,0.4513,True
+Rosetta,rosetta,m1261,1ARR,6864.0000,11,-0.4121,True
+Rosetta,rosetta,m1261,1AV1,579.0000,7,-0.4625,True
+Rosetta,rosetta,m1261,1B26,21368.0000,7,0.6241,True
+Rosetta,rosetta,m1261,1BNI,7906.0000,35,0.2845,True
+Rosetta,rosetta,m1261,1BRF,7129.0000,8,0.4762,True
+Rosetta,rosetta,m1261,1C9O,18519.0000,16,0.6140,True
+Rosetta,rosetta,m1261,1CAH,11441.0000,8,-0.4762,True
+Rosetta,rosetta,m1261,1CEY,12002.0000,15,0.4860,True
+Rosetta,rosetta,m1261,1CFD,20711.0000,7,0.1905,True
+Rosetta,rosetta,m1261,1CSP,19204.0000,31,0.7338,True
+Rosetta,rosetta,m1261,1EY0,9198.0000,237,0.5433,True
+Rosetta,rosetta,m1261,1FKJ,16732.0000,9,0.8167,True
+Rosetta,rosetta,m1261,1FTG,9125.0000,7,0.8349,True
+Rosetta,rosetta,m1261,1H7M,5468.0000,36,0.3837,True
+Rosetta,rosetta,m1261,1IGV,8486.0000,6,0.1810,True
+Rosetta,rosetta,m1261,1JY0,3930.0000,6,0.6571,True
+Rosetta,rosetta,m1261,1K5U,4033.0000,17,0.9167,True
+Rosetta,rosetta,m1261,1LNI,7619.0000,32,0.4916,True
+Rosetta,rosetta,m1261,1LRP,4616.0000,27,0.3636,True
+Rosetta,rosetta,m1261,1LVE,13840.0000,9,0.3944,True
+Rosetta,rosetta,m1261,1LZ1,5032.0000,6,-0.7407,True
+Rosetta,rosetta,m1261,1MJC,18826.0000,8,0.4910,True
+Rosetta,rosetta,m1261,1OH0,5686.0000,6,0.6000,True
+Rosetta,rosetta,m1261,1OIA,10353.0000,5,0.3078,True
+Rosetta,rosetta,m1261,1OSI,17748.0000,6,0.7143,True
+Rosetta,rosetta,m1261,1OTR,20200.0000,13,0.6960,True
+Rosetta,rosetta,m1261,1PGA,124.0000,6,0.4857,True
+Rosetta,rosetta,m1261,1QJP,2595.0000,7,0.6310,True
+Rosetta,rosetta,m1261,1RN1,1863.0000,9,-0.0921,True
+Rosetta,rosetta,m1261,1RTB,3110.0000,15,0.3489,True
+Rosetta,rosetta,m1261,1SAK,581.0000,6,-0.2571,True
+Rosetta,rosetta,m1261,1SHF,10833.0000,9,0.2833,True
+Rosetta,rosetta,m1261,1SHG,10179.0000,52,0.5109,True
+Rosetta,rosetta,m1261,1TTG,6895.0000,11,0.7472,True
+Rosetta,rosetta,m1261,1U7S,1282.0000,26,0.4308,True
+Rosetta,rosetta,m1261,1VII,4432.0000,8,0.8333,True
+Rosetta,rosetta,m1261,1VQB,718.0000,20,0.7013,True
+Rosetta,rosetta,m1261,1YCC,15591.0000,21,0.5160,True
+Rosetta,rosetta,m1261,2AFG,3620.0000,54,0.6747,True
+Rosetta,rosetta,m1261,2CI2,3444.0000,12,0.6739,True
+Rosetta,rosetta,m1261,2H6X,16150.0000,9,0.3685,True
+Rosetta,rosetta,m1261,2LZM,4045.0000,136,0.7090,True
+Rosetta,rosetta,m1261,2OCJ,2005.0000,10,0.8263,True
+Rosetta,rosetta,m1261,2RN2,16175.0000,27,0.4995,True
+Rosetta,rosetta,m1261,2TS1,19014.0000,5,-0.3421,True
+Rosetta,rosetta,m1261,2ZTA,135.0000,7,0.7500,True
+Rosetta,rosetta,m1261,3GDL,4309.0000,11,0.6364,True
+Rosetta,rosetta,m1261,3X3U,8221.0000,6,0.8667,True
+Rosetta,rosetta,m1261,451C,12574.0000,24,-0.2545,True
+Rosetta,rosetta,m1261,4LYZ,5495.0000,18,0.7396,True
+Rosetta,rosetta,m1261,4NC0,10276.0000,10,0.0990,True
+Rosetta,rosetta,m1261,5PTI,13367.0000,9,0.1429,True

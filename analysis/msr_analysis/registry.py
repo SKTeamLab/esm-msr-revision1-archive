@@ -72,8 +72,8 @@ TSU_CAPPED = ['tsuboyama_capped_val', 'tsuboyama_capped_test']
 TSU_MEGA = ['tsuboyama_mega_val', 'tsuboyama_mega_test']
 TSU_SPLIT = 'capped'
 TSU = list(TSU_CAPPED)
-MAIN_BENCHMARK_DATASETS = EXT12 + ['domainome'] + TSU_CAPPED
-ALL_DATASETS = EXT12 + DMS3 + ['domainome'] + TSU_CAPPED
+MAIN_BENCHMARK_DATASETS = EXT13 + ['domainome'] + TSU_CAPPED
+ALL_DATASETS = EXT13 + DMS3 + ['domainome'] + TSU_CAPPED
 
 
 def tsu_datasets(split: str = 'capped') -> list[str]:
@@ -86,13 +86,13 @@ def tsu_datasets(split: str = 'capped') -> list[str]:
 
 
 def main_benchmark_datasets(split: str = 'capped') -> list[str]:
-    """Return the main non-DMS3 benchmark dataset list (``EXT12 + ['domainome'] + tsu_datasets(split)``)."""
-    return EXT12 + ['domainome'] + tsu_datasets(split)
+    """Return the main non-DMS3 benchmark dataset list (``EXT13 + ['domainome'] + tsu_datasets(split)``)."""
+    return EXT13 + ['domainome'] + tsu_datasets(split)
 
 
 def all_datasets(split: str = 'capped') -> list[str]:
     """Return the full benchmark dataset list (including ``DMS3``) for ``split`` ('capped' or 'mega')."""
-    return EXT12 + DMS3 + ['domainome'] + tsu_datasets(split)
+    return EXT13 + DMS3 + ['domainome'] + tsu_datasets(split)
 
 
 LABEL = MappingProxyType({

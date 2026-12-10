@@ -37,7 +37,7 @@ from msr_analysis.paths import (
     atomic_to_csv,
     results_dir,
 )
-from msr_analysis.registry import EXT12, LABEL, MODELS
+from msr_analysis.registry import EXT13, LABEL, MODELS
 from msr_analysis.stats import boot_domain_seeds, boot_pvalue, make_domain_seed_draws
 from msr_analysis.tables import numeric, num, read_table
 from . import base_parser, resolve_b
@@ -228,7 +228,7 @@ def run_20_split_construction() -> None:
 
     # 20b: Set-overlap heatmaps
     set_lbl = {
-        'train': 'Train', 'val': 'Validation', 'test': 'Test', 'ssym': 'Ssym', 'ptmul': 'PTMUL', 's461': 'S461',
+        'train': 'Train', 'val': 'Validation', 'test': 'Test', 'ssym': 'Ssym', 'ptmul': 'PTMUL', 'm1261': 'M1261', 's461': 'S461',
         'k2369': 'K2369', 'q3421': 'Q3421', 's571': 'S571', 's783': 'S783', 's2648': 'S2648', 's8754': 'S8754',
         'ProteinGym': 'ProteinGym*', 'Domainome': 'Domainome*', 'MGnify': 'MGnify*', 'Rocklin designs': 'Rocklin designs*',
     }
@@ -398,7 +398,7 @@ def build_supp_figure1(groups: dict[str, pd.DataFrame] | None = None) -> Path:
             groups = _groups_of_split(pairs, mem)
 
     set_lbl = {
-        'train': 'Train', 'val': 'Validation', 'test': 'Test', 'ssym': 'Ssym', 'ptmul': 'PTMUL', 's461': 'S461',
+        'train': 'Train', 'val': 'Validation', 'test': 'Test', 'ssym': 'Ssym', 'ptmul': 'PTMUL', 'm1261': 'M1261', 's461': 'S461',
         'k2369': 'K2369', 'q3421': 'Q3421', 's571': 'S571', 's783': 'S783', 's2648': 'S2648', 's8754': 'S8754',
         'ProteinGym': 'ProteinGym*', 'Domainome': 'Domainome*', 'MGnify': 'MGnify*', 'Rocklin designs': 'Rocklin designs*',
     }
@@ -1005,7 +1005,7 @@ def build_supp_table2() -> tuple[Path, Path, Path]:
     # --- Table 2b: Model x Benchmark leakage audit matrix (one canonical row per training inventory) ---
     model_rows = [
         ('ESM-MSR & capped retrains*', 'ESM-MSR (devel)'),
-        ('Zero-shot (ESM3-small-open / ProteinMPNN / ProSST)', 'ProteinMPNN'),
+        ('Zero-shot (ESM3 / ProteinMPNN / ProSST)', 'ProteinMPNN'),
         ('Rosetta (beta_nov16_cart)', 'Rosetta'),
         ('GeoDDG-3D', 'GeoDDG-3D'),
         ('ESM3ΔG', 'ESM3dG'),
@@ -1025,6 +1025,7 @@ def build_supp_table2() -> tuple[Path, Path, Path]:
         ('s8754', 'S8754'),
         ('s571', 'S571'),
         ('ptmul', 'PTMUL'),
+        ('m1261', 'M1261'),
         ('tsu_capped_val', 'Mega\nVal'),
         ('tsu_capped_test', 'Mega\nTest'),
         ('domainome', 'Domainome\n(unfilt.)'),

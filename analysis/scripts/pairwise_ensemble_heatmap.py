@@ -73,7 +73,7 @@ from msr_analysis.tobit import linked
 SEEDS = (1, 2, 3)
 
 MIN_N = 10
-EXT8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'ptmul']
+EXT8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'm1261', 'ptmul']
 
 DISPLAY_SHORT = {
     'ProSST': 'ProSST',
@@ -833,7 +833,7 @@ def compute_thermostability_benchmark(
             'y': sp['y'].to_numpy(dtype=np.float64)[use],
         }))
         for m, ns in zip(models, n_seeds_by_m):
-            arr = _extract_model_seeds(fr, m, singles_only=(ds != 'ptmul'), tobit_msr=False)[:, use]
+            arr = _extract_model_seeds(fr, m, singles_only=(ds not in ('ptmul', 'm1261')), tobit_msr=False)[:, use]
             if m in cal_all:
                 a, b = cal_all[m]
                 arr = a * arr + b
@@ -1310,7 +1310,7 @@ def main(argv: list[str] | None = None) -> int:
         ('a', 'Homology-Restricted MegaScale test (33 domains)', res_mega, set()),
         ('b', 'Held-out Domainome (436 domains)', res_dom, set()),
         ('c', 'Held-out ProteinGym (176 unseen assays)', res_pgym, {'ESM3ΔG'}),
-        ('d', 'External Thermostability pooled & deduped (8 sets, n=9,410)', res_thermo, {'GeoDDG-3D', 'ESM3ΔG'}),
+        ('d', f"External Thermostability pooled & deduped ({len(EXT8)} sets, n={res_thermo['n_variants']:,})", res_thermo, {'GeoDDG-3D', 'ESM3ΔG'}),
         ('e', 'Held-out MGnify (5,505 scaffolds)', res_mgnify, {'ESM3ΔG'}),
         ('f', 'Held-out Rocklin de novo designs (618 scaffolds)', res_rocklin, {'ESM3ΔG'}),
     ]
@@ -1454,7 +1454,7 @@ def main(argv: list[str] | None = None) -> int:
         elif p_ltr == 'c':
             extra = f"{res['n_assays']} unseen assays ({res['n_units']} unique (UniProt_ID, Selection Type) units, 5-category macro avg); joint category-stratified [unit x seed] bootstrap (B = {B:,}); Rosetta singles summed additively on multi-mutants; ESM3ΔG* has H 2% training overlap"
         elif p_ltr == 'd':
-            extra = f"8 main-text sets (Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL) pooled ({res['n_raw']:,} rows) and deduplicated by unique (structure, mutation) id to n = {res['n_variants']:,} unique mutations across {res['n_units']} protein clusters (averaging replicate y and predictions; deployed singles/multi views); joint [cluster x seed] bootstrap (B = {B:,}); GeoDDG-3D* (50-100% mutation overlap) and ESM3ΔG* (0.7-11% overlap) flagged with asterisks"
+            extra = f"9 main-text sets (Ssym, S461, K2369, S783, S2648, Q3421, S8754, M1261, PTMUL) pooled ({res['n_raw']:,} rows) and deduplicated by unique (structure, mutation) id to n = {res['n_variants']:,} unique mutations across {res['n_units']} protein clusters (averaging replicate y and predictions; deployed singles/multi views); joint [cluster x seed] bootstrap (B = {B:,}); GeoDDG-3D* (50-100% mutation overlap) and ESM3ΔG* (0.7-11% overlap) flagged with asterisks"
         elif p_ltr == 'e':
             extra = f"{res['n_units']:,} held-out MGnify scaffolds with >= 10 uncensored variants (n = {res['n_variants']:,} variants; four-part homology filter; ESM-MSR & ESM-MSR sigma = 0.5 Tobit-linked); joint [scaffold x seed] bootstrap (B = {B:,}); Mutate Everything and Rosetta not evaluated on MGnify; ESM3ΔG* flagged for direct training-source overlap"
         elif p_ltr == 'f':

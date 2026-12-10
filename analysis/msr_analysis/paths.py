@@ -187,6 +187,7 @@ RUNNER_FOLDER = {
     'tsuboyama_hyperopt_val': 'hyperopt_splits-val',
     'tsuboyama_hyperopt_test': 'hyperopt_splits-test',
     'ptmul': 'PTMUL',
+    'm1261': 'm1261',
 }
 FOLDER_TO_DATASET = {
     **{v: k for k, v in RUNNER_FOLDER.items()},

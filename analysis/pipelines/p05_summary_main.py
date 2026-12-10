@@ -57,10 +57,10 @@ INFERRED_MODEL = {
     'Rosetta': 'Rosetta',
 }
 MIN_COVERAGE = 0.8
-EXCLUDE_THERMO = {'s571', 'ptmuld'}
+EXCLUDE_THERMO = {'s571', 'ptmuld', 'ptmul'}
 THERMO_NOTE = (
     'Seeds 1-3 averaged for the retrained models (seeds resampled with the draws); 95% mutation-level bootstrap. '
-    'Singles models on the single-mutant sets, models trained with doubles on PTMUL (ThermoMPNN additive; Rosetta Cartesian ddG throughout). '
+    'Singles models on the single-mutant sets, models trained with doubles on PTMUL and M1261 (ThermoMPNN additive; Rosetta Cartesian ddG throughout). '
     'Hollow markers: singles models (ProSST WT-view, ESM3-small-open Masked singles, ESM-MSR WT-view, Mutate Everything Stage 1, ThermoMPNN, SPURS single); '
     'filled: multi-mutant models (ProSST Dual-view, ESM3-small-open Indep. masking, ESM-MSR Dual-view, Mutate Everything Stage 2, SPURS-multi) and models with one version (ProteinMPNN uses N decoding orders for N mutations across 3 stochastic decoding-order replicate seeds). '
     'SPURS is the retrain with the trained adapter. Sets ordered by the performance of ESM-MSR (mean of seeds 1-3), highest first. '
@@ -226,7 +226,12 @@ def _overlap_short_labels() -> dict[tuple[str, str], str]:
             code, col = sup_to_col[sup]
             pct = 100.0 * float(getattr(r, col)) / n_val
             pct_str = f'{pct:.0f}%' if pct >= 0.95 else f'{pct:.1f}%'
-            out[(str(r.dataset), disp_m)] = f'{code} {pct_str}'
+            lbl = f'{code} {pct_str}'
+            if code in ('M', 'm') and hasattr(r, 'P'):
+                pct_p = 100.0 * float(getattr(r, 'P')) / n_val
+                if pct_p >= 10.0:
+                    lbl = f'{lbl}, P {pct_p:.0f}%'
+            out[(str(r.dataset), disp_m)] = lbl
     # Map panel b group names for ESM3ΔG (x0 = MGnify Pooled, x1 = Rocklin Pooled)
     out[('x0', 'ESM3ΔG')] = 'train src'
     out[('x1', 'ESM3ΔG')] = 'train src'
@@ -422,7 +427,7 @@ def _draw_thermo(ax, th: dict, ylim=None) -> list:
                             if isinstance(rk, pd.DataFrame):
                                 rk = rk.iloc[0]
                             ref_lo = min(ref_lo, float(rk['lo']))
-                        if d == 'ptmul' and 'SPURS' in sub_d.index:
+                        if d in ('ptmul', 'm1261') and 'SPURS' in sub_d.index:
                             rsp = sub_d.loc['SPURS']
                             if isinstance(rsp, pd.DataFrame):
                                 rsp = rsp.iloc[0]
@@ -938,8 +943,8 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
             lbl_ds = LABEL.get(ds, ds)
             p_v = float(iut3a.get(lbl_ds, np.nan))
             if np.isfinite(p_v) and p_v < 0.05:
-                y_pos = 0.955 if ds == 'ptmul' else (th['ymin'] + 0.032)
-                va_pos = 'top' if ds == 'ptmul' else 'bottom'
+                y_pos = 0.955 if ds in ('ptmul', 'm1261') else (th['ymin'] + 0.032)
+                va_pos = 'top' if ds in ('ptmul', 'm1261') else 'bottom'
                 axa.text(
                     i_ds, y_pos, rf'$p_{{\mathrm{{IUT}}}}{_fmt_piut_3(p_v)}$',
                     ha='center', va=va_pos, fontsize=12.4, fontweight='semibold', color='#111111',
@@ -1197,15 +1202,15 @@ def run_thermostability_pvalues(D_th: pd.DataFrame, B: int, workers: int = 4) ->
             )
     atomic_write_text(out / 'thermostability_sets_pvalues.md', '\n'.join(lines) + '\n')
 
-    # PTMUL / PTMUL-D Dual-view vs WT head paired test
+    # PTMUL / PTMUL-D / M1261 Dual-view vs WT head paired test
     S_all = pd.read_csv(results_dir('thermostability', create=False) / 'thermostability_rho.csv')
     _HEAD_FR.clear()
-    for ds in ('ptmul', 'ptmuld'):
+    for ds in ('ptmul', 'ptmuld', 'm1261'):
         fr = fresh_frames(S_all[S_all['dataset'] == ds])[ds]
         _HEAD_FR[ds] = Frame(ds, fr.spine, {'comb': fr.preds['msrp0:comb'], 'wt': fr.preds['msrp0:wt']})
     h_jobs = [
         (ds, kind, min(CHUNK, B - i * CHUNK), 7300 + i)
-        for ds in ('ptmul', 'ptmuld') for kind in ('mutation', 'protein') for i in range(int(np.ceil(B / CHUNK)))
+        for ds in ('ptmul', 'ptmuld', 'm1261') for kind in ('mutation', 'protein') for i in range(int(np.ceil(B / CHUNK)))
     ]
     with mp.get_context('fork').Pool(workers) as pool:
         h_res = pool.map(_head_worker, h_jobs, chunksize=1)
@@ -1216,7 +1221,7 @@ def run_thermostability_pvalues(D_th: pd.DataFrame, B: int, workers: int = 4) ->
             h_reps.setdefault((ds, kind, m), []).append(v)
         h_pts[ds] = pt
     h_rows = []
-    for ds in ('ptmul', 'ptmuld'):
+    for ds in ('ptmul', 'ptmuld', 'm1261'):
         for kind in ('mutation', 'protein'):
             d = np.concatenate(h_reps[(ds, kind, 'comb')]) - np.concatenate(h_reps[(ds, kind, 'wt')])
             d = d[np.isfinite(d)]
@@ -1238,7 +1243,7 @@ def run_thermostability_pvalues(D_th: pd.DataFrame, B: int, workers: int = 4) ->
 # ----------------------------------------------------------------------------------------------
 def run_esm_msr_vs_esm3dg(B: int) -> pd.DataFrame:
     out = out_dir('esm_msr_vs_esm3dg')
-    thermo_sets = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 's571', 'ptmul', 'ptmuld']
+    thermo_sets = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 's571', 'ptmul', 'ptmuld', 'm1261']
     leak_df = pd.read_csv(REFERENCE / 'leak_audit_matrix.csv')
     leak = dict(zip(leak_df.loc[leak_df['model'] == 'ESM3dG', 'dataset'], leak_df.loc[leak_df['model'] == 'ESM3dG', 'code'].fillna('')))
 

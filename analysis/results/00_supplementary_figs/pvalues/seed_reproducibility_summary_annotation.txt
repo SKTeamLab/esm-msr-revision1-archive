@@ -7,7 +7,7 @@ Purpose:
   main-text benchmarks.
 
 Summary Across Benchmarks:
-  - ESM-MSR                     : median seed_sd = 0.00497, median pairwise se_boot = 0.02490, median ratio (seed_sd / se_boot) = 0.228 (n = 31 benchmark-metric cells)
+  - ESM-MSR                     : median seed_sd = 0.00544, median pairwise se_boot = 0.02556, median ratio (seed_sd / se_boot) = 0.239 (n = 32 benchmark-metric cells)
   - ESM-MSR (σ=0.25)            : median seed_sd = 0.00107, median pairwise se_boot = 0.00425, median ratio (seed_sd / se_boot) = 0.274 (n = 5 benchmark-metric cells)
   - ESM-MSR (σ=0.5)             : median seed_sd = 0.00172, median pairwise se_boot = 0.00632, median ratio (seed_sd / se_boot) = 0.271 (n = 8 benchmark-metric cells)
   - ESM-MSR (σ=0.75)            : median seed_sd = 0.00204, median pairwise se_boot = 0.01281, median ratio (seed_sd / se_boot) = 0.206 (n = 5 benchmark-metric cells)
@@ -15,16 +15,16 @@ Summary Across Benchmarks:
   - ESM-MSR WT-view             : median seed_sd = 0.00955, median pairwise se_boot = 0.04589, median ratio (seed_sd / se_boot) = 0.246 (n = 53 benchmark-metric cells)
   - ESM-MSR ctx ctrl            : median seed_sd = 0.00543, median pairwise se_boot = 0.03116, median ratio (seed_sd / se_boot) = 0.170 (n = 10 benchmark-metric cells)
   - ESM-MSR σ = 0.5 WT-view     : median seed_sd = 0.00311, median pairwise se_boot = 0.02313, median ratio (seed_sd / se_boot) = 0.223 (n = 48 benchmark-metric cells)
-  - ESM-MSR σ=0.5               : median seed_sd = 0.02581, median pairwise se_boot = 0.09369, median ratio (seed_sd / se_boot) = 0.242 (n = 10 benchmark-metric cells)
+  - ESM-MSR σ=0.5               : median seed_sd = 0.02581, median pairwise se_boot = 0.09357, median ratio (seed_sd / se_boot) = 0.241 (n = 10 benchmark-metric cells)
   - Mutate Everything Stage 1   : median seed_sd = 0.01921, median pairwise se_boot = 0.03320, median ratio (seed_sd / se_boot) = 0.729 (n = 48 benchmark-metric cells)
   - Mutate Everything Stage 2   : median seed_sd = 0.03624, median pairwise se_boot = 0.09021, median ratio (seed_sd / se_boot) = 0.404 (n = 10 benchmark-metric cells)
-  - MutateEverything            : median seed_sd = 0.00746, median pairwise se_boot = 0.02016, median ratio (seed_sd / se_boot) = 0.539 (n = 26 benchmark-metric cells)
-  - ProteinMPNN                 : median seed_sd = 0.00192, median pairwise se_boot = 0.04050, median ratio (seed_sd / se_boot) = 0.054 (n = 36 benchmark-metric cells)
+  - MutateEverything            : median seed_sd = 0.00763, median pairwise se_boot = 0.02060, median ratio (seed_sd / se_boot) = 0.548 (n = 27 benchmark-metric cells)
+  - ProteinMPNN                 : median seed_sd = 0.00198, median pairwise se_boot = 0.03913, median ratio (seed_sd / se_boot) = 0.054 (n = 37 benchmark-metric cells)
   - ProteinMPNN One-shot        : median seed_sd = 0.00400, median pairwise se_boot = 0.03383, median ratio (seed_sd / se_boot) = 0.150 (n = 48 benchmark-metric cells)
-  - Rosetta                     : median seed_sd = 0.00868, median pairwise se_boot = 0.04576, median ratio (seed_sd / se_boot) = 0.171 (n = 66 benchmark-metric cells)
-  - SPURS                       : median seed_sd = 0.01105, median pairwise se_boot = 0.02390, median ratio (seed_sd / se_boot) = 0.502 (n = 74 benchmark-metric cells)
+  - Rosetta                     : median seed_sd = 0.00809, median pairwise se_boot = 0.04414, median ratio (seed_sd / se_boot) = 0.168 (n = 67 benchmark-metric cells)
+  - SPURS                       : median seed_sd = 0.01125, median pairwise se_boot = 0.02280, median ratio (seed_sd / se_boot) = 0.506 (n = 75 benchmark-metric cells)
   - SPURS-multi                 : median seed_sd = 0.02667, median pairwise se_boot = 0.08865, median ratio (seed_sd / se_boot) = 0.310 (n = 10 benchmark-metric cells)
-  - ThermoMPNN                  : median seed_sd = 0.00921, median pairwise se_boot = 0.02570, median ratio (seed_sd / se_boot) = 0.325 (n = 74 benchmark-metric cells)
+  - ThermoMPNN                  : median seed_sd = 0.00928, median pairwise se_boot = 0.02556, median ratio (seed_sd / se_boot) = 0.340 (n = 75 benchmark-metric cells)
   - ThermoMPNN-D                : median seed_sd = 0.04637, median pairwise se_boot = 0.08556, median ratio (seed_sd / se_boot) = 0.451 (n = 10 benchmark-metric cells)
 
 Interpretation:

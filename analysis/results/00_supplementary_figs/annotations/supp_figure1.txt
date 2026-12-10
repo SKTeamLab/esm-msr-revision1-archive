@@ -1,0 +1,6 @@
+Supplementary Figure 1 — Homology-Restricted MegaScale split construction and four-criterion global homology bounds
+===================================================================================================================
+
+a, b. Pairwise maximum sequence identity (MMseqs2, shorter-chain normalized; rule ≤ 0.40) and structural similarity (Foldseek TM-score, shorter-chain normalized; rule ≤ 0.70) across the Train/Validation/Test splits, external thermostability sets, and held-out benchmarks.
+* Reduced, held-out benchmark sets after removing homologs to Train under the four-part rule: ProteinGym* (176/217 assays; 2,367,688/2,465,767 variants), Domainome* (436/522 domains; 451,569/540,265 variants), MGnify* (152,680/180,367 scaffolds; 612,406/705,864 scored variants), and Rocklin designs* (742/1,000 designs; 109,581/149,119 scored variants).
+c, d. Best cross-set partner for every domain in the Homology-Restricted split (val → train, test → train, and train/val → external); every domain lies strictly inside all four global homology thresholds (MMseqs2 E-value > 10⁻³, identity ≤ 0.40, Foldseek E-value > 10⁻³, and TM-score ≤ 0.70).
