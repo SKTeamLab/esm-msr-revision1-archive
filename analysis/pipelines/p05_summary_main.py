@@ -330,7 +330,7 @@ def _draw_pg_left(
             lo_ci, hi_ci = pg['cis'].get((g, m), (y_pt, y_pt))
             if g in ('MegaScale', 'x0'):
                 y_txt, va_txt = (hi_ci if np.isfinite(hi_ci) else y_pt) + 0.026, 'bottom'
-                x_txt = x_pt - (0.04 if g == 'x0' else 0.0)
+                x_txt = x_pt - (0.09 if g == 'x0' else 0.0)
             else:
                 y_txt, va_txt = (lo_ci if np.isfinite(lo_ci) else y_pt) - 0.030, 'top'
                 x_txt = x_pt
@@ -346,7 +346,11 @@ def _draw_pg_left(
     ]
     if pg.get('rings'):
         hs.append(Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.1, ls='none', label='training overlap (ESM3ΔG)'))
-    hs += style.version_handles()
+    grey_v = '#555555'
+    hs += [
+        Line2D([0], [0], marker='s', ms=6.8, mfc=grey_v, mec=grey_v, ls='none', label='filled: singles + multi models'),
+        Line2D([0], [0], marker='s', ms=6.8 * style.HOLLOW_SIZE, mfc='white', mec=grey_v, mew=style.HOLLOW_MEW, ls='none', label='hollow: singles / additive only'),
+    ]
     ax.legend(
         handles=hs, loc=leg_loc, bbox_to_anchor=leg_anchor, ncol=ncol_leg, fontsize=leg_fs,
         frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.60, handletextpad=0.22, borderpad=0.30, labelspacing=0.26,
@@ -1018,7 +1022,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
 
     _draw_pg_left(
         axb, pg_main, ylim=(0.04, 1.16),
-        leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=2, leg_fs=11.0,
+        leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=2, leg_fs=10.5,
     )
     axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
     # Compact p_IUT (< 0.05) callouts on Panel b benchmarks where ESM-MSR beats all clean comparators simultaneously
@@ -1074,6 +1078,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
         mark_leaks=True, stats_without_leaks=True, compact=False,
         p_stars=True, two_line_headers=True, short_sigma_ticks=True,
         show_medians=False, bracket_uniform_stars=True,
+        include_zero=False,
     )
     import sys as _sys
     from pathlib import Path as _Path
@@ -1122,7 +1127,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
         t.set_fontsize(14.5 if '↔' in t.get_text() else 13.8)
     if axd.get_legend() is not None:
         for t in axd.get_legend().get_texts():
-            t.set_fontsize(13.2)
+            t.set_fontsize(11.4)
 
     fig3.canvas.draw()
     for ax_x, lt, dx, dy in (

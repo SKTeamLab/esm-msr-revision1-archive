@@ -3,12 +3,12 @@ Statistical Annotation: figure3d_pareto_pvalues.csv
 Figure / Panel: Main-Text Figure 3, Panel d (External Thermostability EXT8 pooled vs Non-Stability ProteinGym 4-category macro 2D Pareto frontier: single models + 50/50 2-way ensembles).
 
 Axes & Metrics Tested:
-  - External_Thermo_EXT8_pooled: pooled Spearman's rho across all 9 external thermostability benchmarks (n = 9,974 variants across 413 homology clusters; per-model predictions standardized by MegaScale validation SD before 2-way ensembling).
+  - External_Thermo_EXT8_pooled: pooled Spearman's rho across all 9 external thermostability benchmarks (n = 10,123 variants across 444 homology clusters; per-model predictions standardized by MegaScale validation SD before 2-way ensembling).
   - NonStab_PGym_4cat_macro: equal 4-category macro-average of held-out non-stability ProteinGym categories (Expression, Activity, Binding, Organismal fitness; 139 assays across 125 unique (UniProt_ID, category) units).
 
 Statistical Test & Resampling Procedure:
   Exact paired nonparametric cluster x independent-architecture training-seed bootstrap (B = 1,000, from `pareto_thermo_vs_nonstab_bundle_valsd_prosst_wt_B1000.pkl`):
-    - On External_Thermo_EXT8_pooled: 413 protein clusters resampled identically across all models and ensembles.
+    - On External_Thermo_EXT8_pooled: 444 protein clusters resampled identically across all models and ensembles.
     - On NonStab_PGym_4cat_macro: 125 category-stratified (UniProt_ID, category) units resampled identically across all models and ensembles.
     - Multi-seed models draw independent per-architecture seed weights; both Holm-Bonferroni (`p_*_holm`) and standard Bonferroni (`p_*_bonf`) adjusted p-values plus separate cross-seed SD (`seed_sd_msr`, `seed_sd_comparator`) are reported.
 

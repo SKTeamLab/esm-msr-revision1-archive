@@ -83,10 +83,12 @@ from _pareto_view_companions import (
 from pairwise_ensemble_heatmap import (
     ALL11_MODELS,
     EXT8,
+    MULTI_THERMO_SETS,
     SEEDS,
     _extract_model_seeds,
     _safe_rho,
     _weighted_spearman_fast,
+    canonical_thermo_id,
 )
 
 # 9 clean canonical models (thermostability-leaked GeoDDG-3D, ESM3ΔG, ESMtherm, IFUM, DDGemb, DDMut excluded)
@@ -249,13 +251,13 @@ def compute_clean_thermostability(
         sp = fr.spine
         use = sp['use'].to_numpy() & np.isfinite(sp['y'].to_numpy(dtype=np.float64))
         meta_parts.append(pd.DataFrame({
-            'id': sp['id'].astype(str).to_numpy()[use],
+            'id': canonical_thermo_id(sp['code'].to_numpy()[use], sp['mut'].to_numpy()[use]),
             'cluster': sp['cluster'].astype(str).to_numpy()[use],
             'n_mut': sp['n_mut'].to_numpy()[use],
             'y': sp['y'].to_numpy(dtype=np.float64)[use],
         }))
         for m, ns in zip(CLEAN9_MODELS, n_seeds_by_m):
-            arr = _extract_model_seeds(fr, m, singles_only=(ds not in ('ptmul', 'm1261')), tobit_msr=False)[:, use]
+            arr = _extract_model_seeds(fr, m, singles_only=(ds not in MULTI_THERMO_SETS), tobit_msr=False)[:, use]
             if m in cal_all:
                 a, b = cal_all[m]
                 arr = a * arr + b
@@ -263,7 +265,7 @@ def compute_clean_thermostability(
                 seed_parts[(m, s)].append(arr[s])
         for nm in EXTRA_ESM3_SINGLES:
             d = load_model_on_frame(fr, ds, nm)
-            key = 'wt' if ds not in ('ptmul', 'm1261') else 'dep'
+            key = 'wt' if ds not in MULTI_THERMO_SETS else 'dep'
             v = d[key][0][use] if key in d else np.full(int(use.sum()), np.nan, dtype=np.float64)
             extra_parts[nm].append(v)
 
@@ -1649,9 +1651,12 @@ def compute_continuous_2way_curves(
         fr = frames[ds]
         sp = fr.spine
         use = sp['use'].to_numpy() & np.isfinite(sp['y'].to_numpy(dtype=np.float64))
-        meta_parts.append(pd.DataFrame({'id': sp['id'].astype(str).to_numpy()[use], 'y': sp['y'].to_numpy(dtype=np.float64)[use]}))
+        meta_parts.append(pd.DataFrame({
+            'id': canonical_thermo_id(sp['code'].to_numpy()[use], sp['mut'].to_numpy()[use]),
+            'y': sp['y'].to_numpy(dtype=np.float64)[use],
+        }))
         for m, ns in zip(models, n_seeds):
-            arr = _extract_model_seeds(fr, m, singles_only=(ds not in ('ptmul', 'm1261')), tobit_msr=False)[:, use]
+            arr = _extract_model_seeds(fr, m, singles_only=(ds not in MULTI_THERMO_SETS), tobit_msr=False)[:, use]
             a, b = cal_a[m]
             arr = a * arr + b
             for s in range(ns):
@@ -1874,7 +1879,7 @@ def compute_additive_and_dual_singles(*, workers: int = 8, refresh: bool = False
             sp = fr.spine
             use = sp['use'].to_numpy() & np.isfinite(sp['y'].to_numpy(dtype=np.float64))
             arr = np.asarray(extract_fn(fr, ds), dtype=np.float64)[:, use]
-            d = {'id': sp['id'].astype(str).to_numpy()[use], 'y': sp['y'].to_numpy(dtype=np.float64)[use]}
+            d = {'id': canonical_thermo_id(sp['code'].to_numpy()[use], sp['mut'].to_numpy()[use]), 'y': sp['y'].to_numpy(dtype=np.float64)[use]}
             for s in range(arr.shape[0]):
                 d[f's{s}'] = arr[s]
             parts.append(pd.DataFrame(d))
@@ -1885,10 +1890,10 @@ def compute_additive_and_dual_singles(*, workers: int = 8, refresh: bool = False
         y = ded['y'].to_numpy(dtype=np.float64)
         return float(np.mean([_safe_rho(ded[f's{s}'].to_numpy(dtype=np.float64), y, min_n=5) for s in range(ns)]))
 
-    prosst_dual_thermo = _ext8_rho(lambda fr, ds: fr.preds['prosst:comb'] if ds == 'ptmul' else fr.preds['prosst'])
+    prosst_dual_thermo = _ext8_rho(lambda fr, ds: fr.preds.get('prosst:comb', fr.preds['prosst']) if ds in MULTI_THERMO_SETS else fr.preds['prosst'])
     ext_add_fns = {
         'ProSST':           lambda fr, ds: fr.preds['prosst'],
-        'ProteinMPNN':      lambda fr, ds: fr.preds['pmpnn+'] if ds == 'ptmul' else fr.preds['pmpnn'],
+        'ProteinMPNN':      lambda fr, ds: fr.preds.get('pmpnn+', fr.preds['pmpnn']) if ds in MULTI_THERMO_SETS else fr.preds['pmpnn'],
         'ESM3-small-open':  lambda fr, ds: fr.preds['msrrel@0:wt'],
         ESM3_L_NAME:        lambda fr, ds: load_model_on_frame(fr, ds, ESM3_L_NAME)['wt'],
         MSR_S0_NAME:        lambda fr, ds: load_model_on_frame(fr, ds, MSR_S0_NAME)['wt'],
@@ -1897,7 +1902,7 @@ def compute_additive_and_dual_singles(*, workers: int = 8, refresh: bool = False
         'MutateEverything': lambda fr, ds: fr.preds['me1'],
         'ThermoMPNN':       lambda fr, ds: fr.preds['tmpnn'],
         'SPURS':            lambda fr, ds: fr.preds['spurs'],
-        'Rosetta':          lambda fr, ds: fr.preds['rosetta+'] if ds == 'ptmul' else fr.preds['rosetta'],
+        'Rosetta':          lambda fr, ds: fr.preds.get('rosetta+', fr.preds['rosetta']) if ds in MULTI_THERMO_SETS else fr.preds['rosetta'],
     }
     thermo_add = {m: _ext8_rho(fn) for m, fn in ext_add_fns.items()}
 
@@ -2194,7 +2199,7 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
             'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.556, 0.419), 'right', 'top', 'bold', '#333333'),
             'ESM-MSR': ('ESM-MSR', (0.659, 0.412), 'left', 'top', 'bold', '#000000'),
             'MutateEverything': ('Mutate Everything', (0.654, 0.377), 'left', 'center', 'semibold', _fig3d_lbl_color('MutateEverything')),
-            'SPURS': ('SPURS', (0.570, 0.378), 'right', 'center', 'semibold', _fig3d_lbl_color('SPURS')),
+            'SPURS': ('SPURS', (0.552, 0.378), 'right', 'center', 'semibold', _fig3d_lbl_color('SPURS')),
             'ThermoMPNN': ('ThermoMPNN', (0.610, 0.347), 'left', 'top', 'semibold', _fig3d_lbl_color('ThermoMPNN')),
             'ProteinMPNN': ('ProteinMPNN', (0.472, 0.356), 'left', 'center', 'semibold', _fig3d_lbl_color('ProteinMPNN')),
             'Rosetta': ('Rosetta', (0.600, 0.305), 'left', 'center', 'semibold', _fig3d_lbl_color('Rosetta')),
@@ -2208,7 +2213,7 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
             'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.568, 0.415), 'center', 'top', 'bold', '#333333'),
             'ESM-MSR': ('ESM-MSR', (0.660, 0.410), 'left', 'top', 'bold', '#000000'),
             'MutateEverything': ('Mutate Everything', (0.654, 0.377), 'left', 'center', 'semibold', _fig3d_lbl_color('MutateEverything')),
-            'SPURS': ('SPURS', (0.570, 0.378), 'right', 'center', 'semibold', _fig3d_lbl_color('SPURS')),
+            'SPURS': ('SPURS', (0.552, 0.378), 'right', 'center', 'semibold', _fig3d_lbl_color('SPURS')),
             'ThermoMPNN': ('ThermoMPNN', (0.610, 0.347), 'left', 'top', 'semibold', _fig3d_lbl_color('ThermoMPNN')),
             'ProteinMPNN': ('ProteinMPNN', (0.472, 0.356), 'left', 'center', 'semibold', _fig3d_lbl_color('ProteinMPNN')),
             'Rosetta': ('Rosetta', (0.600, 0.305), 'left', 'center', 'semibold', _fig3d_lbl_color('Rosetta')),
@@ -2231,25 +2236,26 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         Line2D([0], [0], color=COL_NO_MSA, lw=2.0, ls='-', label='2-way Pareto (no MSA; w ∈ [0,1])'),
         Line2D([0], [0], color=COL_MSA, lw=2.0, ls='-', label='2-way Pareto (MSA; w ∈ [0,1])'),
         Line2D([0], [0], color='#444444', lw=1.15, ls='--', alpha=0.72, label=f'Single-model Pareto ({len(pf_s)}/{len(c9_df)})'),
-        Line2D([0], [0], marker='s', color='none', markerfacecolor='white', markeredgecolor='#444444', markeredgewidth=1.5, markersize=6.8, label='Hollow: additive (WT / singles)'),
         Line2D([0], [0], marker='D', color='none', markerfacecolor='#c0392b', markeredgecolor='#222222', markeredgewidth=0.85, markersize=6.8, label='50/50 anchor, no MSA (95% CI)'),
         Line2D([0], [0], marker='D', color='none', markerfacecolor='#239b56', markeredgecolor='#222222', markeredgewidth=0.85, markersize=6.8, label='50/50 anchor, MSA (95% CI)'),
         Line2D([0], [0], marker='D', color='none', markerfacecolor='#8e7fa3', markeredgecolor='none', markersize=5.4, alpha=0.52, label=f'Other 50/50 pair ({len(pair_df) - len(cont_pf_keys)}/{len(pair_df)})'),
-        Line2D([0], [0], marker='', ls='none', color='none', label='▲ Zero-shot · ■ Transfer · ● Supervised'),
+        Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='#444444', markeredgewidth=1.0, markersize=6.8, label='Filled: singles + multi models'),
+        Line2D([0], [0], marker='s', color='none', markerfacecolor='white', markeredgecolor='#444444', markeredgewidth=1.5, markersize=6.8, label='Hollow: additive (WT / singles)'),
+        Line2D([0], [0], marker='', ls='none', color='none', label='▲ Zero-shot · ■ Transfer · ● Sup.'),
     ]
     ax.legend(
-        handles=legend_handles, loc='lower left', ncol=1 if layout == 'tall' else 2, frameon=True,
+        handles=legend_handles, loc='lower left', ncol=1 if layout == 'tall' else 3, frameon=True,
         facecolor='white', edgecolor='#cccccc', framealpha=0.96,
-        fontsize=6.8, handlelength=1.4, columnspacing=0.85, handletextpad=0.38, borderpad=0.36, labelspacing=0.28,
+        fontsize=6.8, handlelength=1.25, columnspacing=0.95, handletextpad=0.35, borderpad=0.36, labelspacing=0.28,
     )
 
     _n_ext_sets = len(EXT8)
     _n_ext_vars = int(bundle['thermo']['n_variants'])
     if layout == 'tall':
-        ax.set_xlabel(f"External thermostability: pooled Spearman's ρ\n({_n_ext_sets} clean sets, n = {_n_ext_vars:,})", fontsize=9.2)
+        ax.set_xlabel(f"External thermostability: pooled Spearman's ρ\n({_n_ext_sets} experimental ΔΔG sets, n = {_n_ext_vars:,})", fontsize=9.2)
         ax.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=9.0)
     else:
-        ax.set_xlabel(f"External thermostability: pooled Spearman's ρ ({_n_ext_sets} clean sets, n = {_n_ext_vars:,})", fontsize=9.2)
+        ax.set_xlabel(f"External thermostability: pooled Spearman's ρ ({_n_ext_sets} experimental ΔΔG sets, n = {_n_ext_vars:,})", fontsize=9.2)
         ax.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=9.0)
     ax.set_xlim(*xlim_vals)
     ax.set_ylim(*ylim_vals)
