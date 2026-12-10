@@ -238,14 +238,15 @@ ANNOTATIONS: dict[str, str] = {
         "3-seed retrained transfer models, 3-iteration Rosetta Cartesian ΔΔG (MegaScale test, Rocklin Designs, and ProteinGym singles; not run on MGnify or Domainome), "
         "and ProteinMPNN's 3 stochastic decoding-order replicate seeds (N decoding orders for N mutations). Multi-mutant versions score MegaScale test doubles, MGnify, "
         "Rocklin Designs, and ProteinGym multi-mutant assays (ESM-MSR Dual-view combined head at sigma = 0.5 and sigma = 1.0, SPURS-multi, ThermoMPNN-D, Mutate Everything "
-        "Stage 2 [100% of held-out MGnify WTs across seeds 1-3; MGnify Stage 1 singles predictions are still missing, noted by the light watermark over MGnify], ProSST "
+        "Stage 1 on singles + Stage 2 on multi-mutants across 100% of held-out MGnify and Rocklin WTs (seeds 1-3), ProSST "
         "Dual-view on MGnify [5,457 of 5,505 held-out scaffolds with >= 10 Dual-view variants pending full single-only scaffold completion] and Rocklin Designs [100%], "
         "and ESM3-small-open independent-masked true zero-shot scoring with per_res_plddt = 1.0 and calibration disabled); ProSST uses its canonical WT-view additive "
         "readout on MegaScale test, ProteinGym, and Domainome (hollow markers); singles versions score MegaScale test singles, ProteinGym singles assays, and Domainome "
         "(hollow markers on Domainome for two-version models). Whiskers show 95% joint scaffold/unit/domain x replicate bootstrap intervals (B = 10,000); because per-WT "
         "Spearman's rho is invariant to monotonic observation links, no Tobit link is required (see supplementary figure _mgnify_rocklin_tobit_all_models for "
         "cross-scaffold pooled comparisons with and without the Tobit link). Red open rings indicate documented training overlap for ESM3ΔG ('H 41%' on MegaScale test; "
-        "'train src' on MGnify and Rocklin Designs; 'H 2%' on ProteinGym).\n"
+        "'M 3%, P 100%' on MGnify [2.50% exact mutant sequences and 99.67% exact WT scaffolds in ESM3ΔG's 960,216-sequence training split]; 'H 1%' on Rocklin Designs "
+        "[0% exact sequences/WTs, 1.24% strong homologs, co-assayed in the same cDNA-display proteolysis batch]; 'H 2%' on ProteinGym).\n"
     ),
     'figure3_panel_c.txt': (
         "Figure 3, Panel c — ProteinGym per-assay delta-rho by functional property across sigma = 0.25, 0.5, 0.75, and 1.0\n"

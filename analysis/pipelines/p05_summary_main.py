@@ -291,9 +291,11 @@ def _overlap_short_labels() -> dict[tuple[str, str], str]:
                     lbl = f'{lbl}, P {pct_p:.0f}%'
             out[(str(r.dataset), disp_m)] = lbl
     # Map panel b group names for ESM3ΔG (MegaScale = tsu_capped_test, x0 = MGnify, x1 = Rocklin)
+    # MGnify: 2.50% exact mutant seqs (M 3%), 99.67% exact WT seqs (P 100%) in mgnify_training_index.csv train split
+    # Rocklin Designs: 0.00% M, 0.00% P, 1.24% strong homologs (H 1%) in mgnify_training_index.csv train split (co-assayed batch)
     out[('MegaScale', 'ESM3ΔG')] = out.get(('tsu_capped_test', 'ESM3ΔG'), 'H 41%')
-    out[('x0', 'ESM3ΔG')] = 'train src'
-    out[('x1', 'ESM3ΔG')] = 'train src'
+    out[('x0', 'ESM3ΔG')] = 'M 3%,\nP 100%'
+    out[('x1', 'ESM3ΔG')] = 'H 1%'
     return out
 
 
@@ -327,13 +329,16 @@ def _draw_pg_left(
         if lbl:
             lo_ci, hi_ci = pg['cis'].get((g, m), (y_pt, y_pt))
             if g in ('MegaScale', 'x0'):
-                y_txt, va_txt = (hi_ci if np.isfinite(hi_ci) else y_pt) + 0.030, 'bottom'
+                y_txt, va_txt = (hi_ci if np.isfinite(hi_ci) else y_pt) + 0.026, 'bottom'
+                x_txt = x_pt - (0.04 if g == 'x0' else 0.0)
             else:
                 y_txt, va_txt = (lo_ci if np.isfinite(lo_ci) else y_pt) - 0.030, 'top'
+                x_txt = x_pt
             ax.text(
-                x_pt, y_txt, lbl, ha='center', va=va_txt,
+                x_txt, y_txt, lbl, ha='center', va=va_txt,
                 fontsize=6.6, fontweight='semibold', color=style.RING, zorder=8,
-                bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.4),
+                linespacing=0.95,
+                bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.35),
             )
     hs = [
         Line2D([0], [0], label=pg['label_overrides'].get(m, MODELS[m]['label']), **style.marker_kwargs(m, size=6.8))
@@ -975,8 +980,8 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     assert pg_main is not None
     fig3 = plt.figure(figsize=(16.8, 17.6), facecolor='white')
     axa = fig3.add_axes([0.066, 0.741, 0.920, 0.236])
-    axb = fig3.add_axes([0.066, 0.418, 0.495, 0.247])
-    axc = fig3.add_axes([0.615, 0.418, 0.371, 0.247])
+    axb = fig3.add_axes([0.064, 0.418, 0.476, 0.247])
+    axc = fig3.add_axes([0.628, 0.418, 0.358, 0.247])
     axd = fig3.add_axes([0.078, 0.051, 0.908, 0.287])
 
     hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.27))
@@ -1013,7 +1018,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
 
     _draw_pg_left(
         axb, pg_main, ylim=(0.04, 1.16),
-        leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=2, leg_fs=11.6,
+        leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=2, leg_fs=11.0,
     )
     axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
     # Compact p_IUT (< 0.05) callouts on Panel b benchmarks where ESM-MSR beats all clean comparators simultaneously
@@ -1055,7 +1060,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
         if not _me_r.empty:
             _cov = float(_me_r['coverage'].iloc[0])
             _ro = str(_me_r['readout'].iloc[0])
-            _me_mg_partial = (_cov < 0.999) or ('partial' in _ro.lower()) or ('stage 2' in _ro.lower())
+            _me_mg_partial = (_cov < 0.999) or ('partial' in _ro.lower()) or ('stage 2' in _ro.lower() and 'stage 1' not in _ro.lower())
             if _cov >= 0.999 and 'stage 2' in _ro.lower():
                 _me_mg_note = 'ME MGnify St2\n(100% WTs; no St1)'
             else:
@@ -1090,15 +1095,15 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
 
     axb.yaxis.label.set_fontsize(15.6)
     axb.tick_params(axis='y', labelsize=14.4)
-    axb.tick_params(axis='x', labelsize=13.0)
+    axb.tick_params(axis='x', labelsize=12.6)
     for lbl in axb.get_xticklabels():
-        lbl.set_fontsize(13.0)
+        lbl.set_fontsize(12.6)
     for t in axb.texts:
         if 'PARTIAL DATA' not in t.get_text():
-            t.set_fontsize(12.6)
+            t.set_fontsize(12.2)
 
     axc.yaxis.label.set_fontsize(15.6)
-    axc.xaxis.label.set_fontsize(12.2)
+    axc.xaxis.label.set_fontsize(11.6)
     axc.xaxis.labelpad = 12
     axc.tick_params(axis='y', labelsize=14.4)
     axc.tick_params(axis='x', labelsize=12.2)
