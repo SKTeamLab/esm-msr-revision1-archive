@@ -883,7 +883,7 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
     for mi, m in enumerate(MODELS_ORDER):
         s_base = 1000 + mi * 100
         ext8_st = _paired_ext8_avg_stats(bundle['ext_per_ds'], m, B=B, seed=s_base + 1)
-        pool12_st = _paired_pool12_stats(bundle['pool12'], m, B=B, seed=s_base + 2)
+        pool12_st = _paired_pool12_stats(bundle['pool12'], m, B=B, seed=s_base + 2) if m == 'ESM-MSR' else None
         pg_st = _paired_pgym_stats(bundle['pgym'], m, B=B, seed=s_base + 3)
         dom_st = _paired_unit_seed_stats(bundle['domainome']['hr'][m], bundle['domainome']['mg'][m], B=B, seed=s_base + 40, p_method='wilcoxon')
         dom_st['n_variants'] = bundle['domainome']['n_variants']
@@ -946,7 +946,6 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
         stm = all_stats[m]
         for bkey, bdisp, st, is_b in [
             ('ext8_avg', 'Thermo 8-set avg.', stm['ext8_avg'], True),
-            ('pool12', 'Thermo pooled (Fig. 3d)', stm['pool12'], True),
             ('pg_macro', 'ProteinGym (Macro 5-cat)', stm['pgym']['Macro_5cat'], True),
             ('pg_nonstab', 'ProteinGym (Non-Stab)', stm['pgym']['Non-Stability'], False),
             ('domainome', 'Domainome', stm['domainome'], False),
@@ -962,7 +961,7 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
 
     # Print console summary
     print('\n=== SUBTABLE A: ESM-MSR (HR vs. Canonical MegaScale on Mutually Held-Out Data) ===')
-    print(df_a[['benchmark', 'units', 'hr_rho', 'canonical_rho', 'delta', 'ci_lo', 'ci_hi', 'win_pct', 'p_value']].to_string(index=False, float_format=lambda x: f'{x:.4f}' if abs(x) < 10 else f'{x:.1f}'))
+    print(df_a[['benchmark', 'units', 'hr_rho', 'canonical_rho', 'delta', 'ci_lo', 'ci_hi', 'p_value']].to_string(index=False, float_format=lambda x: f'{x:.4f}' if abs(x) < 10 else f'{x:.1f}'))
     print('\n  Per-dataset breakdown of mutually held-out EXT8 for ESM-MSR:')
     for ds, (rh, rm) in msr['ext8_avg']['per_ds'].items():
         print(f'    {ds:7s}: HR={rh:.4f}, Canonical={rm:.4f}, delta={rm-rh:+.4f}')
@@ -978,10 +977,8 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
     n_p12_cl = msr['pool12']['n_clusters']
     n_p12_s = bundle['pool12']['n_singles']
     n_p12_m = bundle['pool12']['n_multi']
-    n_p12_cl5 = msr['pool12']['cl_ge5']
     n_e8_v = msr['ext8_avg']['n_variants']
     n_e8_cl = msr['ext8_avg']['n_clusters']
-    n_e8_w = msr['ext8_avg']['n_wins']
 
     tex_a_lines = [
         r'\begin{table}[H]',
@@ -993,7 +990,7 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
             r'against \emph{both} Homology-Restricted (HR) train+validation (195 domains; 36.6\% natural) and Canonical MegaScale (\texttt{mega\_splits}) train+validation (270 domains; 61.5\% natural), '
             r"eliminating test-set composition and homology confounds. Both models use identical architecture, loss, and hyperparameters (triplicate-seed mean Spearman's $\rho$, deployed singles-for-singles / Dual-view-for-multi readout). "
             rf'\textbf{{External Thermostability}}: (i) unweighted average across the 8 main-text benchmarks (Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL; {n_e8_v:,} mutually held-out rows across {n_e8_cl} protein clusters), and '
-            rf'(ii) the Figure~3d pooled and mean-deduplicated 12-set experimental $\Delta\Delta G$ benchmark (10,123 full unique variants reduced under mutual holdout to $n={n_p12:,}$ unique variants [{n_p12_s:,} singles + {n_p12_m:,} multi-mutants] across {n_p12_cl} protein clusters; Win~\%$^{{\ddagger}}$ is computed across the {n_p12_cl5} clusters with $\ge 5$ variants). '
+            rf'(ii) the Figure~3d pooled and mean-deduplicated 12-set experimental $\Delta\Delta G$ benchmark (10,123 full unique variants reduced under mutual holdout to $n={n_p12:,}$ unique variants [{n_p12_s:,} singles + {n_p12_m:,} multi-mutants] across {n_p12_cl} protein clusters). '
             r"\textbf{Held-Out OOD}: ProteinGym aggregates assays sharing the same (\texttt{UniProt\_ID}, Selection Type) prior to category averaging, matching Table~\ref{tab:si_proteingym_all_models_categories}; Domainome, MGnify ($\ge 10$ in-range variants), and Rocklin de novo ($\ge 10$ in-range variants) report per-domain / per-WT mean Spearman's $\rho$. "
             rf'95\% confidence intervals for $\Delta = \rho_{{\text{{Canonical}}}} - \rho_{{\text{{HR}}}}$ are computed via paired joint [unit/cluster $\times$ independent training seed] bootstrap ($B={b_tex}$), propagating both unit and independent-seed variance. '
             r'Two-sided paired $p$-values use exact paired Wilcoxon signed-rank tests on per-unit triplicate means where per-unit scores are defined, and two-sided paired bootstrap ($^\dagger$) on dataset-averaged, pooled, and macro-averaged rows. '
@@ -1001,15 +998,15 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
         ),
         r'\label{tab:si_split_paired_esm_msr}',
         r'\resizebox{\textwidth}{!}{%',
-        r'\begin{tabular}{llccccc}',
+        r'\begin{tabular}{llcccc}',
         r'\toprule',
-        r'Benchmark & Mutually held-out units & HR ($\rho$) & Canonical ($\rho$) & $\Delta$ (Canonical $-$ HR) [95\% CI] & Win \% & Paired $p$ \\',
+        r'Benchmark & Mutually held-out units & HR ($\rho$) & Canonical ($\rho$) & $\Delta$ (Canonical $-$ HR) [95\% CI] & Paired $p$ \\',
         r'\midrule',
-        r'\multicolumn{7}{l}{\textbf{External Thermostability (Mutually Held-Out)}} \\',
+        r'\multicolumn{6}{l}{\textbf{External Thermostability (Mutually Held-Out)}} \\',
         r'\midrule',
     ]
 
-    def _add_row_a(label_tex: str, units_tex: str, st: dict, is_boot: bool, win_note: str = ''):
+    def _add_row_a(label_tex: str, units_tex: str, st: dict, is_boot: bool):
         sig = np.isfinite(st['p']) and (st['p'] < 0.05)
         hr_s = f"{st['hr']:.4f}"
         mg_s = f"{st['mg']:.4f}"
@@ -1018,25 +1015,24 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
         elif sig and st['delta'] < 0:
             hr_s = rf'\textbf{{{hr_s}}}'
         d_cell = _fmt_delta_cell(st['delta'], st['lo'], st['hi'], sig=sig)
-        w_cell = f"{st['win']:.1f}\\%{win_note}" if np.isfinite(st['win']) else '---'
         p_raw = _fmt_p(st['p'], B=B, is_boot=is_boot)
         p_cell = _append_dagger(p_raw) if is_boot else p_raw
-        tex_a_lines.append(f'{label_tex} & {units_tex} & {hr_s} & {mg_s} & {d_cell} & {w_cell} & {p_cell} \\\\')
+        tex_a_lines.append(f'{label_tex} & {units_tex} & {hr_s} & {mg_s} & {d_cell} & {p_cell} \\\\')
 
     _add_row_a(
         r'Main-text thermostability (8-set avg.)',
         rf'8 sets ({n_e8_v:,} rows; {n_e8_cl} cl.)',
-        msr['ext8_avg'], is_boot=True, win_note=f' ({n_e8_w}/8)',
+        msr['ext8_avg'], is_boot=True,
     )
     _add_row_a(
         r'External thermostability (Fig.\ 3d pooled, dedup.)',
         rf'{n_p12:,} / 10,123 vars ({n_p12_cl} cl.)',
-        msr['pool12'], is_boot=True, win_note=r'$^\ddagger$',
+        msr['pool12'], is_boot=True,
     )
 
     tex_a_lines.extend([
         r'\midrule',
-        r'\multicolumn{7}{l}{\textbf{Held-Out Out-of-Distribution Benchmarks (Mutually Held-Out)}} \\',
+        r'\multicolumn{6}{l}{\textbf{Held-Out Out-of-Distribution Benchmarks (Mutually Held-Out)}} \\',
         r'\midrule',
     ])
 
@@ -1044,8 +1040,7 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
     _add_row_a(
         r'ProteinGym (Macro 5-category avg.)',
         rf"{pg['Macro_5cat']['n_assays']} assays ({pg['Macro_5cat']['n_units']} units)",
-        {**pg['Macro_5cat'], 'win': pg['Macro_5cat']['cat_wins']}, is_boot=True,
-        win_note=f" ({int(round(pg['Macro_5cat']['cat_wins'] * 5 / 100))}/5)",
+        pg['Macro_5cat'], is_boot=True,
     )
     _add_row_a(
         r'ProteinGym (All UniProt-cat.\ units)',
@@ -1086,8 +1081,7 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
         r'\end{table}',
     ])
 
-    # Subtable B: All 5 transfer models across the 7 headline mutually held-out benchmarks
-    n_me_p12 = all_stats['MutateEverything']['pool12']['n']
+    # Subtable B: All 5 transfer models across the 6 headline mutually held-out benchmarks
     n_pg_tot_u = msr['pgym']['All_units']['n']
     n_s05_u = all_stats['ESM-MSR σ=0.5']['pgym']['All_units']['n']
     n_me_u = all_stats['MutateEverything']['pgym']['All_units']['n']
@@ -1102,16 +1096,15 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
             r'Each cell reports $\Delta\rho = \rho_{\text{Canonical}} - \rho_{\text{HR}}$ (with HR $\rightarrow$ Canonical triplicate-seed means in parentheses) '
             r'on the exact same mutually held-out subsets as Table~\ref{tab:si_split_paired_esm_msr}. '
             r'Significance markers denote two-sided paired tests ($^{*}p<0.05$, $^{**}p<10^{-2}$, $^{***}p<10^{-3}$; paired Wilcoxon on per-unit columns, '
-            rf'paired joint [cluster/unit $\times$ independent-seed] bootstrap at $B={b_tex}$ on Thermo 8-set avg., Thermo pooled, and ProteinGym Macro 5-cat.). '
-            rf'On the Figure~3d 12-set pooled thermostability benchmark, Mutate Everything, ThermoMPNN, and SPURS cover \textsuperscript{{\textcolor{{orange!80!black}}{{\textbf{{11/12}}}}}} sets ({n_me_p12:,}/{n_p12:,} mutually held-out variants; M1261 lacks Canonical MegaScale baseline runs). '
+            rf'paired joint [cluster/unit $\times$ independent-seed] bootstrap at $B={b_tex}$ on Thermo 8-set avg.\ and ProteinGym Macro 5-cat.). '
             rf'On ProteinGym, ESM-MSR ($\sigma=0.5$) covers {n_s05_a}/{n_pg_tot_a} mutually held-out assays ({n_s05_u}/{n_pg_tot_u} units; missing long $>2{{,}}000$-aa assays) and Mutate Everything covers {n_me_a}/{n_pg_tot_a} assays ({n_me_u}/{n_pg_tot_u} units). '
             r'\textcolor{red!70!black}{\textit{[not eval.]}} marks MGnify for Mutate Everything (Canonical MegaScale checkpoint not evaluated on MGnify).}'
         ),
         r'\label{tab:si_split_paired_all_models}',
         r'\resizebox{\textwidth}{!}{%',
-        r'\begin{tabular}{lccccccc}',
+        r'\begin{tabular}{lcccccc}',
         r'\toprule',
-        r'Model & Thermo (8-set avg.) & Thermo (Fig.\ 3d pool) & PGym (Macro 5-cat.) & PGym (Non-Stab.) & Domainome (275) & MGnify (3,602) & Rocklin (494) \\',
+        r'Model & Thermo (8-set avg.) & PGym (Macro 5-cat.) & PGym (Non-Stab.) & Domainome (275) & MGnify (3,602) & Rocklin (494) \\',
         r'\midrule',
     ]
 
@@ -1119,15 +1112,14 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
         stm = all_stats[m]
         cells = [DISPLAY_NAME[m]]
         for key_spec in [
-            ('ext8_avg', stm['ext8_avg'], True, ''),
-            ('pool12', stm['pool12'], True, (r'\,\textsuperscript{\textcolor{orange!80!black}{\textbf{11/12}}}' if stm['pool12']['n'] < n_p12 else '')),
-            ('pg_macro', stm['pgym']['Macro_5cat'], True, ''),
-            ('pg_nonstab', stm['pgym']['Non-Stability'], False, ''),
-            ('domainome', stm['domainome'], False, ''),
-            ('mgnify', stm['mgnify'], False, ''),
-            ('rocklin', stm['rocklin'], False, ''),
+            ('ext8_avg', stm['ext8_avg'], True),
+            ('pg_macro', stm['pgym']['Macro_5cat'], True),
+            ('pg_nonstab', stm['pgym']['Non-Stability'], False),
+            ('domainome', stm['domainome'], False),
+            ('mgnify', stm['mgnify'], False),
+            ('rocklin', stm['rocklin'], False),
         ]:
-            _, st, is_b, badge = key_spec
+            _, st, is_b = key_spec
             if st is None or not np.isfinite(st['delta']):
                 cells.append(r'\textcolor{red!70!black}{\textit{[not eval.]}}')
                 continue
@@ -1135,7 +1127,7 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
             st_s = _stars(st['p'], is_boot=is_b, B=B)
             if st_s:
                 d_s = rf'\textbf{{{d_s}}}{st_s}'
-            cells.append(rf"{d_s}{badge} \scriptsize{{({st['hr']:.3f}$\to${st['mg']:.3f})}}")
+            cells.append(rf"{d_s} \scriptsize{{({st['hr']:.3f}$\to${st['mg']:.3f})}}")
         tex_b_lines.append(' & '.join(cells) + r' \\')
 
     tex_b_lines.extend([
@@ -1148,8 +1140,6 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
     out_path = results_dir('supplementary_figs', create=True) / 'tables' / 'table_S5d_split_comparison_mutually_heldout.tex'
     atomic_write_text(out_path, '\n'.join(tex_a_lines) + '\n\n' + '\n'.join(tex_b_lines) + '\n')
     print(f'\nWrote LaTeX table: {out_path}')
-    for m in MODELS_ORDER:
-        print(f"  pool12 coverage {m:18s}: {all_stats[m]['pool12']['n']:,}/{n_p12:,}")
     return out_path
 
 
