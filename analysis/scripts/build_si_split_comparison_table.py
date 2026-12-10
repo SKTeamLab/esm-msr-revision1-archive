@@ -127,6 +127,56 @@ def _safe_rho(a: np.ndarray, b: np.ndarray, min_n: int = 5) -> float:
     return float(spearmanr(av, bv)[0])
 
 
+class _PreSortedRanks:
+    """Pre-sorted index & tie structure for O(N) exact weighted Spearman across B draws."""
+
+    def __init__(self, arr: np.ndarray) -> None:
+        a = np.asarray(arr, dtype=np.float64)
+        self.order = np.argsort(a, kind='mergesort')
+        a_s = a[self.order]
+        n = len(a_s)
+        diff = np.empty(n + 1, dtype=bool)
+        diff[0] = True
+        diff[-1] = True
+        if n > 1:
+            diff[1:-1] = a_s[1:] != a_s[:-1]
+        self.starts = np.flatnonzero(diff[:-1])
+        self.ends = np.flatnonzero(diff[1:])
+        self.counts = self.ends - self.starts + 1
+        self.has_ties = bool(len(self.starts) < n)
+        self.n = n
+
+    def ranks(self, w: np.ndarray) -> np.ndarray:
+        w_s = w[self.order]
+        cs = np.cumsum(w_s)
+        if not self.has_ties:
+            r_s = cs - 0.5 * w_s
+        else:
+            lo = np.where(self.starts > 0, cs[np.maximum(self.starts - 1, 0)], 0.0)
+            hi = cs[self.ends]
+            r_s = np.repeat(0.5 * (lo + hi), self.counts)
+        out = np.empty(self.n, dtype=np.float64)
+        out[self.order] = r_s
+        return out
+
+
+def _weighted_spearman_presorted(px: _PreSortedRanks, py: _PreSortedRanks, w: np.ndarray) -> float:
+    sw = float(w.sum())
+    if sw < 5.0:
+        return np.nan
+    rx = px.ranks(w)
+    ry = py.ranks(w)
+    mx = float(np.dot(w, rx)) / sw
+    my = float(np.dot(w, ry)) / sw
+    dx = rx - mx
+    dy = ry - my
+    vx = float(np.dot(w, dx * dx))
+    vy = float(np.dot(w, dy * dy))
+    if vx <= 0.0 or vy <= 0.0:
+        return np.nan
+    return float(np.dot(w, dx * dy) / np.sqrt(vx * vy))
+
+
 def _weighted_spearman(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> float:
     ok = np.isfinite(x) & np.isfinite(y) & (w > 0)
     if int(ok.sum()) < 5:
@@ -134,36 +184,7 @@ def _weighted_spearman(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> float:
     xv, yv, wv = x[ok], y[ok], w[ok]
     if np.ptp(xv) == 0 or np.ptp(yv) == 0:
         return np.nan
-
-    def _wrank(a: np.ndarray, wt: np.ndarray) -> np.ndarray:
-        ord_i = np.argsort(a, kind='mergesort')
-        a_s = a[ord_i]
-        w_s = wt[ord_i]
-        cs = np.cumsum(w_s)
-        diff = np.empty(len(a_s) + 1, dtype=bool)
-        diff[0] = True
-        diff[-1] = True
-        diff[1:-1] = a_s[1:] != a_s[:-1]
-        starts = np.flatnonzero(diff[:-1])
-        ends = np.flatnonzero(diff[1:])
-        lo = np.where(starts > 0, cs[np.maximum(starts - 1, 0)], 0.0)
-        hi = cs[ends]
-        ranks_s = np.repeat(0.5 * (lo + hi), ends - starts + 1)
-        out_r = np.empty(len(a_s), dtype=float)
-        out_r[ord_i] = ranks_s
-        return out_r
-
-    rx = _wrank(xv, wv)
-    ry = _wrank(yv, wv)
-    sw = float(wv.sum())
-    mx = float(np.dot(wv, rx)) / sw
-    my = float(np.dot(wv, ry)) / sw
-    dx, dy = rx - mx, ry - my
-    vx = float(np.dot(wv, dx * dx))
-    vy = float(np.dot(wv, dy * dy))
-    if vx <= 0 or vy <= 0:
-        return np.nan
-    return float(np.dot(wv, dx * dy) / np.sqrt(vx * vy))
+    return _weighted_spearman_presorted(_PreSortedRanks(xv), _PreSortedRanks(yv), wv)
 
 
 def _mutual_ext_bad_nodes() -> tuple[set[str], set[str]]:
@@ -522,20 +543,30 @@ def _paired_unit_seed_stats(
         p_wilc = np.nan
 
     rng = np.random.default_rng(seed)
-    # Unit multinomial weights (shared across HR and Canonical -> paired)
-    u_idx = rng.integers(0, n, size=(B, n))
-    # Independent seed multinomial weights for HR and Canonical
+    # Vectorized unit multinomial counts + independent seed weights (shared unit draws -> paired)
     wh = rng.multinomial(3, [1.0 / 3.0] * 3, size=B) / 3.0  # (B, 3)
     wm = rng.multinomial(3, [1.0 / 3.0] * 3, size=B) / 3.0  # (B, 3)
 
-    # Compute per-draw unit averages then seed-weighted averages cleanly
-    # ah_u: mean across sampled units for each seed -> (B, 3)
+    # Chunked matrix multiply handles B=10,000 x n=3,602 in <0.2s with low memory
+    ah_f = np.where(np.isfinite(ah), ah, 0.0)
+    am_f = np.where(np.isfinite(am), am, 0.0)
+    ah_m = np.isfinite(ah).astype(np.float64)
+    am_m = np.isfinite(am).astype(np.float64)
     reps_d = np.empty(B, dtype=float)
-    for b in range(B):
-        idx = u_idx[b]
-        rh = float(np.dot(wh[b], np.nanmean(ah[idx], axis=0)))
-        rm = float(np.dot(wm[b], np.nanmean(am[idx], axis=0)))
-        reps_d[b] = rm - rh
+    chunk = 1000
+    for b0 in range(0, B, chunk):
+        b1 = min(B, b0 + chunk)
+        cnts = rng.multinomial(n, [1.0 / n] * n, size=b1 - b0).astype(np.float64)  # (c, n)
+        num_h = cnts @ ah_f
+        den_h = cnts @ ah_m
+        num_m = cnts @ am_f
+        den_m = cnts @ am_m
+        with np.errstate(invalid='ignore', divide='ignore'):
+            mh_c = num_h / den_h
+            mm_c = num_m / den_m
+        rh_c = np.sum(wh[b0:b1] * mh_c, axis=1)
+        rm_c = np.sum(wm[b0:b1] * mm_c, axis=1)
+        reps_d[b0:b1] = rm_c - rh_c
 
     lo, hi = np.percentile(reps_d, [2.5, 97.5])
     p_boot = 2.0 * min(float(np.mean(reps_d <= 0.0)), float(np.mean(reps_d >= 0.0)))
@@ -648,6 +679,15 @@ def _paired_ext8_avg_stats(ext_per_ds: dict, model: str, B: int, seed: int) -> d
     # Pre-map each dataset's cluster indices
     ds_cl_idx = [np.array([cl_to_i[c] for c in cl], dtype=int) for _, _, cl, _, _ in ds_arrays]
 
+    # Pre-sort y and per-seed predictions ONCE per dataset for O(N) weighted Spearman across B draws
+    ds_pre = []
+    for (ds, y, _, ah, am), cidx in zip(ds_arrays, ds_cl_idx):
+        ok = np.isfinite(y) & np.all(np.isfinite(ah), axis=0) & np.all(np.isfinite(am), axis=0)
+        py = _PreSortedRanks(y[ok])
+        pah = [_PreSortedRanks(ah[s, ok]) for s in range(3)]
+        pam = [_PreSortedRanks(am[s, ok]) for s in range(3)]
+        ds_pre.append((py, pah, pam, cidx[ok]))
+
     rng = np.random.default_rng(seed)
     # Shared cluster draws across all 8 datasets (accounts for overlapping ProTherm clusters!)
     cl_counts = rng.multinomial(n_cl, [1.0 / n_cl] * n_cl, size=B)  # (B, n_cl)
@@ -657,14 +697,17 @@ def _paired_ext8_avg_stats(ext_per_ds: dict, model: str, B: int, seed: int) -> d
     reps_d = np.empty(B, dtype=float)
     for b in range(B):
         cc = cl_counts[b]
-        rh_list, rm_list = [], []
-        for (_, y, _, ah, am), cidx in zip(ds_arrays, ds_cl_idx):
-            w = cc[cidx].astype(float)
-            rh_b = sum(wh[b, s] * _weighted_spearman(ah[s], y, w) for s in range(3) if wh[b, s] > 0)
-            rm_b = sum(wm[b, s] * _weighted_spearman(am[s], y, w) for s in range(3) if wm[b, s] > 0)
-            rh_list.append(rh_b)
-            rm_list.append(rm_b)
-        reps_d[b] = float(np.nanmean(rm_list) - np.nanmean(rh_list))
+        rh_sum, rm_sum, k_ok = 0.0, 0.0, 0
+        wh_b, wm_b = wh[b], wm[b]
+        for py, pah, pam, cidx in ds_pre:
+            w = cc[cidx].astype(np.float64)
+            rh_b = sum(wh_b[s] * _weighted_spearman_presorted(pah[s], py, w) for s in range(3) if wh_b[s] > 0.0)
+            rm_b = sum(wm_b[s] * _weighted_spearman_presorted(pam[s], py, w) for s in range(3) if wm_b[s] > 0.0)
+            if np.isfinite(rh_b) and np.isfinite(rm_b):
+                rh_sum += rh_b
+                rm_sum += rm_b
+                k_ok += 1
+        reps_d[b] = (rm_sum - rh_sum) / k_ok if k_ok else np.nan
 
     lo, hi = np.percentile(reps_d, [2.5, 97.5])
     p_boot = 2.0 * min(float(np.mean(reps_d <= 0.0)), float(np.mean(reps_d >= 0.0)))
@@ -715,6 +758,10 @@ def _paired_pool12_stats(pool12: dict, model: str, B: int, seed: int) -> dict:
             if rm_c > rh_c:
                 cl_wins += 1
 
+    py = _PreSortedRanks(y)
+    pah = [_PreSortedRanks(ah[s]) for s in range(3)]
+    pam = [_PreSortedRanks(am[s]) for s in range(3)]
+
     rng = np.random.default_rng(seed)
     cl_counts = rng.multinomial(n_cl, [1.0 / n_cl] * n_cl, size=B)
     wh = rng.multinomial(3, [1.0 / 3.0] * 3, size=B) / 3.0
@@ -722,9 +769,10 @@ def _paired_pool12_stats(pool12: dict, model: str, B: int, seed: int) -> dict:
 
     reps_d = np.empty(B, dtype=float)
     for b in range(B):
-        w = cl_counts[b, inv_cl].astype(float)
-        rh_b = sum(wh[b, s] * _weighted_spearman(ah[s], y, w) for s in range(3) if wh[b, s] > 0)
-        rm_b = sum(wm[b, s] * _weighted_spearman(am[s], y, w) for s in range(3) if wm[b, s] > 0)
+        w = cl_counts[b, inv_cl].astype(np.float64)
+        wh_b, wm_b = wh[b], wm[b]
+        rh_b = sum(wh_b[s] * _weighted_spearman_presorted(pah[s], py, w) for s in range(3) if wh_b[s] > 0.0)
+        rm_b = sum(wm_b[s] * _weighted_spearman_presorted(pam[s], py, w) for s in range(3) if wm_b[s] > 0.0)
         reps_d[b] = rm_b - rh_b
 
     lo, hi = np.percentile(reps_d, [2.5, 97.5])
@@ -751,18 +799,28 @@ def _fmt_p(p: float, B: int, is_boot: bool = False) -> str:
     if is_boot:
         floor = 2.0 / B
         if p < floor:
+            if B >= 10000:
+                return r'$<2\times 10^{-4}$'
             if B >= 1000:
                 return r'$<2\times 10^{-3}$'
             return rf'$<{floor:.2f}$'
+        if p < 1e-3:
+            exp = int(np.floor(np.log10(max(p, 1e-300))))
+            mant = p / (10.0 ** exp)
+            if round(mant, 1) >= 10.0:
+                mant /= 10.0
+                exp += 1
+            return rf'${mant:.1f}\times 10^{{{exp}}}$'
         if p < 0.01:
-            return f'{p:.3f}'
-        return f'{p:.2f}'
-    if p < 1e-4:
+            return f'{p:.4f}'
+        return f'{p:.3f}'
+    if p < 1e-3:
         exp = int(np.floor(np.log10(max(p, 1e-300))))
         mant = p / (10.0 ** exp)
+        if round(mant, 1) >= 10.0:
+            mant /= 10.0
+            exp += 1
         return rf'${mant:.1f}\times 10^{{{exp}}}$'
-    if p < 0.001:
-        return r'$<10^{-3}$'
     if p < 0.01:
         return f'{p:.4f}'
     return f'{p:.3f}'
@@ -1047,7 +1105,7 @@ def build_tables(B: int = 100, refresh: bool = False) -> Path:
             rf'paired joint [cluster/unit $\times$ independent-seed] bootstrap at $B={b_tex}$ on Thermo 8-set avg., Thermo pooled, and ProteinGym Macro 5-cat.). '
             rf'On the Figure~3d 12-set pooled thermostability benchmark, Mutate Everything, ThermoMPNN, and SPURS cover \textsuperscript{{\textcolor{{orange!80!black}}{{\textbf{{11/12}}}}}} sets ({n_me_p12:,}/{n_p12:,} mutually held-out variants; M1261 lacks Canonical MegaScale baseline runs). '
             rf'On ProteinGym, ESM-MSR ($\sigma=0.5$) covers {n_s05_a}/{n_pg_tot_a} mutually held-out assays ({n_s05_u}/{n_pg_tot_u} units; missing long $>2{{,}}000$-aa assays) and Mutate Everything covers {n_me_a}/{n_pg_tot_a} assays ({n_me_u}/{n_pg_tot_u} units). '
-            r'\textcolor{red!70!black}{\textit{[not eval.]}} marks Canonical Mutate Everything on MGnify (pending cluster backfill).}'
+            r'\textcolor{red!70!black}{\textit{[not eval.]}} marks MGnify for Mutate Everything (Canonical MegaScale checkpoint not evaluated on MGnify).}'
         ),
         r'\label{tab:si_split_paired_all_models}',
         r'\resizebox{\textwidth}{!}{%',

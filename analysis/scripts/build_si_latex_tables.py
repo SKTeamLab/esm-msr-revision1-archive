@@ -3642,7 +3642,10 @@ def main() -> None:
         if old_p.exists():
             old_p.unlink()
 
+    standalone_tables = {s4d_p, s5d_p}
     for gp in generated:
+        if gp in standalone_tables:
+            continue
         gp.write_text(_apply_b_caption(gp.read_text(encoding='utf-8'), B_REPORTED), encoding='utf-8')
 
     combined_parts = [
