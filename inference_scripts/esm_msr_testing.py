@@ -355,8 +355,7 @@ def run_mgnify(args, model, tracker=None, plan=None, out_str=None, analysis_root
     ds_scope.__enter__()
     try:
         use_cross_scaffold = (
-            args.mask_strategy is None
-            and not bool(getattr(args, 'no_cross_scaffold_batch', False))
+            not bool(getattr(args, 'no_cross_scaffold_batch', False))
             and n_scaffolds >= 8
         )
         if use_cross_scaffold:
@@ -370,6 +369,7 @@ def run_mgnify(args, model, tracker=None, plan=None, out_str=None, analysis_root
                 skip_reverse=args.skip_reverse,
                 batch_size=None,
                 num_pdb_workers=6,
+                mask_strategy=args.mask_strategy,
             )
         else:
             for s_start in range(0, n_scaffolds, shard_size):

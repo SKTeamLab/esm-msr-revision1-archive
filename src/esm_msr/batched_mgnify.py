@@ -14,7 +14,7 @@ import multiprocessing as mp
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -122,6 +122,25 @@ def _parse_group_muts(
     return renum_col, ordered
 
 
+def _resolve_mask_pair(
+    mask_strategy: Union[str, Dict[str, Optional[str]], None],
+) -> Tuple[Optional[str], Optional[str]]:
+    if mask_strategy is None:
+        return None, None
+    if isinstance(mask_strategy, dict):
+        mw, mm = mask_strategy.get("wt"), mask_strategy.get("mt")
+    else:
+        mw = mm = mask_strategy
+    if mw == "chain":
+        mw = "independent"
+    if mm == "chain":
+        mm = "independent"
+    for ms in (mw, mm):
+        if ms not in (None, "independent", "marginal"):
+            raise ValueError(f"Unsupported mask_strategy for batched_mgnify: {ms!r}")
+    return mw, mm
+
+
 @torch.no_grad()
 def score_mgnify_shard_batched(
     model,
@@ -132,6 +151,7 @@ def score_mgnify_shard_batched(
     skip_reverse: bool = False,
     batch_size: Optional[int] = None,
     learned_bs_cap: Optional[Dict[int, int]] = None,
+    mask_strategy: Union[str, Dict[str, Optional[str]], None] = None,
 ) -> pd.DataFrame:
     """Score one shard of MGnify/Rocklin scaffolds with exact-length cross-scaffold GPU batching.
 
@@ -176,7 +196,7 @@ def score_mgnify_shard_batched(
             optimize_wt_pass=True,
             skip_additive=skip_additive,
             skip_reverse=skip_reverse,
-            mask_strategy=None,
+            mask_strategy=mask_strategy,
         )
         extra_cols = [c for c in pred_df.columns if c not in grp.columns]
         fallback_merged[i] = pd.concat([grp.reset_index(drop=True), pred_df[extra_cols].reset_index(drop=True)], axis=1)
@@ -189,6 +209,8 @@ def score_mgnify_shard_batched(
     need_mt_pass = (not skip_reverse) and (not getattr(model, "freeze_backbone", False) or is_antisym)
     epi_w = float(getattr(model, "epistasis_weight", 0.5))
     vocab = model.vocab
+    mask_wt, mask_mt = _resolve_mask_pair(mask_strategy)
+    mask_token_id = int(C.SEQUENCE_MASK_TOKEN)
 
     vram_gb = (
         torch.cuda.get_device_properties(device).total_memory / (1024 ** 3)
@@ -250,65 +272,150 @@ def score_mgnify_shard_batched(
             scaf_muts.append(muts_list)
             scaf_mut_strs.append([":".join(f"{w}{p}{mt}" for (w, p, mt) in tup) for tup in muts_list])
 
+        def _run_masked_states(
+            reqs: Dict[Tuple[int, Tuple[Tuple[int, int], ...]], Set[int]],
+            active_model,
+            pass_type: str,
+        ) -> Dict[Tuple[int, Tuple[Tuple[int, int], ...]], Dict[int, torch.Tensor]]:
+            cache: Dict[Tuple[int, Tuple[Tuple[int, int], ...]], Dict[int, torch.Tensor]] = {}
+            if not reqs:
+                return cache
+            items = list(reqs.items())
+            n_items = len(items)
+            c_bs = bs
+            s_i = 0
+            while s_i < n_items:
+                e_i = min(s_i + c_bs, n_items)
+                batch_items = items[s_i:e_i]
+                try:
+                    s_idx_list = [k[0] for (k, _ps) in batch_items]
+                    seqs_list = []
+                    for (lk, sk), _ps in batch_items:
+                        toks = list(wt_toks_list[lk])
+                        for p_ov, tok_ov in sk:
+                            toks[p_ov] = tok_ov
+                        seqs_list.append(toks)
+                    s_idx_t = torch.tensor(s_idx_list, dtype=torch.long, device=device)
+                    seq_t = torch.tensor(seqs_list, dtype=torch.long, device=device)
+                    c_b = None if coords_all is None else coords_all[s_idx_t]
+                    st_b = None if struct_toks_all is None else struct_toks_all[s_idx_t]
+                    p_b = None if plddt_all is None else plddt_all[s_idx_t]
+                    with inference._dtype_autocast(model, device):
+                        out_m = model._get_esm3_outputs(seq_t, c_b, st_b, p_b, active_model=active_model)
+                    logits_m = model._logits_from_esm3_output(out_m, pass_type)  # [curr_b, L+2, V]
+                    for j_loc, (key_k, needed_pos) in enumerate(batch_items):
+                        pmap: Dict[int, torch.Tensor] = {}
+                        for p_req in needed_pos:
+                            pmap[p_req] = logits_m[j_loc, p_req, :].detach().float().cpu()
+                        cache[key_k] = pmap
+                    del s_idx_t, seq_t, out_m, logits_m
+                    s_i = e_i
+                except torch.cuda.OutOfMemoryError:
+                    torch.cuda.empty_cache()
+                    if c_bs <= 1:
+                        raise
+                    c_bs = max(1, c_bs // 2)
+                    learned_bs_cap[L] = min(learned_bs_cap.get(L, c_bs), c_bs)
+                    print(f"    [OOM fallback masked-{pass_type}] L={L}: reducing batch_size -> {c_bs} (persisted)", flush=True)
+            return cache
+
         # 3. Batched WT forward pass across all m scaffolds of exact length L
         #    We score all unique muts immediately per chunk so we never hold all [m, L, 64] logits in VRAM!
         wt_raw_per_scaf: List[torch.Tensor] = [torch.empty(0)] * m
         n_mut_per_scaf: List[torch.Tensor] = [torch.empty(0)] * m
+        wt_cache: Dict[Tuple[int, Tuple[Tuple[int, int], ...]], Dict[int, torch.Tensor]] = {}
 
-        cur_bs = bs
-        st = 0
-        while st < m:
-            en = min(st + cur_bs, m)
-            try:
-                seq_t = torch.tensor(wt_toks_list[st:en], dtype=torch.long, device=device)
-                c_b = None if coords_all is None else coords_all[st:en]
-                s_b = None if struct_toks_all is None else struct_toks_all[st:en]
-                p_b = None if plddt_all is None else plddt_all[st:en]
-                with inference._dtype_autocast(model, device):
-                    out_wt = model._get_esm3_outputs(seq_t, c_b, s_b, p_b, active_model=active_wt)
-                # Outside autocast to match inference.py:368 exact fp32 head precision!
-                logits_wt = model._logits_from_esm3_output(out_wt, "wt")  # [curr_b, L+2, V or 1]
+        if mask_wt is None:
+            cur_bs = bs
+            st = 0
+            while st < m:
+                en = min(st + cur_bs, m)
+                try:
+                    seq_t = torch.tensor(wt_toks_list[st:en], dtype=torch.long, device=device)
+                    c_b = None if coords_all is None else coords_all[st:en]
+                    s_b = None if struct_toks_all is None else struct_toks_all[st:en]
+                    p_b = None if plddt_all is None else plddt_all[st:en]
+                    with inference._dtype_autocast(model, device):
+                        out_wt = model._get_esm3_outputs(seq_t, c_b, s_b, p_b, active_model=active_wt)
+                    # Outside autocast to match inference.py:368 exact fp32 head precision!
+                    logits_wt = model._logits_from_esm3_output(out_wt, "wt")  # [curr_b, L+2, V or 1]
 
-                # Gather WT raw sums for every unique mutation of scaffolds st..en
-                for loc_j in range(en - st):
-                    loc_k = st + loc_j
-                    muts_list = scaf_muts[loc_k]
-                    n_u = len(muts_list)
-                    if n_u == 0:
-                        wt_raw_per_scaf[loc_k] = torch.empty(0, dtype=torch.float32, device=device)
-                        n_mut_per_scaf[loc_k] = torch.empty(0, dtype=torch.long, device=device)
-                        continue
-                    flat_u, flat_p, flat_w, flat_m = [], [], [], []
-                    counts = []
-                    for u_i, tup in enumerate(muts_list):
-                        counts.append(len(tup))
-                        for (w, p, mt) in tup:
-                            flat_u.append(u_i)
-                            flat_p.append(p)
-                            flat_w.append(vocab[w])
-                            flat_m.append(vocab[mt])
-                    u_t = torch.tensor(flat_u, dtype=torch.long, device=device)
-                    p_t = torch.tensor(flat_p, dtype=torch.long, device=device)
-                    if is_antisym:
-                        vals = -logits_wt[loc_j, p_t, 0]
+                    # Gather WT raw sums for every unique mutation of scaffolds st..en
+                    for loc_j in range(en - st):
+                        loc_k = st + loc_j
+                        muts_list = scaf_muts[loc_k]
+                        n_u = len(muts_list)
+                        if n_u == 0:
+                            wt_raw_per_scaf[loc_k] = torch.empty(0, dtype=torch.float32, device=device)
+                            n_mut_per_scaf[loc_k] = torch.empty(0, dtype=torch.long, device=device)
+                            continue
+                        flat_u, flat_p, flat_w, flat_m = [], [], [], []
+                        counts = []
+                        for u_i, tup in enumerate(muts_list):
+                            counts.append(len(tup))
+                            for (w, p, mt) in tup:
+                                flat_u.append(u_i)
+                                flat_p.append(p)
+                                flat_w.append(vocab[w])
+                                flat_m.append(vocab[mt])
+                        u_t = torch.tensor(flat_u, dtype=torch.long, device=device)
+                        p_t = torch.tensor(flat_p, dtype=torch.long, device=device)
+                        if is_antisym:
+                            vals = -logits_wt[loc_j, p_t, 0]
+                        else:
+                            w_t = torch.tensor(flat_w, dtype=torch.long, device=device)
+                            m_t = torch.tensor(flat_m, dtype=torch.long, device=device)
+                            vals = logits_wt[loc_j, p_t, m_t] - logits_wt[loc_j, p_t, w_t]
+                        sums = torch.zeros(n_u, dtype=torch.float32, device=device)
+                        sums.scatter_add_(0, u_t, vals)
+                        wt_raw_per_scaf[loc_k] = sums
+                        n_mut_per_scaf[loc_k] = torch.tensor(counts, dtype=torch.long, device=device)
+
+                    del seq_t, out_wt, logits_wt
+                    st = en
+                except torch.cuda.OutOfMemoryError:
+                    torch.cuda.empty_cache()
+                    if cur_bs <= 1:
+                        raise
+                    cur_bs = max(1, cur_bs // 2)
+                    learned_bs_cap[L] = min(learned_bs_cap.get(L, cur_bs), cur_bs)
+                    print(f"    [OOM fallback WT] L={L}: reducing batch_size -> {cur_bs} (persisted)", flush=True)
+        else:
+            wt_reqs: Dict[Tuple[int, Tuple[Tuple[int, int], ...]], Set[int]] = {}
+            wt_site_refs: List[List[List[Tuple[Tuple[int, Tuple[Tuple[int, int], ...]], int, int, int]]]] = []
+            for loc_k in range(m):
+                scaf_refs = []
+                counts = []
+                for tup in scaf_muts[loc_k]:
+                    counts.append(len(tup))
+                    if mask_wt == "marginal":
+                        sk_all = tuple(sorted((p, mask_token_id) for (_w, p, _mt) in tup))
                     else:
-                        w_t = torch.tensor(flat_w, dtype=torch.long, device=device)
-                        m_t = torch.tensor(flat_m, dtype=torch.long, device=device)
-                        vals = logits_wt[loc_j, p_t, m_t] - logits_wt[loc_j, p_t, w_t]
-                    sums = torch.zeros(n_u, dtype=torch.float32, device=device)
-                    sums.scatter_add_(0, u_t, vals)
-                    wt_raw_per_scaf[loc_k] = sums
-                    n_mut_per_scaf[loc_k] = torch.tensor(counts, dtype=torch.long, device=device)
+                        sk_all = None
+                    u_refs = []
+                    for (w, p, mt) in tup:
+                        sk = ((p, mask_token_id),) if mask_wt == "independent" else sk_all
+                        key_k = (loc_k, sk)
+                        wt_reqs.setdefault(key_k, set()).add(p)
+                        u_refs.append((key_k, p, vocab[w], vocab[mt]))
+                    scaf_refs.append(u_refs)
+                wt_site_refs.append(scaf_refs)
+                n_mut_per_scaf[loc_k] = torch.tensor(counts, dtype=torch.long, device=device)
 
-                del seq_t, out_wt, logits_wt
-                st = en
-            except torch.cuda.OutOfMemoryError:
-                torch.cuda.empty_cache()
-                if cur_bs <= 1:
-                    raise
-                cur_bs = max(1, cur_bs // 2)
-                learned_bs_cap[L] = min(learned_bs_cap.get(L, cur_bs), cur_bs)
-                print(f"    [OOM fallback WT] L={L}: reducing batch_size -> {cur_bs} (persisted)", flush=True)
+            wt_cache = _run_masked_states(wt_reqs, active_wt, "wt")
+            for loc_k in range(m):
+                n_u = len(scaf_muts[loc_k])
+                if n_u == 0:
+                    wt_raw_per_scaf[loc_k] = torch.empty(0, dtype=torch.float32, device=device)
+                    continue
+                vals_u = []
+                for u_refs in wt_site_refs[loc_k]:
+                    s_val = 0.0
+                    for (key_k, p, w_id, m_id) in u_refs:
+                        lv = wt_cache[key_k][p]
+                        s_val += float(lv[m_id] - lv[w_id])
+                    vals_u.append(s_val)
+                wt_raw_per_scaf[loc_k] = torch.tensor(vals_u, dtype=torch.float32, device=device)
 
         # Calibrate all WT predictions
         wt_cal_per_scaf = [
@@ -317,7 +424,7 @@ def score_mgnify_shard_batched(
         ]
 
         # 4. Batched MT forward pass across ALL unique mutants of ALL m scaffolds of exact length L
-        if need_mt_pass:
+        if need_mt_pass and mask_mt is None:
             flat_scaf_k: List[int] = []
             flat_mut_u: List[int] = []
             flat_mt_seqs: List[List[int]] = []
@@ -399,6 +506,60 @@ def score_mgnify_shard_batched(
                 mt_cal_per_scaf.append(
                     _apply_calibration(model, raw_k, n_mut_per_scaf[loc_k], "mt") if n_u else raw_k
                 )
+        elif need_mt_pass:
+            mt_reqs: Dict[Tuple[int, Tuple[Tuple[int, int], ...]], Set[int]] = {}
+            mt_site_refs: List[List[List[Tuple[Tuple[int, Tuple[Tuple[int, int], ...]], int, int, int]]]] = []
+            for loc_k in range(m):
+                scaf_refs = []
+                for tup in scaf_muts[loc_k]:
+                    if mask_mt == "marginal":
+                        sk_all = tuple(sorted((p, mask_token_id) for (_w, p, _mt) in tup))
+                    else:
+                        sk_all = None
+                    u_refs = []
+                    for (w, p, mt) in tup:
+                        if mask_mt == "independent":
+                            ov = {p2: vocab[m2] for (_w2, p2, m2) in tup}
+                            ov[p] = mask_token_id
+                            sk = tuple(sorted(ov.items()))
+                        else:
+                            sk = sk_all
+                        key_k = (loc_k, sk)
+                        mt_reqs.setdefault(key_k, set()).add(p)
+                        u_refs.append((key_k, p, vocab[w], vocab[mt]))
+                    scaf_refs.append(u_refs)
+                mt_site_refs.append(scaf_refs)
+
+            if (not is_dual) and (mask_wt is not None):
+                # Fused adapter: reuse wt_cache states verbatim (100% hit on single mutants!)
+                missing_mt = {
+                    k: poses
+                    for k, poses in mt_reqs.items()
+                    if k not in wt_cache or not poses.issubset(wt_cache[k].keys())
+                }
+                mt_cache = wt_cache
+                if missing_mt:
+                    extra_cache = _run_masked_states(missing_mt, active_mt, "mt")
+                    for k, pmap in extra_cache.items():
+                        mt_cache.setdefault(k, {}).update(pmap)
+            else:
+                mt_cache = _run_masked_states(mt_reqs, active_mt, "mt")
+
+            mt_cal_per_scaf = []
+            for loc_k in range(m):
+                n_u = len(scaf_muts[loc_k])
+                if n_u == 0:
+                    mt_cal_per_scaf.append(torch.empty(0, dtype=torch.float32, device=device))
+                    continue
+                vals_u = []
+                for u_refs in mt_site_refs[loc_k]:
+                    s_val = 0.0
+                    for (key_k, p, w_id, m_id) in u_refs:
+                        lv = mt_cache[key_k][p]
+                        s_val += float(lv[m_id] - lv[w_id])
+                    vals_u.append(s_val)
+                raw_k = torch.tensor(vals_u, dtype=torch.float32, device=device)
+                mt_cal_per_scaf.append(_apply_calibration(model, raw_k, n_mut_per_scaf[loc_k], "mt"))
         else:
             mt_cal_per_scaf = [t.clone() for t in wt_cal_per_scaf]
 
@@ -532,6 +693,7 @@ def run_mgnify_shards_batched(
     skip_reverse: bool,
     batch_size: Optional[int] = None,
     num_pdb_workers: int = 6,
+    mask_strategy: Union[str, Dict[str, Optional[str]], None] = None,
 ) -> List[Path]:
     """Process all pending MGnify/Rocklin shards using overlapped CPU PDB prefetch + cross-scaffold GPU batching."""
     n_scaffolds = len(grouped)
@@ -548,10 +710,12 @@ def run_mgnify_shards_batched(
         else 20.0
     )
     eff_bs_70 = _safe_batch_size_for_len(72, vram_gb=vram_gb, max_bs=batch_size)
+    mw, mm = _resolve_mask_pair(mask_strategy)
+    mask_desc = "unmasked" if (mw is None and mm is None) else f"wt={mw},mt={mm}"
     learned_bs_cap: Dict[int, int] = {}
     print(
         f"[MGNIFY-BATCHED] Running {len(pending)}/{n_shards} pending shards "
-        f"(VRAM={vram_gb:.1f} GiB -> B={eff_bs_70} at L<=100, {num_pdb_workers} CPU PDB workers)...",
+        f"({mask_desc}, VRAM={vram_gb:.1f} GiB -> B={eff_bs_70} at L<=100, {num_pdb_workers} CPU PDB workers)...",
         flush=True,
     )
 
@@ -586,6 +750,7 @@ def run_mgnify_shards_batched(
                 skip_reverse=skip_reverse,
                 batch_size=batch_size,
                 learned_bs_cap=learned_bs_cap,
+                mask_strategy=mask_strategy,
             )
             shard_csv = shard_paths[s_idx]
             tmp_shard = shard_csv.with_name(shard_csv.name + ".tmp")
