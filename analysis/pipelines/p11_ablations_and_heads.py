@@ -52,7 +52,7 @@ from msr_analysis import style
 from msr_analysis.boot import DatasetBoot, SpearmanEngine, _make_seed_sampler, ci, global_cluster_index
 from msr_analysis.common import epi_rows, subframe
 from msr_analysis.data import Frame, MSR_HEAD_COLS, _align_id, build_spine, sum_singles
-from msr_analysis.final_runs import FAMILIES, MEGA_FOLDER, REFERENCE as REF, SEEDS, _pred_file, load_final_frame
+from msr_analysis.final_runs import ALWAYS_COMB_FAMS, FAMILIES, MEGA_FOLDER, REFERENCE as REF, SEEDS, _pred_file, load_final_frame
 from msr_analysis.heldout import excluded
 from msr_analysis.paths import CACHE, FINAL_PGYM_COMB, atomic_pickle_dump, atomic_to_csv, atomic_write_text, results_dir
 from msr_analysis.registry import DMS3, EXT13 as EXT12, LABEL, PER_PROTEIN
@@ -127,7 +127,7 @@ COL_LABEL = {
     'tsuboyama_capped_test|multi': 'Tsuboyama doubles',
     'tsuboyama_capped_test|singles': 'Tsuboyama singles',
     'ext_singles_mean': 'External singles (10)',
-    'ext_multi_mean': 'PTMUL / PTMUL-D',
+    'ext_multi_mean': 'Ext. multis (3)',
     'dms_mean': 'DMS (3)',
     'domainome|lowid': 'Domainome low-id',
     'pg|avg': 'ProteinGym avg',
@@ -240,8 +240,9 @@ def _load_all_final_frames(datasets: list[str], sigma: str | float = '1.0', proc
                     preds[f'{fam}:{h}'] = a
             if f'{fam}:comb' not in preds and f'{fam}:wt' in preds and f'{fam}:mt' in preds:
                 preds[f'{fam}:comb'] = 0.5 * (preds[f'{fam}:mt'] + preds[f'{fam}:wt'])
-            if has_mm and f'{fam}:wt' in preds:
-                wt_add = sum_singles(sp, preds[f'{fam}:wt'])
+            if has_mm and (f'{fam}:comb' in preds if fam in ALWAYS_COMB_FAMS else f'{fam}:wt' in preds):
+                wt_src = preds[f'{fam}:comb'] if fam in ALWAYS_COMB_FAMS else preds[f'{fam}:wt']
+                wt_add = sum_singles(sp, wt_src)
                 preds[f'{fam}:wt+'] = wt_add
                 if f'{fam}:comb' in preds:
                     preds[f'{fam}:epi'] = preds[f'{fam}:comb'] - wt_add
@@ -318,7 +319,7 @@ def load_pg_ablation_data(refresh: bool = False, procs: int = 8) -> tuple[pd.Ser
     if cache_pkl.exists() and not refresh:
         with open(cache_pkl, 'rb') as fh:
             cached = pickle.load(fh)
-        if isinstance(cached, dict) and cached.get('dms_ids') == dms_ids:
+        if isinstance(cached, dict) and cached.get('dms_ids') == dms_ids and cached.get('families') == sorted(FAMILIES):
             return cat, cached['matrices']
 
     min_complete = len(dms_ids)
@@ -353,7 +354,7 @@ def load_pg_ablation_data(refresh: bool = False, procs: int = 8) -> tuple[pd.Ser
                 use_comb = has_mm_mask & c_sub.notna().any(axis=1).to_numpy()
                 dep_df.loc[use_comb, dep_seeds] = c_sub.loc[use_comb, dep_seeds]
                 matrices[(fam, 'deployed')] = dep_df.rename(columns={s: int(s) for s in dep_seeds})
-    atomic_pickle_dump({'dms_ids': dms_ids, 'matrices': matrices}, cache_pkl)
+    atomic_pickle_dump({'dms_ids': dms_ids, 'families': sorted(FAMILIES), 'matrices': matrices}, cache_pkl)
     return cat, matrices
 
 
@@ -429,9 +430,10 @@ def pg_paired_boot(cat: pd.Series, matrices: dict[tuple[str, str], pd.DataFrame]
 # ----------------------------------------------------------------------------------------------
 def add_primary_non_pg(cells: pd.DataFrame) -> pd.DataFrame:
     non_pg = cells[cells['dataset'] != 'proteingym']
+    is_comb_prim = non_pg['column'].map(is_multi_col) | non_pg['family'].isin(ALWAYS_COMB_FAMS)
     p = non_pg[
-        ((non_pg['head'] == 'comb') & non_pg['column'].map(is_multi_col))
-        | ((non_pg['head'] == 'wt') & ~non_pg['column'].map(is_multi_col) & ~non_pg['column'].str.endswith('|dddG'))
+        ((non_pg['head'] == 'comb') & is_comb_prim & ~non_pg['column'].str.endswith('|dddG'))
+        | ((non_pg['head'] == 'wt') & ~is_comb_prim & ~non_pg['column'].str.endswith('|dddG'))
         | (non_pg['head'] == 'epi')
     ].copy()
     p['head'] = 'primary'
@@ -480,7 +482,7 @@ def build_ablation_epi_tables(fr) -> tuple[dict[tuple[str, int], object], list[t
         seen_fams.append(fam)
         for j, sd in enumerate(seeds):
             r = copy.copy(t_idx)
-            w = np.asarray(fr.preds[f'{fam}:wt'][j], dtype=float)
+            w = np.asarray(fr.preds[f'{fam}:comb' if fam in ALWAYS_COMB_FAMS else f'{fam}:wt'][j], dtype=float)
             c = np.asarray(fr.preds[f'{fam}:comb'][j], dtype=float)
             r._explicit_epi = False
             r.heads = ['epi', 'add', 'mt', 'comb']
@@ -1018,9 +1020,9 @@ def boot_benchmark_deltas(frames: dict, B: int, procs: int = 8) -> tuple[pd.Data
 
     # Add primary readout per column
     for c, d in list(reps_all.items()):
-        h = 'epi' if c.endswith('|dddG') else ('comb' if is_multi_col(c) else 'wt')
         for k in list(d):
             fam, head = k.rsplit(':', 1)
+            h = 'epi' if c.endswith('|dddG') else ('comb' if (is_multi_col(c) or fam in ALWAYS_COMB_FAMS) else 'wt')
             if head == h:
                 d[f'{fam}:primary'] = d[k]
                 pts_all[c][f'{fam}:primary'] = pts_all[c][k]
@@ -1134,7 +1136,7 @@ def render_delta_tables(
         ),
         'wt': dict(
             head='wt',
-            exclude={'FINAL_p0_mega'} | MT_ONLY,
+            exclude={'FINAL_p0_mega'} | MT_ONLY | ALWAYS_COMB_FAMS,
             cols=[
                 'tsuboyama_capped_test', 'tsuboyama_capped_test|singles', 'tsuboyama_capped_test|multi',
                 'ext_singles_mean', 'ext_multi_mean', 'domainome|lowid', 'pg|avg',
@@ -1142,7 +1144,7 @@ def render_delta_tables(
             note=(
                 "WT head alone on every row (wt_lora_pred). ESM-MSR row: Spearman's ρ (seed mean). Other rows: Δρ = family "
                 'seed mean − ESM-MSR under the WT head (joint [cluster/assay × 3-seed] bootstrap). Left out: MT-only '
-                'ablations (no pair loss, MT LoRA rank 2, p1 MT marginal) and epistasis columns. ' + noise_note
+                'ablations (no pair loss, MT LoRA rank 2, p1 MT marginal), dual-pass-only antisymmetric MLP, and epistasis columns. ' + noise_note
             ),
         ),
     }
@@ -1247,8 +1249,9 @@ def render_delta_tables(
             wt_chg = 'WT-view adapter only (wt_lora_pred on every variant)'
             md.append(f"| {wt_short} | {wt_chg} | {_seeds('FINAL_p0_WT')} | " + ' | '.join(_cell('FINAL_p0_WT', c) for c in cols) + ' |')
             tex.append(f"{_esc_tex(wt_short)} & {_esc_tex(wt_chg)} & " + ' & '.join(_cell('FINAL_p0_WT', c, True) for c in cols) + ' \\\\')
+        present_fams = set(T['family'].unique()) if len(T) else set()
         for grp, glabel in GROUP_LABEL.items():
-            fams = [f for f, m in FAMILIES.items() if m['group'] == grp and f not in spec['exclude']]
+            fams = [f for f, m in FAMILIES.items() if m['group'] == grp and f not in spec['exclude'] and f in present_fams]
             if not fams:
                 continue
             md.append(f'| *{glabel}* |' + ' |' * (len(hdr) - 1))
@@ -1569,8 +1572,13 @@ def draw_ablation_architecture_suite(
     cmap = plt.get_cmap('RdBu')
     norm = Normalize(-vlim, vlim)
 
-    fig = plt.figure(figsize=(16.6, 13.4))
-    gs = fig.add_gridspec(3, 2, height_ratios=[1.05, 1.05, 0.95], width_ratios=[1.0, 0.018], hspace=0.52, wspace=0.025)
+    plot_arms = [
+        f for f in ABL_ARMS
+        if any((f, h, c) in lookup for h in ('wt', 'comb', 'epi', 'primary') for c in ('tsuboyama_capped_test|singles', 'tsuboyama_capped_test|multi', 'ext_singles_mean'))
+    ]
+    fig_h = max(13.4, 0.34 * len(plot_arms) + 6.2)
+    fig = plt.figure(figsize=(16.6, fig_h))
+    gs = fig.add_gridspec(3, 2, height_ratios=[1.08, 1.08, 0.95], width_ratios=[1.0, 0.018], hspace=0.52, wspace=0.025)
 
     for panel_idx, (head, title_str) in enumerate([
         ('wt', 'a   WT-view readout (wt_lora_pred): paired Δρ × 1000 vs ESM-MSR'),
@@ -1583,8 +1591,8 @@ def draw_ablation_architecture_suite(
             x0 = x
             for col_id, lbl, mode_req in specs:
                 h_eff = 'epi' if mode_req == 'epi' else head
-                for i, fam in enumerate(ABL_ARMS):
-                    val_tup = None if (head == 'wt' and mode_req == 'epi') else lookup.get((fam, h_eff, col_id))
+                for i, fam in enumerate(plot_arms):
+                    val_tup = None if (head == 'wt' and (mode_req == 'epi' or fam in ALWAYS_COMB_FAMS)) else lookup.get((fam, h_eff, col_id))
                     if val_tup is None:
                         ax.add_patch(Rectangle((x, i), 1, 1, fc='#f3f3f1', ec='white', lw=1.1, hatch='////', zorder=1))
                         continue
@@ -1594,7 +1602,7 @@ def draw_ablation_architecture_suite(
                     if sig:
                         ax.add_patch(Rectangle((x + 0.04, i + 0.04), 0.92, 0.92, fc='none', ec='#111111', lw=1.35, zorder=3))
                     ax.text(
-                        x + 0.5, i + 0.52, f'{d_v * 1000:+.0f}', ha='center', va='center', fontsize=7.4,
+                        x + 0.5, i + 0.52, f'{d_v * 1000:+.0f}', ha='center', va='center', fontsize=6.8,
                         fontweight='bold' if sig else 'normal',
                         color='white' if abs(d_v) > 0.027 else ('#111111' if sig else '#555555'), zorder=4,
                     )
@@ -1605,12 +1613,12 @@ def draw_ablation_architecture_suite(
             x += gap
 
         ax.set_xlim(-0.15, x - gap + 0.15)
-        ax.set_ylim(len(ABL_ARMS), -0.1)
+        ax.set_ylim(len(plot_arms), -0.1)
         ax.set_xticks(ticks)
         ax.set_xticklabels(labs, rotation=45, ha='right', rotation_mode='anchor', fontsize=8.0)
-        ax.set_yticks(np.arange(len(ABL_ARMS)) + 0.5)
-        ax.set_yticklabels([_abl_style(f).label for f in ABL_ARMS], fontsize=8.4)
-        for tick_lbl, fam in zip(ax.get_yticklabels(), ABL_ARMS):
+        ax.set_yticks(np.arange(len(plot_arms)) + 0.5)
+        ax.set_yticklabels([_abl_style(f).label for f in plot_arms], fontsize=7.8)
+        for tick_lbl, fam in zip(ax.get_yticklabels(), plot_arms):
             tick_lbl.set_color(_abl_style(fam).color)
             tick_lbl.set_fontweight('semibold')
         ax.tick_params(length=0)
@@ -1631,14 +1639,14 @@ def draw_ablation_architecture_suite(
     # Panel c: Headline composite forest across all non-mega ablation arms (deployed readout)
     axc_grid = gs[2, 0].subgridspec(1, 6, wspace=0.18)
     headline_panels = [
-        ('tsuboyama_capped_test|singles', 'wt', 'MegaScale\nsingles'),
+        ('tsuboyama_capped_test|singles', 'primary', 'MegaScale\nsingles'),
         ('tsuboyama_capped_test|multi', 'comb', 'MegaScale\ndoubles'),
         ('tsuboyama_capped_test|beyond_rho', 'epi', 'Epistasis\nbeyond ρ'),
         ('tsuboyama_capped_test|cell_mag', 'epi', 'Epistasis\ncell mag.'),
-        ('ext_singles_mean', 'wt', 'External\nsingles (10)'),
-        ('domainome|lowid', 'wt', 'Domainome\nheld-out'),
+        ('ext_singles_mean', 'primary', 'External\nsingles (10)'),
+        ('domainome|lowid', 'primary', 'Domainome\nheld-out'),
     ]
-    forest_fams = [f for f in ABL_ARMS if f != 'FINAL_p0_mega']
+    forest_fams = [f for f in plot_arms if f != 'FINAL_p0_mega']
     for j, (col_id, h_use, p_title) in enumerate(headline_panels):
         ax_f = fig.add_subplot(axc_grid[0, j])
         ax_f.axvline(0, color='#777777', lw=0.9, ls='--', zorder=1)
@@ -1671,7 +1679,7 @@ def draw_ablation_architecture_suite(
     fig.add_subplot(gs[2, 1]).axis('off')
 
     fig.suptitle(
-        f'ESM-MSR {len(ABL_ARMS)}-ablation architecture, masking, and loss suite (B = {B:,} joint cluster/assay × 3-seed paired bootstrap)',
+        f'ESM-MSR {len(plot_arms)}-ablation architecture, masking, and loss suite (B = {B:,} joint cluster/assay × 3-seed paired bootstrap)',
         x=0.012, ha='left', fontsize=10.8, fontweight='bold', y=0.985,
     )
     note_txt = (

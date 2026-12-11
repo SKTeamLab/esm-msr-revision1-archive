@@ -18,8 +18,12 @@ from .paths import (
 )
 
 REFERENCE = 'FINAL_p0'
+# Families whose architecture inherently requires both WT and MT passes on every variant
+# (e.g. antisymmetric difference head f(h_mt - h_wt) - f(h_wt - h_mt)), so combined_pred
+# is the sole valid readout for both single and multi-mutant benchmarks.
+ALWAYS_COMB_FAMS = frozenset({'FINAL_p0_frozen_antisym'})
 FAMILIES = {
-    'FINAL_p0':          dict(short='p0 (reference)', group='reference', change='reference recipe: unmasked WT and MT passes'),
+    'FINAL_p0':          dict(short='ESM-MSR (reference)', group='reference', change='reference recipe: unmasked WT and MT passes'),
     'FINAL_p1':          dict(short='p1 masked', group='masking', change='block_mask_wt/mt 0 -> 1 (independent single-site masking)'),
     'FINAL_p1_marg':     dict(short='p1 MT marginal', group='masking', change='p1 + MT pass marginal (block_marginal_mt)'),
     'FINAL_p0_pw0':      dict(short='no pair loss', group='loss', change='block_pair_weight 0.38 -> 0'),
@@ -30,19 +34,26 @@ FAMILIES = {
     'FINAL_p0_mse':      dict(short='MSE (no range-tagged)', group='loss', change='Tobit NLL -> plain MSE on ddG, range-tagged cells excluded (--reg_nll none)'),
     'FINAL_p0_sigmoid_mse': dict(short='sigmoid head + MSE', group='loss', change='Tobit NLL -> sigmoid range head + MSE (--reg_nll none --sigmoid_head)'),
     'FINAL_p0_noposttf': dict(short='measured TF labels', group='loss', change='tf_label posterior -> measured (Tobit NLL retained)'),
+    'FINAL_p0_notf':     dict(short='no teacher forcing', group='loss', change='tf_mix 1.0 -> 0.0 (no teacher-forced doubles)'),
     'FINAL_p0_naive':    dict(short='naive (MSE, measured TF)', group='loss', change='plain MSE + measured teacher-forcing labels + range-tagged excluded + rank censor -1'),
     'FINAL_p0_deepfloor': dict(short='deep floor (-1, 1)', group='loss', change='Tobit floor mu_f/sigma_f -0.14/0.5 -> -1.0/1.0 (also the posterior teacher-forcing label); sigma_y unchanged'),
     'FINAL_p0_floor0':  dict(short='flat floor (0, 0.5)', group='loss', change='Tobit floor mu_f/sigma_f -0.14/0.5 -> 0.0/0.5 (also the posterior teacher-forcing label); sigma_y unchanged'),
     'FINAL_p0_noseqhwm': dict(short='no seq. head', group='architecture', change='incl_sequence_head_wt/mt True -> False'),
     'FINAL_p0_nocal':    dict(short='no calibration heads', group='architecture', change='disable_calibration=True (raw sequence log-odds without calibration heads)'),
+    'FINAL_p0_wtr16':    dict(short='WT LoRA r16', group='architecture', change='lora_rank/alpha_wt 2/4 -> 16/16 (matching MT adapter)'),
     'FINAL_p0_r2a4':     dict(short='MT LoRA r2', group='architecture', change='lora_rank/alpha_mt 16/16 -> 2/4'),
     'FINAL_p0_r1a2':     dict(short='WT+MT LoRA r1/a2', group='architecture', change='lora_rank/alpha_wt & mt -> 1/2'),
+    'FINAL_p0_shared':   dict(short='shared WT/MT LoRA', group='architecture', change='shared_adapter=True (single LoRA adapter for both WT and MT passes)'),
     'FINAL_p0_last4':    dict(short='last 4 layers', group='architecture', change='LoRA applied only to last 4 transformer layers (last_n_layers_wt/mt = 4)'),
     'FINAL_p0_qkv_outproj': dict(short='QKV + out_proj only', group='architecture', change='LoRA targets restricted to attention QKV + out_proj (no MLP)'),
+    'FINAL_p0_mlp_probe': dict(short='MLP readout head', group='architecture', change='mlp_head=True (hidden=512) on LoRA-adapted ESM3'),
+    'FINAL_p0_frozen_nn': dict(short='frozen ESM3 + MLP', group='architecture', change='freeze_backbone=True + MLP head (hidden=512, pLDDT=1, no cal., tf_mix=0)'),
+    'FINAL_p0_frozen_antisym': dict(short='frozen ESM3 + antisym. MLP', group='architecture', change='freeze_backbone=True + antisymmetric difference MLP (pLDDT=1, no cal., dual-pass)'),
     'FINAL_p0_seqonly':  dict(short='sequence only', group='input', change='sequence_only=True (structure coordinates/tokens omitted)'),
     'FINAL_p0_plddt1':   dict(short='pLDDT = 1.0', group='input', change='default_plddt_one=True (per_res_plddt = 1.0)'),
     'FINAL_p0_plddt_infer': dict(short='AF2 pLDDT (infer)', group='input', change='plddt_mode=infer (predicted AF2 per-residue pLDDT)'),
     'FINAL_p0_bestabl':  dict(short='combined ablations', group='combined', change='no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head'),
+    'FINAL_p0_halfdata': dict(short='half training domains (50%)', group='data', change='train_domain_frac 1.0 -> 0.5 (50% of Homology-Restricted training domains)'),
     'FINAL_p0_mega':     dict(short='full MegaScale', group='data', change='train split splits_oct06_capped -> mega_splits (evaluated on its own test split)'),
     'FINAL_p0@independent': dict(short='ESM-MSR, tested masked', group='cross-mask', change='ESM-MSR checkpoint evaluated with independent masking'),
     'FINAL_p1@unmasked':    dict(short='Indep. mask., tested unmasked', group='cross-mask', change='Independent-masking checkpoint evaluated unmasked'),

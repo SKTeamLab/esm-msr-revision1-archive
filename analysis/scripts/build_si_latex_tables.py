@@ -53,6 +53,7 @@ from esm_msr import epi_metrics as E  # noqa: E402
 from esm_msr.val_stats import tobit_link  # noqa: E402
 from msr_analysis import epistasis as EPI_LIB  # noqa: E402
 from msr_analysis.data import load_frame  # noqa: E402
+from msr_analysis.final_runs import ALWAYS_COMB_FAMS
 from msr_analysis.heldout import excluded as heldout_excluded  # noqa: E402
 from msr_analysis.tobit import TOBIT  # noqa: E402
 from scripts._si_esm3_loaders import (  # noqa: E402
@@ -482,6 +483,7 @@ ARM_TOBIT_FLOORS: dict[str, tuple[float, float]] = {
     'FINAL_p0_deepfloor': (-1.0, 1.0),
     'FINAL_p0_floor0': (0.0, 0.5),
     'FINAL_p0_bestabl': (0.0, 0.5),
+    'FINAL_p0_tobit05': (0.5, 1.0),
 }
 
 _SIGMOID_HEAD_CACHE: dict[tuple[str, int], tuple[float, float, float, float]] = {}
@@ -599,10 +601,11 @@ def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float, 
     fams = [
         'FINAL_p0', 'FINAL_p0_independent', 'FINAL_p1', 'FINAL_p1_unmasked', 'FINAL_p1_marg',
         'FINAL_p0_pw0', 'FINAL_p0_norank', 'FINAL_p0_noreg', 'FINAL_p0_rcthr0',
-        'FINAL_p0_norange', 'FINAL_p0_mse', 'FINAL_p0_sigmoid_mse', 'FINAL_p0_noposttf', 'FINAL_p0_naive',
+        'FINAL_p0_norange', 'FINAL_p0_mse', 'FINAL_p0_sigmoid_mse', 'FINAL_p0_noposttf', 'FINAL_p0_notf', 'FINAL_p0_naive',
         'FINAL_p0_deepfloor', 'FINAL_p0_floor0',
-        'FINAL_p0_noseqhwm', 'FINAL_p0_nocal', 'FINAL_p0_r2a4', 'FINAL_p0_r1a2', 'FINAL_p0_last4', 'FINAL_p0_qkv_outproj',
-        'FINAL_p0_seqonly', 'FINAL_p0_plddt1', 'FINAL_p0_plddt_infer', 'FINAL_p0_bestabl', 'FINAL_p0_mega',
+        'FINAL_p0_noseqhwm', 'FINAL_p0_nocal', 'FINAL_p0_wtr16', 'FINAL_p0_r2a4', 'FINAL_p0_r1a2', 'FINAL_p0_shared',
+        'FINAL_p0_last4', 'FINAL_p0_qkv_outproj', 'FINAL_p0_mlp_probe', 'FINAL_p0_frozen_nn', 'FINAL_p0_frozen_antisym',
+        'FINAL_p0_seqonly', 'FINAL_p0_plddt1', 'FINAL_p0_plddt_infer', 'FINAL_p0_bestabl', 'FINAL_p0_halfdata', 'FINAL_p0_mega',
     ]
     tasks = []
     for run, src_name, colkey in (('all', 'mgnify', 'mgnify'), ('rdenovo', 'rocklin_denovo', 'rocklin')):
@@ -617,8 +620,12 @@ def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float, 
     res: dict[str, dict[str, tuple[float, float, int]]] = {}
     with ProcessPoolExecutor(max_workers=8) as ex:
         for tag, colkey, sc in ex.map(_score_mgnify_task, tasks):
-            # Deployed readout on single-mutant proteolysis sets (MGnify, Rocklin) uses WT-View (matching S1b)
-            if 'wt_lora_pred' in sc:
+            # Deployed readout on single-mutant proteolysis sets (MGnify, Rocklin) uses WT-View (matching S1b),
+            # except dual-pass-only antisymmetric architectures (ALWAYS_COMB_FAMS) which require combined_pred.
+            if tag in ALWAYS_COMB_FAMS:
+                if 'combined_pred' in sc:
+                    res.setdefault(tag, {})[colkey] = sc['combined_pred']
+            elif 'wt_lora_pred' in sc:
                 res.setdefault(tag, {})[colkey] = sc['wt_lora_pred']
             elif 'combined_pred' in sc:
                 res.setdefault(tag, {})[colkey] = sc['combined_pred']
@@ -681,7 +688,7 @@ def _compute_megascale_deployed_overall(
         y = df['ddG_ML'].to_numpy(float)
         dg = df['dG_ML'].to_numpy(float) - y
         n_mut = df['mut_type'].astype(str).str.count(':').to_numpy(int) + 1
-        wt = df['wt_lora_pred'].to_numpy(float)
+        wt = df['combined_pred'].to_numpy(float) if fam in ALWAYS_COMB_FAMS else df['wt_lora_pred'].to_numpy(float)
         cb = df['combined_pred'].to_numpy(float)
         if ctx_for_doubles:
             p_ctx = _pred_path_for_s1(split_dir, fam, tag, seed, root_base=ROOT / 'final_ctx/predictions')
@@ -743,7 +750,7 @@ def _compute_epi_beyond_cellmag(
         st = np.array(['single' if k and len(k) == 1 else ('double' if k and len(k) == 2 else 'other') for k in keys], dtype=object)
         ddg = df['ddG_ML'].to_numpy(float)
         dg_wt = df['dG_ML'].to_numpy(float) - ddg
-        wt = df['wt_lora_pred'].to_numpy(float)
+        wt = df['combined_pred'].to_numpy(float) if fam in ALWAYS_COMB_FAMS else df['wt_lora_pred'].to_numpy(float)
         cb = df['combined_pred'].to_numpy(float)
         if h_link is not None:
             wt = h_link(dg_wt + wt) - dg_wt
@@ -1161,19 +1168,26 @@ def build_table_s1_ablations() -> list[Path]:
         ('FINAL_p0_mse', 'MSE, no range', 'cl_primary'),
         ('FINAL_p0_sigmoid_mse', 'Sigmoid range head + MSE', 'cl_primary'),
         ('FINAL_p0_noposttf', 'Measured TF labels', 'cl_primary'),
+        ('FINAL_p0_notf', 'No teacher forcing', 'cl_primary'),
         ('FINAL_p0_naive', 'Naive', 'cl_primary'),
         ('FINAL_p0_deepfloor', r'Tobit floor ($-1, 1$)', 'cl_primary'),
         ('FINAL_p0_floor0', r'Tobit floor ($0, 0.5$)', 'cl_primary'),
         ('FINAL_p0_noseqhwm', 'No seq. head', 'cl_primary'),
         ('FINAL_p0_nocal', 'No calibration heads', 'cl_primary'),
+        ('FINAL_p0_wtr16', 'WT LoRA rank 16', 'cl_primary'),
         ('FINAL_p0_r2a4', 'MT LoRA rank 2', 'cl_primary'),
         ('FINAL_p0_r1a2', 'WT+MT LoRA rank 1', 'cl_primary'),
+        ('FINAL_p0_shared', 'Shared WT/MT LoRA', 'cl_primary'),
         ('FINAL_p0_last4', 'Last 4 layers LoRA', 'cl_primary'),
         ('FINAL_p0_qkv_outproj', r'QKV + out\_proj LoRA', 'cl_primary'),
+        ('FINAL_p0_mlp_probe', 'MLP readout head', 'cl_primary'),
+        ('FINAL_p0_frozen_nn', 'Frozen ESM3 + MLP', 'cl_primary'),
+        ('FINAL_p0_frozen_antisym', 'Frozen ESM3 + antisym. MLP', 'cl_primary'),
         ('FINAL_p0_seqonly', 'Sequence only', 'cl_primary'),
         ('FINAL_p0_plddt1', r'pLDDT $= 1.0$', 'cl_primary'),
         ('FINAL_p0_plddt_infer', 'Predicted AF2 pLDDT', 'cl_primary'),
         ('FINAL_p0_bestabl', 'Combined ablations', 'cl_primary'),
+        ('FINAL_p0_halfdata', r'Half training domains (50\%)', 'cl_primary'),
         ('FINAL_p0_mega', r'Full MegaScale$^\dagger$', 'cl_mega'),
     ])
 
@@ -1213,7 +1227,7 @@ def build_table_s1_ablations() -> list[Path]:
             rec['ext_multi'] = get_cl(key, 'ptmul', 'primary')
             rec['ext_m1261'] = get_cl(key, 'm1261', 'primary')
             rec['domainome'] = get_cl(key, 'domainome|lowid', 'primary')
-            rec['pgym'] = get_cl(key, 'pg|avg_lowid', 'wt')
+            rec['pgym'] = get_cl(key, 'pg|avg_lowid', 'comb' if key in ALWAYS_COMB_FAMS else 'wt')
         elif mode == 'cl_comb':
             bey_lk, cmag_lk = _compute_epi_beyond_cellmag('splits_oct06_capped-test', 'FINAL_p0', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=True)
             rec['tsu_overall'] = get_cl('FINAL_p0', 'tsuboyama_capped_test', 'comb')
@@ -1344,7 +1358,9 @@ def build_table_s1_ablations() -> list[Path]:
             r"ESM-MSR (unlinked) reports all statistics without the observation link (per-domain MegaScale $\rho$ is identical to the reference up to monotonicity, "
             r"whereas epistasis metrics and pooled cross-scaffold MGnify/Rocklin $\rho$ differ markedly). "
             r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked, Tobit-linked); "
-            r"ESM-MSR (Dual View always) applies the Dual-View readout to every mutation including singles; ESM-MSR (WT-view only) and ESM-MSR (MT-view only) evaluate each adapter alone; "
+            r"ESM-MSR (Dual View always) applies the Dual-View readout to every mutation including singles; "
+            r"Frozen ESM3 + antisym.\ MLP inherently uses its antisymmetric dual-pass readout on every variant; "
+            r"ESM-MSR (WT-view only) and ESM-MSR (MT-view only) evaluate each adapter alone; "
             r"ESM-MSR (context control) replaces the MT adapter with the WT adapter on reverse multi-mutant passes; ESM-MSR (indep.\ mask., eval only) evaluates the reference checkpoint with independent masking. "
             r"MegaScale test columns report per-domain mean $\rho$ (Overall and Singles: 33 domains; Doubles: 13 domains) and epistasis metrics "
             r"(Beyond $\rho$: Spearman above global saturation curve; Cell mag.: pooled NaN-aware double-centered residual correlation). "
@@ -1381,7 +1397,7 @@ def build_table_s1_ablations() -> list[Path]:
         caption_body=(
             r"Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on out-of-distribution benchmarks "
             r"under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_in_distribution} "
-            r"(WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL and M1261; except ESM-MSR [Dual View always], ESM-MSR [WT-view only], ESM-MSR [MT-view only], and ESM-MSR [context control]). "
+            r"(WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL and M1261; except ESM-MSR [Dual View always], Frozen ESM3 + antisym.\ MLP, ESM-MSR [WT-view only], ESM-MSR [MT-view only], and ESM-MSR [context control]). "
             r"Rows match Supplementary Table~\ref{tab:si_ablations_in_distribution} (omitting ESM-MSR [unlinked], as the proteolysis observation link does not apply to OOD benchmarks without $\Delta G_{\mathrm{wt}}$): "
             r"top rows prefixed with ESM-MSR share the exact weights of \textbf{ESM-MSR (Dual-view multis, WT singles)}, "
             r"followed by zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and retrained ablations on the Homology-Restricted MegaScale split. "
@@ -3595,8 +3611,18 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--B', type=int, default=1000, help='Uniform bootstrap count B reflected in captions (10000 for final publication)')
     ap.add_argument('--skip-s1', action='store_true', help='Skip rebuilding Tables S1a/S1b and keep existing files on disk')
+    ap.add_argument('--only', default='all', choices=('all', 's1'), help='Build all SI tables or only ablation Tables S1a/S1b')
     args = ap.parse_args()
     B_REPORTED = int(args.B)
+    if args.only == 's1':
+        print('[S1 only] Building Tables S1a–S1b (Ablations: In-Distribution & OOD)...')
+        generated = build_table_s1_ablations()
+        for gp in generated:
+            gp.write_text(_apply_b_caption(gp.read_text(encoding='utf-8'), B_REPORTED), encoding='utf-8')
+        print(f'\nDone! Wrote {len(generated)} ablation .tex files to {OUT_DIR}')
+        for p in generated:
+            print(' ', p)
+        return
     extra_df = _load_extra_df()
     tobit_df = _load_tobit_df()
     print(f'Loaded {len(extra_df)} extra-model rows from {EXTRA_CSV.name} and {len(tobit_df)} Tobit-linked override rows from {TOBIT_CSV.name}')

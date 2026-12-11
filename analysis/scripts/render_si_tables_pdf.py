@@ -177,7 +177,7 @@ def main() -> None:
             raise FileNotFoundError(f'Missing {p}')
         if idx > 0:
             parts.append(r'\clearpage')
-        max_h = r'0.60\textheight' if idx == 0 else r'0.66\textheight'
+        max_h = r'0.60\textheight' if idx == 0 else (r'0.61\textheight' if fn == 'table_S1a_ablations_in_distribution.tex' else r'0.66\textheight')
         parts.append(_fit_table_boxes(p.read_text(encoding='utf-8'), max_h=max_h))
     parts.append(POSTAMBLE)
     main_pdf = OUT_DIR / 'all_si_tables.pdf'
@@ -189,7 +189,8 @@ def main() -> None:
     print('[2/3] Compiling individual main SI table PDFs...')
     for fn in main_table_files:
         p = TABLES_DIR / fn
-        doc_tex = PREAMBLE + _fit_table_boxes(p.read_text(encoding='utf-8'), max_h=r'0.68\textheight') + POSTAMBLE
+        indiv_h = r'0.61\textheight' if fn == 'table_S1a_ablations_in_distribution.tex' else r'0.68\textheight'
+        doc_tex = PREAMBLE + _fit_table_boxes(p.read_text(encoding='utf-8'), max_h=indiv_h) + POSTAMBLE
         indiv_pdf = INDIV_DIR / f'{p.stem}.pdf'
         _compile_tex(doc_tex, indiv_pdf)
     print(f'  -> {len(main_table_files)} individual PDFs written to {INDIV_DIR}')
@@ -214,8 +215,8 @@ def main() -> None:
         comp_parts.append(_fit_table_boxes(_sanitize_companion_tex(inf_p.read_text(encoding='utf-8'))))
 
     for stem, cap_t, lbl in (
-        ('table_main_delta', r"\textbf{Paired-Bootstrap Ablation $\Delta\rho$ Matrix (Deployed Readout)}. ESM-MSR reference row reports 3-seed mean Spearman's $\rho$; ablation rows report $\Delta\rho = \rho_{\text{ablation}} - \rho_{\text{ESM-MSR}}$ with bold $|\Delta\rho| > 2\,\text{SE}$ ($B=100$).", 'tab:si_abl_main_delta'),
-        ('table_wt_delta', r'\textbf{Paired-Bootstrap Ablation $\Delta\rho$ Matrix (WT-View Readout)}. Same convention as Table~\ref{tab:si_abl_main_delta} evaluated under the WT-view head across all WT-relevant benchmarks including ProteinGym WT ($B=100$).', 'tab:si_abl_wt_delta'),
+        ('table_main_delta', r"\textbf{Paired-Bootstrap Ablation $\Delta\rho$ Matrix (Deployed Readout)}. ESM-MSR reference row reports 3-seed mean Spearman's $\rho$; ablation rows report $\Delta\rho = \rho_{\text{ablation}} - \rho_{\text{ESM-MSR}}$ with bold $|\Delta\rho| > 2\,\text{SE}$ ($B=1{,}000$).", 'tab:si_abl_main_delta'),
+        ('table_wt_delta', r'\textbf{Paired-Bootstrap Ablation $\Delta\rho$ Matrix (WT-View Readout)}. Same convention as Table~\ref{tab:si_abl_main_delta} evaluated under the WT-view head across all WT-relevant benchmarks including ProteinGym WT ($B=1{,}000$).', 'tab:si_abl_wt_delta'),
     ):
         ap = WT / f'analysis/results/09_ablation/{stem}.tex'
         if ap.exists():
