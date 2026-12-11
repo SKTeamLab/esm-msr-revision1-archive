@@ -354,64 +354,83 @@ def run_mgnify(args, model, tracker=None, plan=None, out_str=None, analysis_root
     ds_scope = tracker.scope('dataset', 'mgnify', n_rows=n_rows_total)
     ds_scope.__enter__()
     try:
-        for s_start in range(0, n_scaffolds, shard_size):
-            shard_idx = s_start // shard_size
-            shard_csv = shards_out / f"shard_{shard_idx:05d}.csv"
-            shard_paths.append(shard_csv)
-            if shard_csv.is_file():
-                print(f"[MGNIFY] Shard {shard_idx} exists ({shard_csv.name}), skipping.", flush=True)
-                continue
+        use_cross_scaffold = (
+            args.mask_strategy is None
+            and not bool(getattr(args, 'no_cross_scaffold_batch', False))
+            and n_scaffolds >= 8
+        )
+        if use_cross_scaffold:
+            from esm_msr import batched_mgnify
+            cross_bs = max(int(mgn_bs), 256)
+            shard_paths = batched_mgnify.run_mgnify_shards_batched(
+                model=model,
+                grouped=grouped,
+                shards_out=shards_out,
+                shard_size=shard_size,
+                skip_additive=args.skip_additive,
+                skip_reverse=args.skip_reverse,
+                batch_size=cross_bs,
+                num_pdb_workers=6,
+            )
+        else:
+            for s_start in range(0, n_scaffolds, shard_size):
+                shard_idx = s_start // shard_size
+                shard_csv = shards_out / f"shard_{shard_idx:05d}.csv"
+                shard_paths.append(shard_csv)
+                if shard_csv.is_file():
+                    print(f"[MGNIFY] Shard {shard_idx} exists ({shard_csv.name}), skipping.", flush=True)
+                    continue
 
-            chunk_groups = grouped[s_start : s_start + shard_size]
-            shard_rows = sum(len(g) for _, g in chunk_groups)
-            shard_results = []
-            with tracker.scope('shard', f'shard_{shard_idx:05d}', n_rows=shard_rows) as sc:
-                n_rep_before = len(sizer.reports) if sizer else 0
-                for (code, _pdb, _chain, bb_mut), grp in tqdm(
-                    chunk_groups, desc=f"MGnify shard {shard_idx}", leave=False
-                ):
-                    _L = int(len(str(grp['wt_seq'].iloc[0]))) if 'wt_seq' in grp.columns else None
-                    with tracker.scope('protein', code if not bb_mut else f'{code}_{bb_mut}', n_rows=len(grp), seq_len=_L):   # per-scaffold cost for the resource report
-                        bb_arg = bb_mut if bb_mut else None
-                        has_pre_cols = (
-                            'mut_type_renumbered' in grp.columns
-                            and 'mut_type_pdb' in grp.columns
-                            and grp['mut_type_renumbered'].notna().all()
-                            and grp['mut_type_pdb'].notna().all()
-                        )
-                        input_data = grp if has_pre_cols else inference.standardize_input_df(
-                            grp, backbone_mutation=bb_arg, quiet=True
-                        )
-                        pred_df = inference.infer_mutants(
-                            model=model,
-                            df=input_data,
-                            batch_size=mgn_bs,
-                            backbone_mutation=bb_arg,
-                            quiet=True,
-                            optimize_wt_pass=True,
-                            skip_additive=args.skip_additive,
-                            skip_reverse=args.skip_reverse,
-                            mask_strategy=args.mask_strategy,
-                            auto_batch=sizer,
-                        )
-                        assert len(pred_df) == len(grp), f"Length mismatch on {code}: {len(pred_df)} != {len(grp)}"
-                        assert (pred_df['mut_type_renumbered'].values == input_data['mut_type_renumbered'].values).all(), (
-                            f"Row alignment mismatch on {code}"
-                        )
-                        extra_cols = [c for c in pred_df.columns if c not in grp.columns]
-                        merged = pd.concat(
-                            [grp.reset_index(drop=True), pred_df[extra_cols].reset_index(drop=True)], axis=1
-                        )
-                        shard_results.append(merged)
-                sc.note(**_batch_note(sizer, n_rep_before, mgn_bs, plan.label))
+                chunk_groups = grouped[s_start : s_start + shard_size]
+                shard_rows = sum(len(g) for _, g in chunk_groups)
+                shard_results = []
+                with tracker.scope('shard', f'shard_{shard_idx:05d}', n_rows=shard_rows) as sc:
+                    n_rep_before = len(sizer.reports) if sizer else 0
+                    for (code, _pdb, _chain, bb_mut), grp in tqdm(
+                        chunk_groups, desc=f"MGnify shard {shard_idx}", leave=False
+                    ):
+                        _L = int(len(str(grp['wt_seq'].iloc[0]))) if 'wt_seq' in grp.columns else None
+                        with tracker.scope('protein', code if not bb_mut else f'{code}_{bb_mut}', n_rows=len(grp), seq_len=_L):   # per-scaffold cost for the resource report
+                            bb_arg = bb_mut if bb_mut else None
+                            has_pre_cols = (
+                                'mut_type_renumbered' in grp.columns
+                                and 'mut_type_pdb' in grp.columns
+                                and grp['mut_type_renumbered'].notna().all()
+                                and grp['mut_type_pdb'].notna().all()
+                            )
+                            input_data = grp if has_pre_cols else inference.standardize_input_df(
+                                grp, backbone_mutation=bb_arg, quiet=True
+                            )
+                            pred_df = inference.infer_mutants(
+                                model=model,
+                                df=input_data,
+                                batch_size=mgn_bs,
+                                backbone_mutation=bb_arg,
+                                quiet=True,
+                                optimize_wt_pass=True,
+                                skip_additive=args.skip_additive,
+                                skip_reverse=args.skip_reverse,
+                                mask_strategy=args.mask_strategy,
+                                auto_batch=sizer,
+                            )
+                            assert len(pred_df) == len(grp), f"Length mismatch on {code}: {len(pred_df)} != {len(grp)}"
+                            assert (pred_df['mut_type_renumbered'].values == input_data['mut_type_renumbered'].values).all(), (
+                                f"Row alignment mismatch on {code}"
+                            )
+                            extra_cols = [c for c in pred_df.columns if c not in grp.columns]
+                            merged = pd.concat(
+                                [grp.reset_index(drop=True), pred_df[extra_cols].reset_index(drop=True)], axis=1
+                            )
+                            shard_results.append(merged)
+                    sc.note(**_batch_note(sizer, n_rep_before, mgn_bs, plan.label))
 
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
 
-            shard_df = pd.concat(shard_results, axis=0, ignore_index=True)
-            tmp_shard = shard_csv.with_name(shard_csv.name + '.tmp')
-            shard_df.to_csv(tmp_shard, index=False)
-            tmp_shard.replace(shard_csv)
+                shard_df = pd.concat(shard_results, axis=0, ignore_index=True)
+                tmp_shard = shard_csv.with_name(shard_csv.name + '.tmp')
+                shard_df.to_csv(tmp_shard, index=False)
+                tmp_shard.replace(shard_csv)
     finally:
         ds_scope.__exit__(None, None, None)
 
@@ -478,11 +497,13 @@ def run_mgnify(args, model, tracker=None, plan=None, out_str=None, analysis_root
     from scipy.stats import spearmanr
     per_scaf_rhos = {}
     in_df = res_df.loc[in_range_mask]
+    _vc = in_df['code'].value_counts()
+    in_ge10 = in_df[in_df['code'].isin(_vc[_vc >= 10].index)]
     for pcol in pred_cols:
-        if pcol not in in_df.columns:
+        if pcol not in in_ge10.columns:
             continue
         rhos = []
-        for _c, g_c in in_df.groupby('code'):
+        for _c, g_c in in_ge10.groupby('code'):
             v = g_c[['ddG_ML', pcol]].dropna()
             if len(v) >= 10 and v['ddG_ML'].nunique() >= 2 and v[pcol].nunique() >= 2:
                 rhos.append(float(spearmanr(v[pcol], v['ddG_ML'])[0]))
@@ -668,6 +689,10 @@ def main_(args):
     cal = inference.resolve_calibration(checkpoint_cal, args.tie_mt_scale, args.per_mutation_bias)
     print(f"[MODEL] calibration: disabled={eff_disable_calibration} tie_mt_scale={cal['tie_mt_scale']} per_mutation_bias={cal['per_mutation_bias']}")
     target_device = args.device or ('cuda:0' if torch.cuda.is_available() else 'cpu')
+    _vram_cap = os.environ.get('ESM_MSR_VRAM_FRACTION')
+    if _vram_cap and torch.cuda.is_available():
+        torch.cuda.set_per_process_memory_fraction(float(_vram_cap), device=torch.device(target_device))
+        print(f"[GPU] Enforced per-process CUDA memory cap: {float(_vram_cap)*100:.0f}% on {target_device}", flush=True)
     model = models.MSRModel(
         lora_config=lora_config, shared_scale_init=1, shared_bias_init=0, adapter_mode=adapter_mode,
         lora_mode=lora_mode, model_dtype=model_dtype, inference_mode=True,
@@ -736,7 +761,7 @@ def main_(args):
     # EXTERNAL BENCHMARKS
     # =========================================================================
     if not args.skip_external:
-        external_test_dataloaders_names = ['s571', 's783', 's2648', 's8754', 's669', 's461', 'ssym', 'q3421', 'k3822', 'k2369', 'ptmul', 'ptmuld']
+        external_test_dataloaders_names = ['s571', 's783', 's2648', 's8754', 's669', 's461', 'ssym', 'q3421', 'k3822', 'k2369', 'ptmul', 'ptmuld', 'm1261']
         if getattr(args, 'external_sets', None):
             wanted = {s.strip().lower() for s in args.external_sets.split(',') if s.strip()}
             external_test_dataloaders_names = [n for n in external_test_dataloaders_names if n.lower() in wanted]
@@ -767,7 +792,8 @@ def main_(args):
                 df_true = utils.sort_mutations_by_position(df_true, 'mut_info_seq_pos', 'mut_type')
                 df_true['id'] = df_true['code'] + df_true['chain'] + '_' + df_true['mut_type']
                 df_true = df_true.set_index('id')
-                df_true = utils.parse_multimutant_column(df_true, 'mut_type', max_mutations=10)
+                max_k = max(10, int(df_true['mut_type'].str.count(':').max()) + 1)
+                df_true = utils.parse_multimutant_column(df_true, 'mut_type', max_mutations=max_k)
 
             if args.max_proteins:       # smoke subset: the first N structures of the set
                 keep = list(dict.fromkeys(df_true['code']))[:args.max_proteins]
