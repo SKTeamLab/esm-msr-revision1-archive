@@ -42,22 +42,33 @@ def _parse_pdb_chunk(tasks: List[Tuple[str, str]]) -> List[Optional[Tuple[np.nda
     return out
 
 
-def _safe_batch_size_for_len(seq_len: int, max_bs: int = 256) -> int:
-    if seq_len <= 100:
-        cap = 256
-    elif seq_len <= 200:
-        cap = 128
-    elif seq_len <= 350:
-        cap = 64
-    elif seq_len <= 500:
-        cap = 32
-    elif seq_len <= 800:
-        cap = 16
-    elif seq_len <= 1200:
-        cap = 8
+def _safe_batch_size_for_len(seq_len: int, vram_gb: float = 20.0, max_bs: Optional[int] = None) -> int:
+    """VRAM- and length-aware cross-scaffold batch size (OOM-free across 20GB A4500, 32GB 5090, 40/80GB H100)."""
+    if vram_gb >= 60.0:
+        scale = 1.5
+    elif vram_gb >= 29.0:
+        scale = 1.0
+    elif vram_gb >= 18.0:
+        scale = 0.5   # 20 GB A4500 / 2g.20gb / 24 GB RTX 6000 -> B=128 at L<=100 (~13-15 GiB peak)
     else:
-        cap = 4
-    return min(max_bs, cap)
+        scale = 0.25  # 10-16 GB -> B=64 at L<=100
+
+    if seq_len <= 100:
+        base = 256
+    elif seq_len <= 200:
+        base = 128
+    elif seq_len <= 350:
+        base = 64
+    elif seq_len <= 500:
+        base = 32
+    elif seq_len <= 800:
+        base = 16
+    elif seq_len <= 1200:
+        base = 8
+    else:
+        base = 4
+    cap = max(1, int(base * scale))
+    return min(max_bs, cap) if max_bs is not None else cap
 
 
 def _apply_calibration(model, raw_scores: torch.Tensor, n_mut: torch.Tensor, pass_type: str) -> torch.Tensor:
@@ -119,7 +130,8 @@ def score_mgnify_shard_batched(
     device: torch.device,
     skip_additive: bool = False,
     skip_reverse: bool = False,
-    batch_size: int = 256,
+    batch_size: Optional[int] = None,
+    learned_bs_cap: Optional[Dict[int, int]] = None,
 ) -> pd.DataFrame:
     """Score one shard of MGnify/Rocklin scaffolds with exact-length cross-scaffold GPU batching.
 
@@ -178,9 +190,19 @@ def score_mgnify_shard_batched(
     epi_w = float(getattr(model, "epistasis_weight", 0.5))
     vocab = model.vocab
 
+    vram_gb = (
+        torch.cuda.get_device_properties(device).total_memory / (1024 ** 3)
+        if device.type == "cuda"
+        else 20.0
+    )
+    if learned_bs_cap is None:
+        learned_bs_cap = {}
+
     for L, idxs in by_len.items():
         m = len(idxs)
-        bs = _safe_batch_size_for_len(L + 2, max_bs=batch_size)
+        bs = _safe_batch_size_for_len(L + 2, vram_gb=vram_gb, max_bs=batch_size)
+        if L in learned_bs_cap:
+            bs = min(bs, learned_bs_cap[L])
 
         # 1. Batched structure_encoder.encode for all m scaffolds of exact length L
         if is_seq_only:
@@ -285,7 +307,8 @@ def score_mgnify_shard_batched(
                 if cur_bs <= 1:
                     raise
                 cur_bs = max(1, cur_bs // 2)
-                print(f"    [OOM fallback WT] L={L}: reducing batch_size -> {cur_bs}", flush=True)
+                learned_bs_cap[L] = min(learned_bs_cap.get(L, cur_bs), cur_bs)
+                print(f"    [OOM fallback WT] L={L}: reducing batch_size -> {cur_bs} (persisted)", flush=True)
 
         # Calibrate all WT predictions
         wt_cal_per_scaf = [
@@ -363,7 +386,8 @@ def score_mgnify_shard_batched(
                     if cur_bs <= 1:
                         raise
                     cur_bs = max(1, cur_bs // 2)
-                    print(f"    [OOM fallback MT] L={L}: reducing batch_size -> {cur_bs}", flush=True)
+                    learned_bs_cap[L] = min(learned_bs_cap.get(L, cur_bs), cur_bs)
+                    print(f"    [OOM fallback MT] L={L}: reducing batch_size -> {cur_bs} (persisted)", flush=True)
 
             # Slice back per scaffold and calibrate
             cursor = 0
@@ -506,7 +530,7 @@ def run_mgnify_shards_batched(
     shard_size: int,
     skip_additive: bool,
     skip_reverse: bool,
-    batch_size: int = 256,
+    batch_size: Optional[int] = None,
     num_pdb_workers: int = 6,
 ) -> List[Path]:
     """Process all pending MGnify/Rocklin shards using overlapped CPU PDB prefetch + cross-scaffold GPU batching."""
@@ -518,9 +542,16 @@ def run_mgnify_shards_batched(
         return shard_paths
 
     device = next(model.parameters()).device
+    vram_gb = (
+        torch.cuda.get_device_properties(device).total_memory / (1024 ** 3)
+        if device.type == "cuda"
+        else 20.0
+    )
+    eff_bs_70 = _safe_batch_size_for_len(72, vram_gb=vram_gb, max_bs=batch_size)
+    learned_bs_cap: Dict[int, int] = {}
     print(
         f"[MGNIFY-BATCHED] Running {len(pending)}/{n_shards} pending shards "
-        f"(exact-length cross-scaffold B={batch_size}, {num_pdb_workers} CPU PDB workers)...",
+        f"(VRAM={vram_gb:.1f} GiB -> B={eff_bs_70} at L<=100, {num_pdb_workers} CPU PDB workers)...",
         flush=True,
     )
 
@@ -554,6 +585,7 @@ def run_mgnify_shards_batched(
                 skip_additive=skip_additive,
                 skip_reverse=skip_reverse,
                 batch_size=batch_size,
+                learned_bs_cap=learned_bs_cap,
             )
             shard_csv = shard_paths[s_idx]
             tmp_shard = shard_csv.with_name(shard_csv.name + ".tmp")

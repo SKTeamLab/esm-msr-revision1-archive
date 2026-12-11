@@ -361,7 +361,6 @@ def run_mgnify(args, model, tracker=None, plan=None, out_str=None, analysis_root
         )
         if use_cross_scaffold:
             from esm_msr import batched_mgnify
-            cross_bs = max(int(mgn_bs), 256)
             shard_paths = batched_mgnify.run_mgnify_shards_batched(
                 model=model,
                 grouped=grouped,
@@ -369,7 +368,7 @@ def run_mgnify(args, model, tracker=None, plan=None, out_str=None, analysis_root
                 shard_size=shard_size,
                 skip_additive=args.skip_additive,
                 skip_reverse=args.skip_reverse,
-                batch_size=cross_bs,
+                batch_size=None,
                 num_pdb_workers=6,
             )
         else:
