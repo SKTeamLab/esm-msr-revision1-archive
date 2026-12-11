@@ -170,7 +170,7 @@ def score_mgnify_shard_batched(
         pred_df = inference.infer_mutants(
             model=model,
             df=std_inputs[i],
-            batch_size=min(batch_size, 64),
+            batch_size=min(batch_size or 64, 64),
             backbone_mutation=bb_arg,
             quiet=True,
             optimize_wt_pass=True,
