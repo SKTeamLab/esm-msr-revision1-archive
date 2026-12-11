@@ -104,6 +104,18 @@ def gamut_required_datasets(skip_dms: bool = False) -> tuple[str, ...]:
         return tuple(ds for ds in GAMUT_REQUIRED_DATASETS if ds not in DMS3_DATASETS)
     return GAMUT_REQUIRED_DATASETS
 
+
+def checkpoint_requires_reverse(msr_root: Path, family: str, seed: int) -> bool:
+    """Return True if the checkpoint architecture requires both WT and MT passes (e.g. mlp_antisym_diff)."""
+    hp_path = msr_root / "final_checkpoints" / family / f"s{seed}" / "hparams.yaml"
+    if not hp_path.exists():
+        return False
+    try:
+        text = hp_path.read_text()
+    except OSError:
+        return False
+    return "mlp_antisym_diff: true" in text.lower()
+
 PGYM_WT_FULL_COUNT = 217
 PGYM_WT_40GB_COUNT = 216
 PGYM_WT_20GB_COUNT = 213
@@ -262,7 +274,12 @@ def build_task_queue(
     for tier in sorted(set(tiers)):
         benches = TIER1_BENCHMARKS if tier == 1 else TIER2_BENCHMARKS
         for fam in families:
-            for bench in benches:
+            fam_benches = benches
+            if tier == 1 and checkpoint_requires_reverse(MSR_ROOT, fam, 1):
+                # Reverse-pass models require per-mutant forward passes on PGym (~2.5M variants);
+                # skip pgym_wt for now (could be scored once across all 3 seeds via shared frozen pass later).
+                fam_benches = ("gamut", "rocklin", "mgnify")
+            for bench in fam_benches:
                 for seed in seeds:
                     tasks.append(EvalTask(family=fam, seed=seed, benchmark=bench, tier=tier, priority_idx=idx))
                     idx += 1
@@ -415,6 +432,12 @@ def target_supports_task(target_info: dict[str, Any], task: EvalTask, msr_root: 
         allowed = target_info.get("allowed_benchmarks")
         if allowed is not None and task.benchmark not in allowed:
             return False
+        # Under ESM_MSR_VRAM_FRACTION (e.g. 0.90 -> 28.6 GiB on 32 GiB RTX 5090),
+        # BRCA2 (L=3418) and POLG_CXB3N (L=2185) OOM; skip >=215/217 so local never loops
+        # and leave the 2-assay backfill for an 80 GiB H100 batch job.
+        if os.environ.get("ESM_MSR_VRAM_FRACTION") and task.benchmark == "pgym_wt":
+            if count_pgym_csvs(msr_root / "final_pgym_wt" / task.family / f"s{task.seed}") >= 215:
+                return False
         return True
     if t == "subhak":
         # 20 GiB A4500 cannot fit the 4 longest >2500aa ProteinGym proteins; leave backfill for local/fir
@@ -557,6 +580,9 @@ cd {shlex.quote(str(msr_root))}
 """
     script_py = str(REPO_DIR / "inference_scripts" / "esm_msr_testing.py")
     skip_dms_flag = " --skip_dms" if skip_dms else ""
+    req_rev = checkpoint_requires_reverse(msr_root, task.family, task.seed)
+    skip_rev_dom_flag = "" if req_rev else " --skip_reverse_domainome"
+    skip_rev_pgym_flag = "" if req_rev else " --skip_reverse"
 
     if task.benchmark == "gamut":
         stage_root = STATE_DIR / "local_stage" / task.key
@@ -567,7 +593,7 @@ cd {shlex.quote(str(msr_root))}
   --analysis_root {shlex.quote(str(stage_root))} \\
   --local_path_to_structures {shlex.quote(LOCAL_STRUCTURES)} \\
   --batch_mode auto --auto_batch_headroom 0.80 \\
-  --no_resource_tracking --skip_reverse_domainome{skip_dms_flag}
+  --no_resource_tracking{skip_rev_dom_flag}{skip_dms_flag}
 {LOCAL_PY} - <<'PY_NORM'
 import shutil
 from pathlib import Path
@@ -593,7 +619,7 @@ rm -rf {shlex.quote(str(stage_root))}
   --analysis_root {shlex.quote(str(out_dir / 'analysis'))} \\
   --local_path_to_structures {shlex.quote(LOCAL_STRUCTURES)} \\
   --batch_mode auto --auto_batch_headroom 0.80 \\
-  --no_resource_tracking --skip_reverse
+  --no_resource_tracking{skip_rev_pgym_flag}
 """
     elif task.benchmark in ("rocklin", "mgnify"):
         sub = "rdenovo" if task.benchmark == "rocklin" else "all"
