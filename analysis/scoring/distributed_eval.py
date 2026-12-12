@@ -449,8 +449,10 @@ def target_supports_task(target_info: dict[str, Any], task: EvalTask, msr_root: 
         if task.benchmark == "gamut":
             return "domainome_bundle.tar.ready" in bundles
         if task.benchmark == "pgym_wt":
-            # MIG H100 3g.40gb finishes 216/217 cleanly, but BRCA2 (2832aa, ~49.5 GiB) requires local RAM overflow
-            if needs_ram_overflow_backfill(msr_root, task):
+            # MIG H100 3g.40gb finishes 216/217 cleanly, but don't re-run all 216 assays
+            # on fir when local already has >=215/217; backfill the 1-2 huge proteins
+            # (BRCA2, POLG_CXB3N) together in one dedicated 80 GiB H100 batch job.
+            if count_pgym_csvs(msr_root / "final_pgym_wt" / task.family / f"s{task.seed}") >= 215:
                 return False
             return "pgym_bundle.tar.ready" in bundles
         if task.benchmark == "pgym_comb":
@@ -837,10 +839,10 @@ def dispatch_fir(
     cpus = 4 if "3g.40gb" in gpu_spec else 3
     mem = "40G" if "3g.40gb" in gpu_spec else "28G"
     time_lim = {
-        "gamut": "04:00:00",
-        "pgym_wt": "03:00:00",
-        "rocklin": "03:00:00",
-        "mgnify": "12:00:00",
+        "gamut": "02:30:00",
+        "pgym_wt": "02:30:00",
+        "rocklin": "02:00:00",
+        "mgnify": "03:00:00",
         "pgym_comb": "1-00:00:00",
     }[task.benchmark]
 
@@ -1241,6 +1243,72 @@ def pick_next_task_for_target(
     return group_tasks[0]
 
 
+def steal_pending_fir_task_for_local(
+    msr_root: Path,
+    tasks_by_key: dict[str, EvalTask],
+    state: dict[str, Any],
+    local_probe: dict[str, Any],
+    dry_run: bool = False,
+) -> EvalTask | None:
+    """If local is idle and no unclaimed task remains, steal one strictly-PD task from fir.
+
+    Cancels the fir Slurm job and verifies it is gone (and never started running) BEFORE
+    releasing its claim, guaranteeing zero duplicate execution.
+    """
+    active = state.get("active", {})
+    fir_claims = [(k, c) for k, c in active.items() if c.get("target") == "fir" and k in tasks_by_key]
+    if not fir_claims:
+        return None
+    r = ssh_cmd(FIR_HOST, "squeue -h -u $USER -o '%i|%t' 2>/dev/null || true", timeout=20)
+    if r.returncode != 0:
+        return None
+    job_states: dict[str, str] = {}
+    for ln in r.stdout.splitlines():
+        if "|" in ln:
+            jid, st = ln.strip().split("|", 1)
+            job_states[jid.strip()] = st.strip().upper()
+
+    candidates: list[tuple[int, int, str, EvalTask, dict[str, Any]]] = []
+    pref = {"mgnify": 0, "rocklin": 1, "gamut": 2, "pgym_wt": 3, "pgym_comb": 4}
+    for k, c in fir_claims:
+        jid = str(c.get("job_id", ""))
+        if job_states.get(jid) != "PD":
+            continue  # Never touch running / completing / unknown jobs on fir
+        task = tasks_by_key[k]
+        if not target_supports_task(local_probe, task, msr_root):
+            continue
+        candidates.append((task.tier, pref.get(task.benchmark, 99), k, task, c))
+
+    if not candidates:
+        return None
+    candidates.sort(key=lambda x: (x[0], x[1], x[3].priority_idx))
+    _, _, key, task, claim = candidates[0]
+    jid = str(claim["job_id"])
+    if dry_run:
+        print(f"[STEAL-DRY] Would cancel PD fir job {jid} ({key}) and run locally", flush=True)
+        return None
+
+    # Cancel on fir and double-check it did not slip into RUNNING before scancel took effect
+    cancel_r = ssh_cmd(FIR_HOST, f"scancel --state=PENDING {jid} 2>/dev/null || true", timeout=20)
+    if cancel_r.returncode != 0:
+        return None
+    time.sleep(1.5)
+    chk = ssh_cmd(FIR_HOST, f"squeue -h -j {jid} -o '%t' 2>/dev/null || true", timeout=20)
+    if chk.returncode != 0 or chk.stdout.strip():
+        # Still in queue (probably transitioned to R before --state=PENDING cancel!) -> keep on fir
+        print(f"[STEAL-SKIP] fir job {jid} ({key}) still in queue ({chk.stdout.strip()}); keeping on fir", flush=True)
+        return None
+    sa = ssh_cmd(FIR_HOST, f"sacct -j {jid} --format=State -n -P 2>/dev/null | head -n 1 || true", timeout=20)
+    st = sa.stdout.strip().upper()
+    if any(w in st for w in ("RUNNING", "COMPLETED", "COMPLETING")):
+        print(f"[STEAL-SKIP] fir job {jid} ({key}) sacct state={st}; keeping on fir", flush=True)
+        return None
+
+    print(f"[STEAL] Cancelled PD fir job {jid} ({key}) -> moving to idle local GPU", flush=True)
+    del state["active"][key]
+    return task
+
+
 def tick_once(
     msr_root: Path,
     families: list[str],
@@ -1304,7 +1372,12 @@ def tick_once(
                 require_checkpoint=require_checkpoint,
             )
             if task is None:
-                continue
+                if t == "local" and "fir" in probes and p["free_slots"] > 0:
+                    task = steal_pending_fir_task_for_local(
+                        msr_root, tasks_by_key, state, p, dry_run=dry_run
+                    )
+                if task is None:
+                    continue
             print(f"[DISPATCH] {task.key} -> {t} (dry_run={dry_run})", flush=True)
             try:
                 if t == "local":
