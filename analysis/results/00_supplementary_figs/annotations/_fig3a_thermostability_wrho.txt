@@ -1,0 +1,51 @@
+Supplementary Figure: _fig3a_thermostability_wrho
+=================================================
+Title: Per-protein log-weighted Spearman's rank correlation (w_rho) complement to Main-Text Figure 3a across external thermostability benchmarks (B = 10,000).
+
+Method (Reeves & Kalyaanamoorthy, Nature Machine Intelligence 2024, SI Eq. 2):
+  To isolate within-protein mutant ranking from cross-protein baseline calibration shifts and to prevent a few heavily
+  sampled scaffolds (e.g., GB1, Staphylococcal nuclease, T4 lysozyme) from dominating pooled Spearman's rho, each
+  dataset is aggregated per WT protein cluster i using logarithmic sample-size weighting:
+      w_rho = sum_i (rho_i * ln(n_i)) / sum_i ln(n_i),
+  summed over all WT protein clusters with n_i >= 2 assayed variants, at least 2 distinct mutations, and non-constant
+  experimental ddG labels (retaining 94.4%-100.0% of variants across all 8 benchmarks). Clusters containing only
+  replicate measurements of a single identical mutation (6 clusters in S8754 and 10 in M1261; 5 and 10 after canonical
+  MegaScale holdout) have undefined within-cluster rank correlation for all sequence/structure models and are excluded.
+  Constant model predictions on a valid multi-variant cluster receive rho_i = 0 per Reeves & Kalyaanamoorthy (2024).
+
+Panel Descriptions:
+  - Panel a: Homology-Restricted split (main models; direct per-cluster complement to Main-Text Figure 3a) across all 8
+    curated external thermostability benchmarks in Main Figure 3a order (Ssym, S461, K2369, S783, S2648, Q3421, S8754,
+    M1261). Singles-trained model versions (hollow markers) are evaluated on the 7 single-mutant benchmarks; doubles-
+    trained versions (filled markers) are evaluated on M1261. Points show 3-seed means for retrained/stochastic models;
+    whiskers show 95% confidence intervals from paired nonparametric protein-cluster x independent-architecture seed
+    bootstrapping (`cluster_x_seed`, B = 10,000). Red rings mark documented training-set overlap (GeoDDG-3D on all 8
+    datasets; ESM3ΔG on K2369, S2648, S8754, M1261). Callout boxes annotate intersection-union test p-values (`p_IUT`)
+    where ESM-MSR simultaneously outperforms all non-overlapping comparators at p_IUT < 0.05 (S8754: p_IUT = 0.012; M1261: p_IUT = 0.027).
+  - Panel b: Canonical MegaScale split (4-part sequence + structure homology holdout against canonical MegaScale
+    train + val) evaluated identically with w_rho across the same 8 benchmarks (x-axis labels report valid clusters and
+    contributing variants after canonical holdout filtering).
+
+Homology-Restricted Summary (Panel a):
+  - Ssym   ( 15 valid cl., 684/684 vars): ESM-MSR=0.650 [0.492, 0.786], ME=0.620, ThermoMPNN=0.589, SPURS=0.619 | p_IUT=0.2508 (all_clean (limiting: SPURS))
+  - S461   ( 34 valid cl., 446/461 vars): ESM-MSR=0.594 [0.429, 0.715], ME=0.565, ThermoMPNN=0.510, SPURS=0.510 | p_IUT=0.3287 (all_clean (limiting: Mutate Everything))
+  - K2369  (142 valid cl., 2,330/2,369 vars): ESM-MSR=0.545 [0.475, 0.610], ME=0.551, ThermoMPNN=0.493, SPURS=0.521 | p_IUT=0.6031 (all_clean (limiting: Mutate Everything))
+  - S783   ( 44 valid cl., 772/783 vars): ESM-MSR=0.618 [0.510, 0.708], ME=0.618, ThermoMPNN=0.528, SPURS=0.566 | p_IUT=0.5053 (all_clean (limiting: Mutate Everything))
+  - S2648  (112 valid cl., 2,629/2,648 vars): ESM-MSR=0.582 [0.519, 0.640], ME=0.581, ThermoMPNN=0.542, SPURS=0.567 | p_IUT=0.4813 (all_clean (limiting: Mutate Everything))
+  - Q3421  (126 valid cl., 3,398/3,421 vars): ESM-MSR=0.524 [0.447, 0.590], ME=0.517, ThermoMPNN=0.488, SPURS=0.509 | p_IUT=0.3644 (all_clean (limiting: Mutate Everything))
+  - S8754  (254 valid cl., 8,697/8,754 vars, excl. 6 single-variant replicate clusters): ESM-MSR=0.521 [0.473, 0.566], ME=0.479, ThermoMPNN=0.447, SPURS=0.476 | p_IUT=0.0121 (all_clean (limiting: Mutate Everything))
+  - M1261  ( 84 valid cl., 1,200/1,261 vars, excl. 10 single-variant replicate clusters): ESM-MSR=0.468 [0.360, 0.566], ME=0.405, ThermoMPNN=0.357, SPURS=0.353 | p_IUT=0.0269 (all_clean (limiting: Mutate Everything))
+
+Canonical MegaScale Holdout-Clean Summary (Panel b):
+  - Ssym   ( 15 valid cl., 684/684 vars): ESM-MSR=0.620 [0.414, 0.779], ME=0.654, ThermoMPNN=0.654, SPURS=0.660 | p_IUT=0.8788 (all_clean (limiting: SPURS))
+  - S461   ( 28 valid cl., 263/278 vars): ESM-MSR=0.486 [0.262, 0.653], ME=0.435, ThermoMPNN=0.458, SPURS=0.478 | p_IUT=0.4600 (all_clean (limiting: SPURS))
+  - K2369  (111 valid cl., 1,337/1,370 vars): ESM-MSR=0.497 [0.417, 0.570], ME=0.529, ThermoMPNN=0.460, SPURS=0.504 | p_IUT=0.8581 (all_clean (limiting: Mutate Everything))
+  - S783   ( 38 valid cl., 609/618 vars): ESM-MSR=0.604 [0.472, 0.708], ME=0.611, ThermoMPNN=0.558, SPURS=0.596 | p_IUT=0.5834 (all_clean (limiting: Mutate Everything))
+  - S2648  ( 94 valid cl., 2,404/2,417 vars): ESM-MSR=0.566 [0.495, 0.631], ME=0.602, ThermoMPNN=0.530, SPURS=0.539 | p_IUT=0.9066 (all_clean (limiting: Mutate Everything))
+  - Q3421  (105 valid cl., 2,992/3,007 vars): ESM-MSR=0.517 [0.437, 0.587], ME=0.537, ThermoMPNN=0.480, SPURS=0.502 | p_IUT=0.7876 (all_clean (limiting: Mutate Everything))
+  - S8754  (213 valid cl., 6,238/6,282 vars, excl. 5 single-variant replicate clusters): ESM-MSR=0.492 [0.439, 0.541], ME=0.480, ThermoMPNN=0.431, SPURS=0.440 | p_IUT=0.2591 (all_clean (limiting: Mutate Everything))
+  - M1261  ( 68 valid cl., 1,015/1,075 vars, excl. 10 single-variant replicate clusters): ESM-MSR=0.455 [0.337, 0.561], ME=0.366, ThermoMPNN=0.296, SPURS=0.262 | p_IUT=0.0629 (all_clean (limiting: ProSST))
+
+Companion Data Files:
+  - Source data: 00_supplementary_figs/source_data/_fig3a_thermostability_wrho_sourcedata.csv
+  - Paired p-values & IUT tests: 00_supplementary_figs/pvalues/_fig3a_thermostability_wrho_pvalues.csv
