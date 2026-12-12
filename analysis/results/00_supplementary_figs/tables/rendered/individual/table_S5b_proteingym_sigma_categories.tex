@@ -26,13 +26,13 @@
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
 Category & $\rho$ & $r$ & $\rho$ & $p_{0.25\text{ vs }0}$ & $\rho$ & $p_{0.5\text{ vs }0}$ & $\rho$ & $p_{0.75\text{ vs }0}$ & $\rho$ & $p_{1\text{ vs }0}$ & $p_{1.0\text{ vs }0.5}$ \\
 \midrule
-Stability ($n$=37) & 0.645 & 0.643 & 0.721 & $<10^{-3}$ & 0.791 & $<10^{-3}$ & 0.818 & $<10^{-3}$ & \textbf{0.827} & $<10^{-3}$ & $<10^{-3}$ \\
-Expression ($n$=18) & 0.463 & 0.463 & 0.462 & 0.952 & 0.492 & $<10^{-3}$ & 0.514 & $<10^{-3}$ & \textbf{0.519} & 0.002 & 0.012 \\
-Activity ($n$=38) & 0.430 & 0.425 & 0.432 & 0.570 & 0.450 & $<10^{-3}$ & \textbf{0.454} & 0.002 & 0.442 & 0.236 & 0.246 \\
-Binding ($n$=13) & \textbf{0.392} & 0.364 & 0.387 & 0.178 & 0.390 & 0.938 & 0.373 & 0.540 & 0.350 & 0.182 & 0.010 \\
-Org. Fitness ($n$=70) & 0.393 & 0.393 & 0.395 & 0.202 & 0.412\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & $<10^{-3}$ & \textbf{0.413} & 0.014 & 0.397\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & 0.716 & 0.068 \\
+Stability ($n$=37) & 0.645 & 0.643 & 0.726 & $<10^{-3}$ & 0.791 & $<10^{-3}$ & 0.820 & $<10^{-3}$ & \textbf{0.827} & $<10^{-3}$ & $<10^{-3}$ \\
+Expression ($n$=18) & 0.463 & 0.463 & 0.462 & 0.915 & 0.492 & 0.006 & 0.514 & 0.002 & \textbf{0.519} & 0.004 & 0.009 \\
+Activity ($n$=38) & 0.430 & 0.425 & 0.432 & 0.578 & 0.450 & $<10^{-3}$ & \textbf{0.454} & 0.002 & 0.442 & 0.261 & 0.248 \\
+Binding ($n$=13) & \textbf{0.392} & 0.364 & 0.388 & 0.369 & 0.390 & 0.972 & 0.373 & 0.534 & 0.350 & 0.201 & 0.015 \\
+Org. Fitness ($n$=70) & 0.393 & 0.393 & 0.395 & 0.214 & 0.412 & $<10^{-3}$ & \textbf{0.413} & 0.012 & 0.397 & 0.734 & 0.076 \\
 \midrule
-Macro average (176 assays) & 0.464 & 0.458 & 0.480 & $<10^{-3}$ & 0.507\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & $<10^{-3}$ & \textbf{0.514} & $<10^{-3}$ & 0.507\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & $<10^{-3}$ & 0.990 \\
+Macro average (176 assays) & 0.464 & 0.458 & 0.481 & $<10^{-3}$ & 0.507 & $<10^{-3}$ & \textbf{0.515} & $<10^{-3}$ & 0.507 & $<10^{-3}$ & 0.981 \\
 \bottomrule
 \end{tabular}
 }
@@ -50,12 +50,12 @@ Macro average (176 assays) & 0.464 & 0.458 & 0.480 & $<10^{-3}$ & 0.507\textsupe
 Category & $\rho$ & $r$ & $p_{\text{vs MSR}}$ & $\rho$ & $r$ & $p_{\text{vs MSR}}$ & $\rho$ & $r$ & $p_{\text{vs MSR}}$ & $\rho$ & $r$ & $p_{\text{vs MSR}}$ \\
 \midrule
 Stability ($n$=37) & 0.649 & 0.652 & $<10^{-3}$ & 0.648 & 0.650 & $<10^{-3}$ & \textbf{0.653} & \textbf{0.655} & $<10^{-3}$ & 0.584 & 0.584 & $<10^{-3}$ \\
-Expression ($n$=18) & 0.472 & 0.473 & 0.002 & 0.467 & 0.471 & 0.002 & \textbf{0.484} & \textbf{0.490} & 0.015 & 0.468 & 0.461 & 0.010 \\
-Activity ($n$=38) & 0.429 & 0.425 & 0.099 & 0.424 & 0.418 & 0.036 & \textbf{0.444} & \textbf{0.432} & 0.543 & 0.426 & 0.404 & 0.201 \\
-Binding ($n$=13) & 0.399 & 0.376 & 0.897 & 0.402 & \textbf{0.384} & 0.947 & \textbf{0.404} & 0.380 & 0.921 & 0.382 & 0.348 & 0.662 \\
-Org. Fitness ($n$=70) & 0.387 & 0.391 & 0.231 & 0.397\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & 0.398 & 0.494 & 0.405\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.740 & \textbf{0.416}\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.870 \\
+Expression ($n$=18) & 0.472 & 0.473 & 0.003 & 0.467 & 0.471 & 0.002 & \textbf{0.484} & \textbf{0.490} & 0.013 & 0.468 & 0.461 & 0.011 \\
+Activity ($n$=38) & 0.429 & 0.425 & 0.102 & 0.423 & 0.418 & 0.041 & \textbf{0.444} & \textbf{0.432} & 0.556 & 0.426 & 0.405 & 0.211 \\
+Binding ($n$=13) & 0.399 & 0.376 & 0.895 & 0.402 & \textbf{0.384} & 0.950 & \textbf{0.404} & 0.380 & 0.923 & 0.382 & 0.348 & 0.663 \\
+Org. Fitness ($n$=70) & 0.387 & 0.391 & 0.225 & 0.397\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & 0.398 & 0.501 & 0.405\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.742 & \textbf{0.416}\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.861 \\
 \midrule
-Macro average (176 assays) & 0.467 & 0.463 & 0.002 & 0.467\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.464 & $<10^{-3}$ & \textbf{0.478}\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & \textbf{0.472} & 0.007 & 0.455\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.440 & 0.004 \\
+Macro average (176 assays) & 0.467 & 0.463 & 0.002 & 0.467\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.464 & $<10^{-3}$ & \textbf{0.478}\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & \textbf{0.472} & 0.007 & 0.455\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.440 & 0.003 \\
 \bottomrule
 \end{tabular}
 }

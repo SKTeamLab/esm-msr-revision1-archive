@@ -659,11 +659,14 @@ def enrich_epistasis_hierarchy() -> None:
 # 3. Figure 3a (8 external thermostability sets)
 # --------------------------------------------------------------------------------------
 def enrich_figure3a() -> None:
-    print('[3/6] Enriching Figure 3a (8 external thermostability sets)...')
+    print('[3/6] Enriching Figure 3a (external thermostability sets incl. M1261)...')
     p_src = MAIN_SRC / 'figure3_panel_a_thermostability_sourcedata.csv'
     df_src = pd.read_csv(p_src)
-    sets = list(df_src['dataset'].unique())
+    sets = list(dict.fromkeys(list(df_src['dataset'].unique()) + ['m1261']))
     frames = fresh_frames(df_src)
+    for ds in sets:
+        if ds not in frames:
+            frames[ds] = load_frame(ds)
 
     stats_3a: dict[tuple[str, str], tuple[float, float, int, int]] = {}  # (ds, model) -> (r, rmse, n_var, n_prot)
     for ds in sets:

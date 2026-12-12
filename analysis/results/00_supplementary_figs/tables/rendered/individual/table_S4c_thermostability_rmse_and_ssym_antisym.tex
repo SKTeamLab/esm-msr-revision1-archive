@@ -17,31 +17,31 @@
 \begin{document}
 \begin{table}[H]
 \centering
-\caption{\textbf{Raw Calibration RMSE Comparison Across MegaScale and 8 External Thermostability Benchmarks}. Raw (unrecalibrated) RMSE (kcal/mol, lower is better) across Homology-Restricted MegaScale test (33 domains) and 8 external thermostability sets. On MegaScale, ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE and paired $p$-value on MegaScale (external thermostability sets have no cDNA proteolysis $\Delta G_{\mathrm{wt}}$). Zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and ESM3-small/medium/large report raw log-likelihood-ratio RMSE without calibration. One-sided $p$-values test $H_1\colon \text{RMSE}_{\text{ESM-MSR}} < \text{RMSE}_{\text{model}}$ via paired bootstrap (domain-cluster $\times$ seed on MegaScale; mutation $\times$ seed on external sets; $B=1{,}000$; uncorrected). Lowest clean (non-overlapping) RMSE per column is bolded. $^*$Documented training overlap (see Table~\ref{tab:si_thermostability_all} for full overlap codes).}
+\caption{\textbf{Raw Calibration RMSE Comparison Across MegaScale and 9 External Thermostability Benchmarks}. Raw (unrecalibrated) RMSE (kcal/mol, lower is better) across Homology-Restricted MegaScale test (33 domains) and 9 external thermostability sets. On MegaScale, ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE and paired $p$-value on MegaScale (external thermostability sets have no cDNA proteolysis $\Delta G_{\mathrm{wt}}$). Zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and ESM3-small/medium/large report raw log-likelihood-ratio RMSE without calibration. One-sided $p$-values test $H_1\colon \text{RMSE}_{\text{ESM-MSR}} < \text{RMSE}_{\text{model}}$ via paired bootstrap (domain-cluster $\times$ seed on MegaScale; mutation $\times$ seed on external sets; $B=1{,}000$; uncorrected). Lowest clean (non-overlapping) RMSE per column is bolded. $^*$Documented training overlap (see Table~\ref{tab:si_thermostability_all} for full overlap codes).}
 \label{tab:si_thermo_rmse_raw}
 \adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
-\begin{tabular}{lcccccccccccccccccc}
+\begin{tabular}{lcccccccccccccccccccc}
 \toprule
-{} & \multicolumn{2}{c}{MegaScale} & \multicolumn{2}{c}{Ssym} & \multicolumn{2}{c}{S461} & \multicolumn{2}{c}{K2369} & \multicolumn{2}{c}{S783} & \multicolumn{2}{c}{S2648} & \multicolumn{2}{c}{Q3421} & \multicolumn{2}{c}{S8754} & \multicolumn{2}{c}{PTMUL} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13} \cmidrule(lr){14-15} \cmidrule(lr){16-17} \cmidrule(lr){18-19}
-ID & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ \\
+{} & \multicolumn{2}{c}{MegaScale} & \multicolumn{2}{c}{Ssym} & \multicolumn{2}{c}{S461} & \multicolumn{2}{c}{K2369} & \multicolumn{2}{c}{S783} & \multicolumn{2}{c}{S2648} & \multicolumn{2}{c}{Q3421} & \multicolumn{2}{c}{S8754} & \multicolumn{2}{c}{M1261} & \multicolumn{2}{c}{PTMUL} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13} \cmidrule(lr){14-15} \cmidrule(lr){16-17} \cmidrule(lr){18-19} \cmidrule(lr){20-21}
+ID & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ \\
 \midrule
-ESM-MSR & 0.730 & --- & 1.156 & --- & \textbf{0.839} & --- & \textbf{1.062} & --- & \textbf{1.375} & --- & 1.148 & --- & 1.662 & --- & \textbf{1.593} & --- & \textbf{1.888} & --- \\
-ESM-MSR (unlinked) & 0.798 & $<10^{-3}$ & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-ESM-MSR (Dual View always) & 0.731 & 0.442 & \textbf{1.145} & 0.760 & 0.872 & 0.016 & 1.065 & 0.378 & 1.431 & $<10^{-3}$ & 1.124 & 0.999 & \textbf{1.657} & 0.723 & 1.594 & 0.420 & \textbf{1.888} & --- \\
-ESM-MSR (WT-view only) & \textbf{0.698} & 0.584 & 1.156 & --- & \textbf{0.839} & --- & \textbf{1.062} & --- & \textbf{1.375} & --- & 1.148 & --- & 1.662 & --- & \textbf{1.593} & --- & 1.969 & $<0.01$ \\
-ESM-MSR ($\sigma$=0) & 1.000 & $<10^{-3}$ & 1.546 & $<10^{-3}$ & 1.232 & $<10^{-3}$ & 1.553 & $<10^{-3}$ & 1.682 & $<10^{-3}$ & 1.492 & $<10^{-3}$ & 1.931 & $<10^{-3}$ & 1.926 & $<10^{-3}$ & 2.484 & $<10^{-3}$ \\
-ESM-MSR (context control) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & 1.879 & 0.755 \\
-SPURS & 0.717 & 0.536 & 1.274 & $<10^{-3}$ & 1.101 & $<10^{-3}$ & 1.217 & $<10^{-3}$ & 1.562 & $<10^{-3}$ & 1.184 & 0.042 & 1.719 & 0.007 & 1.698 & $<10^{-3}$ & 2.211 & $<10^{-3}$ \\
-Mutate Everything & 0.744 & 0.393 & 1.428 & $<10^{-3}$ & 0.942 & $<10^{-3}$ & 1.173 & $<10^{-3}$ & 1.530 & $<10^{-3}$ & \textbf{1.116} & 0.956 & 1.691 & 0.047 & 1.665 & $<10^{-3}$ & 2.062 & $<10^{-3}$ \\
-ThermoMPNN & 0.755 & 0.314 & 1.389 & $<10^{-3}$ & 1.126 & $<10^{-3}$ & 1.227 & $<10^{-3}$ & 1.636 & $<10^{-3}$ & 1.215 & $<10^{-3}$ & 1.752 & $<10^{-3}$ & 1.705 & $<10^{-3}$ & 2.130 & $<10^{-3}$ \\
-GeoDDG-3D & 1.007 & 0.034 & 0.908$^*$ & 1.000 & 1.015$^*$ & $<10^{-3}$ & 0.855$^*$ & 1.000 & 1.132$^*$ & 1.000 & 0.776$^*$ & 1.000 & 1.380$^*$ & 1.000 & 1.267$^*$ & 1.000 & 1.810$^*$ & 0.937 \\
-ESM3$\Delta G$ & --- & --- & 1.605 & $<10^{-3}$ & 1.348 & $<10^{-3}$ & 1.425$^*$ & $<10^{-3}$ & 2.010 & $<10^{-3}$ & 1.511$^*$ & $<10^{-3}$ & 2.003$^*$ & $<10^{-3}$ & 1.939$^*$ & $<10^{-3}$ & 2.264$^*$ & $<10^{-3}$ \\
-Rosetta & 2.117 & $<10^{-3}$ & 1.812 & $<10^{-3}$ & 1.301 & $<10^{-3}$ & 1.785 & $<10^{-3}$ & 1.730 & $<10^{-3}$ & 1.411 & $<10^{-3}$ & 1.917 & $<10^{-3}$ & 1.950 & $<10^{-3}$ & 2.356 & $<10^{-3}$ \\
-ESM3-small-open & 7.830 & $<10^{-3}$ & 5.268 & $<10^{-3}$ & 4.337 & $<10^{-3}$ & 5.645 & $<10^{-3}$ & 5.855 & $<10^{-3}$ & 5.452 & $<10^{-3}$ & 5.822 & $<10^{-3}$ & 5.918 & $<10^{-3}$ & 10.302 & $<10^{-3}$ \\
-ESM3-small & 7.842 & $<10^{-3}$ & 4.496 & $<10^{-3}$ & 4.028 & $<10^{-3}$ & 5.466 & $<10^{-3}$ & 5.329 & $<10^{-3}$ & 5.304 & $<10^{-3}$ & 5.480 & $<10^{-3}$ & 5.701 & $<10^{-3}$ & 8.481 & $<10^{-3}$ \\
-ESM3-medium & 9.326 & $<10^{-3}$ & 6.558 & $<10^{-3}$ & 5.024 & $<10^{-3}$ & 6.476 & $<10^{-3}$ & 6.965 & $<10^{-3}$ & 6.360 & $<10^{-3}$ & 6.739 & $<10^{-3}$ & 6.885 & $<10^{-3}$ & 12.662 & $<10^{-3}$ \\
-ESM3-large & 11.703 & $<10^{-3}$ & 7.439 & $<10^{-3}$ & 11.110 & $<10^{-3}$ & 10.889 & $<10^{-3}$ & 10.882 & $<10^{-3}$ & 10.774 & $<10^{-3}$ & 10.899 & $<10^{-3}$ & 10.474 & $<10^{-3}$ & 22.227 & $<10^{-3}$ \\
+ESM-MSR & 0.730 & --- & 1.156 & --- & \textbf{0.839} & --- & \textbf{1.062} & --- & \textbf{1.375} & --- & 1.148 & --- & 1.662 & --- & \textbf{1.593} & --- & 2.501$^*$ & --- & \textbf{1.888} & --- \\
+ESM-MSR (unlinked) & 0.798 & $<10^{-3}$ & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+ESM-MSR (Dual View always) & 0.731 & 0.442 & \textbf{1.145} & 0.760 & 0.872 & 0.016 & 1.065 & 0.378 & 1.431 & $<10^{-3}$ & 1.124 & 0.999 & \textbf{1.657} & 0.723 & 1.594 & 0.420 & 2.501$^*$ & --- & \textbf{1.888} & --- \\
+ESM-MSR (WT-view only) & \textbf{0.698} & 0.584 & 1.156 & --- & \textbf{0.839} & --- & \textbf{1.062} & --- & \textbf{1.375} & --- & 1.148 & --- & 1.662 & --- & \textbf{1.593} & --- & 2.821$^*$ & $<10^{-3}$ & 1.969 & $<0.01$ \\
+ESM-MSR ($\sigma$=0) & 1.000 & $<10^{-3}$ & 1.546 & $<10^{-3}$ & 1.232 & $<10^{-3}$ & 1.553 & $<10^{-3}$ & 1.682 & $<10^{-3}$ & 1.492 & $<10^{-3}$ & 1.931 & $<10^{-3}$ & 1.926 & $<10^{-3}$ & 3.133$^*$ & $<10^{-3}$ & 2.484 & $<10^{-3}$ \\
+ESM-MSR (context control) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & 2.519 & 0.075 \\
+SPURS & 0.717 & 0.536 & 1.274 & $<10^{-3}$ & 1.101 & $<10^{-3}$ & 1.217 & $<10^{-3}$ & 1.562 & $<10^{-3}$ & 1.184 & 0.042 & 1.719 & 0.007 & 1.698 & $<10^{-3}$ & 2.663$^*$ & 0.005 & 2.211 & $<10^{-3}$ \\
+Mutate Everything & 0.744 & 0.393 & 1.428 & $<10^{-3}$ & 0.942 & $<10^{-3}$ & 1.173 & $<10^{-3}$ & 1.530 & $<10^{-3}$ & \textbf{1.116} & 0.956 & 1.691 & 0.047 & 1.665 & $<10^{-3}$ & 2.602$^*$ & 0.044 & 2.062 & $<10^{-3}$ \\
+ThermoMPNN & 0.755 & 0.314 & 1.389 & $<10^{-3}$ & 1.126 & $<10^{-3}$ & 1.227 & $<10^{-3}$ & 1.636 & $<10^{-3}$ & 1.215 & $<10^{-3}$ & 1.752 & $<10^{-3}$ & 1.705 & $<10^{-3}$ & 2.650$^*$ & 0.007 & 2.130 & $<10^{-3}$ \\
+GeoDDG-3D & 1.007 & 0.034 & 0.908$^*$ & 1.000 & 1.015$^*$ & $<10^{-3}$ & 0.855$^*$ & 1.000 & 1.132$^*$ & 1.000 & 0.776$^*$ & 1.000 & 1.380$^*$ & 1.000 & 1.267$^*$ & 1.000 & 2.479$^*$ & 0.624 & 1.810$^*$ & 0.947 \\
+ESM3$\Delta G$ & --- & --- & 1.605 & $<10^{-3}$ & 1.348 & $<10^{-3}$ & 1.425$^*$ & $<10^{-3}$ & 2.010 & $<10^{-3}$ & 1.511$^*$ & $<10^{-3}$ & 2.003$^*$ & $<10^{-3}$ & 1.939$^*$ & $<10^{-3}$ & 2.672$^*$ & 0.007 & 2.264$^*$ & $<10^{-3}$ \\
+Rosetta & 2.117 & $<10^{-3}$ & 1.812 & $<10^{-3}$ & 1.301 & $<10^{-3}$ & 1.785 & $<10^{-3}$ & 1.734 & $<10^{-3}$ & 1.407 & $<10^{-3}$ & 1.917 & $<10^{-3}$ & 1.945 & $<10^{-3}$ & \textbf{2.945} & $<10^{-3}$ & 2.356 & $<10^{-3}$ \\
+ESM3-small-open & 7.830 & $<10^{-3}$ & 5.268 & $<10^{-3}$ & 4.337 & $<10^{-3}$ & 5.645 & $<10^{-3}$ & 5.855 & $<10^{-3}$ & 5.452 & $<10^{-3}$ & 5.822 & $<10^{-3}$ & 5.918 & $<10^{-3}$ & 10.777 & $<10^{-3}$ & 10.302 & $<10^{-3}$ \\
+ESM3-small & 7.842 & $<10^{-3}$ & 4.496 & $<10^{-3}$ & 4.028 & $<10^{-3}$ & 5.466 & $<10^{-3}$ & 5.329 & $<10^{-3}$ & 5.304 & $<10^{-3}$ & 5.480 & $<10^{-3}$ & 5.701 & $<10^{-3}$ & 9.241 & $<10^{-3}$ & 8.481 & $<10^{-3}$ \\
+ESM3-medium & 9.326 & $<10^{-3}$ & 6.558 & $<10^{-3}$ & 5.024 & $<10^{-3}$ & 6.476 & $<10^{-3}$ & 6.965 & $<10^{-3}$ & 6.360 & $<10^{-3}$ & 6.739 & $<10^{-3}$ & 6.885 & $<10^{-3}$ & 13.115 & $<10^{-3}$ & 12.662 & $<10^{-3}$ \\
+ESM3-large & 11.703 & $<10^{-3}$ & 7.439 & $<10^{-3}$ & 11.110 & $<10^{-3}$ & 10.889 & $<10^{-3}$ & 10.882 & $<10^{-3}$ & 10.774 & $<10^{-3}$ & 10.899 & $<10^{-3}$ & 10.474 & $<10^{-3}$ & 22.553 & $<10^{-3}$ & 22.227 & $<10^{-3}$ \\
 \bottomrule
 \end{tabular}
 }

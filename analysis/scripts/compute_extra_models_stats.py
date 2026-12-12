@@ -280,9 +280,9 @@ def _ext_dataset_worker(args: tuple[str, bool, list[tuple[str, str]]]) -> list[d
 
 
 def compute_thermostability_extras() -> list[dict]:
-    print('[1/5] Computing extra models for all 12 external thermostability benchmarks...')
-    main8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'm1261', 'ptmul']
-    extra4 = ['s571', 's669', 'k3822', 'ptmuld']
+    print('[1/5] Computing extra models for all 13 external thermostability benchmarks...')
+    main8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'm1261']
+    extra4 = ['s571', 's669', 'k3822', 'ptmul', 'ptmuld']
 
     def model_list(is_multi: bool, include_main: bool) -> list[tuple[str, str]]:
         hd = 'comb' if is_multi else 'wt'
@@ -319,9 +319,9 @@ def compute_thermostability_extras() -> list[dict]:
         mlist = model_list(ds in ('ptmul', 'ptmuld', 'm1261'), include_main=False)
         # Re-score corrected Rosetta (task.uid join fix), GeoDDG-3D (CA-only coverage tracking),
         # and MutateEverything (synonymous 0.0 fix) where main-text CSVs predated those fixes.
-        if ds in ('s783', 's2648', 's8754'):
+        if ds in ('s783', 's2648', 's8754', 'm1261'):
             mlist = mlist + [('Rosetta', 'rosetta')]
-        if ds == 's8754':
+        if ds in ('s8754', 'm1261'):
             mlist = mlist + [('GeoDDG-3D', 'geoddg')]
         if ds == 'q3421':
             mlist = mlist + [('MutateEverything', 'me1')]
@@ -1573,13 +1573,41 @@ def main() -> None:
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (use 10000 for final publication)')
-    ap.add_argument('--only', type=str, default='', choices=('', 'pgym_cats'),
+    ap.add_argument('--only', type=str, default='', choices=('', 'pgym_cats', 'ood_pgym', 'ptmul'),
                     help='Run only a single helper target without regenerating all CSVs')
     args = ap.parse_args()
     B_FAST = int(args.B)
     B_MGNIFY = int(args.B)
     if args.only == 'pgym_cats':
         compute_pgym_all_models_categories(B=B_FAST)
+        return
+    if args.only == 'ptmul':
+        mlist = [
+            ('SPURS', 'spursm'), ('MutateEverything', 'me2'), ('ThermoMPNN', 'tmpnnd'),
+            ('GeoDDG-3D', 'geoddg'), ('ESM3ΔG', 'esm3dg'), ('Rosetta', 'rosetta'),
+            ('ProteinMPNN', 'pmpnn'), ('ProSST', 'prosst'),
+            ('ESM-MSR (WT-view only)', 'msrp0:wt'), ('ESM-MSR σ=0.5', 'msrp0@0.5:comb'),
+            (MSR_S0_NAME, 'si_msr_s0:comb'), ('DDGemb', 'ddgemb'), ('DDMut', 'ddmut'),
+            ('ESMtherm', 'esmtherm'), ('IFUM (WT backbone)', 'ifum_wt'), ('IFUM (ESMFold)', 'ifum_esmfold'),
+            (ESM3_SO_NAME, 'si_esm3_so:comb'), (ESM3_S_NAME, 'si_esm3s:comb'),
+            (ESM3_M_NAME, 'si_esm3m:comb'), (ESM3_L_NAME, 'si_esm3l:comb'),
+        ]
+        new_rows = _ext_dataset_worker(('ptmul', True, mlist))
+        df_old = pd.read_csv(OUT_CSV)
+        keep_mask = ~((df_old['section'] == 'thermostability') & (df_old['dataset_key'] == 'ptmul'))
+        df_new = pd.concat([df_old[keep_mask], pd.DataFrame(new_rows)], ignore_index=True)
+        df_new.to_csv(OUT_CSV, index=False)
+        print(f'\nUpdated {len(new_rows)} ptmul rows in {OUT_CSV} (total={len(df_new)})', flush=True)
+        return
+    if args.only == 'ood_pgym':
+        new_rows = compute_domainome_and_pgym_extras()
+        compute_pgym_all_models_categories(B=B_FAST)
+        df_old = pd.read_csv(OUT_CSV)
+        bms_rep = {r['benchmark'] for r in new_rows}
+        keep_mask = ~((df_old['section'] == 'ood_s5a') & (df_old['benchmark'].isin(bms_rep)))
+        df_new = pd.concat([df_old[keep_mask], pd.DataFrame(new_rows)], ignore_index=True)
+        df_new.to_csv(OUT_CSV, index=False)
+        print(f'\nUpdated {len(new_rows)} ood_s5a rows in {OUT_CSV} (total={len(df_new)})', flush=True)
         return
     all_rows: list[dict] = []
     all_rows.extend(compute_thermostability_extras())

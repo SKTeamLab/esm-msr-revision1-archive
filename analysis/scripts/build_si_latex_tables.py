@@ -2106,7 +2106,7 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
         ('K2369', 'k2369', False, True, r'$\subset$ K3822; 91\% in S8754'),
         ('K3822', 'k3822', False, False, r'$\supset$ K2369; 89\% in S8754'),
         ('M1261', 'm1261', True, True, r'950/1,261 rows shared w/\ PTMUL'),
-        ('PTMUL', 'ptmul', True, True, r'$\supset$ PTMUL-D'),
+        ('PTMUL', 'ptmul', True, False, r'$\supset$ PTMUL-D'),
         ('PTMUL-D', 'ptmuld', True, False, r'doubles $\subset$ PTMUL'),
         ('Q3421', 'q3421', False, True, r'98\% in S8754'),
         ('S461', 's461', False, True, r'$\subset$ S669'),
@@ -2217,7 +2217,7 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
         caption_title='Comprehensive All-Model Comparison Across All 13 External Thermostability Benchmarks',
         caption_body=(
             r"Vertical breakdown stacking all 13 external thermostability benchmarks in alphabetical order "
-            r"(K2369, K3822, M1261, PTMUL, PTMUL-D, Q3421, S461, S571, S669, S783, S2648, S8754, Ssym; 9 main-text and 4 additional sets), "
+            r"(K2369, K3822, M1261, PTMUL, PTMUL-D, Q3421, S461, S571, S669, S783, S2648, S8754, Ssym; 8 main-text and 5 additional sets), "
             r"with section headers indicating exact subset/superset relationships ($\subset$/$\supset$) and major compilation overlaps "
             r"(strict curated pairs: K2369 $\subset$ K3822, PTMUL-D $\subset$ PTMUL, S461 $\subset$ S669, S2648 $\subset$ S8754, and Ssym direct $\subset$ S8754). "
             r"Every model with available predictions is shown "
@@ -2463,9 +2463,8 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) are excluded from bolding of external comparators. "
             r"Missing/partial coverage is explicitly flagged: ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} held-out ProteinGym assays "
             r"(missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, \texttt{SCN5A\_HUMAN\_Glazer\_2019}; "
-            r"direct multi-mutant scoring covers 43/47 held-out multi assays for small/medium and 45/47 for large, falling back to additive WT single sums on the remaining large multi assays); "
-            r"\textcolor{red!70!black}{\textit{[n.r.]}} marks Pearson $r$ absent from published summary-only ProteinGym baselines (ESMtherm); "
-            r"\textcolor{red!70!black}{\textit{[not eval.]}} marks MutateEverything on MGnify (180k scaffolds computationally prohibitive). "
+            r"direct independent-masked multi-mutant scoring covers all 47/47 held-out multi-mutant assays for all three models); "
+            r"\textcolor{red!70!black}{\textit{[n.r.]}} marks Pearson $r$ absent from published summary-only ProteinGym baselines (ESMtherm). "
             r"On ProteinGym, ProSST is reported under three scoring modes: \textit{additive, published} (official ProteinGym ProSST-2048 scores across all 176 assays), "
             r"\textit{additive, reproduced} (local unmasked WT-pass ProSST-2048 on the 47 multi-containing assays, matching published within $-0.001$; published on the 129 single-mutant assays), "
             r"and \textit{dual-view, unmasked} ($0.5\times[\text{WT}+\text{MT}]$ on the 47 multi-containing assays, where unmasked MT-pass self-copying opposes mutational load across depth $k$). "
@@ -3595,6 +3594,7 @@ def main() -> None:
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument('--B', type=int, default=1000, help='Uniform bootstrap count B reflected in captions (10000 for final publication)')
+    ap.add_argument('--skip-s1', action='store_true', help='Skip rebuilding Tables S1a/S1b and keep existing files on disk')
     args = ap.parse_args()
     B_REPORTED = int(args.B)
     extra_df = _load_extra_df()
@@ -3606,8 +3606,15 @@ def main() -> None:
     generated.append(build_table_s0_dataset_summary())
     generated.append(build_table_s0b_model_parameter_counts())
 
-    print('[1/7] Building Tables S1a–S1b (Ablations: In-Distribution & OOD)...')
-    generated.extend(build_table_s1_ablations())
+    if args.skip_s1:
+        print('[1/7] Skipping Tables S1a–S1b (--skip-s1); keeping existing files on disk...')
+        for s1_name in ('table_S1a_ablations_in_distribution.tex', 'table_S1b_ablations_ood.tex'):
+            p_s1 = OUT_DIR / s1_name
+            if p_s1.exists():
+                generated.append(p_s1)
+    else:
+        print('[1/7] Building Tables S1a–S1b (Ablations: In-Distribution & OOD)...')
+        generated.extend(build_table_s1_ablations())
 
     print('[2/7] Building Tables S2a–S2d (MegaScale All Models + Tobit Link + Homology Notes)...')
     generated.append(build_table_s2a_megascale_overall(extra_df, tobit_df))
@@ -3618,7 +3625,7 @@ def main() -> None:
     print('[3/7] Building Tables S3a–S3b (Epistasis Hierarchy & Calibration All Models + Tobit Link + Homology Notes)...')
     generated.extend(build_table_s3_epistasis(extra_df, tobit_df))
 
-    print('[4/7] Building Table S4 (Vertical Multi-Page Thermostability Longtable: All 12 Sets x All 19 Models) & S4c...')
+    print('[4/7] Building Table S4 (Vertical Multi-Page Thermostability Longtable: All 13 Sets x All 19 Models) & S4c...')
     generated.extend(build_table_s4_thermostability_longtable(extra_df, tobit_df))
     s4d_p = OUT_DIR / 'table_S4d_ptmul_additivity_counterfactual.tex'
     if s4d_p.exists():
