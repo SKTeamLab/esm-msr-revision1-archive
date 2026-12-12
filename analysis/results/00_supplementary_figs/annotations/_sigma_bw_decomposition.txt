@@ -1,0 +1,16 @@
+Title: Between-site vs. within-site decomposition of the ESM-MSR LoRA-scale (σ = 0 -> 1) trajectory across held-out ProteinGym and Domainome 1.0 (B = 10,000)
+
+Overview & Decomposition:
+- Across each held-out ProteinGym assay or Domainome domain p, single-mutant predictions are standardized per protein to z-scores Z(p,i,a) = B(p,i) + W(p,i,a), where B(p,i) is the site-mean predicted score across all observed substitutions at position i (between-site mutational tolerance) and W(p,i,a) = Z(p,i,a) - B(p,i) is the zero-mean site-centered residual (within-site amino-acid identity preference).
+- Between-site Spearman's ρ correlates site-mean predicted scores against site-mean experimental measurements across qualifying sites (>= 5 distinct substitutions/site) within each protein; within-site Spearman's ρ is the mean per-site Spearman's ρ across qualifying sites within each protein.
+- All curves trace Δ Spearman's ρ relative to literal ESM-MSR σ = 0 (unmasked, pLDDT = 0, learned calibration heads active) across σ in {0, 0.25, 0.50, 0.75, 1.00} using 3-seed ESM-MSR WT-view predictions for σ > 0.
+
+Cohorts & Uncertainty:
+- Held-out ProteinGym (solid curves, 5 categories): 170 qualifying assays passing the canonical 4-part homology filter against the 172 Homology-Restricted MegaScale training libraries (no PG_DROP; 5 of 176 held-out assays with < 5 qualifying >=5-mutation sites and CCDB_ECOLI_Adkar_2012, which reports constant position-level scores with zero within-site experimental variance, are excluded so Panels a-c share an identical 170-assay denominator: Stability n=37, Expression n=17, Activity n=37, Organismal fitness n=68, Binding n=11; 37,641 qualifying sites, 623,629 single mutants).
+- Held-out Domainome 1.0 (dashed charcoal curve): 436 domains passing the canonical 4-part homology filter (24,526 qualifying sites >= 5 mutations, 450,689 deduplicated single mutants).
+- Shaded bands show 95% paired bootstrap confidence intervals vs. ESM-MSR σ = 0 (B = 10,000; category-stratified [UniProt_ID cluster x triplicate seed] on ProteinGym, [domain x triplicate seed] on Domainome); filled markers and asterisks (*) denote 95% paired CI excluding 0.
+
+Panels:
+- Panel a (Overall): Stability (+0.208) and Expression (+0.078) gain monotonically to σ = 1.0; Activity (+0.038 at σ = 0.5; +0.029 at σ = 1.0), Organismal fitness (+0.037 at σ = 0.5; +0.027 at σ = 1.0), and Domainome (+0.018 at σ = 0.5; -0.011 at σ = 1.0) peak near σ = 0.5, while Binding peaks slightly at σ = 0.5 (+0.010) before dipping below σ = 0 at σ = 1.0 (-0.027).
+- Panel b (Between Sites): Position-wise sensitivity improves consistently across Stability (+0.163), Expression (+0.142), Activity (+0.062), Organismal fitness (+0.054), and Domainome (+0.035) at σ = 1.0 (Domainome peaks at +0.040 at σ = 0.75). Binding is the lone surface-hotspot exception (+0.021 at σ = 0.5; -0.019 at σ = 1.0).
+- Panel c (Within-Site): Within-site amino-acid identity ordering is strongly assay-specific—surging on Stability (+0.299 at σ = 1.0), staying near zero on ProteinGym Expression (-0.008), Activity (-0.004), and Organismal fitness (+0.000) after a small σ = 0.5 bump, declining slightly on Binding (-0.036), and dropping sharply on Domainome (-0.103 at σ = 1.0).
