@@ -57,7 +57,7 @@ INFERRED_MODEL = {
     'Rosetta': 'Rosetta',
 }
 MIN_COVERAGE = 0.8
-EXCLUDE_THERMO = {'s571', 'ptmuld', 'ptmul'}
+EXCLUDE_THERMO = {'s571', 'ptmuld', 'm1261'}
 THERMO_NOTE = (
     'Seeds 1-3 averaged for the retrained models (seeds resampled with the draws); 95% mutation-level bootstrap. '
     'Singles models on the single-mutant sets, models trained with doubles on PTMUL and M1261 (ThermoMPNN additive; Rosetta Cartesian ddG throughout). '

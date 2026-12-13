@@ -15,7 +15,7 @@ Dataset Cluster Sparsity (Motivation for Mutation-Level Primary + Cluster-Level 
   - S2648 : 131 protein clusters, 2,648 variants, median 8.0 muts/cluster (30.5% clusters have <= 3 muts)
   - Q3421 : 148 protein clusters, 3,421 variants, median 9.0 muts/cluster (27.7% clusters have <= 3 muts)
   - S8754 : 301 protein clusters, 8,754 variants, median 7.0 muts/cluster (31.2% clusters have <= 3 muts)
-  - M1261 : 133 protein clusters, 1,261 variants, median 3.0 muts/cluster (54.9% clusters have <= 3 muts)
+  - PTMUL :  90 protein clusters,   914 variants, median 3.0 muts/cluster (57.8% clusters have <= 3 muts)
 
 Interpretation:
   Protein-cluster resampling eliminates all within-protein correlation among mutations and is substantially more

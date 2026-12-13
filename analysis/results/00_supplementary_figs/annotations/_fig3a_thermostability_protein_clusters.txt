@@ -3,27 +3,26 @@ Supplementary Figure: _fig3a_thermostability_protein_clusters
 Title: Protein-cluster resampling sensitivity analysis for external thermostability benchmarks (companion to Main-Text Figure 3a).
 
 Panel Descriptions:
-  - Panel a: Pooled Spearman's rank correlation (rho) across all 9 curated external thermostability benchmarks
-    (Ssym, S461, K2369, S783, S2648, Q3421, S8754, M1261, PTMUL), with 95% confidence intervals computed via paired
+  - Panel a: Pooled Spearman's rank correlation (rho) across all 8 curated external thermostability benchmarks
+    (Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL), with 95% confidence intervals computed via paired
     nonparametric protein-cluster x independent-architecture training-seed bootstrap (`cluster_x_seed`, B = 10,000)
     rather than mutation-level resampling (`mutation_x_seed`, Main-Text Figure 3a). X-axis labels indicate the
     number of unique homology clusters (`cl.`) and total assayed variants per dataset. Red rings denote documented
-    training overlap (GeoDDG-3D on all 9 datasets; ESM3ΔG on K2369, S2648, S8754, M1261, PTMUL). Hollow markers indicate
-    singles-trained versions on single-mutant benchmarks; filled markers indicate multi-mutant versions on M1261 and PTMUL.
+    training overlap (GeoDDG-3D on all 8 datasets; ESM3ΔG on K2369, S2648, S8754, PTMUL). Hollow markers indicate
+    singles-trained versions on single-mutant benchmarks; filled markers indicate multi-mutant versions on PTMUL.
   - Panel b: Per-dataset cluster sparsity (left axis, blue: percentage of homology clusters containing <= 3 assayed
     mutations; median mutations per cluster annotated below x-ticks) contrasted with the median bootstrap standard-error
     inflation ratio `SE_cluster / SE_mutation` across models (right axis, orange).
 
 Dataset Sparsity & Uncertainty Summary:
-  - Ssym  :  15 clusters,   684 variants, median 10.0 muts/cluster, 13.3% clusters <= 3 muts, median SE_cluster/SE_mut = 2.58x
-  - S461  :  48 clusters,   461 variants, median 3.0 muts/cluster, 56.2% clusters <= 3 muts, median SE_cluster/SE_mut = 1.69x
-  - K2369 : 181 clusters, 2,369 variants, median 4.0 muts/cluster, 43.1% clusters <= 3 muts, median SE_cluster/SE_mut = 2.49x
-  - S783  :  55 clusters,   783 variants, median 5.0 muts/cluster, 41.8% clusters <= 3 muts, median SE_cluster/SE_mut = 1.88x
-  - S2648 : 131 clusters, 2,648 variants, median 8.0 muts/cluster, 30.5% clusters <= 3 muts, median SE_cluster/SE_mut = 1.80x
-  - Q3421 : 148 clusters, 3,421 variants, median 9.0 muts/cluster, 27.7% clusters <= 3 muts, median SE_cluster/SE_mut = 2.95x
-  - S8754 : 301 clusters, 8,754 variants, median 7.0 muts/cluster, 31.2% clusters <= 3 muts, median SE_cluster/SE_mut = 4.45x
-  - M1261 : 133 clusters, 1,261 variants, median 3.0 muts/cluster, 54.9% clusters <= 3 muts, median SE_cluster/SE_mut = 2.45x
-  - PTMUL :  90 clusters,   914 variants, median 3.0 muts/cluster, 57.8% clusters <= 3 muts, median SE_cluster/SE_mut = 2.23x
+  - Ssym  :  15 clusters,   684 variants, median 10.0 muts/cluster, 13.3% clusters <= 3 muts, median SE_cluster/SE_mut = 2.72x
+  - S461  :  48 clusters,   461 variants, median 3.0 muts/cluster, 56.2% clusters <= 3 muts, median SE_cluster/SE_mut = 1.71x
+  - K2369 : 181 clusters, 2,369 variants, median 4.0 muts/cluster, 43.1% clusters <= 3 muts, median SE_cluster/SE_mut = 2.52x
+  - S783  :  55 clusters,   783 variants, median 5.0 muts/cluster, 41.8% clusters <= 3 muts, median SE_cluster/SE_mut = 1.91x
+  - S2648 : 131 clusters, 2,648 variants, median 8.0 muts/cluster, 30.5% clusters <= 3 muts, median SE_cluster/SE_mut = 1.79x
+  - Q3421 : 148 clusters, 3,421 variants, median 9.0 muts/cluster, 27.7% clusters <= 3 muts, median SE_cluster/SE_mut = 2.98x
+  - S8754 : 301 clusters, 8,754 variants, median 7.0 muts/cluster, 31.2% clusters <= 3 muts, median SE_cluster/SE_mut = 4.46x
+  - PTMUL :  90 clusters,   914 variants, median 3.0 muts/cluster, 57.8% clusters <= 3 muts, median SE_cluster/SE_mut = 2.19x
 
 Methodological Note:
   Because curated literature thermostability datasets are highly sparse per protein (median 2–9 mutations per cluster,

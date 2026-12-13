@@ -158,13 +158,13 @@ def main() -> int:
 Title: Protein-cluster resampling sensitivity analysis for external thermostability benchmarks (companion to Main-Text Figure 3a).
 
 Panel Descriptions:
-  - Panel a: Pooled Spearman's rank correlation (rho) across all 9 curated external thermostability benchmarks
-    (Ssym, S461, K2369, S783, S2648, Q3421, S8754, M1261, PTMUL), with 95% confidence intervals computed via paired
+  - Panel a: Pooled Spearman's rank correlation (rho) across all 8 curated external thermostability benchmarks
+    (Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL), with 95% confidence intervals computed via paired
     nonparametric protein-cluster x independent-architecture training-seed bootstrap (`cluster_x_seed`, B = 10,000)
     rather than mutation-level resampling (`mutation_x_seed`, Main-Text Figure 3a). X-axis labels indicate the
     number of unique homology clusters (`cl.`) and total assayed variants per dataset. Red rings denote documented
-    training overlap (GeoDDG-3D on all 9 datasets; ESM3ΔG on K2369, S2648, S8754, M1261, PTMUL). Hollow markers indicate
-    singles-trained versions on single-mutant benchmarks; filled markers indicate multi-mutant versions on M1261 and PTMUL.
+    training overlap (GeoDDG-3D on all 8 datasets; ESM3ΔG on K2369, S2648, S8754, PTMUL). Hollow markers indicate
+    singles-trained versions on single-mutant benchmarks; filled markers indicate multi-mutant versions on PTMUL.
   - Panel b: Per-dataset cluster sparsity (left axis, blue: percentage of homology clusters containing <= 3 assayed
     mutations; median mutations per cluster annotated below x-ticks) contrasted with the median bootstrap standard-error
     inflation ratio `SE_cluster / SE_mutation` across models (right axis, orange).
