@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
-"""Build supplementary figure `_msa_depth.{png,pdf}` analogous to `_sequence_length.{png,pdf}`,
+"""Build the three MSA-depth supplementary figures (split from the original combined `_msa_depth`),
 using exact OpenFold `num_alignments` (unique aligned sequences) from the MSAs generated for
 Mutate Everything across all 16 benchmark datasets:
 
-  a. MSA aligned sequences across the 9 external thermostability benchmarks.
-  b. MSA aligned sequences across Homology-Restricted MegaScale splits & 4 held-out OOD benchmarks.
-  c. 2x4 per-protein Spearman's rho vs MSA aligned sequences across all 12 external thermostability
-     sets (n = 723 proteins with >= 5 mutations, exact twin of `_sequence_length` Panel c).
-  d. Per-scaffold Spearman's rho (95% scaffold x seed bootstrap CIs) across the full 4-order-of-magnitude
-     MSA-depth spectrum on held-out Rocklin de novo (N=1, n=618) and MGnify (n=5,505 across 5 depth bins).
-  e. Paired advantage Δρ (ESM-MSR minus Mutate Everything, SPURS, and ThermoMPNN; 95% paired CIs) across
-     those same MSA-depth strata, isolating the MSA-dependency penalty on orphan / shallow-MSA proteins.
+  1. `_msa_depth_distributions.{png,pdf}` (panels a–b):
+     - a. MSA aligned sequences across the external thermostability benchmarks.
+     - b. MSA aligned sequences across Homology-Restricted MegaScale splits & 4 held-out benchmarks.
+  2. `_msa_depth_thermostability.{png,pdf}` (2x4 grid):
+     - Per-protein Spearman's rho vs MSA aligned sequences across all 12 external thermostability
+       sets (proteins with >= 5 mutations, exact twin of `_sequence_length` Panel c).
+  3. `_msa_depth_mgnify_rocklin.{png,pdf}` (panels a–b):
+     - a. Per-scaffold Spearman's rho (95% scaffold x seed bootstrap CIs) across the full
+          4-order-of-magnitude MSA-depth spectrum on held-out Rocklin de novo (N=1) and MGnify
+          (5 depth strata).
+     - b. Paired advantage Δρ (ESM-MSR minus Mutate Everything, ThermoMPNN, and SPURS; 95% paired
+          CIs) across those same MSA-depth strata, isolating the MSA-dependency penalty on orphan /
+          shallow-MSA proteins.
 
 Usage:
-    PYTHONPATH=src:analysis:. python analysis/scripts/build_msa_depth_figure.py --B 100
+    PYTHONPATH=src:analysis:. python analysis/scripts/build_msa_depth_figure.py --B 1000
+    PYTHONPATH=src:analysis:. python analysis/scripts/build_msa_depth_figure.py --from-cache
 """
 from __future__ import annotations
 
@@ -372,16 +378,18 @@ def compute_mgnify_rocklin_strata(
     return df_strata, df_deltas, df_mg_corr
 
 
-def build_supp_msa_depth(B: int = 100) -> Path:
+def build_supp_msa_depth(B: int = 1000, from_cache: bool = False) -> tuple[Path, Path, Path]:
     out_supp = results_dir('supplementary_figs')
     src_dir = out_supp / 'source_data'
     src_dir.mkdir(parents=True, exist_ok=True)
+    ann_dir = out_supp / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
 
     print('[msa_depth] Loading exact OpenFold MSA depths (local + MGnify/Rocklin)...')
     by_name, by_seq = load_local_me_depths()
     mg_exact, mg_prefix = load_mgnify_rocklin_depths()
 
-    # --- Panels a & b: exact 16 benchmark sets from set_overlap_matrix.members() ---
+    # --- Figure 1 (a–b): exact 16 benchmark sets from set_overlap_matrix.members() ---
     sets, seqs, _pdbs = som.members()
     thermo_order = [
         ('ssym', 'Ssym'),
@@ -462,87 +470,99 @@ def build_supp_msa_depth(B: int = 100) -> Path:
                 n_eq_1=int((arr == 1).sum()), n_le_10=int((arr <= 10).sum()),
             ))
     df_sum = pd.DataFrame(summary_rows)
-    atomic_to_csv(df_sum, src_dir / '_msa_depth_distribution_summary.csv', index=False, float_format='%.1f')
+    if not from_cache:
+        atomic_to_csv(df_sum, src_dir / '_msa_depth_distribution_summary.csv', index=False, float_format='%.1f')
 
-    # --- Panel c: all EXT12 per-protein Spearman's rho vs MSA depth (exact twin of `_sequence_length` Panel c) ---
-    print('[msa_depth] Computing Panel c (EXT12 8 models, n=723 proteins)...')
-    frames_ext = {ds: load_frame(ds) for ds in EXT12}
-    cl_depth: dict[str, dict[str, float]] = {}
-    for ds in EXT12:
-        t = pd.read_csv(TASKS / f'{ds}.csv.gz')
-        fr = frames_ext[ds]
-        sp = fr.spine
-        code_col = 'wt_code' if 'wt_code' in t.columns else 'code'
-        t_sub = t[['row_id', code_col, 'chain']].drop_duplicates('row_id').rename(columns={code_col: 't_code', 'chain': 't_chain'})
-        m_df = sp[['row_id', 'cluster']].merge(t_sub, on='row_id', how='left')
-        dmap: dict[str, float] = {}
-        for cl, g in m_df.groupby('cluster'):
-            c = str(g['t_code'].iloc[0]).strip()
-            ch = str(g['t_chain'].iloc[0]).strip() if pd.notna(g['t_chain'].iloc[0]) else ''
-            val = np.nan
-            for src in list(DS_TO_ME[ds]) + ['external_test_feb', 'additional_test_march', 's461']:
-                d = by_name[src]
-                for cand in (f'{c}{ch}', f'{c.upper()}{ch.upper()}', c, c.upper()):
-                    if cand in d:
-                        val = float(d[cand])
-                        break
-                if np.isfinite(val):
-                    break
-            dmap[cl] = val
-        cl_depth[ds] = dmap
+    # --- Figure 2: all EXT12 per-protein Spearman's rho vs MSA depth (exact twin of `_sequence_length` Panel c) ---
+    p_ext12_csv = src_dir / '_msa_depth_ext12_per_protein.csv'
+    p_bins_csv = src_dir / '_msa_depth_mgnify_rocklin_bins.csv'
+    p_deltas_csv = src_dir / '_msa_depth_mgnify_rocklin_deltas.csv'
+    p_corr_csv = src_dir / '_msa_depth_mgnify_correlations.csv'
 
-    rows_c = []
-    for s_key, m_key, label, _col, _grp in DEPLOYED_LEN_MODELS:
-        key_tag = s_key if s_key == m_key else f'{s_key}|{m_key}'
+    if from_cache and p_ext12_csv.exists():
+        print(f'[msa_depth] Loading cached EXT12 per-protein data from {p_ext12_csv.name}...')
+        D_c = pd.read_csv(p_ext12_csv)
+    else:
+        print('[msa_depth] Computing EXT12 8-model per-protein Spearman rho vs MSA depth...')
+        frames_ext = {ds: load_frame(ds) for ds in EXT12}
+        cl_depth: dict[str, dict[str, float]] = {}
         for ds in EXT12:
+            t = pd.read_csv(TASKS / f'{ds}.csv.gz')
             fr = frames_ext[ds]
-            preds = _deployed_preds_for_frame(fr, s_key, m_key)
-            if preds is None:
-                continue
             sp = fr.spine
-            y = sp['y'].to_numpy(float)
-            ok = sp['use'].to_numpy(bool) & np.isfinite(y) & np.isfinite(preds).all(axis=0)
-            n_mut = sp['n_mut'].to_numpy()
-            idx = np.flatnonzero(ok)
-            cl = sp['cluster'].to_numpy()[idx]
-            for c_nm in pd.unique(cl):
-                m_idx = idx[cl == c_nm]
-                if len(m_idx) < MIN_PROT_N:
-                    continue
-                depth = cl_depth[ds].get(c_nm, np.nan)
-                if not np.isfinite(depth):
-                    continue
-                rhos = [spearmanr(p[m_idx], y[m_idx])[0] for p in preds]
-                rho_val = float(np.nanmean(rhos))
-                if not np.isfinite(rho_val):
-                    continue
-                rows_c.append(dict(
-                    model=label, key=key_tag, dataset=ds, cluster=c_nm,
-                    num_alignments=depth, n=len(m_idx), rho=rho_val,
-                    has_multi=bool((n_mut[m_idx] > 1).any()),
-                ))
-    D_c = pd.DataFrame(rows_c)
-    atomic_to_csv(D_c, src_dir / '_msa_depth_ext12_per_protein.csv', index=False, float_format='%.4f')
+            code_col = 'wt_code' if 'wt_code' in t.columns else 'code'
+            t_sub = t[['row_id', code_col, 'chain']].drop_duplicates('row_id').rename(columns={code_col: 't_code', 'chain': 't_chain'})
+            m_df = sp[['row_id', 'cluster']].merge(t_sub, on='row_id', how='left')
+            dmap: dict[str, float] = {}
+            for cl, g in m_df.groupby('cluster'):
+                c = str(g['t_code'].iloc[0]).strip()
+                ch = str(g['t_chain'].iloc[0]).strip() if pd.notna(g['t_chain'].iloc[0]) else ''
+                val = np.nan
+                for src in list(DS_TO_ME[ds]) + ['external_test_feb', 'additional_test_march', 's461']:
+                    d = by_name[src]
+                    for cand in (f'{c}{ch}', f'{c.upper()}{ch.upper()}', c, c.upper()):
+                        if cand in d:
+                            val = float(d[cand])
+                            break
+                    if np.isfinite(val):
+                        break
+                dmap[cl] = val
+            cl_depth[ds] = dmap
 
-    # --- Panels d & e: Rocklin de novo + MGnify held-out across 6 MSA-depth strata ---
-    print(f'[msa_depth] Computing Panels d & e (Rocklin + MGnify strata, B={B})...')
-    df_strata, df_deltas, df_mg_corr = compute_mgnify_rocklin_strata(mg_exact, B=B)
-    atomic_to_csv(df_strata, src_dir / '_msa_depth_mgnify_rocklin_bins.csv', index=False, float_format='%.5f')
-    atomic_to_csv(df_deltas, src_dir / '_msa_depth_mgnify_rocklin_deltas.csv', index=False, float_format='%.5f')
-    atomic_to_csv(df_mg_corr, src_dir / '_msa_depth_mgnify_correlations.csv', index=False, float_format='%.5f')
+        rows_c = []
+        for s_key, m_key, label, _col, _grp in DEPLOYED_LEN_MODELS:
+            key_tag = s_key if s_key == m_key else f'{s_key}|{m_key}'
+            for ds in EXT12:
+                fr = frames_ext[ds]
+                preds = _deployed_preds_for_frame(fr, s_key, m_key)
+                if preds is None:
+                    continue
+                sp = fr.spine
+                y = sp['y'].to_numpy(float)
+                ok = sp['use'].to_numpy(bool) & np.isfinite(y) & np.isfinite(preds).all(axis=0)
+                n_mut = sp['n_mut'].to_numpy()
+                idx = np.flatnonzero(ok)
+                cl = sp['cluster'].to_numpy()[idx]
+                for c_nm in pd.unique(cl):
+                    m_idx = idx[cl == c_nm]
+                    if len(m_idx) < MIN_PROT_N:
+                        continue
+                    depth = cl_depth[ds].get(c_nm, np.nan)
+                    if not np.isfinite(depth):
+                        continue
+                    rhos = [spearmanr(p[m_idx], y[m_idx])[0] for p in preds]
+                    rho_val = float(np.nanmean(rhos))
+                    if not np.isfinite(rho_val):
+                        continue
+                    rows_c.append(dict(
+                        model=label, key=key_tag, dataset=ds, cluster=c_nm,
+                        num_alignments=depth, n=len(m_idx), rho=rho_val,
+                        has_multi=bool((n_mut[m_idx] > 1).any()),
+                    ))
+        D_c = pd.DataFrame(rows_c)
+        atomic_to_csv(D_c, p_ext12_csv, index=False, float_format='%.4f')
 
-    # --- Plotting: 3 vertical sections (a+b top, c middle 2x4, d+e bottom) ---
-    fig = plt.figure(figsize=(15.4, 15.2), facecolor='white')
-    outer = fig.add_gridspec(3, 1, height_ratios=[1.10, 1.75, 1.25], hspace=0.33)
-    gs_top = outer[0].subgridspec(1, 2, width_ratios=[len(thermo_order), len(other_order)], wspace=0.055)
-    ax_a = fig.add_subplot(gs_top[0, 0])
-    ax_b = fig.add_subplot(gs_top[0, 1], sharey=ax_a)
-    gs_c = outer[1].subgridspec(2, 4, hspace=0.28, wspace=0.14)
-    gs_bot = outer[2].subgridspec(1, 2, width_ratios=[1.48, 1.0], wspace=0.20)
-    ax_d = fig.add_subplot(gs_bot[0, 0])
-    ax_e = fig.add_subplot(gs_bot[0, 1])
+    # --- Figure 3 (a–b): Rocklin de novo + MGnify held-out across 6 MSA-depth strata ---
+    if from_cache and p_bins_csv.exists() and p_deltas_csv.exists() and p_corr_csv.exists():
+        print('[msa_depth] Loading cached Rocklin + MGnify MSA-depth strata CSVs...')
+        df_strata = pd.read_csv(p_bins_csv)
+        df_deltas = pd.read_csv(p_deltas_csv)
+        df_mg_corr = pd.read_csv(p_corr_csv)
+    else:
+        print(f'[msa_depth] Computing Rocklin + MGnify strata (B={B})...')
+        df_strata, df_deltas, df_mg_corr = compute_mgnify_rocklin_strata(mg_exact, B=B)
+        atomic_to_csv(df_strata, p_bins_csv, index=False, float_format='%.5f')
+        atomic_to_csv(df_deltas, p_deltas_csv, index=False, float_format='%.5f')
+        atomic_to_csv(df_mg_corr, p_corr_csv, index=False, float_format='%.5f')
 
-    # Panels a & b
+    # =========================================================================
+    # FIGURE 1: Benchmark MSA depth distributions (original Row 1: Panels a–b)
+    # =========================================================================
+    fig1 = plt.figure(figsize=(15.0, 5.1), facecolor='white')
+    gs_top = fig1.add_gridspec(1, 2, width_ratios=[len(thermo_order), len(other_order)], wspace=0.055)
+    ax_a = fig1.add_subplot(gs_top[0, 0])
+    ax_b = fig1.add_subplot(gs_top[0, 1], sharey=ax_a)
+
     rng = np.random.default_rng(7)
     ylo, yhi = 0.52, 4.5e6
 
@@ -564,15 +584,15 @@ def build_supp_msa_depth(B: int = 100) -> Path:
             ax.text(
                 i, 0.985, f'{_fmt_num(med)}\n({_fmt_num(arr.min())}–{_fmt_num(arr.max())})\nn={n_str}',
                 transform=ax.get_xaxis_transform(), ha='center', va='top',
-                fontsize=7.2, color='#222222', linespacing=1.16, zorder=7,
+                fontsize=7.3, color='#222222', linespacing=1.16, zorder=7,
             )
         ax.set_yscale('log')
         ax.set_xlim(-0.55, len(items) - 0.45)
         ax.set_ylim(ylo, yhi)
         ax.set_yticks([1, 10, 100, 1_000, 10_000, 100_000])
         ax.set_xticks(range(len(items)))
-        ax.set_xticklabels([disp for _, disp in items], rotation=26, ha='right', fontsize=9.0)
-        ax.set_title(title_txt, fontsize=10.6, fontweight='bold', loc='left', pad=8)
+        ax.set_xticklabels([disp for _, disp in items], rotation=26, ha='right', fontsize=9.2)
+        ax.set_title(title_txt, fontsize=10.8, fontweight='bold', loc='left', pad=8)
         ax.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
@@ -587,11 +607,48 @@ def build_supp_msa_depth(B: int = 100) -> Path:
     ax_a.tick_params(axis='y', labelsize=9.2)
     ax_b.tick_params(axis='y', labelleft=False)
 
-    # Panel c: 2x4 EXT12 scatter
+    fig1.subplots_adjust(left=0.065, right=0.988, top=0.885, bottom=0.185)
+    fig1.canvas.draw()
+    pa = ax_a.get_position()
+    pb = ax_b.get_position()
+    fig1.text(0.012, pa.y1 + 0.065, 'a', ha='left', va='top', fontsize=14, fontweight='bold')
+    fig1.text(pb.x0 - 0.022, pb.y1 + 0.065, 'b', ha='left', va='top', fontsize=14, fontweight='bold')
+
+    out_dist = out_supp / '_msa_depth_distributions'
+    style.save(fig1, out_dist)
+    plt.close(fig1)
+
+    mg_row = df_sum[df_sum['dataset'] == 'MGnify'].iloc[0]
+    rk_row = df_sum[df_sum['dataset'] == 'Rocklin designs'].iloc[0]
+    note_dist = (
+        'Supplementary Figure — Benchmark MSA depth distributions across all 16 datasets\n'
+        '===============================================================================\n\n'
+        'MSA depth is measured as the exact number of unique aligned sequences (`num_alignments`, after stripping '
+        'lowercase insertion columns and deduplicating identical rows identically to OpenFold / Mutate Everything '
+        '`make_msa_features`) in the `.a3m` MSAs generated for Mutate Everything.\n\n'
+        'Horizontal bar = median, vertical line = interquartile range (IQR), and top annotations report median, '
+        'min–max, and structure count n for each benchmark.\n\n'
+        'a. External thermostability benchmarks (Ssym includes both wild-type and reverse-mutation structures; '
+        '† S461 uses upstream Mutate Everything JackHMMER/HHblits MSAs [max 337k], whereas all other 15 sets use '
+        'ColabFold MMseqs2 UniRef100+Env MSAs).\n'
+        'b. Homology-Restricted MegaScale splits (grey: Train, Validation, Test — bimodal due to de novo domains '
+        'at depth 1 vs natural domains at ~10^3–10^4) and reduced, held-out external benchmarks (teal): '
+        f"ProteinGym* (176/217 assays), Domainome* (436/522 domains), MGnify* ({int(mg_row['n_matched']):,}/180,367 scaffolds; "
+        f"1,800-point subsample plotted), and Rocklin designs* ({int(rk_row['n_matched'])}/1,000 synthetic de novo designs, "
+        'all single-sequence depth 1).\n'
+    )
+    atomic_write_text(ann_dir / '_msa_depth_distributions.txt', note_dist)
+    print(f'[msa_depth] Saved {out_dist}.{{png,pdf}}')
+
+    # =========================================================================
+    # FIGURE 2: External thermostability per-protein ρ vs MSA depth (orig Row 2)
+    # =========================================================================
+    fig2 = plt.figure(figsize=(14.6, 6.8), facecolor='white')
+    gs_c = fig2.add_gridspec(2, 4, hspace=0.30, wspace=0.14)
     axes_c = np.empty((2, 4), dtype=object)
     for idx, (_sk, _mk, label, col, grp) in enumerate(DEPLOYED_LEN_MODELS):
         r_i, c_i = divmod(idx, 4)
-        ax = fig.add_subplot(
+        ax = fig2.add_subplot(
             gs_c[r_i, c_i],
             sharex=axes_c[0, 0] if idx > 0 else None,
             sharey=axes_c[0, 0] if idx > 0 else None,
@@ -602,9 +659,9 @@ def build_supp_msa_depth(B: int = 100) -> Path:
         d_m = dm[dm['has_multi']]
 
         ax.axhline(0.0, color='#cccccc', lw=0.8, ls=':', zorder=1)
-        ax.scatter(d_s['num_alignments'], d_s['rho'], s=13, color=col, alpha=0.45, edgecolors='none', zorder=3, rasterized=True)
+        ax.scatter(d_s['num_alignments'], d_s['rho'], s=14, color=col, alpha=0.45, edgecolors='none', zorder=3, rasterized=True)
         ax.scatter(
-            d_m['num_alignments'], d_m['rho'], s=24, color=col, alpha=0.82,
+            d_m['num_alignments'], d_m['rho'], s=25, color=col, alpha=0.82,
             edgecolors='#e31a1c', linewidths=0.9, zorder=4, rasterized=True,
         )
         ax.set_xscale('log')
@@ -623,21 +680,63 @@ def build_supp_msa_depth(B: int = 100) -> Path:
         ax.text(
             0.96, 0.05, grp,
             transform=ax.transAxes, ha='right', va='bottom',
-            fontsize=8.5, color='#555555', zorder=10,
+            fontsize=8.6, color='#555555', zorder=10,
             bbox=dict(boxstyle='round,pad=0.18', fc='white', ec='none', alpha=0.75),
         )
-        ax.set_title(label, fontsize=10.5, fontweight='bold', pad=5)
+        ax.set_title(label, fontsize=10.6, fontweight='bold', pad=5)
         if c_i == 0:
-            ax.set_ylabel("per-protein Spearman's ρ", fontsize=9.8)
+            ax.set_ylabel("per-protein Spearman's ρ", fontsize=10.0)
         else:
             ax.tick_params(axis='y', labelleft=False)
         if r_i == 1:
-            ax.set_xlabel('MSA aligned sequences (unique)', fontsize=9.6)
+            ax.set_xlabel('MSA aligned sequences (unique)', fontsize=9.8)
         else:
             ax.tick_params(axis='x', labelbottom=False)
         ax.tick_params(axis='both', labelsize=8.8)
 
-    # Panel d: Rocklin + MGnify binned MSA-depth performance curves
+    d_ref = D_c[D_c['model'] == DEPLOYED_LEN_MODELS[0][2]]
+    n_single = int((~d_ref['has_multi']).sum())
+    n_multi = int(d_ref['has_multi'].sum())
+    c_handles = [
+        Line2D([0], [0], marker='o', ls='', color='#444444', ms=4.8, alpha=0.55, label=f'Single-mutant protein (n = {n_single})'),
+        Line2D([0], [0], marker='o', ls='', color='#444444', markeredgecolor='#e31a1c', markeredgewidth=0.95, ms=6.0, alpha=0.85, label=f'Contains multi-mutants: PTMUL / PTMUL-D / M1261 (n = {n_multi})'),
+    ]
+    fig2.subplots_adjust(left=0.062, right=0.988, top=0.875, bottom=0.095)
+    fig2.legend(
+        handles=c_handles, loc='upper center',
+        bbox_to_anchor=(0.525, 0.985),
+        ncol=2, fontsize=9.0, frameon=True, framealpha=0.94, edgecolor='#dddddd',
+    )
+
+    out_thermo = out_supp / '_msa_depth_thermostability'
+    style.save(fig2, out_thermo)
+    plt.close(fig2)
+
+    note_thermo = (
+        "Supplementary Figure — External thermostability per-protein Spearman's ρ versus MSA depth\n"
+        '=========================================================================================\n\n'
+        'MSA depth is measured as the exact number of unique aligned sequences (`num_alignments`, after stripping '
+        'lowercase insertion columns and deduplicating identical rows identically to OpenFold / Mutate Everything '
+        '`make_msa_features`) in the `.a3m` MSAs generated for Mutate Everything.\n\n'
+        f"Per-protein Spearman's ρ versus MSA aligned sequences across all 12 external thermostability sets "
+        f'(proteins with ≥ {MIN_PROT_N} mutations, n = {len(d_ref)}: {n_single} single-mutant proteins and {n_multi} '
+        'proteins containing multi-mutants from PTMUL / PTMUL-D / M1261, red outline); deployed singles-for-singles / '
+        'doubles-for-doubles readout (3-seed mean ρ for retrained models and ProteinMPNN; independent-masked true '
+        'zero-shot for ESM3-small-open). Inset reports the Spearman correlation between MSA depth and per-protein '
+        'performance for each model. Because external thermostability benchmarks consist overwhelmingly of deep-MSA '
+        'natural proteins (Q25 > 3,000 on 8 of 9 sets), performance is essentially uncorrelated with MSA depth (|ρ| <= 0.07).\n'
+    )
+    atomic_write_text(ann_dir / '_msa_depth_thermostability.txt', note_thermo)
+    print(f'[msa_depth] Saved {out_thermo}.{{png,pdf}}')
+
+    # =========================================================================
+    # FIGURE 3: Rocklin de novo & MGnify MSA-depth strata (orig Row 3: a–b)
+    # =========================================================================
+    fig3 = plt.figure(figsize=(15.0, 5.2), facecolor='white')
+    gs_bot = fig3.add_gridspec(1, 2, width_ratios=[1.48, 1.0], wspace=0.20)
+    ax_d = fig3.add_subplot(gs_bot[0, 0])
+    ax_e = fig3.add_subplot(gs_bot[0, 1])
+
     strata_order = list(dict.fromkeys(df_strata['stratum']))
     xs_st = np.arange(len(strata_order), dtype=float)
     n_by_st = df_strata.drop_duplicates('stratum').set_index('stratum')['n_scaffolds'].to_dict()
@@ -665,7 +764,6 @@ def build_supp_msa_depth(B: int = 100) -> Path:
         hi = sub['hi'].to_numpy(float)
         r_mg = corr_map.get(m_key, np.nan)
         leg_lbl = f'{lbl} (ρ={r_mg:+.2f})' if np.isfinite(r_mg) else lbl
-        # Separate Rocklin* (index 0, subtle horizontal dodge so CIs never collide) from MGnify* curve (indices 1..5)
         x0_j = (idx_m - (len(model_order_d) - 1) / 2.0) * 0.038
         ax_d.errorbar(
             [xs_st[0] + x0_j], yv[0:1],
@@ -685,12 +783,12 @@ def build_supp_msa_depth(B: int = 100) -> Path:
     ax_d.spines['top'].set_visible(False)
     ax_d.spines['right'].set_visible(False)
     ax_d.legend(
-        loc='upper left', ncol=2, fontsize=8.0, frameon=True, framealpha=0.92,
+        loc='upper left', ncol=2, fontsize=8.1, frameon=True, framealpha=0.92,
         edgecolor='#cccccc', borderpad=0.35, columnspacing=0.9,
-        title="Model (MGnify ρ[depth, acc.])", title_fontsize=8.2,
+        title='Model (MGnify ρ[depth, acc.])', title_fontsize=8.3,
     )
 
-    # Panel e: Paired advantage Δρ (ESM-MSR minus Mutate Everything, SPURS, ThermoMPNN)
+    # Panel b: Paired advantage Δρ (ESM-MSR minus Mutate Everything, ThermoMPNN, SPURS)
     style.band_axis(ax_e, len(strata_order))
     ax_e.axhline(0.0, color='#666666', lw=0.9, ls=':', zorder=2)
     ax_e.axvline(0.5, color='#888888', lw=1.1, ls='--', zorder=2)
@@ -726,88 +824,50 @@ def build_supp_msa_depth(B: int = 100) -> Path:
     ax_e.spines['right'].set_visible(False)
     ax_e.legend(loc='upper right', fontsize=8.3, frameon=True, framealpha=0.92, edgecolor='#cccccc', borderpad=0.35)
 
-    # Panel letters a, b, c, d, e and Panel c legend (no embedded title/caption)
-    fig.subplots_adjust(left=0.062, right=0.988, top=0.962, bottom=0.052)
-    fig.canvas.draw()
-    pa = ax_a.get_position()
-    pb = ax_b.get_position()
-    pc0 = axes_c[0, 0].get_position()
+    fig3.subplots_adjust(left=0.062, right=0.988, top=0.925, bottom=0.185)
+    fig3.canvas.draw()
     pd_pos = ax_d.get_position()
     pe_pos = ax_e.get_position()
-    fig.text(0.012, pa.y1 + 0.024, 'a', ha='left', va='top', fontsize=14, fontweight='bold')
-    fig.text(pb.x0 - 0.022, pb.y1 + 0.024, 'b', ha='left', va='top', fontsize=14, fontweight='bold')
-    fig.text(0.012, pc0.y1 + 0.024, 'c', ha='left', va='top', fontsize=14, fontweight='bold')
-    fig.text(0.012, pd_pos.y1 + 0.024, 'd', ha='left', va='top', fontsize=14, fontweight='bold')
-    fig.text(pe_pos.x0 - 0.032, pe_pos.y1 + 0.024, 'e', ha='left', va='top', fontsize=14, fontweight='bold')
+    fig3.text(0.012, pd_pos.y1 + 0.055, 'a', ha='left', va='top', fontsize=14, fontweight='bold')
+    fig3.text(pe_pos.x0 - 0.048, pe_pos.y1 + 0.055, 'b', ha='left', va='top', fontsize=14, fontweight='bold')
 
-    d_ref = D_c[D_c['model'] == DEPLOYED_LEN_MODELS[0][2]]
-    n_single = int((~d_ref['has_multi']).sum())
-    n_multi = int(d_ref['has_multi'].sum())
-    c_handles = [
-        Line2D([0], [0], marker='o', ls='', color='#444444', ms=4.5, alpha=0.55, label=f'Single-mutant protein (n = {n_single})'),
-        Line2D([0], [0], marker='o', ls='', color='#444444', markeredgecolor='#e31a1c', markeredgewidth=0.95, ms=5.8, alpha=0.85, label=f'Contains multi-mutants: PTMUL / PTMUL-D / M1261 (n = {n_multi})'),
-    ]
-    fig.legend(
-        handles=c_handles, loc='lower right',
-        bbox_to_anchor=(0.988, pc0.y1 + 0.012),
-        ncol=2, fontsize=8.4, frameon=True, framealpha=0.92, edgecolor='#dddddd',
-    )
+    out_mgnify = out_supp / '_msa_depth_mgnify_rocklin'
+    style.save(fig3, out_mgnify)
+    plt.close(fig3)
 
-    # Companion plain-text annotation
-    mg_row = df_sum[df_sum['dataset'] == 'MGnify'].iloc[0]
-    rk_row = df_sum[df_sum['dataset'] == 'Rocklin designs'].iloc[0]
     me_d1 = df_deltas[(df_deltas['comparator'] == 'Mutate Everything') & (df_deltas['stratum'] == strata_order[1])].iloc[0]
     me_dgt = df_deltas[(df_deltas['comparator'] == 'Mutate Everything') & (df_deltas['stratum'] == strata_order[5])].iloc[0]
-    note = (
-        'Supplementary Figure — Benchmark MSA depth distributions and MSA-depth dependence of stability prediction\n'
-        '========================================================================================================\n\n'
+    note_mgnify = (
+        'Supplementary Figure — MSA-depth dependence of stability prediction on held-out Rocklin de novo and MGnify scaffolds\n'
+        '====================================================================================================================\n\n'
         'MSA depth is measured as the exact number of unique aligned sequences (`num_alignments`, after stripping '
         'lowercase insertion columns and deduplicating identical rows identically to OpenFold / Mutate Everything '
         '`make_msa_features`) in the `.a3m` MSAs generated for Mutate Everything.\n\n'
-        'a–b. MSA aligned sequence distributions (horizontal bar = median, vertical line = IQR, top annotations = '
-        'median, min–max, and structure count n) across all 16 benchmark datasets:\n'
-        '  - a. External thermostability benchmarks (Ssym includes both wild-type and reverse-mutation structures; '
-        '† S461 uses upstream Mutate Everything JackHMMER/HHblits MSAs [max 337k], whereas all other 15 sets use '
-        'ColabFold MMseqs2 UniRef100+Env MSAs).\n'
-        '  - b. Homology-Restricted MegaScale splits (grey: Train, Validation, Test — bimodal due to de novo domains '
-        'at depth 1 vs natural domains at ~10^3–10^4) and reduced, held-out external benchmarks (teal): '
-        f"ProteinGym* (176/217 assays), Domainome* (436/522 domains), MGnify* ({int(mg_row['n_matched']):,}/180,367 scaffolds; "
-        f"1,800-point subsample plotted), and Rocklin designs* ({int(rk_row['n_matched'])}/1,000 synthetic de novo designs, "
-        'all single-sequence depth 1).\n'
-        f"c. Per-protein Spearman's ρ vs MSA aligned sequences across all 12 external thermostability sets "
-        f'(proteins with ≥ {MIN_PROT_N} mutations, n = {len(d_ref)}: {n_single} single-mutant proteins and {n_multi} '
-        'proteins containing multi-mutants from PTMUL / PTMUL-D / M1261, red outline); deployed singles-for-singles / '
-        'doubles-for-doubles readout (3-seed mean ρ for retrained models and ProteinMPNN; independent-masked true '
-        'zero-shot for ESM3-small-open). Because external thermostability benchmarks consist overwhelmingly of deep-MSA '
-        'natural proteins (Q25 > 3,000 on 8 of 9 sets), performance is essentially uncorrelated with MSA depth (|ρ| <= 0.07).\n'
-        f"d. Mean per-scaffold Spearman's ρ (95% joint scaffold x seed bootstrap CIs, B = {B}) across the full 4-order-of-magnitude "
+        f"a. Mean per-scaffold Spearman's ρ (95% joint scaffold x seed bootstrap CIs, B = {B}) across the full 4-order-of-magnitude "
         f'MSA-depth spectrum on held-out Rocklin de novo (n = {n_by_st[strata_order[0]]:,}, all depth 1) and held-out scorable '
         f'MGnify scaffolds (n = {sum(n_by_st[s] for s in strata_order[1:]):,} across 5 depth strata: 1, 2–10, 11–100, 101–1k, >1k). '
         'Legend reports overall MGnify per-scaffold Spearman correlation between MSA depth and model accuracy. '
         'All models—including MSA-free models—improve with MSA depth on MGnify (ρ = +0.29 to +0.41) due to correlated '
         'AF2 structure quality / fold naturalness, while MSA-dependent Mutate Everything exhibits the steepest depth '
         'dependence (ρ = +0.46) and falls behind both SPURS and ThermoMPNN on single-sequence orphans (N = 1).\n'
-        f'e. Paired advantage Δρ (ESM-MSR minus comparator; 95% paired scaffold x seed bootstrap CIs, B = {B}) across the '
+        f'b. Paired advantage Δρ (ESM-MSR minus comparator; 95% paired scaffold x seed bootstrap CIs, B = {B}) across the '
         'same strata. Against MSA-free SPURS and ThermoMPNN, ESM-MSR maintains a steady margin across depth; against '
         f'MSA-dependent Mutate Everything, ESM-MSR’s advantage peaks sharply on single-sequence MGnify orphans '
         f"(N = 1: Δρ = {me_d1['delta']:+.3f} [{me_d1['lo']:+.3f}, {me_d1['hi']:+.3f}]) while remaining substantial even on "
         f"deep families (>1k: Δρ = {me_dgt['delta']:+.3f} [{me_dgt['lo']:+.3f}, {me_dgt['hi']:+.3f}]).\n"
     )
-    ann_dir = out_supp / 'annotations'
-    ann_dir.mkdir(parents=True, exist_ok=True)
-    atomic_write_text(ann_dir / '_msa_depth.txt', note)
+    atomic_write_text(ann_dir / '_msa_depth_mgnify_rocklin.txt', note_mgnify)
+    print(f'[msa_depth] Saved {out_mgnify}.{{png,pdf}}')
 
-    out_path = out_supp / '_msa_depth'
-    style.save(fig, out_path)
-    print(f'[msa_depth] Saved {out_path}.{{png,pdf}}')
-    return out_path
+    return out_dist, out_thermo, out_mgnify
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (default 1000 pre-publication)')
+    ap.add_argument('--from-cache', action='store_true', help='Reuse existing source_data/_msa_depth_*.csv for instant re-rendering')
     args = ap.parse_args()
-    build_supp_msa_depth(B=args.B)
+    build_supp_msa_depth(B=args.B, from_cache=args.from_cache)
     return 0
 
 
