@@ -1,0 +1,30 @@
+\begin{table}[H]
+\centering
+\caption{\textbf{Primary-Literature Curation Audit of Multi-Mutant Thermostability Benchmarks (PTMUL $\to$ PTMULC and M1261 $\to$ M1261C)}. Summary of all verified modifications applied to construct PTMULC ($914 \to 904$ unique variants, 89 PDBs; \texttt{data/preprocessed/ptmulc\_mapped.csv}) and M1261C ($1{,}261 \to 982$ unique variants, 130 PDBs; \texttt{data/preprocessed/m1261c\_mapped.csv}). Every edit is grounded strictly in primary experimental publications, $\Delta\Delta G$-only single-mutant cross-checks (excluding S571 $\Delta T_m$), and internal database contradictions---never model predictions. Three candidates flagged by naive additivity or model screens were verified as genuine and retained untouched: \texttt{1CEY} (CheY F14N stabilizes by $+2.9\text{ kcal/mol}$; apparent mismatch stemmed from \texttt{s8754} storing $-\Delta G_u(\text{F14N}+X)$), \texttt{1ARR} (Arc repressor 12A/15A positive epistasis; Brown \& Sauer 1999), and \texttt{1AV1} (apoA-I). Model-independent inter-dataset agreement across shared variants improves from $r=0.870$, $\rho=0.881$, $\text{RMSE}=1.170\text{ kcal/mol}$ ($n=750$) to $r=0.974$, $\rho=0.973$, $\text{RMSE}=0.521\text{ kcal/mol}$ ($n=741$). Full row-level changelogs are archived in \texttt{docs/benchmarks/ptmulc\_changelog.csv} and \texttt{docs/benchmarks/m1261c\_changelog.csv}.}
+\label{tab:si_ptmulc_m1261c_curation}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Dataset & Error Class & Rows & Action & Primary Evidence \& Literature Basis \\
+\midrule
+PTMUL & Whole-study sign inversion (\texttt{1BVCA}, pH 9 / 82\,$^\circ$C myoglobin) & 22 & Negate & Exact negation of M1261 (\texttt{1U7SA}) and curated singles (\texttt{q3421}/\texttt{s8754}) \\
+PTMUL & Whole-study sign inversion (\texttt{1CDCA}, rat CD2d1 core cavities) & 4 & Negate & Destabilizing core truncations (Lorch et al.\ 1999); exact negation of M1261 \& \texttt{s8754} \\
+PTMUL & Study-subset sign inversion (\texttt{1SHGA}, $\alpha$-spectrin SH3) & 5 & Negate & Native-state destabilizing aromatic/Lys mutants (Viguera et al.\ 2002); negates M1261 $T=24$ \\
+PTMUL & Single-variant sign inversion (\texttt{1CAHA} H107N:E117A; \texttt{2CI2I} K43A:E45A) & 2 & Negate & Destabilizing (Almstedt et al.\ 2008; CI2 singles sum $-1.37$); exact negation of M1261 \\
+PTMUL & $10\times$ decimal transcription typo (\texttt{1CHKA} W28F:W101F) & 1 & Fix ($-0.58 \to -5.80$) & Singles sum $-7.47\text{ kcal/mol}$ (Honda et al.\ 1999); M1261 $T=42$ is $-5.80$ \\
+PTMUL & Corrupted sign + ambiguous magnitude (\texttt{1BNIA}, \texttt{1SHGA}, \texttt{1BCXA}, \texttt{1TITA}, \texttt{1YCCA}) & 7 & Drop & Confirmed wrong sign (Clarke \& Fersht 1993; Wakarchuk et al.\ 1994; Lett et al.\ 1999) \\
+PTMUL & Duplicate mutation keys (\texttt{2LZMA} A41V:V131A; \texttt{1BNIA} H18G:W94L) & 4 $\to$ 1 & Mean / drop & Consistent \texttt{2LZMA} pair averaged ($+0.63$); opposite-sign \texttt{1BNIA} pH conflict dropped \\
+\midrule
+M1261 & Non-stability enzyme catalysis ($\Delta\Delta G^\ddagger$: \texttt{3GDLA} ScOMPDC; \texttt{1WPQA} hlGPDH) & 12 & Drop & Catalytic transition-state barriers ($\Delta\Delta G^\ddagger$, Richard lab), not folding stability \\
+M1261 & Unit / homotrimer scale \& corruption (\texttt{3X3UA} CutA1; \texttt{1OH0A}; \texttt{1CAHA}) & 9 & Drop & CutA1 kJ/mol or homotrimer scale ($+5.5$ to $+22.4$, Matsuura et al.\ 2015); KSI/HCA II unit errors \\
+M1261 & Whole-study sign inversion (\texttt{1H7MA}, \textit{T.\ celer} L30e; 6 variants $\times$ 6 temps) & 36 & Negate & Destabilizing salt-bridge Ala/Met mutants (Lee et al.\ 2005) across paper \& 4 single-mutant sets \\
+M1261 & Whole-study sign inversion (\texttt{2LZMA}, Dao-Pin et al.\ 1991; 8 variants $\times$ 2 conds) & 16 & Negate & Charge-reversal variants destabilize to $-1.7\text{ kcal/mol}$; pH 5/66\,$^\circ$C exact negation of PTMUL \\
+M1261 & Study / single-variant sign inversion (\texttt{1FLVA} 4; \texttt{1EY0A} 2; \texttt{1PDOA} 1) & 7 & Negate & Flavodoxin (Sancho lab), SNase core ion pairs (Garc\'ia-Moreno lab), IIA$^\text{Man}$ (Erni lab) \\
+M1261 & Sign-inverted merge duplicates (\texttt{1SHGA} $T=25$, \texttt{2AFGA}, \texttt{2JYSA}) & 10 & Drop & Inverted $T=25$ copies of $T=24$ entries (Viguera et al.\ 2002; Blaber lab) \& $\pm y$ conflicts \\
+M1261 & Condition-replicate deduplication (167 unique keys across pH / $T$) & $-248$ & Collapse & Median of consistent replicates (155 keys); closest to pH 7 / 25\,$^\circ$C for pH/T sign reversals (12 keys) \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
