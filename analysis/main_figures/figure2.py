@@ -189,15 +189,10 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
 
     for t_idx, t_name in enumerate(p07.EPI_TYPES):
         sub = df[df['type'] == t_name].set_index('z_bin').reindex(bins)
-        fl = sub['share_floor_decides'].to_numpy(float)
         sh = sub['share'].to_numpy(float)
-        rest = np.maximum(sh - fl, 0.0)
-        ax_top.bar(xs, fl, bottom=bottom, color=p07.EPI_COLOURS[t_idx], width=0.88,
-                   edgecolor=p07.HATCH_EC[t_idx], lw=0, hatch='////')
-        bottom += fl
-        ax_top.bar(xs, rest, bottom=bottom, color=p07.EPI_COLOURS[t_idx], width=0.88,
+        ax_top.bar(xs, sh, bottom=bottom, color=p07.EPI_COLOURS[t_idx], width=0.88,
                    edgecolor='white', lw=0.35)
-        bottom += rest
+        bottom += sh
 
     ax_top.set_ylim(0, 1)
     ax_top.set_ylabel('fraction of doubles', fontsize=18.6)
@@ -219,8 +214,6 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
               label=f'{_short_epi_names[i]} ({p07.EPI_RANGES[i].replace(" ", "")}; {100.0 * tot_n.get(p07.EPI_TYPES[i], 0) / grand_n:.0f}%)')
         for i in range(len(p07.EPI_TYPES))
     ]
-    handles.append(Patch(fc='white', ec='#222222', hatch='////', lw=0.5,
-                         label=f'hatched: ΔG_add<0 ({100.0 * floor_share_total:.0f}%)'))
     ax_top.legend(
         handles=handles, loc='lower left', bbox_to_anchor=(0.0, 1.04),
         ncol=1, fontsize=14.8, frameon=True,
@@ -295,8 +288,8 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     n_epi = _draw_panel_b_scatter(ax_b, cax_b, split=split)
 
     # Panel c: leave room above ax_c_top for the 1-column category legend and between ax_c_top/ax_c_bot for the sign legend
-    gs_c = fig.add_gridspec(2, 1, height_ratios=[2.10, 0.95], hspace=0.30,
-                            left=0.062, right=0.312, top=y_d_top - 0.684 * span_y, bottom=y_h_bot + 0.054)
+    gs_c = fig.add_gridspec(2, 1, height_ratios=[2.25, 0.95], hspace=0.29,
+                            left=0.062, right=0.312, top=y_d_top - 0.668 * span_y, bottom=y_h_bot + 0.054)
     ax_c_top = fig.add_subplot(gs_c[0, 0])
     ax_c_bot = fig.add_subplot(gs_c[1, 0], sharex=ax_c_top)
     floor_share = _draw_panel_c_types(ax_c_top, ax_c_bot, split=split)
