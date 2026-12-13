@@ -263,6 +263,11 @@ def _comb_csv_path(family: str, seed: int, dms_id: str, sigma: float = 1.0) -> P
     if family == 'FINAL_p0' and seed == 1 and os.environ.get('MSR_PGYM_P0_COMB'):
         cands.append(Path(os.environ['MSR_PGYM_P0_COMB']).expanduser() / f'{dms_id}.csv')
     cands.append(FINAL_PGYM_COMB / family / f's{seed}' / f'{dms_id}.csv')
+    # Dual-pass-only antisymmetric architectures (e.g. FINAL_p0_frozen_antisym) store their native
+    # combined_pred output under FINAL_PGYM_WT rather than FINAL_PGYM_COMB.
+    from .final_runs import ALWAYS_COMB_FAMS
+    if family in ALWAYS_COMB_FAMS:
+        cands.append(FINAL_PGYM_WT / family / f's{seed}' / f'{dms_id}.csv')
     for p in cands:
         if not p.exists():
             continue

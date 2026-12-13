@@ -599,12 +599,12 @@ def _score_mgnify_task(args: tuple[str, str, str, str, tuple[str, ...], str, boo
 
 def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float, int]]]:
     fams = [
-        'FINAL_p0', 'FINAL_p0_independent', 'FINAL_p1', 'FINAL_p1_unmasked', 'FINAL_p1_marg',
+        'FINAL_p0', 'FINAL_p0_independent', 'FINAL_p1', 'FINAL_p1_unmasked', 'FINAL_p1_marg', 'FINAL_p1_naive_marg',
         'FINAL_p0_pw0', 'FINAL_p0_norank', 'FINAL_p0_noreg', 'FINAL_p0_rcthr0',
         'FINAL_p0_norange', 'FINAL_p0_mse', 'FINAL_p0_sigmoid_mse', 'FINAL_p0_noposttf', 'FINAL_p0_notf', 'FINAL_p0_naive',
-        'FINAL_p0_deepfloor', 'FINAL_p0_floor0',
-        'FINAL_p0_noseqhwm', 'FINAL_p0_nocal', 'FINAL_p0_wtr16', 'FINAL_p0_r2a4', 'FINAL_p0_r1a2', 'FINAL_p0_shared',
-        'FINAL_p0_last4', 'FINAL_p0_qkv_outproj', 'FINAL_p0_mlp_probe', 'FINAL_p0_frozen_nn', 'FINAL_p0_frozen_antisym',
+        'FINAL_p0_deepfloor', 'FINAL_p0_floor0', 'FINAL_p0_tobit05',
+        'FINAL_p0_noseqhwm', 'FINAL_p0_nocal', 'FINAL_p0_wtr1', 'FINAL_p0_wtr16', 'FINAL_p0_r2a4', 'FINAL_p0_r1a2', 'FINAL_p0_r32a32', 'FINAL_p0_shared', 'FINAL_p0_res_mt',
+        'FINAL_p0_last4', 'FINAL_p0_qkv_outproj', 'FINAL_p0_mlp_probe', 'FINAL_p0_mlp_probe_reg', 'FINAL_p0_frozen_nn', 'FINAL_p0_frozen_antisym',
         'FINAL_p0_seqonly', 'FINAL_p0_plddt1', 'FINAL_p0_plddt_infer', 'FINAL_p0_bestabl', 'FINAL_p0_halfdata', 'FINAL_p0_mega',
     ]
     tasks = []
@@ -970,8 +970,8 @@ def _family_split_and_tag(key: str) -> tuple[str, str, str]:
         return 'splits_oct06_capped-test', 'FINAL_p1', 'sigma1.0_unmasked'
     if key == 'FINAL_p1':
         return 'splits_oct06_capped-test', 'FINAL_p1', 'sigma1.0_independent'
-    if key == 'FINAL_p1_marg':
-        return 'splits_oct06_capped-test', 'FINAL_p1_marg', 'sigma1.0_wt-independent_mt-marginal'
+    if key in ('FINAL_p1_marg', 'FINAL_p1_naive_marg'):
+        return 'splits_oct06_capped-test', key, 'sigma1.0_wt-independent_mt-marginal'
     return 'splits_oct06_capped-test', key, 'sigma1.0_unmasked'
 
 
@@ -1125,6 +1125,15 @@ def build_table_s1_ablations() -> list[Path]:
             return (np.nan, np.nan, 0)
         return (float(np.mean(vals)), float(np.std(vals, ddof=1)) if len(vals) > 1 else np.nan, len(vals))
 
+    def get_cl_pg_n_range(fam: str, head: str = 'wt', df_src: pd.DataFrame = cl) -> tuple[int, int] | None:
+        sub = df_src[(df_src['family'] == fam) & (df_src['column'] == 'pg|avg_lowid') & (df_src['head'] == head)]
+        if len(sub) == 0 or 'n' not in sub.columns:
+            return None
+        ns_arr = sub['n'].dropna().to_numpy(int)
+        if len(ns_arr) == 0:
+            return None
+        return (int(ns_arr.min()), int(ns_arr.max()))
+
     def get_cl_ext7(fam: str, head: str = 'primary') -> tuple[float, float, int]:
         sub = cl[(cl['family'] == fam) & (cl['head'] == head) & (cl['column'].isin(EXT_MAIN_SINGLES_7))]
         if len(sub) == 0:
@@ -1160,6 +1169,7 @@ def build_table_s1_ablations() -> list[Path]:
         ('FINAL_p1', 'Indep. mask.', 'cl_primary'),
         ('FINAL_p1@unmasked', 'Indep. mask., eval unmask.', 'cl_primary'),
         ('FINAL_p1_marg', 'Masked marg. MT', 'cl_primary'),
+        ('FINAL_p1_naive_marg', 'Shared masked marg., no cal./TF', 'cl_primary'),
         ('FINAL_p0_pw0', 'No pair loss', 'cl_primary'),
         ('FINAL_p0_norank', 'No rank loss', 'cl_primary'),
         ('FINAL_p0_noreg', 'No reg. loss / rank only', 'cl_primary'),
@@ -1172,15 +1182,20 @@ def build_table_s1_ablations() -> list[Path]:
         ('FINAL_p0_naive', 'Naive', 'cl_primary'),
         ('FINAL_p0_deepfloor', r'Tobit floor ($-1, 1$)', 'cl_primary'),
         ('FINAL_p0_floor0', r'Tobit floor ($0, 0.5$)', 'cl_primary'),
+        ('FINAL_p0_tobit05', r'Tobit floor ($0.5, 1$)', 'cl_primary'),
         ('FINAL_p0_noseqhwm', 'No seq. head', 'cl_primary'),
         ('FINAL_p0_nocal', 'No calibration heads', 'cl_primary'),
+        ('FINAL_p0_wtr1', 'WT LoRA rank 1', 'cl_primary'),
         ('FINAL_p0_wtr16', 'WT LoRA rank 16', 'cl_primary'),
         ('FINAL_p0_r2a4', 'MT LoRA rank 2', 'cl_primary'),
         ('FINAL_p0_r1a2', 'WT+MT LoRA rank 1', 'cl_primary'),
+        ('FINAL_p0_r32a32', 'WT+MT LoRA rank 32', 'cl_primary'),
         ('FINAL_p0_shared', 'Shared WT/MT LoRA', 'cl_primary'),
+        ('FINAL_p0_res_mt', 'Residual MT LoRA (frozen WT)', 'cl_primary'),
         ('FINAL_p0_last4', 'Last 4 layers LoRA', 'cl_primary'),
         ('FINAL_p0_qkv_outproj', r'QKV + out\_proj LoRA', 'cl_primary'),
         ('FINAL_p0_mlp_probe', 'MLP readout head', 'cl_primary'),
+        ('FINAL_p0_mlp_probe_reg', 'MLP readout head (reg., raw)', 'cl_primary'),
         ('FINAL_p0_frozen_nn', 'Frozen ESM3 + MLP', 'cl_primary'),
         ('FINAL_p0_frozen_antisym', 'Frozen ESM3 + antisym. MLP', 'cl_primary'),
         ('FINAL_p0_seqonly', 'Sequence only', 'cl_primary'),
@@ -1227,7 +1242,9 @@ def build_table_s1_ablations() -> list[Path]:
             rec['ext_multi'] = get_cl(key, 'ptmul', 'primary')
             rec['ext_m1261'] = get_cl(key, 'm1261', 'primary')
             rec['domainome'] = get_cl(key, 'domainome|lowid', 'primary')
-            rec['pgym'] = get_cl(key, 'pg|avg_lowid', 'comb' if key in ALWAYS_COMB_FAMS else 'wt')
+            pg_head = 'comb' if key in ALWAYS_COMB_FAMS else 'wt'
+            rec['pgym'] = get_cl(key, 'pg|avg_lowid', pg_head)
+            rec['pgym_n'] = get_cl_pg_n_range(key, pg_head)
         elif mode == 'cl_comb':
             bey_lk, cmag_lk = _compute_epi_beyond_cellmag('splits_oct06_capped-test', 'FINAL_p0', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=True)
             rec['tsu_overall'] = get_cl('FINAL_p0', 'tsuboyama_capped_test', 'comb')
@@ -1309,8 +1326,13 @@ def build_table_s1_ablations() -> list[Path]:
             if rec['key'] in excl_bold:
                 continue
             m, sd, ns = rec[ck]
-            # Require 3-seed completion to win column bolding
-            if math.isfinite(m) and ns == 3:
+            # Require 3-seed completion (and full 176/176 assays on ProteinGym) to win column bolding
+            pg_ok = True
+            if ck == 'pgym':
+                pg_n = rec.get('pgym_n')
+                if pg_n is not None and pg_n[0] < 176:
+                    pg_ok = False
+            if math.isfinite(m) and ns == 3 and pg_ok:
                 cands.append((m, rec['key']))
         if not cands:
             best_by_col[ck] = (np.nan, set())
@@ -1331,8 +1353,16 @@ def build_table_s1_ablations() -> list[Path]:
             return fmt_missing('pending')
         sfx = r'$^\dagger$' if (key == 'FINAL_p0_mega' and math.isfinite(m)) else ''
         cell = fmt_mean_sd(m, sd, decimals=3, bold=(key in best_by_col[ck][1]), suffix=sfx)
+        notes: list[str] = []
         if key not in single_run_keys and 0 < ns < 3:
-            cell = fmt_partial(cell, f'{ns}/3')
+            notes.append(f'{ns}/3')
+        if ck == 'pgym':
+            pg_n = rec.get('pgym_n')
+            if pg_n is not None and pg_n[0] < 176:
+                lo_n, hi_n = pg_n
+                notes.append(f'{lo_n}/176' if lo_n == hi_n else f'{lo_n}--{hi_n}/176')
+        if notes:
+            cell = fmt_partial(cell, '; '.join(notes))
         return cell
 
     rows_id = []
@@ -1352,7 +1382,7 @@ def build_table_s1_ablations() -> list[Path]:
             r"Top rows prefixed with ESM-MSR use the exact same weights as the deployed reference (\textbf{ESM-MSR (Dual-view multis, WT singles)}), "
             r"followed by zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and retrained ablations on the Homology-Restricted MegaScale split. "
             r"Tobit-trained arms apply the Clark observation link using each arm's trained floor parameters "
-            r"(default $\mu_f=-0.14, \sigma_f=0.50$; $(-1.0, 1.0)$ for Tobit floor $(-1, 1)$; $(0.0, 0.5)$ for Tobit floor $(0, 0.5)$ and Combined ablations), "
+            r"(default $\mu_f=-0.14, \sigma_f=0.50$; $(-1.0, 1.0)$ for Tobit floor $(-1, 1)$; $(0.0, 0.5)$ for Tobit floor $(0, 0.5)$ and Combined ablations; $(0.5, 1.0)$ for Tobit floor $(0.5, 1)$), "
             r"Sigmoid range head + MSE applies its learned sigmoid observation link, "
             r"and non-linked arms (MSE, no range; Naive; and ESM-MSR [unlinked]) remain unlinked. "
             r"ESM-MSR (unlinked) reports all statistics without the observation link (per-domain MegaScale $\rho$ is identical to the reference up to monotonicity, "
@@ -1407,7 +1437,7 @@ def build_table_s1_ablations() -> list[Path]:
             r"Held-out DMS columns strictly use the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train: Domainome reports mean per-domain $\rho$ across 436 held-out domains ($n=451{,}569$) "
             r"and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-View except ESM-MSR [Dual View always], ESM-MSR [MT-view only], ESM-MSR [$\sigma=0$], and ESM3-small-open). "
             r"Highest performing 3-seed Homology-Restricted models in each column are indicated in bold; the reference is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
-            r"Missing/pending evaluations are highlighted as \textcolor{red!70!black}{\textit{[pending]}}; partial seed averages are flagged with orange superscripts and excluded from bolding; --- indicates structurally not applicable. "
+            r"Missing/pending evaluations are highlighted as \textcolor{red!70!black}{\textit{[pending]}}; partial seed averages (e.g., \textsuperscript{\textcolor{orange!80!black}{\textbf{1/3}}}) and partial ProteinGym coverage (\textsuperscript{\textcolor{orange!80!black}{\textbf{174/176}}}--\textsuperscript{\textcolor{orange!80!black}{\textbf{175/176}}}, missing 1--2 $>2{,}000$-aa Organismal Fitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T} and/or \texttt{POLG\_CXB3N\_Mattenberger\_2021}) are flagged with orange superscripts and excluded from bolding; --- indicates structurally not applicable. "
             r"$^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}) and evaluated on the identical OOD sets; excluded from bolding in all columns."
         ),
         label='tab:si_ablations_ood',
@@ -1587,8 +1617,12 @@ def _extract_model_panel(
         'Mutate Everything Stage 1': 'MutateEverything Stage 1',
         'Mutate Everything': 'MutateEverything',
         'ProteinMPNN One-shot': 'ProteinMPNN',
+        'ProteinMPNN Two-shot': 'ProteinMPNN',
         'ESM3-small-open Masked singles': 'ESM3-small-open',
+        'ESM3-small-open (Indep. masking)': 'ESM3-small-open',
         'ProSST WT-view': 'ProSST',
+        'ProSST Dual-view': 'ProSST',
+        'ESM-MSR σ = 0.5 WT-view': 'ESM-MSR σ=0.5',
     }
     for _, row in sub.iterrows():
         comp = _COMP_CANON.get(str(row['comparator']), str(row['comparator']))
@@ -3602,6 +3636,8 @@ def _apply_b_caption(tex: str, B: int) -> str:
     b_tex = f'{B:,}'.replace(',', '{,}')
     tex = tex.replace(r'$B=10{,}000$ on ProteinGym and Domainome; $B=1{,}000$ on MGnify and Rocklin', f'$B={b_tex}$')
     tex = tex.replace(r'$B=10{,}000$', f'$B={b_tex}$')
+    tex = tex.replace(r'$B=10,000$', f'$B={b_tex}$')
+    tex = tex.replace(r'$B=10,000;', f'$B={b_tex};')
     return tex
 
 
