@@ -159,13 +159,13 @@ def _draw_panel_b_scatter(ax: plt.Axes, cax: plt.Axes, split: str = 'capped') ->
     rho_v = float(spearmanr(xv, yv)[0])
     r_v = float(pearsonr(xv, yv)[0])
     ax.text(
-        0.04, 0.04,
+        0.96, 0.96,
         f'ρ = {rho_v:.2f}\nr = {r_v:.2f}\nn = {len(xv):,}',
-        transform=ax.transAxes, va='bottom', ha='left', fontsize=15.6,
-        bbox=dict(boxstyle='round,pad=0.28', fc='white', ec='#bbbbbb', alpha=0.92),
+        transform=ax.transAxes, va='top', ha='right', fontsize=15.4,
+        bbox=dict(boxstyle='round,pad=0.26', fc='white', ec='#bbbbbb', alpha=0.92),
         zorder=6,
     )
-    ax.legend(loc='upper left', fontsize=13.4, frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', handlelength=1.25, handletextpad=0.40, labelspacing=0.20, borderpad=0.2, borderaxespad=0.22)
+    ax.legend(loc='lower left', fontsize=13.0, frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', handlelength=1.2, handletextpad=0.38, labelspacing=0.20, borderpad=0.18, borderaxespad=0.22)
     ax.set_xlabel('ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B\n(kcal/mol)', fontsize=17.6, linespacing=1.08)
     ax.set_ylabel('measured δΔΔG (kcal/mol)', fontsize=18.6)
     ax.tick_params(labelsize=16.2)
