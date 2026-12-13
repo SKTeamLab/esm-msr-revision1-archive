@@ -153,28 +153,28 @@ No teacher forcing,notf,epi,line_rho_sub0,0.42475,0.36722,0.52145,0.04546,0.0088
 No teacher forcing,notf,epi,cell_rank_sub0,0.20600,0.14826,0.30574,0.04126,0.01240,3,12455,13,100
 No teacher forcing,notf,epi,cell_mag_sub0,0.28228,0.18070,0.38243,0.05210,0.03831,3,12455,13,100
 No teacher forcing,notf,epi,cell_mag_pooled_sub0,0.30614,0.22222,0.38914,0.04046,0.02168,3,12455,13,100
-No calibration heads,nocal,epi,naive_rho,0.40155,0.32454,0.51821,0.05487,0.02072,3,12455,13,100
-No calibration heads,nocal,epi,beyond_rho,0.37560,0.30572,0.50968,0.05263,0.02410,3,12455,13,100
-No calibration heads,nocal,epi,pair_rho,0.43376,0.26238,0.69190,0.10914,0.05748,3,12455,13,100
-No calibration heads,nocal,epi,line_rho,0.37999,0.29526,0.54132,0.06694,0.01688,3,12455,13,100
-No calibration heads,nocal,epi,cell_rank,0.17114,0.11629,0.28358,0.04420,0.00892,3,12455,13,100
-No calibration heads,nocal,epi,cell_mag,0.21686,0.14360,0.33941,0.05083,0.01237,3,12455,13,100
-No calibration heads,nocal,epi,cell_mag_pooled,0.22874,0.15654,0.33425,0.04440,0.01848,3,12455,13,100
-No calibration heads,nocal,epi,cell_mag_gt0,0.31510,0.21507,0.41535,0.05103,0.01458,3,12455,13,100
-No calibration heads,nocal,epi,naive_rho_gt1,0.38867,0.28306,0.52415,0.07111,0.00880,3,12455,13,100
-No calibration heads,nocal,epi,beyond_rho_gt1,0.43503,0.33649,0.54660,0.05656,0.00323,3,12455,13,100
-No calibration heads,nocal,epi,pair_rho_gt1,0.49451,0.21334,0.69152,0.12624,0.02909,3,12455,13,100
-No calibration heads,nocal,epi,line_rho_gt1,0.36746,0.28895,0.47983,0.05150,0.01722,3,12455,13,100
-No calibration heads,nocal,epi,cell_rank_gt1,0.25507,0.17864,0.33550,0.04315,0.00642,3,12455,13,100
-No calibration heads,nocal,epi,cell_mag_gt1,0.38156,0.21874,0.46582,0.06294,0.00948,3,12455,13,100
-No calibration heads,nocal,epi,cell_mag_pooled_gt1,0.39521,0.30026,0.44235,0.03631,0.00711,3,12455,13,100
-No calibration heads,nocal,epi,naive_rho_sub0,0.38909,0.26635,0.53970,0.07177,0.01543,3,12455,13,100
-No calibration heads,nocal,epi,beyond_rho_sub0,0.43741,0.34937,0.54344,0.05439,0.01588,3,12455,13,100
-No calibration heads,nocal,epi,pair_rho_sub0,0.49534,0.36409,0.68856,0.08152,0.05139,3,12455,13,100
-No calibration heads,nocal,epi,line_rho_sub0,0.41608,0.35032,0.52662,0.04959,0.00055,3,12455,13,100
-No calibration heads,nocal,epi,cell_rank_sub0,0.22081,0.17315,0.31541,0.03904,0.00607,3,12455,13,100
-No calibration heads,nocal,epi,cell_mag_sub0,0.31739,0.21440,0.42328,0.05379,0.01063,3,12455,13,100
-No calibration heads,nocal,epi,cell_mag_pooled_sub0,0.33887,0.25437,0.42367,0.04274,0.01245,3,12455,13,100
+Shared LoRA,shared,epi,naive_rho,0.49361,0.40424,0.62631,0.06452,0.01404,3,12455,13,100
+Shared LoRA,shared,epi,beyond_rho,0.48132,0.38026,0.56953,0.05299,0.01137,3,12455,13,100
+Shared LoRA,shared,epi,pair_rho,0.63148,0.48207,0.75996,0.07392,0.04073,3,12455,13,100
+Shared LoRA,shared,epi,line_rho,0.40074,0.32787,0.52612,0.05525,0.01111,3,12455,13,100
+Shared LoRA,shared,epi,cell_rank,0.14946,0.09376,0.25316,0.04501,0.00583,3,12455,13,100
+Shared LoRA,shared,epi,cell_mag,0.18799,0.12307,0.32332,0.05341,0.01343,3,12455,13,100
+Shared LoRA,shared,epi,cell_mag_pooled,0.19222,0.12868,0.31668,0.04832,0.01677,3,12455,13,100
+Shared LoRA,shared,epi,cell_mag_gt0,0.28220,0.17027,0.40513,0.06347,0.00791,3,12455,13,100
+Shared LoRA,shared,epi,naive_rho_gt1,0.48436,0.38412,0.60014,0.05917,0.01053,3,12455,13,100
+Shared LoRA,shared,epi,beyond_rho_gt1,0.52395,0.44091,0.62559,0.04795,0.00899,3,12455,13,100
+Shared LoRA,shared,epi,pair_rho_gt1,0.62047,0.40425,0.83331,0.11218,0.01513,3,12455,13,100
+Shared LoRA,shared,epi,line_rho_gt1,0.40731,0.30992,0.51955,0.05469,0.01546,3,12455,13,100
+Shared LoRA,shared,epi,cell_rank_gt1,0.25208,0.17656,0.33009,0.03936,0.00929,3,12455,13,100
+Shared LoRA,shared,epi,cell_mag_gt1,0.36276,0.23749,0.46916,0.06223,0.01407,3,12455,13,100
+Shared LoRA,shared,epi,cell_mag_pooled_gt1,0.38555,0.29774,0.45152,0.04221,0.01721,3,12455,13,100
+Shared LoRA,shared,epi,naive_rho_sub0,0.49105,0.36871,0.62128,0.07092,0.00806,3,12455,13,100
+Shared LoRA,shared,epi,beyond_rho_sub0,0.53763,0.42518,0.62229,0.05315,0.01026,3,12455,13,100
+Shared LoRA,shared,epi,pair_rho_sub0,0.67394,0.51425,0.78329,0.07572,0.03119,3,12455,13,100
+Shared LoRA,shared,epi,line_rho_sub0,0.42911,0.37172,0.51957,0.04398,0.01020,3,12455,13,100
+Shared LoRA,shared,epi,cell_rank_sub0,0.20501,0.15144,0.29769,0.03717,0.00617,3,12455,13,100
+Shared LoRA,shared,epi,cell_mag_sub0,0.27869,0.17789,0.38830,0.05819,0.01599,3,12455,13,100
+Shared LoRA,shared,epi,cell_mag_pooled_sub0,0.30056,0.22455,0.38615,0.04522,0.01350,3,12455,13,100
 MLP readout head,mlp,epi,naive_rho,0.36017,0.21563,0.54863,0.08826,0.04328,3,12455,13,100
 MLP readout head,mlp,epi,beyond_rho,0.40934,0.31223,0.53518,0.05379,0.00937,3,12455,13,100
 MLP readout head,mlp,epi,pair_rho,0.55950,0.38581,0.73168,0.08780,0.00450,3,12455,13,100

@@ -5,7 +5,7 @@ Replaces the 4-bar masking-only supp_figure5 with a comprehensive 10-ablation co
   - Reference & data/context controls: ESM-MSR (unmasked), Dual-WT (context ctrl), Singles only (no doubles)
   - Masking ablations: One-at-a-time masking (p1), Masked marginal (p1_marg)
   - Loss/training ablations: Plain MSE (no Tobit), No teacher forcing (tf_mix=0)
-  - Architecture/input ablations: No calibration heads, MLP readout head, Sequence only
+  - Architecture/input ablations: Shared LoRA (single fused adapter), MLP readout head, Sequence only
 
 No embedded figure title or panel title banners (clean Nature SI style: panel letters a-e + per-panel y-axis labels).
 
@@ -49,7 +49,7 @@ ABLATION_SPECS: list[tuple[str, str, str, str]] = [
     ('Masked marginal', 'p1m', 'FINAL_p1_marg', '#60a5fa'),
     ('Plain MSE', 'mse', 'FINAL_p0_mse', '#d97706'),
     ('No teacher forcing', 'notf', 'FINAL_p0_notf', '#ea580c'),
-    ('No calibration heads', 'nocal', 'FINAL_p0_nocal', '#0d9488'),
+    ('Shared LoRA', 'shared', 'FINAL_p0_shared', '#0d9488'),
     ('MLP readout head', 'mlp', 'FINAL_p0_mlp_probe', '#16a34a'),
     ('Sequence only', 'seq', 'FINAL_p0_seqonly', '#7c3aed'),
 ]
@@ -209,7 +209,7 @@ def build_supp_figure5_ablations(*, B: int = 100, jobs: int = 6, seed: int = 11,
         'Models compared across Panels a–e: ESM-MSR (reference unmasked dual-view), Dual-WT (context-only control running the WT LoRA in the MT seat), '
         'Singles only (block_pair_weight = 0, skipping all double-mutant training blocks), One-at-a-time masking (independent site masking during training and inference), '
         'Masked marginal (additive masked-marginal MT pass, which collapses mutant-interaction epistasis to zero), Plain MSE (replacing Tobit NLL and excluding range-tagged cells), '
-        'No teacher forcing (tf_mix = 0), No calibration heads (disable_calibration = True), MLP readout head (hidden = 512), and Sequence only (omitting 3D backbone coordinates and structure tokens).\n\n'
+        'No teacher forcing (tf_mix = 0), Shared LoRA (single fused LoRA adapter shared by WT and MT passes), MLP readout head (hidden = 512), and Sequence only (omitting 3D backbone coordinates and structure tokens).\n\n'
         'Panels:\n'
         '  a. Raw non-additivity ρ (pooled Spearman on raw δΔΔG).\n'
         '  b. Floor-corrected ρ (pooled Spearman on residuals r = δΔΔG − E[δΔΔG | ΔG_add]).\n'
