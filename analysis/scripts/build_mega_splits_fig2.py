@@ -129,7 +129,87 @@ def _compute_variance_partition(table: E.Table) -> dict[str, float]:
     )
 
 
-def compute_mega_hierarchy(B: int = 100, procs: int = 4) -> tuple[pd.DataFrame, dict[str, float]]:
+def _compute_iut_pvalues(
+    reps: np.ndarray,
+    specs: list[tuple[str, str, str]],
+    metric_names: list[str],
+    T_a: pd.DataFrame,
+    B: int,
+) -> tuple[pd.DataFrame, dict[str, float]]:
+    """Compute exact paired bootstrap Berger (1982) IUT p-values for ESM-MSR vs all 8 clean external models."""
+    model_names = [sp[0] for sp in specs]
+    msr_name = p06.P0_EPI_NAME
+    if msr_name not in model_names:
+        return pd.DataFrame(), {}
+    msr_i = model_names.index(msr_name)
+    excluded = {msr_name, p06.P0_CTX_NAME, '−dG_add'}
+    clean_indices = [(i, name) for i, name in enumerate(model_names) if name not in excluded]
+    pt_lookup = {
+        (r['model'], r['metric']): float(r['value'])
+        for _, r in T_a.iterrows()
+    }
+    target_metrics = [
+        ('naive_rho', 'naive_rho (all_doubles)'),
+        ('naive_rho_sub0', 'naive_rho_sub0 (dG_add_gt0)'),
+        ('beyond_rho', 'beyond_rho (all_doubles)'),
+        ('beyond_rho_sub0', 'beyond_rho_sub0 (dG_add_gt0)'),
+        ('pair_rho', 'pair_rho (all_doubles)'),
+        ('pair_rho_sub0', 'pair_rho_sub0 (dG_add_gt0)'),
+        ('line_rho', 'line_rho (all_doubles)'),
+        ('line_rho_sub0', 'line_rho_sub0 (dG_add_gt0)'),
+        ('cell_mag_pooled', 'cell_mag_pooled (all_doubles)'),
+        ('cell_mag_gt0', 'cell_mag_gt0 (dG_add_gt0)'),
+    ]
+    rows = []
+    iut_by_metric: dict[str, float] = {}
+    for mkey, label in target_metrics:
+        if mkey not in metric_names:
+            continue
+        ji = metric_names.index(mkey)
+        msr_draws = reps[:, msr_i, ji]
+        msr_pt = pt_lookup.get((msr_name, mkey), np.nan)
+        worst_p = -1.0
+        worst_rec = None
+        for ci_idx, cname in clean_indices:
+            c_draws = reps[:, ci_idx, ji]
+            c_pt = pt_lookup.get((cname, mkey), np.nan)
+            diff = msr_draws - c_draws
+            ok = np.isfinite(diff)
+            n_ok = int(ok.sum())
+            if n_ok == 0:
+                continue
+            n_fail = int(np.sum(diff[ok] <= 0.0))
+            p_one = (n_fail + 1.0) / (n_ok + 1.0)
+            rec = dict(
+                subset_or_metric=label,
+                metric_key=mkey,
+                test_type='pairwise',
+                msr_model='ESM-MSR',
+                comparator=cname,
+                value_msr=msr_pt,
+                value_comparator=c_pt,
+                delta_favoring_msr=msr_pt - c_pt,
+                ci95_lo=float(np.nanpercentile(diff[ok], 2.5)),
+                ci95_hi=float(np.nanpercentile(diff[ok], 97.5)),
+                B=B,
+                n_boot_valid=n_ok,
+                n_boot_fail=n_fail,
+                p_one_sided_uncorrected=p_one,
+            )
+            rows.append(rec)
+            if p_one > worst_p:
+                worst_p = p_one
+                worst_rec = rec
+        if worst_rec is not None:
+            iut_by_metric[mkey] = worst_p
+            iut_rec = dict(worst_rec)
+            iut_rec['test_type'] = 'iut_beats_all_clean'
+            iut_rec['comparator'] = f'ALL {len(clean_indices)} clean comparators (worst-case: {worst_rec["comparator"]})'
+            rows.append(iut_rec)
+    return pd.DataFrame(rows), iut_by_metric
+
+
+def compute_mega_hierarchy(B: int = 100, procs: int = 4) -> tuple[pd.DataFrame, dict[str, float], pd.DataFrame, dict[str, float]]:
     """Run exact 10-model 5-level epistasis hierarchy bootstrap on canonical mega_splits test."""
     fr = load_frame('tsuboyama_mega_test', refresh=False)
     sp, p = fr.spine, fr.preds
@@ -188,67 +268,90 @@ def compute_mega_hierarchy(B: int = 100, procs: int = 4) -> tuple[pd.DataFrame, 
     specs_a.append(('−dG_add', 'neg_dg_add', 'epi'))
 
     var_part = _compute_variance_partition(tables_a[('p0_a', 1)])
-    T_a, _reps, _metrics = p06._fast_boot_epistasis_models(tables_a, specs_a, B=B, seed=11, jobs=procs)
+    T_a, reps, metric_names = p06._fast_boot_epistasis_models(tables_a, specs_a, B=B, seed=11, jobs=procs)
     T_a = T_a.assign(split='mega_test')
-    return T_a, var_part
+    df_pvals, iut_by_metric = _compute_iut_pvalues(reps, specs_a, metric_names, T_a, B=B)
+    return T_a, var_part, df_pvals, iut_by_metric
+
+
+def _fmt_p_iut(p: float, B: int) -> str:
+    min_p = 1.0 / (B + 1.0)
+    if p <= 1.5 * min_p and B >= 10000:
+        return '<10^{-4}'
+    if p <= 1.5 * min_p and B >= 1000:
+        return '<10^{-3}'
+    if p < 0.01:
+        return f'={p:.4f}'
+    if p < 0.10:
+        return f'={p:.3f}'
+    return f'={p:.2f}'
 
 
 def build_mega_splits_fig2(B: int = 100, procs: int = 4) -> Path:
-    T_p0, vp = compute_mega_hierarchy(B=B, procs=procs)
+    T_p0, vp, df_pvals, iut_by_metric = compute_mega_hierarchy(B=B, procs=procs)
     supp_dir = results_dir('supplementary_figs')
     src_dir = supp_dir / 'source_data'
     src_dir.mkdir(parents=True, exist_ok=True)
     atomic_to_csv(T_p0, src_dir / '_mega_splits_fig2_epistasis_levels_bootstrap.csv', index=False, float_format='%.5f')
+    pval_dir = supp_dir / 'pvalues'
+    pval_dir.mkdir(parents=True, exist_ok=True)
+    if not df_pvals.empty:
+        atomic_to_csv(df_pvals, pval_dir / '_mega_splits_fig2_epistasis_hierarchy_pvalues.csv', index=False, float_format='%.6g')
 
     p0_entries = p06.hier_entries_deployed_compact()
 
-    # Clean 2-column non-diagrammatic layout:
-    #   Left column: a (top: ΔG_add vs δΔΔG density scatter), b (bottom: epistasis types by ΔG_add bin)
-    #   Right column: c-g (5 stacked horizontal epistasis hierarchy bar panels with variance-explained titles)
-    fig = plt.figure(figsize=(15.6, 15.6), facecolor='white')
+    # Clean 2-column non-diagrammatic layout matching refined Main Figure 2b-h template:
+    #   Left column: a (top: ΔG_add vs δΔΔG density scatter, stats upper-right, legend lower-left),
+    #                b (bottom: epistasis types by ΔG_add bin, no hatching, both legends outside plot areas)
+    #   Right column: c-g (5 stacked horizontal epistasis hierarchy bar panels with variance-explained
+    #                      headers and ΔG_add > 0 p_IUT for ESM-MSR)
+    fig = plt.figure(figsize=(15.6, 15.8), facecolor='white')
 
-    # Left column (a, b)
+    # Left column — Panel a (top)
     gs_a = fig.add_gridspec(1, 2, width_ratios=[1.0, 0.055], wspace=0.055,
-                            left=0.075, right=0.415, top=0.942, bottom=0.556)
+                            left=0.075, right=0.415, top=0.946, bottom=0.618)
     ax_a = fig.add_subplot(gs_a[0, 0])
     cax_a = fig.add_subplot(gs_a[0, 1])
     n_epi = _draw_panel_b_scatter(ax_a, cax_a, split='mega')
 
-    # Normalize left-column font sizes for the 15.6 in canvas
-    ax_a.xaxis.label.set_fontsize(12.2)
-    ax_a.yaxis.label.set_fontsize(12.6)
-    ax_a.tick_params(labelsize=11.0)
-    cax_a.yaxis.label.set_fontsize(11.8)
-    cax_a.tick_params(labelsize=10.6)
+    # Normalize Panel a font sizes for the 15.6 in canvas
+    ax_a.xaxis.label.set_fontsize(12.0)
+    ax_a.yaxis.label.set_fontsize(12.4)
+    ax_a.tick_params(labelsize=10.8)
+    cax_a.yaxis.label.set_fontsize(11.6)
+    cax_a.tick_params(labelsize=10.4)
     for t in ax_a.texts:
-        t.set_fontsize(11.0)
+        t.set_fontsize(10.8)
     if ax_a.get_legend() is not None:
         for t in ax_a.get_legend().get_texts():
-            t.set_fontsize(10.0)
+            t.set_fontsize(9.6)
 
-    gs_b = fig.add_gridspec(2, 1, height_ratios=[3.2, 1.1], hspace=0.09,
-                            left=0.075, right=0.415, top=0.456, bottom=0.092)
+    # Left column — Panel b (bottom; generous room above ax_b_top for external 1-col legend,
+    # and between ax_b_top/ax_b_bot for external sign legend, matching Main Fig. 2c)
+    gs_b = fig.add_gridspec(2, 1, height_ratios=[2.25, 0.95], hspace=0.28,
+                            left=0.075, right=0.415, top=0.390, bottom=0.076)
     ax_b_top = fig.add_subplot(gs_b[0, 0])
     ax_b_bot = fig.add_subplot(gs_b[1, 0], sharex=ax_b_top)
     floor_share = _draw_panel_c_types(ax_b_top, ax_b_bot, split='mega')
 
-    ax_b_top.yaxis.label.set_fontsize(12.6)
-    ax_b_top.tick_params(axis='y', labelsize=11.0)
+    ax_b_top.yaxis.label.set_fontsize(12.4)
+    ax_b_top.tick_params(axis='y', labelsize=10.8)
     if ax_b_top.get_legend() is not None:
-        for t in ax_b_top.get_legend().get_texts():
-            t.set_fontsize(9.6)
-    ax_b_bot.yaxis.label.set_fontsize(12.6)
-    ax_b_bot.xaxis.label.set_fontsize(12.2)
+        leg_bt = ax_b_top.get_legend()
+        for t in leg_bt.get_texts():
+            t.set_fontsize(10.0)
+    ax_b_bot.yaxis.label.set_fontsize(12.4)
+    ax_b_bot.xaxis.label.set_fontsize(12.0)
     ax_b_bot.tick_params(axis='both', labelsize=10.4)
     if ax_b_bot.get_legend() is not None:
         for t in ax_b_bot.get_legend().get_texts():
             t.set_fontsize(9.8)
 
     # Right column (c-g: 5 stacked horizontal bar panels)
-    rx0, rx1 = 0.635, 0.945
-    row_h = 0.146
-    row_gap = 0.036
-    top_y = 0.946
+    rx0, rx1 = 0.625, 0.955
+    row_h = 0.144
+    row_gap = 0.039
+    top_y = 0.944
     axes_cg = np.empty(5, dtype=object)
     for i in range(5):
         y1 = top_y - i * (row_h + row_gap)
@@ -263,28 +366,32 @@ def build_mega_splits_fig2(B: int = 100, procs: int = 4) -> Path:
         show_titles=False, transparent_bg=False, legend_in_header=False,
     )
 
-    level_headers = [
-        f"Raw non-additivity (global floor trend: {vp['pct_floor']:.1f}% var.)",
-        f"Floor-corrected epistasis ({vp['pct_beyond']:.1f}% var. remaining)",
-        f"Site-pair level (coarsest; {vp['pct_pair']:.1f}% var.)",
-        f"Partner level ({vp['pct_partner']:.1f}% var.)",
-        f"Mutant interaction level (finest; {vp['pct_inter']:.1f}% var. + noise)",
+    level_specs = [
+        (f"Raw non-additivity ({vp['pct_floor']:.1f}% floor var.)", 'naive_rho_sub0', '#0f172a'),
+        (f"Floor-corrected epistasis ({vp['pct_beyond']:.1f}% var.)", 'beyond_rho_sub0', '#1d4ed8'),
+        (f"Site-pair level (coarsest; {vp['pct_pair']:.1f}% var.)", 'pair_rho_sub0', '#c2410c'),
+        (f"Partner level ({vp['pct_partner']:.1f}% var.)", 'line_rho_sub0', '#047857'),
+        (f"Mutant interaction level ({vp['pct_inter']:.1f}% var. + noise)", 'cell_mag_gt0', '#6d28d9'),
     ]
-    level_colors = ['#0f172a', '#1d4ed8', '#c2410c', '#047857', '#6d28d9']
-    for idx, (ax, hdr, col) in enumerate(zip(axes_cg, level_headers, level_colors)):
-        ax.set_title(hdr, loc='left', fontsize=11.6, fontweight='bold', color=col, pad=5)
+    for idx, (ax, (hdr, mkey_gt0, col)) in enumerate(zip(axes_cg, level_specs)):
+        p_gt0 = iut_by_metric.get(mkey_gt0, np.nan)
+        if np.isfinite(p_gt0):
+            title_str = hdr + '  ' + rf'($\Delta G_{{\mathrm{{add}}}}>0$: $p_{{\mathrm{{IUT}}}}{_fmt_p_iut(p_gt0, B)}$)'
+        else:
+            title_str = hdr
+        ax.set_title(title_str, loc='left', fontsize=10.6, fontweight='bold', color=col, pad=5.5, x=-0.38)
         if idx == 0 and ax.get_legend() is not None:
             leg = ax.get_legend()
             ax.legend(
                 handles=list(leg.legend_handles), labels=[t.get_text() for t in leg.get_texts()],
                 loc='lower right', bbox_to_anchor=(0.995, 0.02), ncol=1,
-                fontsize=9.8, frameon=True, facecolor='white', framealpha=0.94,
+                fontsize=9.6, frameon=True, facecolor='white', framealpha=0.94,
                 edgecolor='#cccccc', handlelength=1.1, handletextpad=0.35, borderpad=0.24, labelspacing=0.2,
             )
 
     fig.canvas.draw()
     fig.text(0.010, 0.968, 'a', ha='left', va='top', fontsize=18.5, fontweight='bold')
-    fig.text(0.010, 0.484, 'b', ha='left', va='top', fontsize=18.5, fontweight='bold')
+    fig.text(0.010, 0.548, 'b', ha='left', va='top', fontsize=18.5, fontweight='bold')
     for letter, ax in zip(('c', 'd', 'e', 'f', 'g'), axes_cg):
         pos = ax.get_position()
         fig.text(0.456, pos.y1 + 0.026, letter, ha='left', va='top', fontsize=18.5, fontweight='bold')
@@ -294,6 +401,17 @@ def build_mega_splits_fig2(B: int = 100, procs: int = 4) -> Path:
 
     nd = int(T_p0['n_domains'].iloc[0])
     nn = int(T_p0['n_doubles'].iloc[0])
+    iut_notes = ', '.join(
+        f"{lbl}: p_IUT={iut_by_metric[mk]:.4g}"
+        for lbl, mk in [
+            ('raw', 'naive_rho_sub0'),
+            ('floor-corrected', 'beyond_rho_sub0'),
+            ('site-pair', 'pair_rho_sub0'),
+            ('partner', 'line_rho_sub0'),
+            ('mutant-interaction', 'cell_mag_gt0'),
+        ]
+        if mk in iut_by_metric
+    )
     ann_dir = supp_dir / 'annotations'
     ann_dir.mkdir(parents=True, exist_ok=True)
     atomic_write_text(
@@ -303,9 +421,9 @@ def build_mega_splits_fig2(B: int = 100, procs: int = 4) -> Path:
 
 Non-diagrammatic panels of Main Figure 2 (omitting the thermodynamic-cycle diagram 2a and right-hand explanatory cartoons of 2d–h) reproduced on the canonical MegaScale split (`mega_splits` test set: n = {n_epi:,} double mutants with both constituent singles measured across {nd} domains; B = {B:,} joint domain-cluster x replicate bootstrap).
 
-a. Canonical MegaScale test doubles: label additive expectation ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B versus measured epistasis δΔΔG (unfolded-state floor y = -x and assay cutoff y = -x - 1 in red; unsaturated ΔG_add > 1 OLS fit in blue dashed with backward extrapolation dotted).
-b. Share of measured epistasis categories across ΔG_add bins (hatched: floor-influenced doubles with ΔG_add < 0, {100.0 * floor_share:.0f}%; bottom: log-scale counts split by sign of singles' summed ΔΔG).
-c–g. Five-level pooled epistasis residual hierarchy across all 10 models (vertical black ticks: unsaturated ΔG_add > 0 subset; vertical red dotted line in c: -ΔG_add floor ceiling; 0-shot = Zero-shot, Transfer = Canonical MegaScale-retrained, Sup. = Supervised not trained on MegaScale):
+a. Canonical MegaScale test doubles: label additive expectation ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B versus measured epistasis δΔΔG (unfolded-state floor y = -x and assay cutoff y = -x - 1 in red; unsaturated ΔG_add > 1 OLS fit in blue dashed with backward extrapolation dotted; stats upper-right, legend lower-left matching Main Fig. 2b).
+b. Share of measured epistasis categories across ΔG_add bins (1-column category legend placed cleanly above plot area, no hatching; bottom: log-scale counts split by sign of singles' summed ΔΔG with external sign legend, matching Main Fig. 2c; overall floor-influenced share ΔG_add < 0 is {100.0 * floor_share:.0f}%).
+c–g. Five-level pooled epistasis residual hierarchy across all 10 models (vertical black ticks: unsaturated ΔG_add > 0 subset; vertical red dotted line in c: -ΔG_add floor ceiling; 0-shot = Zero-shot, Transfer = Canonical MegaScale-retrained, Sup. = Supervised not trained on MegaScale). Panel headers report exact variance shares and Berger (1982) Intersection-Union Test p-values (p_IUT) for ESM-MSR beating all 8 clean external comparators simultaneously on unsaturated doubles (ΔG_add > 0; {iut_notes}):
   - c. Raw non-additivity (global floor trend explains {vp['pct_floor']:.1f}% of total δΔΔG variance on mega_splits test).
   - d. Floor-corrected epistasis ({vp['pct_beyond']:.1f}% variance remaining).
   - e. Site-pair level across position-pair matrices >= 20 doubles ({vp['pct_pair']:.1f}% of total variance).
@@ -316,6 +434,7 @@ Data completeness: Complete for all 10 models in Main Figure 2d–h (ProSST, Pro
 """,
     )
     print(f'[mega_fig2] Variance partition (n={vp["n_doubles"]}): floor={vp["pct_floor"]:.1f}%, beyond={vp["pct_beyond"]:.1f}%, pair={vp["pct_pair"]:.1f}%, partner={vp["pct_partner"]:.1f}%, inter={vp["pct_inter"]:.1f}%')
+    print(f'[mega_fig2] IUT p-values (dG_add > 0): {iut_notes}')
     print(f'[mega_fig2] Saved {out_path}.{{png,pdf}}')
     return out_path
 
