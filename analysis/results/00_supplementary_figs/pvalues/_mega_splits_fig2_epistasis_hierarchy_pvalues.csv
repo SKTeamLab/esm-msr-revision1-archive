@@ -1,0 +1,91 @@
+subset_or_metric,metric_key,test_type,msr_model,comparator,value_msr,value_comparator,delta_favoring_msr,ci95_lo,ci95_hi,B,n_boot_valid,n_boot_fail,p_one_sided_uncorrected
+naive_rho (all_doubles),naive_rho,pairwise,ESM-MSR,ProSST,0.507124,0.212486,0.294638,0.140499,0.52059,1000,1000,0,0.000999001
+naive_rho (all_doubles),naive_rho,pairwise,ESM-MSR,ProteinMPNN,0.507124,0.330151,0.176973,0.048908,0.370773,1000,1000,1,0.001998
+naive_rho (all_doubles),naive_rho,pairwise,ESM-MSR,ESM3-small-open,0.507124,0.35129,0.155834,0.057319,0.292627,1000,1000,4,0.004995
+naive_rho (all_doubles),naive_rho,pairwise,ESM-MSR,ME stage 2,0.507124,0.480201,0.0269227,-0.0937365,0.169419,1000,1000,339,0.33966
+naive_rho (all_doubles),naive_rho,pairwise,ESM-MSR,ThermoMPNN-D,0.507124,0.354195,0.152929,0.00339913,0.322346,1000,1000,23,0.023976
+naive_rho (all_doubles),naive_rho,pairwise,ESM-MSR,SPURS multi,0.507124,0.397163,0.10996,-0.0214187,0.271939,1000,1000,53,0.0539461
+naive_rho (all_doubles),naive_rho,pairwise,ESM-MSR,GeoDDG-3D,0.507124,0.0293628,0.477761,0.359457,0.676586,1000,1000,0,0.000999001
+naive_rho (all_doubles),naive_rho,pairwise,ESM-MSR,Rosetta,0.507124,0.311603,0.19552,0.0500268,0.341794,1000,1000,1,0.001998
+naive_rho (all_doubles),naive_rho,iut_beats_all_clean,ESM-MSR,ALL 8 clean comparators (worst-case: ME stage 2),0.507124,0.480201,0.0269227,-0.0937365,0.169419,1000,1000,339,0.33966
+naive_rho_sub0 (dG_add_gt0),naive_rho_sub0,pairwise,ESM-MSR,ProSST,0.528846,0.244166,0.28468,0.028761,0.538745,1000,1000,15,0.015984
+naive_rho_sub0 (dG_add_gt0),naive_rho_sub0,pairwise,ESM-MSR,ProteinMPNN,0.528846,0.360869,0.167976,-0.0214115,0.37482,1000,1000,48,0.048951
+naive_rho_sub0 (dG_add_gt0),naive_rho_sub0,pairwise,ESM-MSR,ESM3-small-open,0.528846,0.386219,0.142626,0.0428769,0.25982,1000,1000,4,0.004995
+naive_rho_sub0 (dG_add_gt0),naive_rho_sub0,pairwise,ESM-MSR,ME stage 2,0.528846,0.24716,0.281685,0.105601,0.455803,1000,1000,1,0.001998
+naive_rho_sub0 (dG_add_gt0),naive_rho_sub0,pairwise,ESM-MSR,ThermoMPNN-D,0.528846,0.222265,0.306581,0.0634331,0.555836,1000,1000,5,0.00599401
+naive_rho_sub0 (dG_add_gt0),naive_rho_sub0,pairwise,ESM-MSR,SPURS multi,0.528846,0.0580186,0.470827,0.225389,0.70192,1000,1000,0,0.000999001
+naive_rho_sub0 (dG_add_gt0),naive_rho_sub0,pairwise,ESM-MSR,GeoDDG-3D,0.528846,0.137275,0.39157,0.214458,0.549511,1000,1000,0,0.000999001
+naive_rho_sub0 (dG_add_gt0),naive_rho_sub0,pairwise,ESM-MSR,Rosetta,0.528846,0.339936,0.188909,0.0784577,0.315992,1000,1000,0,0.000999001
+naive_rho_sub0 (dG_add_gt0),naive_rho_sub0,iut_beats_all_clean,ESM-MSR,ALL 8 clean comparators (worst-case: ProteinMPNN),0.528846,0.360869,0.167976,-0.0214115,0.37482,1000,1000,48,0.048951
+beyond_rho (all_doubles),beyond_rho,pairwise,ESM-MSR,ProSST,0.454717,0.248885,0.205832,0.0434821,0.382217,1000,1000,9,0.00999001
+beyond_rho (all_doubles),beyond_rho,pairwise,ESM-MSR,ProteinMPNN,0.454717,0.26002,0.194697,0.0635482,0.333509,1000,1000,1,0.001998
+beyond_rho (all_doubles),beyond_rho,pairwise,ESM-MSR,ESM3-small-open,0.454717,0.223631,0.231087,0.0866691,0.386147,1000,1000,0,0.000999001
+beyond_rho (all_doubles),beyond_rho,pairwise,ESM-MSR,ME stage 2,0.454717,0.361973,0.0927437,-0.0307148,0.20229,1000,1000,90,0.0909091
+beyond_rho (all_doubles),beyond_rho,pairwise,ESM-MSR,ThermoMPNN-D,0.454717,0.304934,0.149783,-0.041325,0.296955,1000,1000,57,0.0579421
+beyond_rho (all_doubles),beyond_rho,pairwise,ESM-MSR,SPURS multi,0.454717,0.30909,0.145627,0.0150624,0.286282,1000,1000,9,0.00999001
+beyond_rho (all_doubles),beyond_rho,pairwise,ESM-MSR,GeoDDG-3D,0.454717,0.0864188,0.368298,0.152312,0.573637,1000,1000,0,0.000999001
+beyond_rho (all_doubles),beyond_rho,pairwise,ESM-MSR,Rosetta,0.454717,0.266807,0.187911,0.0513205,0.281676,1000,1000,6,0.00699301
+beyond_rho (all_doubles),beyond_rho,iut_beats_all_clean,ESM-MSR,ALL 8 clean comparators (worst-case: ME stage 2),0.454717,0.361973,0.0927437,-0.0307148,0.20229,1000,1000,90,0.0909091
+beyond_rho_sub0 (dG_add_gt0),beyond_rho_sub0,pairwise,ESM-MSR,ProSST,0.571344,0.299205,0.272139,0.0459871,0.471071,1000,1000,13,0.013986
+beyond_rho_sub0 (dG_add_gt0),beyond_rho_sub0,pairwise,ESM-MSR,ProteinMPNN,0.571344,0.343457,0.227887,0.0362121,0.390305,1000,1000,8,0.00899101
+beyond_rho_sub0 (dG_add_gt0),beyond_rho_sub0,pairwise,ESM-MSR,ESM3-small-open,0.571344,0.338309,0.233035,0.0727708,0.376894,1000,1000,0,0.000999001
+beyond_rho_sub0 (dG_add_gt0),beyond_rho_sub0,pairwise,ESM-MSR,ME stage 2,0.571344,0.395129,0.176215,0.0222616,0.29377,1000,1000,12,0.012987
+beyond_rho_sub0 (dG_add_gt0),beyond_rho_sub0,pairwise,ESM-MSR,ThermoMPNN-D,0.571344,0.339469,0.231875,0.0167515,0.382135,1000,1000,16,0.016983
+beyond_rho_sub0 (dG_add_gt0),beyond_rho_sub0,pairwise,ESM-MSR,SPURS multi,0.571344,0.286485,0.284859,0.0933708,0.455462,1000,1000,1,0.001998
+beyond_rho_sub0 (dG_add_gt0),beyond_rho_sub0,pairwise,ESM-MSR,GeoDDG-3D,0.571344,0.119079,0.452265,0.189933,0.612287,1000,1000,1,0.001998
+beyond_rho_sub0 (dG_add_gt0),beyond_rho_sub0,pairwise,ESM-MSR,Rosetta,0.571344,0.373961,0.197383,0.0801353,0.287389,1000,1000,1,0.001998
+beyond_rho_sub0 (dG_add_gt0),beyond_rho_sub0,iut_beats_all_clean,ESM-MSR,ALL 8 clean comparators (worst-case: ThermoMPNN-D),0.571344,0.339469,0.231875,0.0167515,0.382135,1000,1000,16,0.016983
+pair_rho (all_doubles),pair_rho,pairwise,ESM-MSR,ProSST,0.560256,0.216392,0.343864,0.0416069,0.685206,1000,1000,15,0.015984
+pair_rho (all_doubles),pair_rho,pairwise,ESM-MSR,ProteinMPNN,0.560256,0.336859,0.223397,-0.0370172,0.508854,1000,1000,41,0.041958
+pair_rho (all_doubles),pair_rho,pairwise,ESM-MSR,ESM3-small-open,0.560256,0.309661,0.250595,-0.00558185,0.521365,1000,1000,32,0.032967
+pair_rho (all_doubles),pair_rho,pairwise,ESM-MSR,ME stage 2,0.560256,0.417033,0.143223,-0.16295,0.362946,1000,1000,210,0.210789
+pair_rho (all_doubles),pair_rho,pairwise,ESM-MSR,ThermoMPNN-D,0.560256,0.418498,0.141758,-0.182588,0.379133,1000,1000,181,0.181818
+pair_rho (all_doubles),pair_rho,pairwise,ESM-MSR,SPURS multi,0.560256,0.394444,0.165812,-0.033707,0.403778,1000,1000,50,0.0509491
+pair_rho (all_doubles),pair_rho,pairwise,ESM-MSR,GeoDDG-3D,0.560256,0.136584,0.423672,-0.000182872,0.868226,1000,1000,26,0.026973
+pair_rho (all_doubles),pair_rho,pairwise,ESM-MSR,Rosetta,0.560256,0.338492,0.221764,-0.0273565,0.413003,1000,1000,33,0.033966
+pair_rho (all_doubles),pair_rho,iut_beats_all_clean,ESM-MSR,ALL 8 clean comparators (worst-case: ME stage 2),0.560256,0.417033,0.143223,-0.16295,0.362946,1000,1000,210,0.210789
+pair_rho_sub0 (dG_add_gt0),pair_rho_sub0,pairwise,ESM-MSR,ProSST,0.636156,0.461429,0.174728,-0.132111,0.507428,1000,1000,133,0.133866
+pair_rho_sub0 (dG_add_gt0),pair_rho_sub0,pairwise,ESM-MSR,ProteinMPNN,0.636156,0.384184,0.251973,-0.0840058,0.600911,1000,1000,73,0.0739261
+pair_rho_sub0 (dG_add_gt0),pair_rho_sub0,pairwise,ESM-MSR,ESM3-small-open,0.636156,0.347959,0.288197,-0.00447728,0.555662,1000,1000,31,0.031968
+pair_rho_sub0 (dG_add_gt0),pair_rho_sub0,pairwise,ESM-MSR,ME stage 2,0.636156,0.434966,0.20119,-0.127397,0.397518,1000,1000,111,0.111888
+pair_rho_sub0 (dG_add_gt0),pair_rho_sub0,pairwise,ESM-MSR,ThermoMPNN-D,0.636156,0.392619,0.243537,-0.140686,0.474133,1000,1000,88,0.0889111
+pair_rho_sub0 (dG_add_gt0),pair_rho_sub0,pairwise,ESM-MSR,SPURS multi,0.636156,0.355136,0.28102,0.0015038,0.53807,1000,1000,24,0.024975
+pair_rho_sub0 (dG_add_gt0),pair_rho_sub0,pairwise,ESM-MSR,GeoDDG-3D,0.636156,0.173265,0.462891,-0.0264267,0.780802,1000,1000,29,0.02997
+pair_rho_sub0 (dG_add_gt0),pair_rho_sub0,pairwise,ESM-MSR,Rosetta,0.636156,0.481769,0.154388,-0.0507754,0.328579,1000,1000,81,0.0819181
+pair_rho_sub0 (dG_add_gt0),pair_rho_sub0,iut_beats_all_clean,ESM-MSR,ALL 8 clean comparators (worst-case: ProSST),0.636156,0.461429,0.174728,-0.132111,0.507428,1000,1000,133,0.133866
+line_rho (all_doubles),line_rho,pairwise,ESM-MSR,ProSST,0.30842,0.214822,0.0935976,0.0392785,0.189342,1000,1000,0,0.000999001
+line_rho (all_doubles),line_rho,pairwise,ESM-MSR,ProteinMPNN,0.30842,0.107674,0.200746,0.139413,0.306779,1000,1000,0,0.000999001
+line_rho (all_doubles),line_rho,pairwise,ESM-MSR,ESM3-small-open,0.30842,0.0844417,0.223978,0.155996,0.302089,1000,1000,0,0.000999001
+line_rho (all_doubles),line_rho,pairwise,ESM-MSR,ME stage 2,0.30842,0.247629,0.0607913,0.00232748,0.133054,1000,1000,22,0.022977
+line_rho (all_doubles),line_rho,pairwise,ESM-MSR,ThermoMPNN-D,0.30842,0.214952,0.0934679,9.52849e-05,0.21972,1000,1000,25,0.025974
+line_rho (all_doubles),line_rho,pairwise,ESM-MSR,SPURS multi,0.30842,0.288837,0.019583,-0.0550662,0.133321,1000,1000,306,0.306693
+line_rho (all_doubles),line_rho,pairwise,ESM-MSR,GeoDDG-3D,0.30842,0.0223318,0.286088,0.213086,0.382477,1000,1000,0,0.000999001
+line_rho (all_doubles),line_rho,pairwise,ESM-MSR,Rosetta,0.30842,0.123218,0.185202,0.0972493,0.321885,1000,1000,0,0.000999001
+line_rho (all_doubles),line_rho,iut_beats_all_clean,ESM-MSR,ALL 8 clean comparators (worst-case: SPURS multi),0.30842,0.288837,0.019583,-0.0550662,0.133321,1000,1000,306,0.306693
+line_rho_sub0 (dG_add_gt0),line_rho_sub0,pairwise,ESM-MSR,ProSST,0.315587,0.216083,0.0995036,0.0177767,0.213015,1000,1000,8,0.00899101
+line_rho_sub0 (dG_add_gt0),line_rho_sub0,pairwise,ESM-MSR,ProteinMPNN,0.315587,0.18114,0.134447,0.0237022,0.277905,1000,1000,10,0.010989
+line_rho_sub0 (dG_add_gt0),line_rho_sub0,pairwise,ESM-MSR,ESM3-small-open,0.315587,0.138809,0.176777,0.0738768,0.279316,1000,1000,0,0.000999001
+line_rho_sub0 (dG_add_gt0),line_rho_sub0,pairwise,ESM-MSR,ME stage 2,0.315587,0.207137,0.10845,0.00812603,0.209086,1000,1000,17,0.017982
+line_rho_sub0 (dG_add_gt0),line_rho_sub0,pairwise,ESM-MSR,ThermoMPNN-D,0.315587,0.201228,0.114359,0.000251546,0.226796,1000,1000,25,0.025974
+line_rho_sub0 (dG_add_gt0),line_rho_sub0,pairwise,ESM-MSR,SPURS multi,0.315587,0.215017,0.10057,-0.000300816,0.21464,1000,1000,26,0.026973
+line_rho_sub0 (dG_add_gt0),line_rho_sub0,pairwise,ESM-MSR,GeoDDG-3D,0.315587,-0.00738008,0.322967,0.210731,0.399108,1000,1000,0,0.000999001
+line_rho_sub0 (dG_add_gt0),line_rho_sub0,pairwise,ESM-MSR,Rosetta,0.315587,0.10492,0.210667,0.0968561,0.343916,1000,1000,0,0.000999001
+line_rho_sub0 (dG_add_gt0),line_rho_sub0,iut_beats_all_clean,ESM-MSR,ALL 8 clean comparators (worst-case: SPURS multi),0.315587,0.215017,0.10057,-0.000300816,0.21464,1000,1000,26,0.026973
+cell_mag_pooled (all_doubles),cell_mag_pooled,pairwise,ESM-MSR,ProSST,0.144889,0.0350489,0.10984,0.068748,0.158979,1000,1000,0,0.000999001
+cell_mag_pooled (all_doubles),cell_mag_pooled,pairwise,ESM-MSR,ProteinMPNN,0.144889,0.0790644,0.0658241,0.0260151,0.103702,1000,1000,2,0.002997
+cell_mag_pooled (all_doubles),cell_mag_pooled,pairwise,ESM-MSR,ESM3-small-open,0.144889,0.0705185,0.07437,0.0319302,0.10975,1000,1000,0,0.000999001
+cell_mag_pooled (all_doubles),cell_mag_pooled,pairwise,ESM-MSR,ME stage 2,0.144889,0.111016,0.0338723,-0.024677,0.0993664,1000,1000,113,0.113886
+cell_mag_pooled (all_doubles),cell_mag_pooled,pairwise,ESM-MSR,ThermoMPNN-D,0.144889,0.00990159,0.134987,0.0747687,0.203154,1000,1000,0,0.000999001
+cell_mag_pooled (all_doubles),cell_mag_pooled,pairwise,ESM-MSR,SPURS multi,0.144889,0.0387404,0.106148,0.0408937,0.18778,1000,1000,0,0.000999001
+cell_mag_pooled (all_doubles),cell_mag_pooled,pairwise,ESM-MSR,GeoDDG-3D,0.144889,0.0135151,0.131373,0.0860121,0.174087,1000,1000,0,0.000999001
+cell_mag_pooled (all_doubles),cell_mag_pooled,pairwise,ESM-MSR,Rosetta,0.144889,0.0325869,0.112302,0.0604903,0.16616,1000,1000,0,0.000999001
+cell_mag_pooled (all_doubles),cell_mag_pooled,iut_beats_all_clean,ESM-MSR,ALL 8 clean comparators (worst-case: ME stage 2),0.144889,0.111016,0.0338723,-0.024677,0.0993664,1000,1000,113,0.113886
+cell_mag_gt0 (dG_add_gt0),cell_mag_gt0,pairwise,ESM-MSR,ProSST,0.155436,0.0219474,0.133488,0.0725541,0.195923,1000,1000,0,0.000999001
+cell_mag_gt0 (dG_add_gt0),cell_mag_gt0,pairwise,ESM-MSR,ProteinMPNN,0.155436,0.0667271,0.0887087,0.045836,0.14378,1000,1000,0,0.000999001
+cell_mag_gt0 (dG_add_gt0),cell_mag_gt0,pairwise,ESM-MSR,ESM3-small-open,0.155436,0.0657435,0.0896923,0.0413086,0.143415,1000,1000,0,0.000999001
+cell_mag_gt0 (dG_add_gt0),cell_mag_gt0,pairwise,ESM-MSR,ME stage 2,0.155436,0.09699,0.0584458,0.0178781,0.109836,1000,1000,4,0.004995
+cell_mag_gt0 (dG_add_gt0),cell_mag_gt0,pairwise,ESM-MSR,ThermoMPNN-D,0.155436,0.023657,0.131779,0.0654765,0.209453,1000,1000,0,0.000999001
+cell_mag_gt0 (dG_add_gt0),cell_mag_gt0,pairwise,ESM-MSR,SPURS multi,0.155436,0.00214413,0.153292,0.0560868,0.249897,1000,1000,1,0.001998
+cell_mag_gt0 (dG_add_gt0),cell_mag_gt0,pairwise,ESM-MSR,GeoDDG-3D,0.155436,0.0318477,0.123588,0.0705944,0.182523,1000,1000,0,0.000999001
+cell_mag_gt0 (dG_add_gt0),cell_mag_gt0,pairwise,ESM-MSR,Rosetta,0.155436,0.0307372,0.124699,0.0721353,0.177234,1000,1000,0,0.000999001
+cell_mag_gt0 (dG_add_gt0),cell_mag_gt0,iut_beats_all_clean,ESM-MSR,ALL 8 clean comparators (worst-case: ME stage 2),0.155436,0.09699,0.0584458,0.0178781,0.109836,1000,1000,4,0.004995
