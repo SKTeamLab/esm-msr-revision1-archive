@@ -4,7 +4,7 @@ Supplementary Figure — Empirical Calibration of the ESM-MSR Tobit Unfolded Flo
 Shows the cumulative (from lower) numeric mean and numeric standard deviation of measured
 cDNA proteolysis stability (ΔG_ML) as a function of an upper threshold τ on the additive
 stability expectation ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B <= τ (Panels a–b), together with
-the local 0.5 kcal/mol binned incidence of severe apparent positive epistasis
+the local 0.5 kcal/mol binned raw counts of severe apparent positive epistasis
 (δΔΔG = ΔG_ML - ΔG_add > 2 kcal/mol) and assay lower-bound censoring (< -1 kcal/mol)
 across ΔG_add (Panel c), evaluated across all 52,575 Homology-Restricted MegaScale
 training double mutants with finite ΔG_add (splits_oct06_capped train split,
@@ -21,19 +21,17 @@ cache_c6_ready). No validation or test libraries are used.
        τ in [-3.0, -2.0] before climbing as folded variants enter; at τ = -3.0 kcal/mol,
        the cumulative numeric SD is 0.5069 kcal/mol, directly matching ESM-MSR's Tobit
        floor spread σ_f = 0.50 kcal/mol (red dashed line).
-  - c. Binned incidence (% of all doubles in each 0.5 kcal/mol ΔG_add bin across
+  - c. Binned raw counts (number of doubles in each 0.5 kcal/mol ΔG_add bin across
        [-4.0, 3.0) kcal/mol: 14 bins aligned to integer and half-integer edges) of
        uncensored numeric doubles with large apparent positive epistasis
        (δΔΔG = ΔG_ML - ΔG_add > 2 kcal/mol, light-blue bars) and doubles explicitly
        range-tagged below the assay lower bound (< -1 kcal/mol, orange dash-dot line with
-       markers at bin midpoints). Large positive δΔΔG > 2 is overwhelmingly concentrated
-       at the unfolded floor: incidence is 52.4% in [-4.0, -3.5) (n = 382; remaining
-       47.6% tagged < -1, summing to 100.0% because MegaScale's lower numeric cutoff is
-       ΔG_ML >= -1.0 kcal/mol), peaks at 64.0% in [-3.5, -3.0) (n = 816; 36.0% tagged
-       < -1) and 64.1% in [-3.0, -2.5) (n = 1,363; 30.7% tagged < -1), declines steadily
-       through 55.2% in [-2.5, -2.0), 38.6% in [-2.0, -1.5), 19.8% in [-1.5, -1.0), 9.7%
-       in [-1.0, -0.5), and 4.9% in [-0.5, 0.0), and vanishes in the folded regime
-       (2.6%, 1.1%, 0.9%, 0.4%, 0.2%, and 0.0% across the six 0.5 kcal/mol bins in
-       [0.0, 3.0) kcal/mol). In the deeper sparse bin [-4.5, -4.0) (n = 154, outside the
-       [-4, 3] axis), 60.4% are tagged < -1 and the remaining 39.6% are uncensored
-       numeric with δΔΔG > 2.
+       markers at bin midpoints). Large positive δΔΔG > 2 events are overwhelmingly
+       concentrated below ΔG_add = 0 (5,919 of 6,230 events in [-4, 3), or 95.0%): raw
+       counts rise through 200 in [-4.0, -3.5), 522 in [-3.5, -3.0), and 874 in
+       [-3.0, -2.5) to peak at 1,229 in [-2.5, -2.0) and 1,336 in [-2.0, -1.5), then
+       decline through 934 in [-1.5, -1.0), 519 in [-1.0, -0.5), and 305 in [-0.5, 0.0)
+       before vanishing across the folded regime (175, 67, 49, 16, 4, and 0 across the
+       six 0.5 kcal/mol bins in [0.0, 3.0) kcal/mol). Range-tagged (< -1 kcal/mol) counts
+       similarly peak at the unfolded boundary (508, 531, and 548 across [-2.5, -1.0))
+       and drop to near zero above ΔG_add = 0.
