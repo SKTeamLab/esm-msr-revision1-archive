@@ -11,8 +11,9 @@ training doubles with finite dG_add (cache_c6_ready, splits_oct06_capped train s
 At tau = -3.0 kcal/mol (n_all = 1,434; n_num = 806; 43.8% tagged <-1), the cumulative
 numeric mean (-0.1385 kcal/mol) and SD (0.5069 kcal/mol) sit directly at the knee of the
 unfolded-state floor plateau and directly yield ESM-MSR's Tobit floor parameters
-(mu_f = -0.14, sigma_f = 0.50 kcal/mol); local 1 kcal/mol binned incidence of numeric
-delta_ddG > 2 peaks at 64.1% in [-3.5, -2.5) kcal/mol and falls to 0.0-1.0% for dG_add >= 1.
+(mu_f = -0.14, sigma_f = 0.50 kcal/mol); local 1 kcal/mol integer-edge binned incidence
+of numeric delta_ddG > 2 reaches 60.3% in [-4, -3) and 58.6% in [-3, -2) kcal/mol before
+falling to 1.9% in [0, 1), 0.7% in [1, 2), and 0.1% in [2, 3) kcal/mol.
 
 Outputs:
   - analysis/results/00_supplementary_figs/_tobit_floor_calibration.{png,pdf}
@@ -79,18 +80,19 @@ cache_c6_ready). No validation or test libraries are used.
        τ in [-3.0, -2.0] before climbing as folded variants enter; at τ = -3.0 kcal/mol,
        the cumulative numeric SD is 0.5069 kcal/mol, directly matching ESM-MSR's Tobit
        floor spread σ_f = 0.50 kcal/mol (red dashed line).
-  - c. Binned incidence (% of all doubles in each 1 kcal/mol ΔG_add bin centered at
-       -4, -3, -2, -1, 0, +1, +2, +3 kcal/mol, edges at half-integers [-4.5, -3.5), ...,
-       [2.5, 3.5)) of uncensored numeric doubles with large apparent positive epistasis
+  - c. Binned incidence (% of all doubles in each 1 kcal/mol integer-edge ΔG_add bin:
+       [-4, -3), [-3, -2), [-2, -1), [-1, 0), [0, 1), [1, 2), [2, 3) kcal/mol) of
+       uncensored numeric doubles with large apparent positive epistasis
        (δΔΔG = ΔG_ML - ΔG_add > 2 kcal/mol, light-blue bars) and doubles explicitly
        range-tagged below the assay lower bound (< -1 kcal/mol, orange dash-dot line with
-       markers). Large positive δΔΔG > 2 is overwhelmingly concentrated at the unfolded
-       floor: incidence peaks at 64.1% in the [-3.5, -2.5) kcal/mol bin centered at
-       -3.0 (n = 2,179; 32.7% tagged < -1), falls to 45.1% at -2.0 and 14.4% at -1.0,
-       and drops to 3.7% at 0.0, 1.0% at +1.0, 0.3% at +2.0, and 0.0% at +3.0 kcal/mol.
-       Below -3.5 kcal/mol (bin [-4.5, -3.5), n = 536), uncensored δΔΔG > 2 incidence
-       (48.7%) and < -1 range-tagging (51.3%) sum to 100.0% because MegaScale's lower
-       numeric cutoff is ΔG_ML >= -1.0 kcal/mol.
+       markers at bin midpoints). Large positive δΔΔG > 2 is overwhelmingly concentrated
+       at the unfolded floor: incidence reaches 60.3% in [-4, -3) (n = 1,198; remaining
+       39.7% tagged < -1, summing to 100.0% because MegaScale's lower numeric cutoff is
+       ΔG_ML >= -1.0 kcal/mol) and 58.6% in [-3, -2) (n = 3,591; 25.8% tagged < -1),
+       falls through 27.8% in [-2, -1) and 7.1% in [-1, 0), and vanishes in the folded
+       regime (1.9% in [0, 1), 0.7% in [1, 2), and 0.1% in [2, 3) kcal/mol). In the
+       deepest sparse bin [-5, -4) (n = 214, outside the [-4, 3] axis), 63.1% are tagged
+       < -1 and the remaining 36.9% are uncensored numeric with δΔΔG > 2.
 """
 
 
@@ -138,7 +140,7 @@ def main() -> int:
     dddg = np.where(is_num, dG_meas - dG_add, np.nan)
     is_epi_gt2 = is_num & (dddg > 2.0)
 
-    grid = np.linspace(-4.5, 3.5, 801)
+    grid = np.linspace(-4.0, 3.0, 701)
     means = np.empty_like(grid)
     sds = np.empty_like(grid)
     ses = np.empty_like(grid)
@@ -259,9 +261,9 @@ def main() -> int:
     ax_s.spines['top'].set_visible(False)
     ax_s.spines['right'].set_visible(False)
 
-    # Panel c: Local 1 kcal/mol binned incidence of numeric δΔΔG > 2 and < -1 range-tagging
-    bin_edges = np.arange(-4.5, 4.0, 1.0)  # [-4.5, -3.5), ..., [2.5, 3.5)
-    bin_centers = 0.5 * (bin_edges[:-1] + bin_edges[1:])  # -4, -3, -2, -1, 0, 1, 2, 3
+    # Panel c: Local 1 kcal/mol integer-edge binned incidence of numeric δΔΔG > 2 and < -1 range-tagging
+    bin_edges = np.arange(-4.0, 4.0, 1.0)  # [-4, -3), [-3, -2), ..., [2, 3)
+    bin_centers = 0.5 * (bin_edges[:-1] + bin_edges[1:])  # -3.5, -2.5, ..., +2.5
     b_n_all = np.empty(len(bin_centers), dtype=int)
     b_n_num = np.empty(len(bin_centers), dtype=int)
     b_n_epi = np.empty(len(bin_centers), dtype=int)
@@ -282,7 +284,7 @@ def main() -> int:
         b_inc_lo[bi] = 100.0 * nl_b / tot_b if tot_b > 0 else np.nan
 
     bar_h = ax_c.bar(
-        bin_centers, b_inc_epi, width=0.88,
+        bin_centers, b_inc_epi, width=0.92,
         color='#7aa6cc', alpha=0.62, edgecolor='#3b73a5', linewidth=1.3, zorder=3,
         label=r'Numeric doubles with $\delta\Delta\Delta G > 2$ kcal/mol (1 kcal/mol bins)',
     )
@@ -291,31 +293,30 @@ def main() -> int:
         mfc='#d35400', mec='white', mew=0.9, zorder=5,
         label=r'Doubles tagged $< -1$ kcal/mol (1 kcal/mol bins)',
     )
-    ax_c.axvline(-3.0, color='#555555', ls=':', lw=1.4, zorder=2)
+    ax_c.axvline(-3.0, color='#555555', ls=':', lw=1.4, zorder=4)
 
-    # Compact percentage labels above bars for δΔΔG > 2 incidence
+    # Compact percentage labels above bars (and below orange dots for the two unfolded bins)
     for xc, ye, yl in zip(bin_centers, b_inc_epi, b_inc_lo):
-        if xc == -4.0:
-            # Orange marker sits just above bar (51.3% vs 48.7%), so place blue label inside bar top
-            ax_c.text(xc, ye - 5.0, f'{ye:.1f}%', ha='center', va='top', fontsize=7.9, fontweight='semibold', color='#1f4e78', zorder=6)
-            ax_c.text(xc, yl + 3.2, f'{yl:.1f}%', ha='center', va='bottom', fontsize=7.9, fontweight='semibold', color='#a04000', zorder=6)
-        elif xc == -3.0:
-            ax_c.text(xc, ye + 2.6, f'{ye:.1f}%', ha='center', va='bottom', fontsize=8.2, fontweight='bold', color='#1f4e78', zorder=6)
-            ax_c.text(xc - 0.08, yl - 4.8, f'{yl:.1f}%', ha='right', va='top', fontsize=7.9, fontweight='semibold', color='#a04000', zorder=6)
+        if xc == -3.5:
+            ax_c.text(xc, ye + 2.4, f'{ye:.1f}%', ha='center', va='bottom', fontsize=8.2, fontweight='bold', color='#1f4e78', zorder=6)
+            ax_c.text(xc, yl - 4.8, f'{yl:.1f}%', ha='center', va='top', fontsize=7.9, fontweight='semibold', color='#a04000', zorder=6)
+        elif xc == -2.5:
+            ax_c.text(xc, ye + 2.4, f'{ye:.1f}%', ha='center', va='bottom', fontsize=8.1, fontweight='semibold', color='#1f4e78', zorder=6)
+            ax_c.text(xc, yl - 4.8, f'{yl:.1f}%', ha='center', va='top', fontsize=7.9, fontweight='semibold', color='#a04000', zorder=6)
         elif ye >= 1.0:
             ax_c.text(xc, ye + 2.2, f'{ye:.1f}%', ha='center', va='bottom', fontsize=7.9, fontweight='semibold', color='#2c5f8a', zorder=6)
         else:
             ax_c.text(xc, ye + 2.2, f'{ye:.1f}%', ha='center', va='bottom', fontsize=7.6, color='#4a6a85', zorder=6)
 
     ax_c.set_ylabel('Binned incidence\n(% of doubles)', fontsize=9.8)
-    ax_c.set_ylim(0, 80)
-    ax_c.set_yticks([0, 20, 40, 60, 80])
+    ax_c.set_ylim(0, 76)
+    ax_c.set_yticks([0, 20, 40, 60])
     ax_c.grid(True, color=style.GRID, lw=0.7, zorder=0)
     ax_c.legend(handles=[bar_h, line_h], loc='upper right', fontsize=8.3, frameon=True, facecolor='white', framealpha=0.94)
     ax_c.spines['top'].set_visible(False)
     ax_c.spines['right'].set_visible(False)
 
-    ax_c.set_xlim(-4.5, 3.5)
+    ax_c.set_xlim(-4.0, 3.0)
     ax_c.set_xticks([-4, -3, -2, -1, 0, 1, 2, 3])
     ax_c.set_xlabel(
         r'Additive stability expectation  $\Delta G_{\mathrm{add}} = \Delta G_{\mathrm{wt}} + \Delta\Delta G_A + \Delta\Delta G_B$  (kcal/mol)',
