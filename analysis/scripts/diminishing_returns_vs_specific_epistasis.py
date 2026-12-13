@@ -13,7 +13,8 @@ template across transfer-learned models (`esm_msr`, `me`, `tmpnn`, `spurs`):
   b. Specific-interaction-dominated test pair (2KRU D42-K46, WT salt bridge; shared +/-1.0 kcal/mol
      colorbar across all 4 columns) shown across the exact same four panels.
   c. 2D Global vs. Specific variance decomposition across all 43 complete test site-pair blocks,
-     colored by the model's per-block specific Spearman's rho (rho_cell, fixed [-0.1, 0.60] scale)
+     colored by the model's per-block scale-normalized epistasis error
+     NRMSE = RMSE(delta_ddG) / SD(delta_ddG) (fixed [0.7, 2.5] viridis_r scale; lower = better)
      and sized by block count.
 
 Outputs (for each selected model):
@@ -166,11 +167,15 @@ def _build_model_figure(
         dc_prd = _double_center(M_prd)
 
         y = g['dddg_exp'].to_numpy()
+        p = g['dddg_pred'].to_numpy()
         var_tot = float(np.var(y))
+        sd_tot = float(np.sqrt(var_tot))
         var_glob = max(0.0, var_tot - float(np.var(y - g['glob_exp'].to_numpy())))
         ok = np.isfinite(dc_exp.to_numpy()) & np.isfinite(dc_prd.to_numpy())
         var_spec = float(np.var(dc_exp.to_numpy()[ok]))
         rho_cell = float(spearmanr(dc_exp.to_numpy()[ok], dc_prd.to_numpy()[ok])[0]) if np.ptp(dc_prd.to_numpy()[ok]) > 1e-12 else 0.0
+        rmse_raw = float(np.sqrt(np.mean((p - y) ** 2)))
+        nrmse = float(rmse_raw / sd_tot) if sd_tot > 1e-12 else np.nan
 
         wt1, wt2 = str(g['wt1'].iloc[0]), str(g['wt2'].iloc[0])
         lbl = f'{code} {wt1}{p1}–{wt2}{p2}'
@@ -179,8 +184,10 @@ def _build_model_figure(
             key=key, code=code, pos1=p1, pos2=p2, wt1=wt1, wt2=wt2, label=lbl, n=len(g),
             pct_glob=100.0 * var_glob / var_tot,
             pct_spec=100.0 * var_spec / var_tot,
-            sd_tot=float(np.sqrt(var_tot)),
+            sd_tot=sd_tot,
             sd_spec=float(np.sqrt(var_spec)),
+            rmse_raw=rmse_raw,
+            nrmse=nrmse,
             rho_cell=rho_cell,
             x_med=float(g['x_exp'].median()),
         ))
@@ -189,21 +196,25 @@ def _build_model_figure(
             M_raw=M_raw, M_glb=M_glb, dc_exp=dc_exp, dc_prd=dc_prd,
             pct_glob=100.0 * var_glob / var_tot,
             pct_spec=100.0 * var_spec / var_tot,
+            rmse_raw=rmse_raw,
+            nrmse=nrmse,
             rho_cell=rho_cell,
         )
 
     bdf = pd.DataFrame(block_stats)
-    r_spec_acc = float(spearmanr(bdf['pct_spec'], bdf['rho_cell'])[0])
-    r_glob_acc = float(spearmanr(bdf['pct_glob'], bdf['rho_cell'])[0])
-    mean_rho_cell = float(bdf['rho_cell'].mean())
+    r_spec_nrmse = float(spearmanr(bdf['pct_spec'], bdf['nrmse'])[0])
+    r_glob_nrmse = float(spearmanr(bdf['pct_glob'], bdf['nrmse'])[0])
+    r_spec_rmse = float(spearmanr(bdf['pct_spec'], bdf['rmse_raw'])[0])
+    r_glob_rmse = float(spearmanr(bdf['pct_glob'], bdf['rmse_raw'])[0])
+    med_nrmse = float(bdf['nrmse'].median())
+    mean_rmse = float(bdf['rmse_raw'].mean())
     n_tot_blocks = len(bdf)
     n_tot_doubles = int(len(df))
     print(
         f'[{m_disp}] {n_tot_blocks} blocks (n={n_tot_doubles:,}): '
-        f'mean(rho_cell)={mean_rho_cell:+.3f}, '
-        f'2KVS={block_data[("2KVS", 2, 63)]["rho_cell"]:+.3f}, '
-        f'2KRU={block_data[("2KRU", 42, 46)]["rho_cell"]:+.3f}, '
-        f'corr(spec, rho_cell)={r_spec_acc:+.3f}, corr(glob, rho_cell)={r_glob_acc:+.3f}'
+        f'med(NRMSE)={med_nrmse:.2f}, mean(RMSE)={mean_rmse:.2f}, '
+        f'corr(spec, NRMSE)={r_spec_nrmse:+.3f}, corr(glob, NRMSE)={r_glob_nrmse:+.3f}, '
+        f'corr(glob, RMSE)={r_glob_rmse:+.3f}'
     )
 
     fig = plt.figure(figsize=(13.2, 12.2), facecolor='white')
@@ -305,11 +316,11 @@ def _build_model_figure(
     sizes = 28.0 + 0.30 * (bdf['n'].to_numpy(float) - 150.0).clip(min=0)
     sc = ax_c.scatter(
         bdf['pct_glob'], bdf['pct_spec'],
-        c=bdf['rho_cell'], s=sizes, cmap='viridis', vmin=-0.1, vmax=0.60,
+        c=bdf['nrmse'], s=sizes, cmap='viridis_r', vmin=0.70, vmax=2.50,
         edgecolor='#222222', linewidth=0.75, alpha=0.92, zorder=4,
     )
-    cb_c = fig.colorbar(sc, cax=cax_c)
-    cb_c.set_label(m_disp + r" specific cell Spearman's $\rho_{\mathrm{cell}}$", fontsize=9.2)
+    cb_c = fig.colorbar(sc, cax=cax_c, extend='max')
+    cb_c.set_label(m_disp + r' epistasis NRMSE  ($\mathrm{RMSE}/\mathrm{SD}$; lower better)', fontsize=8.8)
     cb_c.ax.tick_params(labelsize=8.4)
 
     for key, col_ring in ((('2KVS', 2, 63), '#c0392b'), (('2KRU', 42, 46), '#1d4ed8')):
@@ -326,12 +337,12 @@ def _build_model_figure(
         ('2L09', 5, 7): ('2L09 5–7', (10.0, -0.5), '#333333', False),
         ('3DKM', 15, 36): ('3DKM 15–36', (-6.5, 14.0), '#333333', False),
     }
-    for key, (base_txt, (dx, dy), col_t, show_rho) in callouts.items():
+    for key, (base_txt, (dx, dy), col_t, show_val) in callouts.items():
         sub = bdf[bdf['key'] == key]
         if sub.empty:
             continue
         r = sub.iloc[0]
-        txt = f"{base_txt}\n(ρ={r['rho_cell']:+.2f})" if show_rho else base_txt
+        txt = f"{base_txt}\n(NRMSE={r['nrmse']:.2f})" if show_val else base_txt
         ax_c.annotate(
             txt,
             xy=(r['pct_glob'], r['pct_spec']),
@@ -346,10 +357,10 @@ def _build_model_figure(
     ax_c.text(
         0.985, 0.96,
         f'{n_tot_blocks} complete test site-pair blocks (n = {n_tot_doubles:,})\n'
-        rf'Mean $\rho_{{\mathrm{{cell}}}}$ = {mean_rho_cell:+.2f}' + '\n'
-        rf"Spearman's $\rho$($\%$ specific, $\rho_{{\mathrm{{cell}}}}$) = {r_spec_acc:+.2f}" + '\n'
-        rf"Spearman's $\rho$($\%$ global, $\rho_{{\mathrm{{cell}}}}$) = {r_glob_acc:+.2f}",
-        transform=ax_c.transAxes, ha='right', va='top', fontsize=8.3,
+        f'Median NRMSE = {med_nrmse:.2f} (Mean RMSE = {mean_rmse:.2f} kcal/mol)\n'
+        rf"Spearman's $\rho$($\%$ specific, NRMSE) = {r_spec_nrmse:+.2f}" + '\n'
+        rf"Spearman's $\rho$($\%$ global, NRMSE) = {r_glob_nrmse:+.2f}",
+        transform=ax_c.transAxes, ha='right', va='top', fontsize=8.1,
         bbox=dict(boxstyle='round,pad=0.30', fc='white', ec='#bbbbbb', alpha=0.94),
         zorder=7,
     )
@@ -370,7 +381,7 @@ def _build_model_figure(
     out_local = results_dir('megascale', split='capped') / 'epistasis' / 'floor_compression'
     out_local.mkdir(parents=True, exist_ok=True)
     atomic_to_csv(
-        bdf.drop(columns=['key']).sort_values('rho_cell', ascending=False),
+        bdf.drop(columns=['key']).sort_values('nrmse', ascending=True),
         out_local / f'diminishing_returns_vs_specific_blocks{suffix}.csv',
         index=False,
         float_format='%.5f',
@@ -388,23 +399,27 @@ def _build_model_figure(
     ann_txt = f"""Supplementary Figure — Global Diminishing-Returns vs. Specific Pairwise Epistasis ({m_disp})
 ===========================================================================================================
 
-Companion to _diminishing_returns_vs_specific_epistasis (ESM-MSR) evaluated identically for {m_desc}
-across all {n_tot_blocks} complete double-mutant site-pair blocks (n = {n_tot_doubles:,} doubles across 13
-held-out domains) in the Homology-Restricted MegaScale test set, using identical per-row color scales
-(±2.2 kcal/mol in a; ±1.0 kcal/mol in b) and identical Panel c viridis scale ([-0.1, 0.60]) for direct
-side-by-side comparison across transfer-learned models.
+Evaluated identically for {m_desc} across all {n_tot_blocks} complete double-mutant site-pair blocks
+(n = {n_tot_doubles:,} doubles across 13 held-out domains) in the Homology-Restricted MegaScale test set,
+using identical per-row color scales (±2.2 kcal/mol in a; ±1.0 kcal/mol in b) and an identical Panel c
+scale-normalized epistasis error colorbar (NRMSE = RMSE(δΔΔG) / SD(δΔΔG) on [0.7, 2.5], viridis_r,
+lower = better) for direct side-by-side comparison across transfer-learned models.
 
   - a. Diminishing-returns-dominated test pair (2KVS F2–Y63, n = {b_kvs['n']}; {b_kvs['pct_glob']:.1f}% global
        variance, {b_kvs['pct_spec']:.1f}% specific variance; ±2.2 kcal/mol shared scale). Rows sorted by
        ΔΔG_A and columns by ΔΔG_B: (1) measured raw δΔΔG, (2) 1D global diminishing-returns curve f(ΔG_add),
        (3) measured double-centered specific residual R_ab, and (4) {m_disp} double-centered specific
-       residual (Spearman's ρ_cell = {b_kvs['rho_cell']:+.2f}).
+       residual (Spearman's ρ_cell = {b_kvs['rho_cell']:+.2f}; block raw RMSE = {b_kvs['rmse_raw']:.2f} kcal/mol,
+       NRMSE = {b_kvs['nrmse']:.2f}).
   - b. Specific-interaction-dominated test pair (2KRU D42–K46, wild-type salt bridge, n = {b_kru['n']};
        {b_kru['pct_glob']:.1f}% global variance, {b_kru['pct_spec']:.1f}% specific variance; ±1.0 kcal/mol
-       shared scale). Panels as in (a); {m_disp} achieves Spearman's ρ_cell = {b_kru['rho_cell']:+.2f}.
+       shared scale). Panels as in (a); {m_disp} achieves Spearman's ρ_cell = {b_kru['rho_cell']:+.2f}
+       (block raw RMSE = {b_kru['rmse_raw']:.2f} kcal/mol, NRMSE = {b_kru['nrmse']:.2f}).
   - c. 2D global vs. specific variance decomposition across all {n_tot_blocks} complete test site-pair blocks
-       colored by {m_disp} per-block specific Spearman's ρ_cell (mean ρ_cell = {mean_rho_cell:+.2f};
-       Spearman's ρ(% specific, ρ_cell) = {r_spec_acc:+.2f}; Spearman's ρ(% global, ρ_cell) = {r_glob_acc:+.2f}).
+       colored by {m_disp} per-block scale-normalized epistasis error NRMSE = RMSE(δΔΔG) / SD(δΔΔG)
+       (median NRMSE = {med_nrmse:.2f}; mean raw RMSE = {mean_rmse:.2f} kcal/mol;
+       Spearman's ρ(% specific, NRMSE) = {r_spec_nrmse:+.2f}; Spearman's ρ(% global, NRMSE) = {r_glob_nrmse:+.2f};
+       Spearman's ρ(% specific, raw RMSE) = {r_spec_rmse:+.2f}; Spearman's ρ(% global, raw RMSE) = {r_glob_rmse:+.2f}).
 """
     atomic_write_text(ann_dir / f'_diminishing_returns_vs_specific_epistasis{suffix}.txt', ann_txt)
     print(f'Saved supplementary figure to: {supp_stem}.png / .pdf')
