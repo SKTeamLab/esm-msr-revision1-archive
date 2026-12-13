@@ -1,0 +1,21 @@
+Supplementary Figure — Epistasis Decomposition & All-Model Specific Residual Comparison (1GYZ V9–F19)
+====================================================================================================
+
+Case study: Representative median site pair (closest of 43 blocks to 2D median: 43.2% global, 18.2% specific) across the 43 complete test site-pair blocks (n = 12,455 doubles,
+13 domains) of the Homology-Restricted MegaScale test set. Block statistics for 1GYZ V9–F19:
+n = 340 uncensored doubles with both constituent singles uncensored; global diminishing-returns
+variance share = 43.1%; double-centered specific residual variance share = 18.3%.
+
+  - a. Measured 3-step decomposition on a single shared color scale (±2.2 kcal/mol), with rows
+       sorted by single-mutant ΔΔG_A and columns by ΔΔG_B so ΔG_add increases along the diagonal:
+       (1) measured raw δΔΔG, (2) 1D global diminishing-returns curve f(ΔG_add) fitted across all
+       12,455 test doubles, and (3) measured double-centered specific residual R_ab after subtracting
+       f(ΔG_add) and row/column marginals.
+  - b. Double-centered specific residual R_ab across Ground Truth and all 9 main-text epistasis models
+       in a 2x5 layout placing ESM-MSR immediately adjacent to Ground Truth and grouping all four
+       transfer-learned models on Row 1 (Ground Truth, ESM-MSR, Mutate Everything, ThermoMPNN, SPURS),
+       followed by zero-shot and supervised models on Row 2 (ESM3-small-open, ProteinMPNN, ProSST,
+       GeoDDG-3D, Rosetta). Calibrated kcal/mol models (Ground Truth, all 4 transfer models, GeoDDG-3D,
+       Rosetta [scaled by 1/2.94]) share a common ±1.10 kcal/mol colorbar; uncalibrated zero-shot
+       models (ESM3-small-open, ProteinMPNN, ProSST) use symmetric own ±3 SD scaling.
+       Per-model Spearman's ρ_cell on 1GYZ V9–F19: ESM-MSR (+0.21), Mutate Everything (+0.01), ThermoMPNN (+0.10), SPURS (-0.06), ESM3-small-open (+0.24), ProteinMPNN (+0.31), ProSST (+0.24), GeoDDG-3D (+0.13), Rosetta (+0.22).
