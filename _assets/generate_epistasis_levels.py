@@ -1167,18 +1167,18 @@ def make_epistasis_levels_unified_5row() -> str:
     cx, cw, ch, hh = 4, 1340, 320, 44
     ys = [6, 352, 698, 1044, 1390]
 
-    # Exact 33 scatter points from Panel 1 (scaled 176/192 to 176x176 square box)
-    s1 = 176.0 / 192.0
+    # Exact 33 scatter points from Panel 1 (scaled 224/192 to 224x224 square box)
+    s1 = 224.0 / 192.0
     dom1_pts = [(26, 148), (42, 172), (54, 118), (68, 146), (78, 94), (92, 128), (104, 68), (118, 102), (132, 48), (148, 76), (164, 34)]
     dom2_pts = [(34, 164), (48, 136), (62, 158), (72, 108), (86, 138), (98, 82), (112, 114), (124, 62), (140, 88), (154, 40), (172, 52)]
     domM_pts = [(38, 128), (56, 150), (64, 100), (82, 122), (90, 74), (106, 96), (116, 54), (130, 78), (144, 34), (160, 60), (176, 24)]
     p1_dots = []
     for px, py in dom1_pts:
-        p1_dots.append(f'      <circle cx="{px*s1:.1f}" cy="{py*s1:.1f}" r="3.8" fill="#3b82f6" opacity="0.88"/>')
+        p1_dots.append(f'      <circle cx="{px*s1:.1f}" cy="{py*s1:.1f}" r="4.5" fill="#3b82f6" opacity="0.88"/>')
     for px, py in dom2_pts:
-        p1_dots.append(f'      <circle cx="{px*s1:.1f}" cy="{py*s1:.1f}" r="3.8" fill="#f59e0b" opacity="0.88"/>')
+        p1_dots.append(f'      <circle cx="{px*s1:.1f}" cy="{py*s1:.1f}" r="4.5" fill="#f59e0b" opacity="0.88"/>')
     for px, py in domM_pts:
-        p1_dots.append(f'      <circle cx="{px*s1:.1f}" cy="{py*s1:.1f}" r="3.8" fill="#10b981" opacity="0.88"/>')
+        p1_dots.append(f'      <circle cx="{px*s1:.1f}" cy="{py*s1:.1f}" r="4.5" fill="#10b981" opacity="0.88"/>')
     p1_dots_svg = "\n".join(p1_dots)
 
     # Exact global curve polyline and 10 curve-anchored colored residual sticks from Panel 2 (scaled 172/184)
@@ -1242,8 +1242,8 @@ def make_epistasis_levels_unified_5row() -> str:
     for r in range(4):
         for c in range(4):
             col = p5_mat[r][c]
-            p5_cells_big.append(f'          <rect x="{c*19}" y="{r*19}" width="17" height="17" fill="{col}"/>')
-            p5_cells_small.append(f'          <rect x="{c*14}" y="{r*14}" width="12" height="12" fill="{col}"/>')
+            p5_cells_big.append(f'          <rect x="{c*26}" y="{r*26}" width="23" height="23" fill="{col}"/>')
+            p5_cells_small.append(f'          <rect x="{c*18}" y="{r*18}" width="16" height="16" fill="{col}"/>')
     p5_cells_big_svg = "\n".join(p5_cells_big)
     p5_cells_small_svg = "\n".join(p5_cells_small)
 
@@ -1295,22 +1295,22 @@ def make_epistasis_levels_unified_5row() -> str:
     <path d="M 668,54 L 668,142 L 548,142 L 548,310" fill="none" class="divider"/>
 
     <!-- Compact Domain legend stacked below bar legend (overlapping in x) and hugging the scatter plot -->
-    <g transform="translate(584, 166)">
+    <g transform="translate(570, 174)">
       <rect x="0" y="0" width="112" height="72" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" rx="5"/>
       <circle cx="14" cy="17" r="3.6" fill="#3b82f6"/><text x="25" y="22" font-size="15.5" font-weight="500" fill="#334155">Domain 1</text>
       <circle cx="14" cy="37" r="3.6" fill="#f59e0b"/><text x="25" y="42" font-size="15.5" font-weight="500" fill="#334155">Domain 2</text>
       <circle cx="14" cy="57" r="3.6" fill="#10b981"/><text x="25" y="62" font-size="15.5" font-weight="500" fill="#334155">Domain M</text>
     </g>
 
-    <!-- Square scatter plot (176 x 176) -->
-    <g transform="translate(744, 68)">
-      <rect x="0" y="0" width="176" height="176" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="5"/>
-      <line x1="14" y1="162" x2="162" y2="14" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4"/>
-      <line x1="0" y1="176" x2="176" y2="176" stroke="#475569" stroke-width="1.7"/>
-      <line x1="0" y1="0" x2="0" y2="176" stroke="#475569" stroke-width="1.7"/>
+    <!-- Square scatter plot (224 x 224) -->
+    <g transform="translate(744, 56)">
+      <rect x="0" y="0" width="224" height="224" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" rx="5"/>
+      <line x1="16" y1="208" x2="208" y2="16" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <line x1="0" y1="224" x2="224" y2="224" stroke="#475569" stroke-width="1.8"/>
+      <line x1="0" y1="0" x2="0" y2="224" stroke="#475569" stroke-width="1.8"/>
 {p1_dots_svg}
-      <text x="88" y="202" text-anchor="middle" class="axis-label">Predicted δΔΔG</text>
-      <text x="-88" y="-14" transform="rotate(-90)" text-anchor="middle" class="axis-label">Observed δΔΔG</text>
+      <text x="112" y="251" text-anchor="middle" class="axis-label">Predicted δΔΔG</text>
+      <text x="-112" y="-16" transform="rotate(-90)" text-anchor="middle" class="axis-label">Observed δΔΔG</text>
     </g>
 
     <g transform="translate(34, 0)">
@@ -1605,94 +1605,94 @@ def make_epistasis_levels_unified_5row() -> str:
       <rect x="0" y="0" width="320" height="34" class="step-box" fill="#f5f3ff" stroke="#c4b5fd"/>
       <text x="160" y="23" text-anchor="middle" class="step-title" fill="#5b21b6">Floor-, pair- &amp; partner-corrected</text>
     </g>
-    <line x1="642" y1="88" x2="642" y2="103" stroke="#475569" stroke-width="2.0"/>
-    <polygon points="637.5,100 646.5,100 642,108" fill="#475569"/>
+    <line x1="637" y1="88" x2="637" y2="99" stroke="#475569" stroke-width="2.0"/>
+    <polygon points="632.5,96 641.5,96 637,104" fill="#475569"/>
 
-    <!-- SUBPLOT 1: Double-centered 4x4 TRUE SQUARE matrix with 4x1 = 0 and 1x4 = 0 vectors -->
-    <g transform="translate(542, 108)">
-      <rect x="0" y="0" width="204" height="200" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="6"/>
-      <text x="102" y="23" text-anchor="middle" class="box-title">Row &amp; col means = 0</text>
+    <!-- SUBPLOT 1: Enlarged double-centered 4x4 TRUE SQUARE matrix with 4x1 = 0 and 1x4 = 0 vectors -->
+    <g transform="translate(524, 104)">
+      <rect x="0" y="0" width="226" height="206" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="6"/>
+      <text x="113" y="23" text-anchor="middle" class="box-title">Row &amp; col means = 0</text>
 
-      <g transform="translate(22, 36)">
-        <rect x="0" y="0" width="80" height="80" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+      <g transform="translate(12, 34)">
+        <rect x="0" y="0" width="107" height="107" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
         <g transform="translate(3, 3)">
 {p5_cells_big_svg}
         </g>
 
         <!-- 4 rightward arrows -> white 4x1 column vector (= 0) -->
-        <g transform="translate(84, 3)">
-          <line x1="0" y1="8.5" x2="14" y2="8.5" stroke="#64748b" stroke-width="1.5"/>
-          <polygon points="12,5.5 18,8.5 12,11.5" fill="#64748b"/>
-          <line x1="0" y1="27.5" x2="14" y2="27.5" stroke="#64748b" stroke-width="1.5"/>
-          <polygon points="12,24.5 18,27.5 12,30.5" fill="#64748b"/>
-          <line x1="0" y1="46.5" x2="14" y2="46.5" stroke="#64748b" stroke-width="1.5"/>
-          <polygon points="12,43.5 18,46.5 12,49.5" fill="#64748b"/>
-          <line x1="0" y1="65.5" x2="14" y2="65.5" stroke="#64748b" stroke-width="1.5"/>
-          <polygon points="12,62.5 18,65.5 12,68.5" fill="#64748b"/>
+        <g transform="translate(111, 3)">
+          <line x1="0" y1="11.5" x2="15" y2="11.5" stroke="#64748b" stroke-width="1.6"/>
+          <polygon points="13,8.5 19,11.5 13,14.5" fill="#64748b"/>
+          <line x1="0" y1="37.5" x2="15" y2="37.5" stroke="#64748b" stroke-width="1.6"/>
+          <polygon points="13,34.5 19,37.5 13,40.5" fill="#64748b"/>
+          <line x1="0" y1="63.5" x2="15" y2="63.5" stroke="#64748b" stroke-width="1.6"/>
+          <polygon points="13,60.5 19,63.5 13,66.5" fill="#64748b"/>
+          <line x1="0" y1="89.5" x2="15" y2="89.5" stroke="#64748b" stroke-width="1.6"/>
+          <polygon points="13,86.5 19,89.5 13,92.5" fill="#64748b"/>
 
-          <rect x="21" y="0" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
-          <rect x="21" y="19" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
-          <rect x="21" y="38" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
-          <rect x="21" y="57" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
-          <text x="44" y="44" class="axis-label">= 0</text>
+          <rect x="22" y="0" width="23" height="23" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+          <rect x="22" y="26" width="23" height="23" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+          <rect x="22" y="52" width="23" height="23" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+          <rect x="22" y="78" width="23" height="23" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+          <text x="51" y="57" class="axis-label">= 0</text>
         </g>
 
         <!-- 4 downward arrows -> white 1x4 row vector (= 0) -->
-        <g transform="translate(3, 84)">
-          <line x1="8.5" y1="0" x2="8.5" y2="13" stroke="#64748b" stroke-width="1.5"/>
-          <polygon points="5.5,11 11.5,11 8.5,17" fill="#64748b"/>
-          <line x1="27.5" y1="0" x2="27.5" y2="13" stroke="#64748b" stroke-width="1.5"/>
-          <polygon points="24.5,11 30.5,11 27.5,17" fill="#64748b"/>
-          <line x1="46.5" y1="0" x2="46.5" y2="13" stroke="#64748b" stroke-width="1.5"/>
-          <polygon points="43.5,11 49.5,11 46.5,17" fill="#64748b"/>
-          <line x1="65.5" y1="0" x2="65.5" y2="13" stroke="#64748b" stroke-width="1.5"/>
-          <polygon points="62.5,11 68.5,11 65.5,17" fill="#64748b"/>
+        <g transform="translate(3, 111)">
+          <line x1="11.5" y1="0" x2="11.5" y2="14" stroke="#64748b" stroke-width="1.6"/>
+          <polygon points="8.5,12 14.5,12 11.5,18" fill="#64748b"/>
+          <line x1="37.5" y1="0" x2="37.5" y2="14" stroke="#64748b" stroke-width="1.6"/>
+          <polygon points="34.5,12 40.5,12 37.5,18" fill="#64748b"/>
+          <line x1="63.5" y1="0" x2="63.5" y2="14" stroke="#64748b" stroke-width="1.6"/>
+          <polygon points="60.5,12 66.5,12 63.5,18" fill="#64748b"/>
+          <line x1="89.5" y1="0" x2="89.5" y2="14" stroke="#64748b" stroke-width="1.6"/>
+          <polygon points="86.5,12 92.5,12 89.5,18" fill="#64748b"/>
 
-          <rect x="0" y="19" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
-          <rect x="19" y="19" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
-          <rect x="38" y="19" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
-          <rect x="57" y="19" width="17" height="17" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
-          <text x="80" y="34" class="axis-label">= 0</text>
+          <rect x="0" y="21" width="23" height="23" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+          <rect x="26" y="21" width="23" height="23" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+          <rect x="52" y="21" width="23" height="23" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+          <rect x="78" y="21" width="23" height="23" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+          <text x="110" y="39" class="axis-label">= 0</text>
         </g>
       </g>
     </g>
 
     <!-- Arrow right to Subplot 2 -->
-    <line x1="748" y1="208" x2="770" y2="208" stroke="#475569" stroke-width="2.0"/>
-    <polygon points="767,203.5 775,208 767,212.5" fill="#475569"/>
+    <line x1="752" y1="207" x2="770" y2="207" stroke="#475569" stroke-width="2.0"/>
+    <polygon points="767,202.5 775,207 767,211.5" fill="#475569"/>
 
-    <!-- SUBPLOT 2: Pool all mutant interactions (stacked 4x4 square matrices -> arrow -> 14-cell square pile) -->
-    <g transform="translate(776, 108)">
-      <rect x="0" y="0" width="178" height="200" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.4" rx="6"/>
-      <text x="89" y="23" text-anchor="middle" class="step-title" fill="#5b21b6">Pool all cells</text>
+    <!-- SUBPLOT 2: Pool all mutant interactions (enlarged stacked 4x4 square matrices -> arrow -> 14-cell square pile) -->
+    <g transform="translate(776, 104)">
+      <rect x="0" y="0" width="198" height="206" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.4" rx="6"/>
+      <text x="99" y="23" text-anchor="middle" class="step-title" fill="#5b21b6">Pool all cells</text>
 
-      <g transform="translate(12, 72)">
-        <rect x="8" y="-8" width="60" height="60" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.0"/>
-        <rect x="4" y="-4" width="60" height="60" fill="#ffffff" stroke="#94a3b8" stroke-width="1.0"/>
-        <rect x="0" y="0" width="60" height="60" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+      <g transform="translate(12, 76)">
+        <rect x="10" y="-10" width="76" height="76" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+        <rect x="5" y="-5" width="76" height="76" fill="#ffffff" stroke="#94a3b8" stroke-width="1.1"/>
+        <rect x="0" y="0" width="76" height="76" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
         <g transform="translate(3, 3)">
 {p5_cells_small_svg}
         </g>
       </g>
 
-      <line x1="84" y1="102" x2="104" y2="102" stroke="#5b21b6" stroke-width="2.0"/>
-      <polygon points="101,97.5 109,102 101,106.5" fill="#5b21b6"/>
+      <line x1="97" y1="114" x2="112" y2="114" stroke="#5b21b6" stroke-width="2.0"/>
+      <polygon points="109,109.5 117,114 109,118.5" fill="#5b21b6"/>
 
-      <g transform="translate(110, 56)">
-        <rect x="4" y="4" width="13" height="13" fill="#ef4444" stroke="#334155" stroke-width="0.9" transform="rotate(-14 10 10)"/>
-        <rect x="22" y="2" width="13" height="13" fill="#3b82f6" stroke="#334155" stroke-width="0.9" transform="rotate(18 28 8)"/>
-        <rect x="42" y="8" width="13" height="13" fill="#fca5a5" stroke="#334155" stroke-width="0.9" transform="rotate(-8 48 14)"/>
-        <rect x="0" y="26" width="13" height="13" fill="#93c5fd" stroke="#334155" stroke-width="0.9" transform="rotate(22 6 32)"/>
-        <rect x="16" y="22" width="13" height="13" fill="#ffffff" stroke="#334155" stroke-width="0.9" transform="rotate(-12 22 28)"/>
-        <rect x="32" y="26" width="13" height="13" fill="#dc2626" stroke="#334155" stroke-width="0.9" transform="rotate(15 38 32)"/>
-        <rect x="46" y="24" width="13" height="13" fill="#2563eb" stroke="#334155" stroke-width="0.9" transform="rotate(-19 52 30)"/>
-        <rect x="6" y="46" width="13" height="13" fill="#f87171" stroke="#334155" stroke-width="0.9" transform="rotate(-9 12 52)"/>
-        <rect x="22" y="42" width="13" height="13" fill="#60a5fa" stroke="#334155" stroke-width="0.9" transform="rotate(25 28 48)"/>
-        <rect x="42" y="46" width="13" height="13" fill="#bfdbfe" stroke="#334155" stroke-width="0.9" transform="rotate(-16 48 52)"/>
-        <rect x="2" y="66" width="13" height="13" fill="#1d4ed8" stroke="#334155" stroke-width="0.9" transform="rotate(11 8 72)"/>
-        <rect x="18" y="64" width="13" height="13" fill="#fecaca" stroke="#334155" stroke-width="0.9" transform="rotate(-21 24 70)"/>
-        <rect x="34" y="68" width="13" height="13" fill="#ef4444" stroke="#334155" stroke-width="0.9" transform="rotate(9 40 74)"/>
-        <rect x="48" y="62" width="13" height="13" fill="#93c5fd" stroke="#334155" stroke-width="0.9" transform="rotate(-12 54 68)"/>
+      <g transform="translate(119, 44)">
+        <rect x="4" y="4" width="16" height="16" fill="#ef4444" stroke="#334155" stroke-width="0.95" transform="rotate(-14 12 12)"/>
+        <rect x="28" y="2" width="16" height="16" fill="#3b82f6" stroke="#334155" stroke-width="0.95" transform="rotate(18 36 10)"/>
+        <rect x="52" y="10" width="16" height="16" fill="#fca5a5" stroke="#334155" stroke-width="0.95" transform="rotate(-8 60 18)"/>
+        <rect x="0" y="36" width="16" height="16" fill="#93c5fd" stroke="#334155" stroke-width="0.95" transform="rotate(22 8 44)"/>
+        <rect x="20" y="30" width="16" height="16" fill="#ffffff" stroke="#334155" stroke-width="0.95" transform="rotate(-12 28 38)"/>
+        <rect x="40" y="36" width="16" height="16" fill="#dc2626" stroke="#334155" stroke-width="0.95" transform="rotate(15 48 44)"/>
+        <rect x="56" y="34" width="16" height="16" fill="#2563eb" stroke="#334155" stroke-width="0.95" transform="rotate(-19 64 42)"/>
+        <rect x="6" y="70" width="16" height="16" fill="#f87171" stroke="#334155" stroke-width="0.95" transform="rotate(-9 14 78)"/>
+        <rect x="28" y="64" width="16" height="16" fill="#60a5fa" stroke="#334155" stroke-width="0.95" transform="rotate(25 36 72)"/>
+        <rect x="52" y="70" width="16" height="16" fill="#bfdbfe" stroke="#334155" stroke-width="0.95" transform="rotate(-16 60 78)"/>
+        <rect x="2" y="106" width="16" height="16" fill="#1d4ed8" stroke="#334155" stroke-width="0.95" transform="rotate(11 10 114)"/>
+        <rect x="22" y="102" width="16" height="16" fill="#fecaca" stroke="#334155" stroke-width="0.95" transform="rotate(-21 30 110)"/>
+        <rect x="42" y="110" width="16" height="16" fill="#ef4444" stroke="#334155" stroke-width="0.95" transform="rotate(9 50 118)"/>
+        <rect x="56" y="100" width="16" height="16" fill="#93c5fd" stroke="#334155" stroke-width="0.95" transform="rotate(-12 64 108)"/>
       </g>
     </g>
 
