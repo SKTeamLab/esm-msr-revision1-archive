@@ -4,11 +4,12 @@ Supplementary Figure — Empirical Calibration of the ESM-MSR Tobit Unfolded Flo
 Shows the cumulative (from lower) numeric mean and numeric standard deviation of measured
 cDNA proteolysis stability (ΔG_ML) as a function of an upper threshold τ on the additive
 stability expectation ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B <= τ (Panels a–b), together with
-the local 0.5 kcal/mol binned raw counts of severe apparent positive epistasis
-(δΔΔG = ΔG_ML - ΔG_add > 2 kcal/mol) and assay lower-bound censoring (< -1 kcal/mol)
-across ΔG_add (Panel c), evaluated across all 52,575 Homology-Restricted MegaScale
-training double mutants with finite ΔG_add (splits_oct06_capped train split,
-cache_c6_ready). No validation or test libraries are used.
+0.5 kcal/mol stacked count bars partitioning every bin into range-tagged (< -1 kcal/mol),
+severe apparent positive epistasis (numeric δΔΔG = ΔG_ML - ΔG_add > 2 kcal/mol), and
+all remaining numeric doubles (δΔΔG <= 2 kcal/mol) across ΔG_add (Panel c), evaluated
+across all 52,575 Homology-Restricted MegaScale training double mutants with finite
+ΔG_add (splits_oct06_capped train split, cache_c6_ready). No validation or test
+libraries are used.
 
   - a. Cumulative numeric mean E[ΔG_ML | numeric, ΔG_add <= τ] (+/- 1.96 SE shaded).
        Below τ = -3.0 kcal/mol, the mean stays flat along the unfolded-state floor
@@ -21,17 +22,18 @@ cache_c6_ready). No validation or test libraries are used.
        τ in [-3.0, -2.0] before climbing as folded variants enter; at τ = -3.0 kcal/mol,
        the cumulative numeric SD is 0.5069 kcal/mol, directly matching ESM-MSR's Tobit
        floor spread σ_f = 0.50 kcal/mol (red dashed line).
-  - c. Binned raw counts (number of doubles in each 0.5 kcal/mol ΔG_add bin across
-       [-4.0, 3.0) kcal/mol: 14 bins aligned to integer and half-integer edges) of
-       uncensored numeric doubles with large apparent positive epistasis
-       (δΔΔG = ΔG_ML - ΔG_add > 2 kcal/mol, light-blue bars) and doubles explicitly
-       range-tagged below the assay lower bound (< -1 kcal/mol, orange dash-dot line with
-       markers at bin midpoints). Large positive δΔΔG > 2 events are overwhelmingly
-       concentrated below ΔG_add = 0 (5,919 of 6,230 events in [-4, 3), or 95.0%): raw
-       counts rise through 200 in [-4.0, -3.5), 522 in [-3.5, -3.0), and 874 in
-       [-3.0, -2.5) to peak at 1,229 in [-2.5, -2.0) and 1,336 in [-2.0, -1.5), then
-       decline through 934 in [-1.5, -1.0), 519 in [-1.0, -0.5), and 305 in [-0.5, 0.0)
-       before vanishing across the folded regime (175, 67, 49, 16, 4, and 0 across the
-       six 0.5 kcal/mol bins in [0.0, 3.0) kcal/mol). Range-tagged (< -1 kcal/mol) counts
-       similarly peak at the unfolded boundary (508, 531, and 548 across [-2.5, -1.0))
-       and drop to near zero above ΔG_add = 0.
+  - c. Stacked count bars (0.5 kcal/mol ΔG_add bins across [-4.0, 3.0) kcal/mol: 14 bins
+       aligned to integer and half-integer edges) partitioning all doubles in each bin
+       into three mutually exclusive categories from bottom to top:
+       (1) range-tagged below the assay lower bound (< -1 kcal/mol, orange),
+       (2) uncensored numeric with large apparent positive epistasis (δΔΔG > 2 kcal/mol,
+       steel blue), and
+       (3) all remaining numeric doubles (δΔΔG <= 2 kcal/mol, light grey).
+       Showing stacked raw counts communicates both absolute volume and within-bin
+       composition simultaneously: below τ = -3.0 kcal/mol, 100.0% of doubles are either
+       tagged < -1 or numeric with δΔΔG > 2 ([-4.0, -3.5): 182 tagged + 200 δΔΔG > 2 + 0
+       other; [-3.5, -3.0): 294 + 522 + 0); raw δΔΔG > 2 counts peak at 1,229 in
+       [-2.5, -2.0) and 1,336 in [-2.0, -1.5) (5,919 of 6,230 events in [-4, 3), or 95.0%,
+       occur at ΔG_add < 0), while in the folded regime [0.0, 3.0) total counts peak at
+       6,613 ([0.0, 0.5)) and >= 96.6% of doubles fall in the remaining numeric category
+       (δΔΔG <= 2).

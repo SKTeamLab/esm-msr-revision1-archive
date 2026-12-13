@@ -3,18 +3,20 @@
 
 Evaluates the lower-tail cumulative numeric mean and SD of measured stability dG_ML as a
 function of upper threshold tau on additive stability expectation
-dG_add = dG_wt + ddG_A + ddG_B <= tau (Panels a-b), alongside the local 0.5 kcal/mol
-binned raw counts of severe apparent positive epistasis (delta_ddG > 2 kcal/mol) and <-1
-range-tagging across dG_add (Panel c), over all 52,575 Homology-Restricted MegaScale
-training doubles with finite dG_add (cache_c6_ready, splits_oct06_capped train split).
+dG_add = dG_wt + ddG_A + ddG_B <= tau (Panels a-b), alongside 0.5 kcal/mol stacked
+count bars partitioning all doubles in each bin into range-tagged <-1 kcal/mol,
+numeric delta_ddG > 2 kcal/mol, and remaining numeric doubles (delta_ddG <= 2 kcal/mol)
+(Panel c), over all 52,575 Homology-Restricted MegaScale training doubles with finite
+dG_add (cache_c6_ready, splits_oct06_capped train split).
 
 At tau = -3.0 kcal/mol (n_all = 1,434; n_num = 806; 43.8% tagged <-1), the cumulative
 numeric mean (-0.1385 kcal/mol) and SD (0.5069 kcal/mol) sit directly at the knee of the
 unfolded-state floor plateau and directly yield ESM-MSR's Tobit floor parameters
-(mu_f = -0.14, sigma_f = 0.50 kcal/mol); local 0.5 kcal/mol binned raw counts of numeric
-delta_ddG > 2 peak at 1,336 in [-2.0, -1.5) and 1,229 in [-2.5, -2.0) kcal/mol (5,919 of
-6,230 events in [-4, 3), or 95.0%, occur at dG_add < 0) before falling to 175 in [0.0, 0.5),
-67 in [0.5, 1.0), 49 in [1.0, 1.5), 16 in [1.5, 2.0), 4 in [2.0, 2.5), and 0 in [2.5, 3.0).
+(mu_f = -0.14, sigma_f = 0.50 kcal/mol). In Panel c, below dG_add = -3.0 kcal/mol 100%
+of doubles are either tagged <-1 or numeric with delta_ddG > 2 (0 remaining); floor-
+affected counts peak across [-2.5, -1.0) (up to 1,336 numeric delta_ddG > 2 and 548
+tagged <-1 per 0.5 kcal/mol bin) before collapsing to <= 3.4% in [0.0, 3.0) kcal/mol
+where total bin counts peak at 6,613.
 
 Outputs:
   - analysis/results/00_supplementary_figs/_tobit_floor_calibration.{png,pdf}
@@ -64,11 +66,12 @@ ANNOTATION_TEXT = """Supplementary Figure — Empirical Calibration of the ESM-M
 Shows the cumulative (from lower) numeric mean and numeric standard deviation of measured
 cDNA proteolysis stability (ΔG_ML) as a function of an upper threshold τ on the additive
 stability expectation ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B <= τ (Panels a–b), together with
-the local 0.5 kcal/mol binned raw counts of severe apparent positive epistasis
-(δΔΔG = ΔG_ML - ΔG_add > 2 kcal/mol) and assay lower-bound censoring (< -1 kcal/mol)
-across ΔG_add (Panel c), evaluated across all 52,575 Homology-Restricted MegaScale
-training double mutants with finite ΔG_add (splits_oct06_capped train split,
-cache_c6_ready). No validation or test libraries are used.
+0.5 kcal/mol stacked count bars partitioning every bin into range-tagged (< -1 kcal/mol),
+severe apparent positive epistasis (numeric δΔΔG = ΔG_ML - ΔG_add > 2 kcal/mol), and
+all remaining numeric doubles (δΔΔG <= 2 kcal/mol) across ΔG_add (Panel c), evaluated
+across all 52,575 Homology-Restricted MegaScale training double mutants with finite
+ΔG_add (splits_oct06_capped train split, cache_c6_ready). No validation or test
+libraries are used.
 
   - a. Cumulative numeric mean E[ΔG_ML | numeric, ΔG_add <= τ] (+/- 1.96 SE shaded).
        Below τ = -3.0 kcal/mol, the mean stays flat along the unfolded-state floor
@@ -81,20 +84,21 @@ cache_c6_ready). No validation or test libraries are used.
        τ in [-3.0, -2.0] before climbing as folded variants enter; at τ = -3.0 kcal/mol,
        the cumulative numeric SD is 0.5069 kcal/mol, directly matching ESM-MSR's Tobit
        floor spread σ_f = 0.50 kcal/mol (red dashed line).
-  - c. Binned raw counts (number of doubles in each 0.5 kcal/mol ΔG_add bin across
-       [-4.0, 3.0) kcal/mol: 14 bins aligned to integer and half-integer edges) of
-       uncensored numeric doubles with large apparent positive epistasis
-       (δΔΔG = ΔG_ML - ΔG_add > 2 kcal/mol, light-blue bars) and doubles explicitly
-       range-tagged below the assay lower bound (< -1 kcal/mol, orange dash-dot line with
-       markers at bin midpoints). Large positive δΔΔG > 2 events are overwhelmingly
-       concentrated below ΔG_add = 0 (5,919 of 6,230 events in [-4, 3), or 95.0%): raw
-       counts rise through 200 in [-4.0, -3.5), 522 in [-3.5, -3.0), and 874 in
-       [-3.0, -2.5) to peak at 1,229 in [-2.5, -2.0) and 1,336 in [-2.0, -1.5), then
-       decline through 934 in [-1.5, -1.0), 519 in [-1.0, -0.5), and 305 in [-0.5, 0.0)
-       before vanishing across the folded regime (175, 67, 49, 16, 4, and 0 across the
-       six 0.5 kcal/mol bins in [0.0, 3.0) kcal/mol). Range-tagged (< -1 kcal/mol) counts
-       similarly peak at the unfolded boundary (508, 531, and 548 across [-2.5, -1.0))
-       and drop to near zero above ΔG_add = 0.
+  - c. Stacked count bars (0.5 kcal/mol ΔG_add bins across [-4.0, 3.0) kcal/mol: 14 bins
+       aligned to integer and half-integer edges) partitioning all doubles in each bin
+       into three mutually exclusive categories from bottom to top:
+       (1) range-tagged below the assay lower bound (< -1 kcal/mol, orange),
+       (2) uncensored numeric with large apparent positive epistasis (δΔΔG > 2 kcal/mol,
+       steel blue), and
+       (3) all remaining numeric doubles (δΔΔG <= 2 kcal/mol, light grey).
+       Showing stacked raw counts communicates both absolute volume and within-bin
+       composition simultaneously: below τ = -3.0 kcal/mol, 100.0% of doubles are either
+       tagged < -1 or numeric with δΔΔG > 2 ([-4.0, -3.5): 182 tagged + 200 δΔΔG > 2 + 0
+       other; [-3.5, -3.0): 294 + 522 + 0); raw δΔΔG > 2 counts peak at 1,229 in
+       [-2.5, -2.0) and 1,336 in [-2.0, -1.5) (5,919 of 6,230 events in [-4, 3), or 95.0%,
+       occur at ΔG_add < 0), while in the folded regime [0.0, 3.0) total counts peak at
+       6,613 ([0.0, 0.5)) and >= 96.6% of doubles fall in the remaining numeric category
+       (δΔΔG <= 2).
 """
 
 
@@ -263,13 +267,14 @@ def main() -> int:
     ax_s.spines['top'].set_visible(False)
     ax_s.spines['right'].set_visible(False)
 
-    # Panel c: Local 0.5 kcal/mol binned raw counts of numeric δΔΔG > 2 and < -1 range-tagging
+    # Panel c: 0.5 kcal/mol stacked count bars (< -1 tagged, numeric δΔΔG > 2, remaining numeric)
     bin_edges = np.arange(-4.0, 3.5, 0.5)  # [-4.0, -3.5), [-3.5, -3.0), ..., [2.5, 3.0)
     bin_centers = 0.5 * (bin_edges[:-1] + bin_edges[1:])  # -3.75, -3.25, ..., +2.75
     b_n_all = np.empty(len(bin_centers), dtype=int)
     b_n_num = np.empty(len(bin_centers), dtype=int)
     b_n_epi = np.empty(len(bin_centers), dtype=int)
     b_n_lo = np.empty(len(bin_centers), dtype=int)
+    b_n_other = np.empty(len(bin_centers), dtype=int)
     b_inc_epi = np.empty(len(bin_centers), dtype=float)
     b_inc_lo = np.empty(len(bin_centers), dtype=float)
     for bi, (lo_e, hi_e) in enumerate(zip(bin_edges[:-1], bin_edges[1:])):
@@ -282,38 +287,33 @@ def main() -> int:
         b_n_num[bi] = nn_b
         b_n_epi[bi] = ne_b
         b_n_lo[bi] = nl_b
+        b_n_other[bi] = nn_b - ne_b
         b_inc_epi[bi] = 100.0 * ne_b / tot_b if tot_b > 0 else np.nan
         b_inc_lo[bi] = 100.0 * nl_b / tot_b if tot_b > 0 else np.nan
 
-    bar_h = ax_c.bar(
-        bin_centers, b_n_epi, width=0.45,
-        color='#7aa6cc', alpha=0.62, edgecolor='#3b73a5', linewidth=1.15, zorder=3,
-        label=r'Numeric doubles with $\delta\Delta\Delta G > 2$ kcal/mol (0.5 kcal/mol bins)',
+    h_lo = ax_c.bar(
+        bin_centers, b_n_lo, width=0.45,
+        color='#e07a38', alpha=0.90, edgecolor='#a04000', linewidth=0.9, zorder=3,
+        label=r'Tagged $< -1$ kcal/mol',
     )
-    (line_h,) = ax_c.plot(
-        bin_centers, b_n_lo, color='#d35400', lw=2.0, ls='-.', marker='o', ms=4.8,
-        mfc='#d35400', mec='white', mew=0.8, zorder=5,
-        label=r'Doubles tagged $< -1$ kcal/mol (0.5 kcal/mol bins)',
+    h_epi = ax_c.bar(
+        bin_centers, b_n_epi, bottom=b_n_lo, width=0.45,
+        color='#5c93c2', alpha=0.88, edgecolor='#2c5f8a', linewidth=0.9, zorder=3,
+        label=r'Numeric $\delta\Delta\Delta G > 2$ kcal/mol',
+    )
+    h_oth = ax_c.bar(
+        bin_centers, b_n_other, bottom=b_n_lo + b_n_epi, width=0.45,
+        color='#d9dfe6', alpha=0.90, edgecolor='#8c99a6', linewidth=0.85, zorder=3,
+        label=r'Other numeric ($\delta\Delta\Delta G \leq 2$ kcal/mol)',
     )
     ax_c.axvline(-3.0, color='#555555', ls=':', lw=1.4, zorder=4)
 
-    # Compact raw-count labels above bars (and below orange peak markers)
-    for xc, ne, nl in zip(bin_centers, b_n_epi, b_n_lo):
-        lbl = f'{ne:,}'
-        if ne >= 1000:
-            ax_c.text(xc, ne + 32, lbl, ha='center', va='bottom', fontsize=7.0, fontweight='bold', color='#1f4e78', zorder=6)
-        elif ne >= 100:
-            ax_c.text(xc, ne + 32, lbl, ha='center', va='bottom', fontsize=6.9, fontweight='semibold', color='#2c5f8a', zorder=6)
-        else:
-            ax_c.text(xc, ne + 32, lbl, ha='center', va='bottom', fontsize=6.7, color='#4a6a85', zorder=6)
-        if xc in (-2.25, -1.75, -1.25):
-            ax_c.text(xc, nl - 75, f'{nl:,}', ha='center', va='top', fontsize=6.8, fontweight='semibold', color='#a04000', zorder=6)
-
-    ax_c.set_ylabel('Binned count\n(doubles)', fontsize=9.8)
-    ax_c.set_ylim(0, 1580)
-    ax_c.set_yticks([0, 400, 800, 1200])
+    ax_c.set_ylabel('Doubles per bin\n(0.5 kcal/mol)', fontsize=9.8)
+    ax_c.set_ylim(0, 7600)
+    ax_c.set_yticks([0, 2000, 4000, 6000])
+    ax_c.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f'{int(v):,}'))
     ax_c.grid(True, color=style.GRID, lw=0.7, zorder=0)
-    ax_c.legend(handles=[bar_h, line_h], loc='upper right', fontsize=8.3, frameon=True, facecolor='white', framealpha=0.94)
+    ax_c.legend(handles=[h_lo, h_epi, h_oth], loc='upper left', fontsize=8.2, frameon=True, facecolor='white', framealpha=0.94)
     ax_c.spines['top'].set_visible(False)
     ax_c.spines['right'].set_visible(False)
 
@@ -353,6 +353,7 @@ def main() -> int:
         'n_num': b_n_num,
         'n_epi_gt2': b_n_epi,
         'n_tagged_lt_m1': b_n_lo,
+        'n_other_num': b_n_other,
         'pct_epi_gt2': np.round(b_inc_epi, 3),
         'pct_tagged_lt_m1': np.round(b_inc_lo, 3),
     })
