@@ -5,26 +5,22 @@ strictly filtered by the four-part homology holdout rule against `mega_splits` t
 (270 parent domains).
 
 Panels:
-  a. External thermostability (8 sets filtered against mega_splits train+val):
-     Ssym (684/684), S461 (278/461), K2369 (1,370/2,369), S783 (618/783),
-     S2648 (2,417/2,648), Q3421 (3,007/3,421), S8754 (6,282/8,754), PTMUL (727/914).
-     All 10 models present.
-  b. Held-out OOD benchmarks (filtered against mega_splits train+val):
-     MGnify avg. (3,787 held-out WTs), Rocklin avg. (held-out WTs),
-     ProteinGym avg. (131 held-out assays), Domainome avg. (276 held-out domains).
-     Missing data flagged: ME/ThermoMPNN/SPURS on MGnify & Rocklin; ESM-MSR σ=0.5 everywhere;
-     ESM-MSR Dual-view multi-mutants on ProteinGym (uses WT-view, drawn hollow).
-  c. ProteinGym 5-category Δρ versus unmasked ESM3-small-open for σ = 0 -> 1.0
-     (131 held-out colored dots; 86 mega_splits train+val-homologous grey x).
-     Missing data flagged: intermediate LoRA scales σ ∈ {0.25, 0.5, 0.75}.
-  d. External Thermostability (pooled & deduplicated 8 held-out sets) vs. Non-Stability
+  a. External thermostability (8 sets filtered against mega_splits train+val, matching Main Fig. 3a):
+     Ssym, S461, K2369, S783, S2648, Q3421, S8754, M1261.
+     All 10 models present, plus Berger (1982) p_IUT callouts where ESM-MSR beats all clean comparators.
+  b. Held-out benchmarks (matching Main Fig. 3b 5-column layout):
+     MegaScale test (28 test domains), MGnify avg. (held-out WTs), Rocklin avg. (held-out WTs),
+     ProteinGym avg. (131 held-out assays), Domainome avg. (275 held-out domains).
+     All canonical transfer models (including Mutate Everything on MGnify & Rocklin) complete.
+  c. ProteinGym 5-category Δρ versus unmasked ESM3-small-open for σ = 0 -> 0.5 -> 1.0
+     (131 held-out colored dots; 86 mega_splits train+val-homologous grey x; Holm-adjusted p-values).
+  d. External Thermostability (pooled & deduplicated 8 held-out sets incl. M1261) vs. Non-Stability
      ProteinGym (125 held-out assays: Expr [18], Act [35], Bind [9], Org. fit. [63])
-     continuous 2-way Pareto frontier across all 8 available clean models + 28 pairs
+     continuous 2-way Pareto frontier across all 9 clean models + 36 pairs
      (scale-matched on canonical `tsuboyama_mega_val`).
-     Missing data flagged: ESM-MSR σ=0.5; ESM-MSR Dual-view on PGym multi-mutants.
 
 Usage:
-    PYTHONPATH=src:analysis:analysis/scripts:. python analysis/scripts/build_mega_splits_fig3.py --B 100
+    PYTHONPATH=src:analysis:analysis/scripts:. python analysis/scripts/build_mega_splits_fig3.py --B 1000
 """
 from __future__ import annotations
 
@@ -67,7 +63,7 @@ from msr_analysis.paths import (
     results_dir,
 )
 from msr_analysis.registry import LABEL, MODELS
-from msr_analysis.stats import boot_domain_seeds, make_domain_seed_draws
+from msr_analysis.stats import boot_domain_seeds, holm, make_domain_seed_draws
 
 from pipelines import p04_mgnify_rocklin as p04
 from pipelines import p05_summary_main as p05
@@ -123,13 +119,38 @@ def _weighted_spearman(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> float:
         return np.nan
     return float(np.dot(wv, dx * dy) / np.sqrt(vx * vy))
 
-EXT8_LOW = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'ptmul']
+EXT8_LOW = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'm1261']
 NONSTAB_CATS = ('Expression', 'Activity', 'Binding', 'OrganismalFitness')
 ALL5_CATS = ('Stability', 'Expression', 'Activity', 'Binding', 'OrganismalFitness')
 CLEAN9_MODELS = [
     'ProSST', 'ProteinMPNN', 'ESM3-small-open',
     'ESM-MSR', 'ESM-MSR σ=0.5', 'MutateEverything', 'ThermoMPNN', 'SPURS', 'Rosetta',
 ]
+
+
+def _fmt_piut(p: float) -> str:
+    if p <= 1.5e-4:
+        return '<10^{-4}'
+    if p < 0.01:
+        return f'={p:.4f}'
+    return f'={p:.3f}'
+
+
+def _paired_iut_from_reps(reps_by_m: dict[str, np.ndarray], clean_comps: list[str], target: str = 'ESM-MSR') -> float:
+    """One-sided Berger (1982) intersection-union p-value: max_c P*(ESM-MSR <= c)."""
+    if target not in reps_by_m:
+        return np.nan
+    r_tgt = np.asarray(reps_by_m[target], dtype=float)
+    ps = []
+    for c in clean_comps:
+        if c == target or c not in reps_by_m:
+            continue
+        diff = r_tgt - np.asarray(reps_by_m[c], dtype=float)
+        fin = diff[np.isfinite(diff)]
+        if len(fin) == 0:
+            continue
+        ps.append(float((int(np.sum(fin <= 0.0)) + 1) / (len(fin) + 1)))
+    return float(max(ps)) if ps else np.nan
 
 
 def _p_to_stars(p: float) -> str:
@@ -162,6 +183,7 @@ def compute_panel_a(B: int = 100) -> tuple[dict, dict[str, tuple[int, int]], dic
 
     frames_clean: dict[str, D.Frame] = {}
     counts_info: dict[str, tuple[int, int]] = {}
+    iut_a: dict[str, float] = {}
     rows = []
     models_eval = [m for m in EXT_ORDER if m != 'ESM-MSR σ=0.5']
 
@@ -173,6 +195,8 @@ def compute_panel_a(B: int = 100) -> tuple[dict, dict[str, tuple[int, int]], dic
         counts_info[ds] = (len(fr.spine), n_orig)
         fr_s, keys_used = seed_frame(ds, fr, models=models_eval)
         pt, rp = bootstrap_rho({ds: fr_s}, list(fr_s.preds), kind='mutation', B=B, seed=21, per_protein=False)
+        clean_comps = [m for m in models_eval if m != 'ESM-MSR' and (ds, m) not in leak_pairs and m in rp[ds]]
+        iut_a[ds] = _paired_iut_from_reps(rp[ds], clean_comps, target='ESM-MSR')
         for m in models_eval:
             if m not in pt[ds]:
                 continue
@@ -191,9 +215,9 @@ def compute_panel_a(B: int = 100) -> tuple[dict, dict[str, tuple[int, int]], dic
 
     S = pd.DataFrame(rows)
     msr_order = S[S['model'] == 'ESM-MSR'].set_index('dataset')['rho'].to_dict()
-    sets = sorted(EXT8_LOW, key=lambda d: -msr_order.get(d, 0.0))
+    sets = list(EXT8_LOW)  # Keep exact Main Figure 3a column order for direct comparison
     ymin = min(0.10, float(np.floor((np.nanmin(S['lo']) - 0.03) * 20) / 20))
-    th = dict(S=S, sets=sets, val=msr_order, models=models_eval, ymin=ymin)
+    th = dict(S=S, sets=sets, val=msr_order, models=models_eval, ymin=ymin, iut=iut_a)
     return th, counts_info, frames_clean
 
 
@@ -268,18 +292,28 @@ def _compute_mgnify_rocklin_clean(B: int = 100) -> dict:
                     False,
                 )
 
-        # Canonical Mutate Everything Stage 2 (Rocklin complete; MGnify auto-loaded once gpu2 shards finish)
+        # Canonical Mutate Everything: Stage 1 (singles) + Stage 2 (multi) on Rocklin; Stage 2 (91/91 shards) on MGnify
         me_arrs = []
+        is_sing_mr = (n_mut == 1)
         for sd in (1, 2, 3):
-            me_dir = FINAL_MGNIFY / 'baselines' / f'me_mega_st2_s{sd}'
+            me2_dir = FINAL_MGNIFY / 'baselines' / f'me_mega_st2_s{sd}'
+            me1_dir = FINAL_MGNIFY / 'baselines' / f'me_mega_st1_s{sd}'
             if run_key == 'rdenovo':
-                f_rk = me_dir / 'results_rocklin_denovo.csv'
-                if f_rk.exists():
-                    dm = pd.read_csv(f_rk, usecols=['pdb_id', 'mut_info', 'scores'])
-                    sm = pd.Series(dm['scores'].to_numpy(float), index=(dm['pdb_id'].astype(str) + '_' + dm['mut_info'].astype(str)).to_numpy())
-                    me_arrs.append(sm[~sm.index.duplicated()].reindex(ids).to_numpy(float))
+                f2 = me2_dir / 'results_rocklin_denovo.csv'
+                f1 = me1_dir / 'results_rocklin_denovo.csv'
+                if f2.exists():
+                    dm2 = pd.read_csv(f2, usecols=['pdb_id', 'mut_info', 'scores'])
+                    sm2 = pd.Series(dm2['scores'].to_numpy(float), index=(dm2['pdb_id'].astype(str) + '_' + dm2['mut_info'].astype(str)).to_numpy())
+                    a2 = sm2[~sm2.index.duplicated()].reindex(ids).to_numpy(float)
+                    if f1.exists():
+                        dm1 = pd.read_csv(f1, usecols=['pdb_id', 'mut_info', 'scores'])
+                        sm1 = pd.Series(dm1['scores'].to_numpy(float), index=(dm1['pdb_id'].astype(str) + '_' + dm1['mut_info'].astype(str)).to_numpy())
+                        a1 = sm1[~sm1.index.duplicated()].reindex(ids).to_numpy(float)
+                        if np.isfinite(a1[is_sing_mr]).all():
+                            a2 = np.where(is_sing_mr, a1, a2)
+                    me_arrs.append(a2)
             else:
-                fs_mg = sorted(me_dir.glob('results_mgnify_*.csv'))
+                fs_mg = sorted(me2_dir.glob('results_mgnify_*.csv'))
                 if len(fs_mg) >= 80:
                     dm = pd.concat([pd.read_csv(f, usecols=['pdb_id', 'mut_info', 'scores']) for f in fs_mg], ignore_index=True)
                     sm = pd.Series(dm['scores'].to_numpy(float), index=(dm['pdb_id'].astype(str) + '_' + dm['mut_info'].astype(str)).to_numpy())
@@ -349,9 +383,10 @@ def _compute_mgnify_rocklin_clean(B: int = 100) -> dict:
                     False,
                 )
 
-        # Joint WT x seed bootstrap
+        # Joint WT x seed bootstrap (with shared d_cnt / s_w for paired Berger p_IUT)
         d_cnt, s_w = make_domain_seed_draws(n_wts, B=B, seed=41 if run_key == 'all' else 42, seed_counts=(3,))
         mod_stats = {}
+        reps_map: dict[str, np.ndarray] = {}
         for m_name, (mat, is_ov) in wt_mats.items():
             # Restrict to WTs where this model is finite
             fin_wt = np.all(np.isfinite(mat), axis=1)
@@ -366,8 +401,59 @@ def _compute_mgnify_rocklin_clean(B: int = 100) -> dict:
                 pt_v, reps_v = boot_domain_seeds(mat_sub, B=B, counts=dc_s, seed_weights=sw_s if mat_sub.shape[1] > 1 else None)
             lo_v, hi_v = ci(reps_v)
             mod_stats[m_name] = (float(pt_v), float(lo_v), float(hi_v), int(fin_wt.sum()), cov, is_ov)
-        results[ds_label] = (n_wts, mod_stats)
+            if fin_wt.all():
+                reps_map[m_name] = reps_v
+        clean_comps = [m for m, (_, _, _, _, _, is_ov) in mod_stats.items() if not is_ov and m not in ('ESM-MSR', 'ESM-MSR σ=0.5')]
+        p_iut_mr = _paired_iut_from_reps(reps_map, clean_comps, target='ESM-MSR')
+        results[ds_label] = (n_wts, mod_stats, p_iut_mr)
     return results
+
+
+def _compute_mega_test_panel_b(B: int = 100) -> tuple[dict[str, float], dict[str, tuple[float, float]], int, float]:
+    """Per-domain mean Spearman's rho and paired Berger p_IUT on canonical `tsuboyama_mega_test` (28 domains)."""
+    from pipelines._tsu_common import per_library, rho_fn
+
+    fr_raw = add_mega_sigma05_to_frame('tsuboyama_mega_test', D.load_frame('tsuboyama_mega_test', refresh=False))
+    sp = fr_raw.spine
+    use = sp['use'].to_numpy(bool) & np.isfinite(sp['y'].to_numpy(float))
+    is_dbl = sp['n_mut'].to_numpy() >= 2
+
+    def _comp(k_s: str, k_d: str) -> np.ndarray | None:
+        if k_s not in fr_raw.preds or k_d not in fr_raw.preds:
+            return None
+        out = fr_raw.preds[k_s].copy()
+        out[:, is_dbl] = fr_raw.preds[k_d][:, is_dbl]
+        return out
+
+    preds_map = {
+        'ProSST': fr_raw.preds.get('prosst'),
+        'ProteinMPNN': fr_raw.preds.get('pmpnn'),
+        'ESM3-small-open': _comp('msrrel@0:wt', 'msrrel@0:comb'),
+        'ESM-MSR σ=0.5': _comp('msrp0@0.5:wt', 'msrp0@0.5:comb'),
+        'ESM-MSR': _comp('msrp0:wt', 'msrp0:comb'),
+        'MutateEverything': _comp('me1', 'me2'),
+        'ThermoMPNN': _comp('tmpnn', 'tmpnnd'),
+        'SPURS': _comp('spurs', 'spursm'),
+        'GeoDDG-3D': fr_raw.preds.get('geoddg'),
+        'Rosetta': fr_raw.preds.get('rosetta'),
+        'ESM3ΔG': fr_raw.preds.get('esm3dg'),
+    }
+    preds_map = {k: v for k, v in preds_map.items() if v is not None}
+    fr_all = D.Frame('tsu_mega_test', sp, preds_map)
+    vmap = {m: per_library(fr_all, m, use, rho_fn, 3) for m in preds_map}
+    common_d = sorted(set.intersection(*(set(v.index) for v in vmap.values())))
+    d_cnt, s_w = make_domain_seed_draws(len(common_d), B=B, seed=101, seed_counts=(3,))
+    pts, cis_out, reps_out = {}, {}, {}
+    for m, df_v in vmap.items():
+        arr = df_v.reindex(common_d).to_numpy(float)
+        pt, reps = boot_domain_seeds(arr, B=B, counts=d_cnt, seed_weights=s_w if arr.shape[1] > 1 else None)
+        pts[m] = float(pt)
+        lo_v, hi_v = ci(reps)
+        cis_out[m] = (float(lo_v), float(hi_v))
+        reps_out[m] = reps
+    clean_comps = [m for m in reps_out if m not in ('ESM-MSR', 'ESM-MSR σ=0.5', 'ESM3ΔG')]
+    p_iut_ms = _paired_iut_from_reps(reps_out, clean_comps, target='ESM-MSR')
+    return pts, cis_out, len(common_d), p_iut_ms
 
 
 def compute_panel_b_and_c(B: int = 100) -> tuple[dict, pd.DataFrame, pd.DataFrame, dict[str, pd.DataFrame]]:
@@ -391,7 +477,13 @@ def compute_panel_b_and_c(B: int = 100) -> tuple[dict, pd.DataFrame, pd.DataFram
     for m in ('ESM-MSR', 'ESM-MSR σ=0.5', 'MutateEverything', 'ThermoMPNN', 'SPURS'):
         seeds_clean[m] = mega_pg_seeds[m].reindex(clean_dms)
 
-    pg_boot_df, _ = PG.boot_pgym_categories(seeds_clean, cats_clean, B=B)
+    pg_boot_df, pg_reps = PG.boot_pgym_categories(seeds_clean, cats_clean, B=B)
+    pg_avg_reps = {m: cols['PG avg'] for m, cols in pg_reps.items() if isinstance(cols, dict) and 'PG avg' in cols}
+    p_iut_pg = _paired_iut_from_reps(
+        pg_avg_reps,
+        [m for m in pg_avg_reps if m not in ('ESM-MSR', 'ESM-MSR σ=0.5', 'ESM3ΔG')],
+        target='ESM-MSR',
+    )
 
     # 2. Domainome (clean domains under mega_splits train+val holdout)
     fr_dom = load_mega_ext_frame('domainome', holdout_clean=True)
@@ -399,19 +491,33 @@ def compute_panel_b_and_c(B: int = 100) -> tuple[dict, pd.DataFrame, pd.DataFram
     dom_s, _ = seed_frame('domainome', fr_dom, models=dom_models)
     pt_d, rp_d = bootstrap_rho({'domainome': dom_s}, list(dom_s.preds), kind='protein', B=B, seed=30, per_protein=True)
     n_dom = int(pt_d['domainome']['ESM-MSR'][3])
+    p_iut_dom = _paired_iut_from_reps(
+        rp_d['domainome'],
+        [m for m in rp_d['domainome'] if m not in ('ESM-MSR', 'ESM-MSR σ=0.5', 'ESM3ΔG')],
+        target='ESM-MSR',
+    )
 
-    # 3. MGnify & Rocklin (held-out vs mega_splits train+val)
+    # 3. MegaScale canonical test (28 domains) + MGnify & Rocklin (held-out vs mega_splits train+val)
+    ms_pts, ms_cis, n_ms_dom, p_iut_ms = _compute_mega_test_panel_b(B=B)
     mg_rk = _compute_mgnify_rocklin_clean(B=B)
 
-    # Assemble Panel b dictionary matching p05._draw_pg_left structure (full 11-model roster incl. ESM-MSR σ=0.5)
+    # Assemble Panel b dictionary matching Main Figure 3b 5-column layout
     model_order_b = list(M.ordered(M.UNIFIED + ['ESM-MSR σ=0.5']))
     table_b: dict[tuple[str, str], float] = {}
     cis_b: dict[tuple[str, str], tuple[float, float]] = {}
     rings_b: set[tuple[str, str]] = set()
     hollow_b: set[tuple[str, str]] = set()
 
-    n_mg, mg_stats = mg_rk['MGnify']
-    n_rk, rk_stats = mg_rk['Rocklin']
+    for m, v in ms_pts.items():
+        table_b[('MegaScale', m)] = v
+        cis_b[('MegaScale', m)] = ms_cis[m]
+    if ('MegaScale', 'ProSST') in table_b:
+        hollow_b.add(('MegaScale', 'ProSST'))
+    if ('MegaScale', 'ESM3ΔG') in table_b:
+        rings_b.add(('MegaScale', 'ESM3ΔG'))
+
+    n_mg, mg_stats, p_iut_mg = mg_rk['MGnify']
+    n_rk, rk_stats, p_iut_rk = mg_rk['Rocklin']
     for m, (v, lo, hi, _ns, _cov, is_ov) in mg_stats.items():
         table_b[('x0', m)] = v
         cis_b[('x0', m)] = (lo, hi)
@@ -425,6 +531,8 @@ def compute_panel_b_and_c(B: int = 100) -> tuple[dict, pd.DataFrame, pd.DataFram
     for r in pg_boot_df[pg_boot_df['column'] == 'PG avg'].itertuples():
         table_b[('PG avg', r.model)] = float(r.value)
         cis_b[('PG avg', r.model)] = (float(r.lo), float(r.hi))
+    if ('PG avg', 'ProSST') in table_b:
+        hollow_b.add(('PG avg', 'ProSST'))
     if ('PG avg', 'ESM3ΔG') in table_b:
         rings_b.add(('PG avg', 'ESM3ΔG'))
 
@@ -436,8 +544,9 @@ def compute_panel_b_and_c(B: int = 100) -> tuple[dict, pd.DataFrame, pd.DataFram
             hollow_b.add(('Domainome', m))
 
     panel_b = dict(
-        groups=['x0', 'x1', 'PG avg', 'Domainome'],
+        groups=['MegaScale', 'x0', 'x1', 'PG avg', 'Domainome'],
         labels=[
+            f'MegaScale test\n({n_ms_dom} test\ndomains)',
             f'MGnify avg.\n({n_mg:,} held-out\nWTs)',
             f'Rocklin avg.\n({n_rk:,} held-out\nWTs)',
             f'ProteinGym avg.\n({len(clean_dms)} held-out\nassays)',
@@ -448,6 +557,14 @@ def compute_panel_b_and_c(B: int = 100) -> tuple[dict, pd.DataFrame, pd.DataFram
         cis=cis_b,
         hollow=hollow_b,
         rings=rings_b,
+        iut={
+            'MegaScale': p_iut_ms,
+            'x0': p_iut_mg,
+            'x1': p_iut_rk,
+            'PG avg': p_iut_pg,
+            'Domainome': p_iut_dom,
+        },
+        n_ms=n_ms_dom,
         n_mg=n_mg,
         n_rk=n_rk,
         n_pg=len(clean_dms),
@@ -507,6 +624,11 @@ def compute_panel_b_and_c(B: int = 100) -> tuple[dict, pd.DataFrame, pd.DataFram
             n_uniprot=nu1, mean_delta=pt1, p_two=p1_v,
         ))
     p_c = pd.DataFrame(p_rows).set_index('category')
+    # Holm-Bonferroni correction across all 10 (category x sigma) tests (matching Main Fig. 3c)
+    p_all_raw = pd.Series(list(p_c['p_two_s05']) + list(p_c['p_two']))
+    p_all_holm = np.asarray(holm(p_all_raw), dtype=float)
+    p_c['p_holm_s05'] = p_all_holm[:len(p_c)]
+    p_c['p_holm'] = p_all_holm[len(p_c):]
     return panel_b, t_c, p_c, mega_pg_seeds
 
 
@@ -575,7 +697,7 @@ def compute_panel_d(
     for ds in EXT8_LOW:
         fr = frames_clean[ds]
         sp = fr.spine
-        is_multi = (ds == 'ptmul')
+        is_multi = (ds == 'm1261')
         y_parts.append(sp['y'].to_numpy(float))
         cl_parts.append(sp['cluster'].astype(str).to_numpy())
         id_parts.append((sp['code'].astype(str) + ':' + sp['mut'].astype(str)).to_numpy())
@@ -903,13 +1025,13 @@ def _draw_panel_c_mega(ax, t_c: pd.DataFrame, p_c: pd.DataFrame) -> None:
     xticks, xlabels = [], []
     for i, cat in enumerate(cats):
         xticks.extend([i - 0.30, i - 0.02, i + 0.26])
-        star05 = _p_to_stars(float(p_c.loc[cat, 'p_two_s05']))
-        star1 = _p_to_stars(float(p_c.loc[cat, 'p_two']))
+        star05 = _p_to_stars(float(p_c.loc[cat, 'p_holm_s05']))
+        star1 = _p_to_stars(float(p_c.loc[cat, 'p_holm']))
         xlabels.extend(['0', f'0.5\n{star05}', f'1\n{star1}'])
     ax.set_xticks(xticks)
     ax.set_xticklabels(xlabels, fontsize=10.4)
     ax.set_ylabel('Δρ versus ESM3-small-open', fontsize=14.6)
-    ax.set_xlabel('σ (LoRA scale; * p<0.05, ** <1e-2, *** <1e-3, **** <1e-4)', fontsize=11.4, labelpad=8)
+    ax.set_xlabel('σ (LoRA scale; Holm * p<0.05, ** <1e-2, *** <1e-3, **** <1e-4, ns ≥0.05)', fontsize=10.6, labelpad=8)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
 
@@ -958,18 +1080,20 @@ def _draw_panel_d_mega(ax, pd_data: dict) -> None:
         color='#555555', ls=':', lw=1.45, alpha=0.88, zorder=4,
     )
 
-    # 5. Plot single models
+    # 5. Plot single models (unified Main Figure 3 class markers: ▲ Zero-shot, ■ Transfer, ● Supervised)
     disp_names = {
         'ProSST': 'ProSST', 'ProteinMPNN': 'ProteinMPNN', 'ESM3-small-open': 'ESM3-small-open',
         'ESM-MSR σ=0': 'ESM-MSR σ = 0', 'ESM-MSR σ=0.5': 'ESM-MSR σ = 0.5', 'ESM-MSR': 'ESM-MSR',
         'MutateEverything': 'Mutate Everything', 'ThermoMPNN': 'ThermoMPNN',
         'SPURS': 'SPURS', 'Rosetta': 'Rosetta',
     }
+    zs_models = {'ProSST', 'ProteinMPNN', 'ESM3-small-open', 'ESM-MSR σ=0'}
+    sup_models = {'Rosetta', 'GeoDDG-3D', 'ESM3ΔG'}
     for m, v in singles.items():
         col = '#7f8c8d' if m == 'ESM-MSR σ=0' else M.BY_NAME[m].color
-        mk = '^' if m == 'MutateEverything' else 's'
+        mk = '^' if m in zs_models else ('o' if m in sup_models else 's')
         ax.scatter(
-            v['x'], v['y'], s=58, marker=mk,
+            v['x'], v['y'], s=62 if mk == '^' else 58, marker=mk,
             facecolor=col, edgecolor='white', linewidth=0.8, zorder=9,
         )
         # Clean non-overlapping offsets
@@ -995,8 +1119,8 @@ def _draw_panel_d_mega(ax, pd_data: dict) -> None:
 
     # Label top anchor ensembles (generous horizontal separation across top frontier)
     for pair, lbl, offs in (
-        (('ProSST', 'ESM-MSR σ=0.5'), 'ProSST ↔ ESM-MSR σ=0.5', (-22, 20)),
-        (('ProSST', 'ESM-MSR'), 'ProSST ↔ ESM-MSR', (0, 34)),
+        (('ProSST', 'ESM-MSR σ=0.5'), 'ProSST ↔ ESM-MSR σ=0.5', (-22, 22)),
+        (('ProSST', 'ESM-MSR'), 'ProSST ↔ ESM-MSR', (0, 44)),
         (('ProSST', 'MutateEverything'), 'ProSST ↔ Mutate Everything', (22, 22)),
         (('ESM-MSR', 'MutateEverything'), 'ESM-MSR ↔ Mutate Everything', (16, 12)),
     ):
@@ -1034,20 +1158,42 @@ def _draw_panel_d_mega(ax, pd_data: dict) -> None:
         Line2D([0], [0], marker='D', ms=6.2, color='#a93226', ls='none', label='50/50 anchor, no MSA (95% CI)'),
         Line2D([0], [0], marker='^', ms=6.5, color='#1b8a4b', ls='none', label='50/50 anchor, MSA (95% CI)'),
         Line2D([0], [0], marker='D', ms=5.0, color='#c8cdd3', ls='none', label=f'Other 50/50 pair ({len(pairs50) - len(curves)}/{len(pairs50)})'),
+        Line2D([0], [0], ls='none', label='▲ Zero-shot · ■ Transfer · ● Sup.'),
     ]
-    ax.legend(handles=handles, loc='lower left', ncol=2, fontsize=10.6, frameon=True,
+    ax.legend(handles=handles, loc='lower left', ncol=2, fontsize=10.4, frameon=True,
               facecolor='white', edgecolor='#cccccc', borderpad=0.35, columnspacing=0.9)
 
 
-def build_mega_splits_fig3(B: int = 100) -> Path:
-    print(f'[mega_fig3] Computing Panel a (EXT8 held-out vs mega_splits train+val, B={B})...')
-    th, ext8_counts, frames_clean = compute_panel_a(B=B)
+def build_mega_splits_fig3(B: int = 1000, from_cache: bool = False) -> Path:
+    import pickle
+    from msr_analysis.paths import CACHE, atomic_pickle_dump
 
-    print(f'[mega_fig3] Computing Panel b & c (OOD held-out vs mega_splits train+val, B={B})...')
-    pb, t_c, p_c, _ = compute_panel_b_and_c(B=B)
+    cache_p = CACHE / f'_mega_splits_fig3_B{B}.pkl'
+    if from_cache and cache_p.exists():
+        print(f'[mega_fig3] Loading cached B={B} data from {cache_p}...')
+        with open(cache_p, 'rb') as fh:
+            bundle = pickle.load(fh)
+        th = bundle['th']
+        ext8_counts = bundle['ext8_counts']
+        pb = bundle['pb']
+        t_c = bundle['t_c']
+        p_c = bundle['p_c']
+        pd_data = bundle['pd_data']
+    else:
+        print(f'[mega_fig3] Computing Panel a (EXT8 held-out vs mega_splits train+val, B={B})...')
+        th, ext8_counts, frames_clean = compute_panel_a(B=B)
 
-    print(f'[mega_fig3] Computing Panel d (EXT8 vs Non-Stab PGym 2-way Pareto, B={B})...')
-    pd_data = compute_panel_d(frames_clean, B=B)
+        print(f'[mega_fig3] Computing Panel b & c (OOD held-out vs mega_splits train+val, B={B})...')
+        pb, t_c, p_c, _ = compute_panel_b_and_c(B=B)
+
+        print(f'[mega_fig3] Computing Panel d (EXT8 vs Non-Stab PGym 2-way Pareto, B={B})...')
+        pd_data = compute_panel_d(frames_clean, B=B)
+
+        atomic_pickle_dump(
+            dict(th=th, ext8_counts=ext8_counts, pb=pb, t_c=t_c, p_c=p_c, pd_data=pd_data),
+            cache_p,
+        )
+        print(f'[mega_fig3] Cached B={B} bundle to {cache_p}')
 
     # Save summary source data CSVs
     supp_dir = results_dir('supplementary_figs')
@@ -1080,38 +1226,69 @@ def build_mega_splits_fig3(B: int = 100) -> Path:
         handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.994), ncol=6, fontsize=11.6,
         frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.70, handletextpad=0.25, borderpad=0.28, labelspacing=0.22,
     )
+    for i_ds, ds in enumerate(th['sets']):
+        p_v = float(th['iut'].get(ds, np.nan))
+        if np.isfinite(p_v) and p_v < 0.05:
+            y_pos = 0.955 if ds == 'm1261' else (th['ymin'] + 0.032)
+            va_pos = 'top' if ds == 'm1261' else 'bottom'
+            axa.text(
+                i_ds, y_pos, rf'$p_{{\mathrm{{IUT}}}}{_fmt_piut(p_v)}$',
+                ha='center', va=va_pos, fontsize=11.8, fontweight='semibold', color='#111111',
+                bbox=dict(boxstyle='round,pad=0.16', fc='white', ec='#cccccc', alpha=0.90),
+                zorder=9,
+            )
 
     # --- Panel b ---
+    b_label_ov = {'ESM-MSR': 'ESM-MSR σ = 1.0', 'ESM-MSR σ=0.5': 'ESM-MSR σ = 0.5'}
     style.dot_panel(
         axb, pb['groups'], pb['models'], pb['table'], pb['cis'],
         highlight=['ESM-MSR', 'ESM-MSR σ=0.5'], highlight_scale=1.05, hollow=pb['hollow'],
         ylabel="Spearman's ρ\n(mean over WTs / assays / domains)",
-        xlabels=pb['labels'], rot=0, size=5.4, spread=0.84, ylim=(0.04, 1.16),
+        xlabels=pb['labels'], rot=0, size=5.2, spread=0.84, ylim=(0.04, 1.16),
     )
     axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
     offs_b = np.linspace(-0.42, 0.42, len(pb['models']))
+    ov_short = p05._overlap_short_labels()
     for (g, m) in sorted(pb['rings'], key=lambda k: pb['models'].index(k[1])):
         x_pt = pb['groups'].index(g) + offs_b[pb['models'].index(m)]
         y_pt = pb['table'][(g, m)]
         axb.plot(x_pt, y_pt, marker='o', ms=11.5, mfc='none', mec=style.RING, mew=1.1, ls='none', zorder=6)
-        lbl = 'train src' if g in ('x0', 'x1') else 'H'
+        lbl = ov_short.get((g, m), 'train src' if g in ('x0', 'x1') else 'H')
         lo_ci, hi_ci = pb['cis'].get((g, m), (y_pt, y_pt))
-        y_txt, va_txt = ((hi_ci + 0.032, 'bottom') if g == 'x0' else (lo_ci - 0.032, 'top'))
-        axb.text(x_pt, y_txt, lbl, ha='center', va=va_txt, fontsize=10.5, fontweight='semibold', color=style.RING, zorder=8)
+        if g == 'x0':
+            axb.annotate(
+                lbl, (x_pt, y_pt), xytext=(x_pt - 0.28, hi_ci + 0.125), textcoords='data',
+                ha='center', va='bottom', fontsize=10.2, fontweight='semibold', color=style.RING,
+                linespacing=0.95,
+                arrowprops=dict(arrowstyle='-', color=style.RING, lw=0.95, alpha=0.82, shrinkA=2.0, shrinkB=7.5),
+                bbox=dict(fc='white', ec='none', alpha=0.78, pad=0.35), zorder=8,
+            )
+        else:
+            y_txt, va_txt = ((hi_ci + 0.030, 'bottom') if g == 'MegaScale' else (lo_ci - 0.032, 'top'))
+            axb.text(x_pt, y_txt, lbl, ha='center', va=va_txt, fontsize=10.2, fontweight='semibold', color=style.RING, zorder=8)
 
-    hs_b = [Line2D([0], [0], label=MODELS[m]['label'], **style.marker_kwargs(m, size=6.8)) for m in pb['models']]
+    for i_g, gk in enumerate(pb['groups']):
+        p_v = float(pb['iut'].get(gk, np.nan))
+        if np.isfinite(p_v) and p_v < 0.05:
+            y_pos_b = 0.49 if gk == 'x1' else 0.068
+            axb.text(
+                i_g, y_pos_b, rf'$p_{{\mathrm{{IUT}}}}{_fmt_piut(p_v)}$',
+                ha='center', va='bottom', fontsize=11.4, fontweight='semibold', color='#111111',
+                bbox=dict(boxstyle='round,pad=0.16', fc='white', ec='#cccccc', alpha=0.90),
+                zorder=9,
+            )
+
+    hs_b = [Line2D([0], [0], label=b_label_ov.get(m, MODELS[m]['label']), **style.marker_kwargs(m, size=6.8)) for m in pb['models']]
     hs_b.append(Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.1, ls='none', label='training overlap (ESM3ΔG)'))
-    hs_b += style.version_handles()
+    grey_v = '#555555'
+    hs_b += [
+        Line2D([0], [0], marker='s', ms=6.8, mfc=grey_v, mec=grey_v, ls='none', label='filled: singles + multi models'),
+        Line2D([0], [0], marker='s', ms=6.8 * style.HOLLOW_SIZE, mfc='white', mec=grey_v, mew=style.HOLLOW_MEW, ls='none', label='hollow: singles / additive only'),
+    ]
     axb.legend(
-        handles=hs_b, loc='upper right', bbox_to_anchor=(0.994, 0.992), ncol=2, fontsize=10.5,
-        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.75, handletextpad=0.25, borderpad=0.30, labelspacing=0.22,
+        handles=hs_b, loc='upper right', bbox_to_anchor=(0.994, 0.992), ncol=2, fontsize=9.8,
+        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.65, handletextpad=0.22, borderpad=0.28, labelspacing=0.22,
     )
-    if not pb.get('has_me_mg', False):
-        axb.text(
-            0.015, 0.965, 'Note: canonical Mutate Everything\npending on MGnify (complete on Rocklin)',
-            transform=axb.transAxes, ha='left', va='top', fontsize=8.8, style='italic',
-            color='#555555', bbox=dict(fc='white', ec='#dddddd', alpha=0.88, pad=2.5), zorder=10,
-        )
 
     # --- Panel c ---
     _draw_panel_c_mega(axc, t_c, p_c)
@@ -1119,9 +1296,12 @@ def build_mega_splits_fig3(B: int = 100) -> Path:
     # --- Panel d ---
     _draw_panel_d_mega(axd, pd_data)
 
-    # Polish typography
+    # Polish typography (match Main Figure 3 overlap label legibility)
     axa.yaxis.label.set_fontsize(15.2)
     axa.tick_params(axis='y', labelsize=13.4)
+    for t in axa.texts:
+        if 'IUT' not in t.get_text():
+            t.set_fontsize(10.8)
     axb.yaxis.label.set_fontsize(14.8)
     axb.tick_params(axis='y', labelsize=13.4)
     axb.tick_params(axis='x', labelsize=12.0)
@@ -1152,15 +1332,15 @@ def build_mega_splits_fig3(B: int = 100) -> Path:
 
 Reproduction of Main Figure 3 (panels a–d) using transfer models trained on the canonical MegaScale split (`mega_splits`, 3 seeds each averaged; B = {B:,} bootstrap). Every external benchmark is strictly filtered using the canonical four-part sequence + structure homology rule (MMseqs2 E <= 1e-3, BLOSUM62 shorter-chain local identity > 0.40, Foldseek E <= 1e-3, or Foldseek TM-score > 0.70) against all 270 canonical `mega_splits` train + validation domains (239 train + 31 val).
 
-a. External thermostability (pooled Spearman's rho, 95% mutation-level x seed bootstrap CIs) across the 8 sets after removing proteins homologous to `mega_splits` train+val: {ext8_str}. All 10 models are present; red rings mark documented external training overlap of GeoDDG-3D and ESM3ΔG.
-b. Held-out OOD benchmarks (per-WT / per-assay / per-domain mean Spearman's rho, 95% unit x seed bootstrap CIs) after filtering against `mega_splits` train+val: MGnify ({pb['n_mg']:,} of 6,066 scorable WTs retained), Rocklin de novo ({pb['n_rk']:,} scorable WTs retained), ProteinGym ({pb['n_pg']} of 217 assays retained: Stability 6/66, Expression 18/18, Activity 35/43, Binding 9/13, OrganismalFitness 63/77), and Domainome ({pb['n_dom']} of 522 domains retained).
-c. ProteinGym per-category delta-rho versus unmasked ESM3-small-open for canonical ESM-MSR across sigma = 0, 0.5, and 1.0 (WT-view). Colored points/boxes show the {pb['n_pg']} held-out assays; grey x marks show the {217 - pb['n_pg']} assays homologous to `mega_splits` train+val (excluded from boxes, medians, UniProt-grouped means, and two-sided bootstrap p-value stars).
-d. External thermostability (pooled & deduplicated 8 held-out sets, n = {pd_data['n_ext_muts']:,} unique variants across {pd_data['n_ext_cl']} protein clusters) versus Non-Stability ProteinGym ({pd_data['n_ns_dms']} held-out assays: Expression [{cc['Expression']}], Activity [{cc['Activity']}], Binding [{cc['Binding']}], Organismal fitness [{cc['OrganismalFitness']}]) continuous 2-way Pareto frontier across all 9 clean models (including ESM-MSR sigma = 0.5 and Dual-view multi-mutant ProteinGym) and C(9,2) = 36 pairwise ensembles (out-of-sample mean/SD matched on canonical `mega_splits` validation).
+a. External thermostability (pooled Spearman's rho, 95% mutation-level x seed bootstrap CIs) across the 8 sets matching Main Figure 3a (with M1261 replacing PTMUL) after removing proteins homologous to `mega_splits` train+val: {ext8_str}. All 10 models are present; red rings mark documented external training overlap of GeoDDG-3D and ESM3ΔG; compact boxes show one-sided Berger (1982) intersection-union p_IUT (< 0.05) where ESM-MSR simultaneously beats all clean comparators.
+b. Held-out benchmarks (per-domain / per-WT / per-assay mean Spearman's rho, 95% unit x seed bootstrap CIs) matching Main Figure 3b's 5-column layout: canonical MegaScale test ({pb['n_ms']} test domains), MGnify ({pb['n_mg']:,} of 6,066 scorable WTs retained), Rocklin de novo ({pb['n_rk']:,} scorable WTs retained), ProteinGym ({pb['n_pg']} of 217 assays retained: Stability 6/66, Expression 18/18, Activity 35/43, Binding 9/13, OrganismalFitness 63/77), and Domainome ({pb['n_dom']} of 522 domains retained). All canonical transfer models (including Mutate Everything across MGnify [91/91 Stage 2 shards] and Rocklin [Stage 1 singles + Stage 2 multi]) are complete.
+c. ProteinGym per-category delta-rho versus unmasked ESM3-small-open for canonical ESM-MSR across sigma = 0, 0.5, and 1.0 (WT-view). Colored points/boxes show the {pb['n_pg']} held-out assays; grey x marks show the {217 - pb['n_pg']} assays homologous to `mega_splits` train+val (excluded from boxes, medians, UniProt-grouped means, and Holm-Bonferroni adjusted two-sided bootstrap p-value stars).
+d. External thermostability (pooled & deduplicated 8 held-out sets including M1261, n = {pd_data['n_ext_muts']:,} unique variants across {pd_data['n_ext_cl']} protein clusters) versus Non-Stability ProteinGym ({pd_data['n_ns_dms']} held-out assays: Expression [{cc['Expression']}], Activity [{cc['Activity']}], Binding [{cc['Binding']}], Organismal fitness [{cc['OrganismalFitness']}]) continuous 2-way Pareto frontier across all 9 clean models (including ESM-MSR sigma = 0.5 and Dual-view multi-mutant ProteinGym) and C(9,2) = 36 pairwise ensembles (out-of-sample mean/SD matched on canonical `mega_splits` validation).
 
 Completeness Notes (Canonical MegaScale Split):
-  1. Canonical-split ESM-MSR (sigma = 1.0 and 0.5, Dual-view on multi-mutants), ThermoMPNN(-D), and SPURS(-multi) are complete across EXT8, Domainome, MGnify, Rocklin de novo, and ProteinGym.
-  2. Canonical-split Mutate Everything Stage 1/2 is complete on EXT8, Domainome, ProteinGym (lacking the same 2 long assays BRCA2_HUMAN_Erwood_2022_HEK293T and POLG_CXB3N_Mattenberger_2021 as HR), and Rocklin de novo; canonical Mutate Everything on MGnify is still queued on gpu2 and will populate panel b's MGnify column upon completion.
-  3. On ProteinGym, canonical ESM-MSR sigma = 0.5 covers 128/131 held-out WT assays (missing 3 >2,000-aa assays BRCA2, POLG, SCN5A that exceed 20 GiB VRAM and await 32 GiB backfill) and 16/16 held-out multi-mutant assays (s1/s2 16/16; s3 15/16 while HIS7_YEAST_Pokusaeva_2019 finishes on gpu4). Panel c shows sigma in {{0, 0.5, 1.0}} (intermediate ticks 0.25 and 0.75 were not evaluated).
+  1. Canonical-split ESM-MSR (sigma = 1.0 and 0.5, Dual-view on multi-mutants), Mutate Everything, ThermoMPNN(-D), and SPURS(-multi) are complete across EXT8 (including M1261), MegaScale test, MGnify, Rocklin de novo, Domainome, and ProteinGym.
+  2. Mutate Everything uses Stage 1 (singles) + Stage 2 (multi) on EXT8, MegaScale test, Rocklin de novo, and ProteinGym (lacking the same 2 >2,000-aa assays BRCA2 and POLG as HR), and Stage 2 (all 91/91 shards, 3 seeds) on MGnify.
+  3. On ProteinGym, canonical ESM-MSR sigma = 0.5 covers 128/131 held-out WT assays (missing 3 >2,000-aa assays BRCA2, POLG, SCN5A) and 16/16 held-out multi-mutant assays. Panel c shows sigma in {{0, 0.5, 1.0}} (intermediate ticks 0.25 and 0.75 were not evaluated on the canonical split).
 """,
     )
     print(f'[mega_fig3] Saved {out_path}.{{png,pdf}}')
@@ -1169,9 +1349,10 @@ Completeness Notes (Canonical MegaScale Split):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument('--B', type=int, default=100)
+    ap.add_argument('--B', type=int, default=1000)
+    ap.add_argument('--from-cache', action='store_true', help='Reuse cached B-replicate bundle for instant layout tweaks')
     args = ap.parse_args()
-    build_mega_splits_fig3(B=args.B)
+    build_mega_splits_fig3(B=args.B, from_cache=args.from_cache)
     return 0
 
 
