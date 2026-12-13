@@ -1784,6 +1784,34 @@ def build_supp_epistasis_mcc_figure(split: str = 'capped', B: int = 10_000) -> P
         ))
 
     atomic_to_csv(pd.DataFrame(p_rows), pval_dir / '_epi_mcc_pvalues.csv', index=False, float_format='%.6g')
+    ann_dir = supp_dir / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    p_iut_raw = next(r['p_one_sided_uncorrected'] for r in p_rows if r['subset_or_metric'] == 'epistasis_sign_MCC_raw_dddG_gt0' and r['test_type'] == 'all_clean_IUT')
+    p_iut_sat = next(r['p_one_sided_uncorrected'] for r in p_rows if r['subset_or_metric'] == 'epistasis_sign_MCC_saturation_corrected_r_gt0' and r['test_type'] == 'all_clean_IUT')
+    atomic_write_text(
+        ann_dir / '_epi_mcc.txt',
+        f"""Supplementary Figure — Epistasis Sign Classification (Matthews Correlation Coefficient)
+========================================================================================
+
+Evaluates pooled binary sign classification of double-mutant epistasis (Matthews Correlation Coefficient,
+MCC; threshold = 0 on both measured and predicted values) across all {n_var_by_panel['raw']:,} usable
+Homology-Restricted MegaScale test double mutants with both constituent singles measured ({n_libs}
+held-out domains) for all 9 main-text epistasis models in canonical order — Zero-shot (ProSST,
+ProteinMPNN, ESM3-small-open [independent-masked true zero-shot]), Retrained on Homology-Restricted
+MegaScale (ESM-MSR, Mutate Everything, ThermoMPNN, SPURS; 3-seed means), and Supervised, not trained on
+MegaScale (GeoDDG-3D, Rosetta [scaled by 1/2.94]). Error bars denote 95% joint domain-cluster x seed
+bootstrap CIs (B = {B:,}). ProSST epistasis uses Dual-view doubles minus sum of Dual-view singles
+(cancelling unmasked single-site self-bias).
+
+  - a. Raw epistasis sign classification (measured δΔΔG > 0 vs. predicted δΔΔG > 0).
+       ESM-MSR achieves MCC = {pt_store[('raw', 'ESM-MSR')]:.2f} (Berger IUT across all 8 clean comparators:
+       p_IUT = {p_iut_raw:.3g}).
+  - b. Saturation-corrected epistasis sign classification (measured residual r = δΔΔG − E[δΔΔG | ΔG_add] > 0
+       vs. predicted residual r' = δΔΔG' − E[δΔΔG' | ΔG_add'] > 0).
+       ESM-MSR achieves MCC = {pt_store[('sat_corrected', 'ESM-MSR')]:.2f}, outperforming all 8 clean
+       comparators simultaneously (p_IUT = {p_iut_sat:.4g}).
+""",
+    )
     atomic_write_text(
         pval_dir / '_epi_mcc_pvalues_annotation.txt',
         f"""Statistical Annotation: _epi_mcc_pvalues.csv
