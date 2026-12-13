@@ -10,13 +10,13 @@ ESM-MSR (WT-view only) & WT-view adapter only (wt\_lora\_pred on every variant) 
 \multicolumn{10}{l}{\textit{Masking}} \\
 p1 masked & block\_mask\_wt/mt 0 $\to$ 1 & \textbf{$-$0.010} & \textbf{$-$0.030} & +0.015 & +0.025 & $-$0.007 & $-$0.022 & 0.000 & \textbf{$-$0.004} \\
 p1 MT marginal & p1 + MT pass marginal & \textbf{$-$0.009} & \textbf{$-$0.056} & $-$0.056 & \textbf{$-$0.191} & \textbf{$-$0.010} & $-$0.031 & +0.001 & -- \\
-shared masked marg., no cal./TF & p1 MT marginal + shared adapter + no calibration + tf\_mix=0 & $-$0.013 & \textbf{$-$0.064} & $-$0.052 & \textbf{$-$0.185} & \textbf{$-$0.018} & \textbf{$-$0.050} & \textbf{$-$0.010} & -- \\
+shared masked marg., no cal./TF & p1 MT marginal + shared adapter + no calibration + tf\_mix=0 & $-$0.013 & \textbf{$-$0.064} & $-$0.052 & \textbf{$-$0.185} & \textbf{$-$0.018} & \textbf{$-$0.049} & \textbf{$-$0.010} & -- \\
 \midrule
 \multicolumn{10}{l}{\textit{Loss}} \\
 no pair loss & block\_pair\_weight 0.38 $\to$ 0 & $-$0.002 & $-$0.009 & $-$0.071 & +0.003 & +0.001 & +0.004 & $-$0.001 & -- \\
 no rank loss & lambda\_rank\_wt/mt 0.5 $\to$ 0 & $-$0.005 & $-$0.012 & $-$0.045 & $-$0.018 & +0.003 & +0.002 & +0.002 & -- \\
 no reg. loss (rank only) & lambda\_reg\_wt/mt 15 $\to$ 0 (rank loss only) & +0.001 & $-$0.009 & $-$0.123 & +0.019 & $-$0.003 & $-$0.012 & +0.001 & -- \\
-rank censor 0 & rank\_censor\_threshold -1 $\to$ 0 & $-$0.001 & $-$0.005 & $-$0.051 & +0.006 & $-$0.001 & +0.007 & \textbf{+0.001} & -- \\
+rank censor 0 & rank\_censor\_threshold -1 $\to$ 0 & $-$0.001 & $-$0.005 & $-$0.052 & +0.006 & $-$0.001 & +0.007 & \textbf{+0.001} & -- \\
 no range-tagged cells & Tobit regression without the assay's range-tagged ($<$-1 / $>$5) cells & $-$0.002 & $-$0.005 & $-$0.031 & +0.014 & $-$0.001 & $-$0.006 & +0.003 & -- \\
 MSE (no range-tagged) & Tobit NLL $\to$ plain MSE on ddG, range-tagged cells excluded & \textbf{$-$0.004} & $-$0.006 & $-$0.026 & +0.007 & 0.000 & $-$0.006 & $-$0.001 & -- \\
 sigmoid head + MSE & Tobit NLL $\to$ sigmoid range head + MSE & $-$0.003 & $-$0.002 & $-$0.052 & +0.009 & $-$0.001 & +0.001 & +0.001 & -- \\
@@ -31,7 +31,7 @@ high floor (0.5, 1) & Tobit floor mu\_f/sigma\_f -0.14/0.5 $\to$ 0.5/1.0 and ran
 no seq. head & incl\_sequence\_head\_wt/mt True $\to$ False & $-$0.003 & $-$0.015 & $-$0.021 & $-$0.002 & +0.001 & $-$0.007 & \textbf{+0.005} & -- \\
 no calibration heads & disable\_calibration=True (raw sequence log-odds without calibration heads) & $-$0.004 & $-$0.002 & $-$0.112 & +0.026 & $-$0.004 & +0.005 & \textbf{$-$0.009} & -- \\
 WT LoRA r1 & lora\_rank/alpha\_wt 2/4 $\to$ 1/2 (MT adapter unchanged at 16/16) & $-$0.003 & $-$0.003 & $-$0.031 & +0.007 & +0.001 & +0.002 & +0.002 & -- \\
-WT LoRA r16 & lora\_rank/alpha\_wt 2/4 $\to$ 16/16 (matching MT adapter) & 0.000 & $-$0.004 & \textbf{$-$0.050} & +0.011 & $-$0.006 & $-$0.005 & +0.003 & -- \\
+WT LoRA r16 & lora\_rank/alpha\_wt 2/4 $\to$ 16/16 (matching MT adapter) & +0.001 & $-$0.004 & \textbf{$-$0.050} & +0.011 & $-$0.006 & $-$0.005 & +0.003 & -- \\
 MT LoRA r2 & lora\_rank/alpha\_mt 16/16 $\to$ 2/4 & \textbf{$-$0.008} & $-$0.025 & $-$0.063 & $-$0.002 & $-$0.001 & $-$0.002 & \textbf{+0.002} & -- \\
 WT+MT LoRA r1/a2 & lora\_rank/alpha\_wt \& mt $\to$ 1/2 & \textbf{$-$0.011} & $-$0.035 & $-$0.024 & $-$0.001 & +0.001 & +0.004 & +0.001 & -- \\
 WT+MT LoRA r32/a32 & lora\_rank/alpha\_wt \& mt $\to$ 32/32 & +0.005 & +0.003 & $-$0.021 & +0.020 & $-$0.007 & $-$0.010 & $-$0.001 & -- \\

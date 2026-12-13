@@ -559,6 +559,7 @@ def enrich_epistasis_hierarchy() -> None:
         ('ME stage 2', 'me2', 'me1'),
         ('ThermoMPNN-D', 'tmpnnd', 'tmpnn'),
         ('SPURS multi', 'spursm', 'spurs'),
+        ('ProSST', 'prosst:comb', 'prosst'),
         ('ESM3-small-open', 'msrrel@0:comb', 'msrrel@0:wt'),
         ('ProteinMPNN', 'pmpnn', 'pmpnn+'),
         ('GeoDDG-3D', 'geoddg', 'geoddg+'),

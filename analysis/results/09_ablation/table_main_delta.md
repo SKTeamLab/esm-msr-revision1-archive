@@ -6,12 +6,12 @@
 | *Masking* | | | | | | | | | | |
 | p1 masked | block_mask_wt/mt 0 -> 1 | 1,2,3 | **−0.010** | **−0.030** | +0.015 | +0.025 | −0.007 | −0.022 | 0.000 | **−0.004** |
 | p1 MT marginal | p1 + MT pass marginal | 1,2,3 | **−0.009** | **−0.056** | −0.056 | **−0.191** | **−0.010** | −0.031 | +0.001 | — |
-| shared masked marg., no cal./TF | p1 MT marginal + shared adapter + no calibration + tf_mix=0 | 1,2,3 | −0.013 | **−0.064** | −0.052 | **−0.185** | **−0.018** | **−0.050** | **−0.010** | — |
+| shared masked marg., no cal./TF | p1 MT marginal + shared adapter + no calibration + tf_mix=0 | 1,2,3 | −0.013 | **−0.064** | −0.052 | **−0.185** | **−0.018** | **−0.049** | **−0.010** | — |
 | *Loss* | | | | | | | | | | |
 | no pair loss | block_pair_weight 0.38 -> 0 | 1,2,3 | −0.002 | −0.009 | −0.071 | +0.003 | +0.001 | +0.004 | −0.001 | — |
 | no rank loss | lambda_rank_wt/mt 0.5 -> 0 | 1,2,3 | −0.005 | −0.012 | −0.045 | −0.018 | +0.003 | +0.002 | +0.002 | — |
 | no reg. loss (rank only) | lambda_reg_wt/mt 15 -> 0 (rank loss only) | 1,2,3 | +0.001 | −0.009 | −0.123 | +0.019 | −0.003 | −0.012 | +0.001 | — |
-| rank censor 0 | rank_censor_threshold -1 -> 0 | 1,2,3 | −0.001 | −0.005 | −0.051 | +0.006 | −0.001 | +0.007 | **+0.001** | — |
+| rank censor 0 | rank_censor_threshold -1 -> 0 | 1,2,3 | −0.001 | −0.005 | −0.052 | +0.006 | −0.001 | +0.007 | **+0.001** | — |
 | no range-tagged cells | Tobit regression without the assay's range-tagged (<-1 / >5) cells | 1,2,3 | −0.002 | −0.005 | −0.031 | +0.014 | −0.001 | −0.006 | +0.003 | — |
 | MSE (no range-tagged) | Tobit NLL -> plain MSE on ddG, range-tagged cells excluded | 1,2,3 | **−0.004** | −0.006 | −0.026 | +0.007 | 0.000 | −0.006 | −0.001 | — |
 | sigmoid head + MSE | Tobit NLL -> sigmoid range head + MSE | 1,2,3 | −0.003 | −0.002 | −0.052 | +0.009 | −0.001 | +0.001 | +0.001 | — |
@@ -25,7 +25,7 @@
 | no seq. head | incl_sequence_head_wt/mt True -> False | 1,2,3 | −0.003 | −0.015 | −0.021 | −0.002 | +0.001 | −0.007 | **+0.005** | — |
 | no calibration heads | disable_calibration=True (raw sequence log-odds without calibration heads) | 1,2,3 | −0.004 | −0.002 | −0.112 | +0.026 | −0.004 | +0.005 | **−0.009** | — |
 | WT LoRA r1 | lora_rank/alpha_wt 2/4 -> 1/2 (MT adapter unchanged at 16/16) | 1,2,3 | −0.003 | −0.003 | −0.031 | +0.007 | +0.001 | +0.002 | +0.002 | — |
-| WT LoRA r16 | lora_rank/alpha_wt 2/4 -> 16/16 (matching MT adapter) | 1,2,3 | 0.000 | −0.004 | **−0.050** | +0.011 | −0.006 | −0.005 | +0.003 | — |
+| WT LoRA r16 | lora_rank/alpha_wt 2/4 -> 16/16 (matching MT adapter) | 1,2,3 | +0.001 | −0.004 | **−0.050** | +0.011 | −0.006 | −0.005 | +0.003 | — |
 | MT LoRA r2 | lora_rank/alpha_mt 16/16 -> 2/4 | 1,2,3 | **−0.008** | −0.025 | −0.063 | −0.002 | −0.001 | −0.002 | **+0.002** | — |
 | WT+MT LoRA r1/a2 | lora_rank/alpha_wt & mt -> 1/2 | 1,2,3 | **−0.011** | −0.035 | −0.024 | −0.001 | +0.001 | +0.004 | +0.001 | — |
 | WT+MT LoRA r32/a32 | lora_rank/alpha_wt & mt -> 32/32 | 1,2,3 | +0.005 | +0.003 | −0.021 | +0.020 | −0.007 | −0.010 | −0.001 | — |
