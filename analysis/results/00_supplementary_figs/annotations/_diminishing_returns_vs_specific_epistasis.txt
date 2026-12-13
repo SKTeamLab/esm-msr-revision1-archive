@@ -1,33 +1,20 @@
-Supplementary Figure — Distinguishing Global Diminishing-Returns Epistasis from Specific Pairwise Interaction
+Supplementary Figure — Global Diminishing-Returns vs. Specific Pairwise Epistasis (ESM-MSR)
 ===========================================================================================================
 
-Separates global, nonspecific diminishing-returns epistasis (a 1D smooth function f(ΔG_add) of the
-additive stability expectation ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B, dominated by assay-floor compression)
-from specific pairwise amino-acid interactions (double-centered cell residuals R_ab after subtracting
-f(ΔG_add) and row/column marginals) across all 43 complete double-mutant site-pair blocks
-(n = 12,455 doubles across 13 held-out domains) in the Homology-Restricted MegaScale test set.
+Companion to _diminishing_returns_vs_specific_epistasis (ESM-MSR) evaluated identically for ESM-MSR (3-seed mean unlinked dual-view minus WT-view additive)
+across all 43 complete double-mutant site-pair blocks (n = 12,455 doubles across 13
+held-out domains) in the Homology-Restricted MegaScale test set, using identical per-row color scales
+(±2.2 kcal/mol in a; ±1.0 kcal/mol in b) and identical Panel c viridis scale ([-0.1, 0.60]) for direct
+side-by-side comparison across transfer-learned models.
 
   - a. Diminishing-returns-dominated test pair (2KVS F2–Y63, n = 341; 69.2% global
-       variance, 7.6% specific variance; shared ±2.2 kcal/mol color scale across all four
-       panels). Rows are sorted by single-mutant ΔΔG_A and columns by ΔΔG_B so ΔG_add increases strictly
-       along the diagonal. Measured raw δΔΔG (col. 1) forms a smooth anti-diagonal ramp in the
-       destabilizing-destabilizing corner that is reproduced nearly identically by the 1D global curve
-       f(ΔG_add) (col. 2); removing the global trend and double-centering collapses the measured specific
-       residual R_ab (col. 3) to near-noise (with a single engineered C:C disulfide outlier at +0.91 kcal/mol),
-       and ESM-MSR (3-seed mean unlinked dual-view, col. 4) likewise predicts a flat specific residual
-       (Spearman's ρ_cell = -0.25).
+       variance, 7.6% specific variance; ±2.2 kcal/mol shared scale). Rows sorted by
+       ΔΔG_A and columns by ΔΔG_B: (1) measured raw δΔΔG, (2) 1D global diminishing-returns curve f(ΔG_add),
+       (3) measured double-centered specific residual R_ab, and (4) ESM-MSR double-centered specific
+       residual (Spearman's ρ_cell = -0.25).
   - b. Specific-interaction-dominated test pair (2KRU D42–K46, wild-type salt bridge, n = 353;
-       1.0% global variance, 37.3% specific variance; shared ±1.0 kcal/mol
-       color scale across all four panels). Measured raw δΔΔG (col. 1) exhibits sharp amino-acid-specific
-       hot-spots (including the K:D charge-swap rescue at +0.72 kcal/mol and aromatic clashes against K46D)
-       while the global curve f(ΔG_add) (col. 2) is flat across 18 of 19 site-B substitutions (only the
-       helix-breaking K46P column dips into the sub-floor regime). Both measured R_ab (col. 3) and ESM-MSR
-       predicted R_ab (col. 4) preserve the exact same amino-acid hot-spots at matching scale
-       (Spearman's ρ_cell = +0.53; dropping the K46P column entirely leaves 93% of the
-       specific residual SD intact and yields Spearman's ρ_cell = +0.55, with ρ = +0.90 along the folded
-       K46D salt-bridge column).
+       1.0% global variance, 37.3% specific variance; ±1.0 kcal/mol
+       shared scale). Panels as in (a); ESM-MSR achieves Spearman's ρ_cell = +0.53.
   - c. 2D global vs. specific variance decomposition across all 43 complete test site-pair blocks
-       (marker area proportional to double count n; color denotes ESM-MSR per-block specific Spearman's
-       ρ_cell; rings mark panels a and b). ESM-MSR specific cell accuracy correlates positively with genuine
-       specific-interaction variance share (Spearman's ρ = +0.39) and negatively with global
-       diminishing-returns variance share (Spearman's ρ = -0.30).
+       colored by ESM-MSR per-block specific Spearman's ρ_cell (mean ρ_cell = +0.21;
+       Spearman's ρ(% specific, ρ_cell) = +0.39; Spearman's ρ(% global, ρ_cell) = -0.30).
