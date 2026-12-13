@@ -1,4 +1,13 @@
-Supplementary Figure 5 — ESM-MSR masking ablations across the five pooled epistasis levels
-==========================================================================================
+Supplementary Figure 5 — ESM-MSR ablations across the five pooled epistasis levels
+====================================================================================
 
-Homology-Restricted MegaScale test doubles with both singles measured (n = 12,455 doubles across 13 domains; 3 seeds averaged per model; whiskers: 95% joint domain x seed bootstrap, B = 10,000; black horizontal dashes: unsaturated subset ΔG_add > 0 kcal/mol; red dotted line: −ΔG_add floor-saturation ceiling). All five levels are evaluated in pooled form: (1) raw non-additivity rho on raw δΔΔG; (2) floor-corrected epistasis rho on residuals r = δΔΔG - E[δΔΔG | ΔG_add]; (3) site-pair rho across position-pair matrices (>= 20 doubles); (4) partner rho across site-pair-centered partner-identity row/column offsets (>= 3 doubles); (5) mutant interaction rho pooled across all double-centered mutant-pair residual cells. Masked marginal scoring collapses mutant-interaction-level epistasis to zero because its additive factorization cannot represent pairwise interactions.
+Homology-Restricted MegaScale test doubles with both constituent singles measured (n = 12,455 doubles across 13 domains; 3 seeds averaged per ablation; red whiskers: 95% joint domain x seed bootstrap, B = 100; black horizontal dashes: unsaturated subset ΔG_add > 0 kcal/mol; red dotted line in Panel a: −ΔG_add floor-saturation ceiling).
+
+Models compared across Panels a–e: ESM-MSR (reference unmasked dual-view), Dual-WT (context-only control running the WT LoRA in the MT seat), Singles only (block_pair_weight = 0, skipping all double-mutant training blocks), One-at-a-time masking (independent site masking during training and inference), Masked marginal (additive masked-marginal MT pass, which collapses mutant-interaction epistasis to zero), Plain MSE (replacing Tobit NLL and excluding range-tagged cells), No teacher forcing (tf_mix = 0), No calibration heads (disable_calibration = True), MLP readout head (hidden = 512), and Sequence only (omitting 3D backbone coordinates and structure tokens).
+
+Panels:
+  a. Raw non-additivity ρ (pooled Spearman on raw δΔΔG).
+  b. Floor-corrected ρ (pooled Spearman on residuals r = δΔΔG − E[δΔΔG | ΔG_add]).
+  c. Site-pair ρ (across position-pair matrices with >= 20 doubles).
+  d. Partner ρ (pooled over site-pair-centered row/column partner-identity offsets with >= 3 doubles).
+  e. Mutant interaction ρ (pooled over double-centered mutant-pair residual cells).

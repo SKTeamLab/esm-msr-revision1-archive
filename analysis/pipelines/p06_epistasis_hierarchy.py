@@ -1015,13 +1015,12 @@ def _draw_hierarchy_axes(axes, T: pd.DataFrame, model_entries: list[tuple[str, s
 
 
 def hier_entries_deployed_compact() -> list[tuple[str, str, str, str]]:
-    """Clean model-only labels for horizontal Figure 2 d-h bars (epistasis strategy detailed in caption)."""
+    """Clean 9-model roster for horizontal Figure 2 d-h bars (epistasis strategy detailed in caption)."""
     return [
         _hier_entry('ProSST', 'ProSST', 'ProSST'),
         _hier_entry('ProteinMPNN', 'ProteinMPNN', 'ProteinMPNN'),
         _hier_entry('ESM3-small-open', 'ESM3-small-open', 'ESM3-small-open'),
         _hier_entry(P0_EPI_NAME, 'ESM-MSR', 'ESM-MSR'),
-        _hier_entry(P0_CTX_NAME, 'ESM-MSR', 'ESM-MSR (Dual-WT)', M.VARIANT_COLOR['ESM-MSR ctx ctrl']),
         _hier_entry('ME stage 2', 'MutateEverything', 'Mutate Everything'),
         _hier_entry('ThermoMPNN-D', 'ThermoMPNN', 'ThermoMPNN'),
         _hier_entry('SPURS multi', 'SPURS', 'SPURS'),
