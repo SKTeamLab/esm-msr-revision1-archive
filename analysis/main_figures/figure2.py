@@ -159,13 +159,13 @@ def _draw_panel_b_scatter(ax: plt.Axes, cax: plt.Axes, split: str = 'capped') ->
     rho_v = float(spearmanr(xv, yv)[0])
     r_v = float(pearsonr(xv, yv)[0])
     ax.text(
-        0.04, 0.96,
+        0.96, 0.96,
         f'ρ = {rho_v:.2f}\nr = {r_v:.2f}\nn = {len(xv):,}',
-        transform=ax.transAxes, va='top', ha='left', fontsize=16.2,
-        bbox=dict(boxstyle='round,pad=0.28', fc='white', ec='#bbbbbb', alpha=0.92),
+        transform=ax.transAxes, va='top', ha='right', fontsize=15.4,
+        bbox=dict(boxstyle='round,pad=0.26', fc='white', ec='#bbbbbb', alpha=0.92),
         zorder=6,
     )
-    ax.legend(loc='lower left', fontsize=15.0, frameon=True, facecolor='white', framealpha=0.84, edgecolor='none', handlelength=1.35, handletextpad=0.45, labelspacing=0.26, borderpad=0.2, borderaxespad=0.25)
+    ax.legend(loc='lower left', fontsize=13.0, frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', handlelength=1.2, handletextpad=0.38, labelspacing=0.20, borderpad=0.18, borderaxespad=0.22)
     ax.set_xlabel('ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B\n(kcal/mol)', fontsize=17.6, linespacing=1.08)
     ax.set_ylabel('measured δΔΔG (kcal/mol)', fontsize=18.6)
     ax.tick_params(labelsize=16.2)
@@ -222,9 +222,11 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
     handles.append(Patch(fc='white', ec='#222222', hatch='////', lw=0.5,
                          label=f'hatched: ΔG_add<0 ({100.0 * floor_share_total:.0f}%)'))
     ax_top.legend(
-        handles=handles, loc='lower left', fontsize=15.4, frameon=True,
-        facecolor='white', framealpha=0.92, edgecolor='#cccccc',
-        handlelength=1.0, handletextpad=0.35, labelspacing=0.18, borderpad=0.26,
+        handles=handles, loc='lower left', bbox_to_anchor=(0.0, 1.04),
+        ncol=1, fontsize=14.8, frameon=True,
+        facecolor='white', framealpha=0.96, edgecolor='#cccccc',
+        handlelength=1.0, handletextpad=0.35,
+        labelspacing=0.14, borderpad=0.24,
     )
 
     bin_df = df.groupby('z_bin', sort=False).first().reindex(bins)
@@ -233,7 +235,7 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
     ax_bot.bar(xs - 0.19, n_neg, width=0.36, color='#888888', label="singles' ΣΔΔG < 0")
     ax_bot.bar(xs + 0.19, n_pos, width=0.36, color='#222222', label="singles' ΣΔΔG > 0")
     ax_bot.set_yscale('log')
-    ax_bot.set_ylim(1.0, max(float(np.nanmax(n_neg)), float(np.nanmax(n_pos))) * 9.5)
+    ax_bot.set_ylim(1.0, max(float(np.nanmax(n_neg)), float(np.nanmax(n_pos))) * 2.5)
     ax_bot.set_ylabel('n', fontsize=18.6)
     ax_bot.set_xlabel('additive ΔG = ΔG_wt + ΔΔG_A + ΔΔG_B\n(kcal/mol)', fontsize=17.6, linespacing=1.08)
     ax_bot.set_xticks(xs)
@@ -241,7 +243,11 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
     ax_bot.tick_params(axis='y', labelsize=15.8)
     ax_bot.spines['top'].set_visible(False)
     ax_bot.spines['right'].set_visible(False)
-    ax_bot.legend(loc='upper left', fontsize=15.4, frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', handlelength=1.1, labelspacing=0.18, borderpad=0.2)
+    ax_bot.legend(
+        loc='lower center', bbox_to_anchor=(0.50, 1.04), ncol=2,
+        fontsize=14.2, frameon=False,
+        handlelength=1.1, handletextpad=0.35, columnspacing=0.95, borderpad=0.08,
+    )
     return floor_share_total
 
 
@@ -283,13 +289,14 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     ax_a.set_axis_off()
 
     gs_b = fig.add_gridspec(1, 2, width_ratios=[1.0, 0.052], wspace=0.052,
-                            left=0.062, right=0.274, top=y_d_top - 0.316 * span_y, bottom=y_d_top - 0.532 * span_y)
+                            left=0.062, right=0.274, top=y_d_top - 0.286 * span_y, bottom=y_d_top - 0.480 * span_y)
     ax_b = fig.add_subplot(gs_b[0, 0])
     cax_b = fig.add_subplot(gs_b[0, 1])
     n_epi = _draw_panel_b_scatter(ax_b, cax_b, split=split)
 
-    gs_c = fig.add_gridspec(2, 1, height_ratios=[3.2, 1.05], hspace=0.09,
-                            left=0.062, right=0.312, top=y_d_top - 0.636 * span_y, bottom=y_h_bot + 0.058)
+    # Panel c: leave room above ax_c_top for the 1-column category legend and between ax_c_top/ax_c_bot for the sign legend
+    gs_c = fig.add_gridspec(2, 1, height_ratios=[2.10, 0.95], hspace=0.30,
+                            left=0.062, right=0.312, top=y_d_top - 0.684 * span_y, bottom=y_h_bot + 0.054)
     ax_c_top = fig.add_subplot(gs_c[0, 0])
     ax_c_bot = fig.add_subplot(gs_c[1, 0], sharex=ax_c_top)
     floor_share = _draw_panel_c_types(ax_c_top, ax_c_bot, split=split)
@@ -351,8 +358,8 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
     fig.canvas.draw()
     y_top_lbl = y_d_top + 0.004
     fig.text(0.004, y_top_lbl, 'a', ha='left', va='top', fontsize=24.0, fontweight='bold')
-    fig.text(0.004, y_d_top - 0.304 * span_y, 'b', ha='left', va='top', fontsize=24.0, fontweight='bold')
-    fig.text(0.004, y_d_top - 0.628 * span_y, 'c', ha='left', va='top', fontsize=24.0, fontweight='bold')
+    fig.text(0.004, y_d_top - 0.276 * span_y, 'b', ha='left', va='top', fontsize=24.0, fontweight='bold')
+    fig.text(0.004, y_d_top - 0.546 * span_y, 'c', ha='left', va='top', fontsize=24.0, fontweight='bold')
     for letter, (cy, _) in zip(('d', 'e', 'f', 'g', 'h'), svg_cards_y):
         y_card_top = pr_box.y1 - pr_box.height * (cy / svg_h) + 0.004
         fig.text(pr_box.x0 - 0.017, y_card_top, letter, ha='left', va='top', fontsize=24.0, fontweight='bold')
