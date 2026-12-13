@@ -923,7 +923,7 @@ ProSST & $-$0.783 & $<10^{-3}$ & 3.134 & $<10^{-3}$ & 0.521 & 4.217 & --- \\
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Four-Part Additivity vs.\ Epistasis Counterfactual Decomposition on PTMUL}. Evaluated across the $n=650$ PTMUL multi-mutant variants (62 proteins) whose constituent single mutants are all experimentally measured in curated single-mutant thermostability datasets (excluding 26 variants across three proteins---1OTR, 1CEY, 1CDC---with ProTherm kJ/mol-vs-kcal/mol unit or sign-flip mismatches; retaining all $n=676$ matched variants still yields experimental additive oracle Spearman's $\rho=0.772$). Columns report triplicate-seed mean Spearman's $\rho$ and raw RMSE (kcal/mol) for: (1) each model's strictly additive sum of single-mutant predictions ($\widehat{\Delta\Delta G}_{\mathrm{add}}$); (2) each model's direct multi-mutant prediction ($\widehat{\Delta\Delta G}_{\mathrm{multi}}$); (3) model additive predictions plus exact experimental epistasis ($\widehat{\Delta\Delta G}_{\mathrm{add}} + \delta\Delta\Delta G_{\mathrm{exp}}$); (4) experimental additive sum plus model-predicted epistasis ($\Delta\Delta G_{\mathrm{add,exp}} + \widehat{\delta\Delta\Delta G}$, where $\widehat{\delta\Delta\Delta G} = \widehat{\Delta\Delta G}_{\mathrm{multi}} - \widehat{\Delta\Delta G}_{\mathrm{add}}$); (5) improvement over the experimental additive oracle ($\Delta\rho = \rho_{\text{col.\ 4}} - \rho_{\text{oracle}}$, $\Delta\mathrm{RMSE} = \mathrm{RMSE}_{\text{col.\ 4}} - \mathrm{RMSE}_{\text{oracle}}$; note $\mathrm{RMSE}(\Delta\Delta G_{\mathrm{add,exp}} + \widehat{\delta\Delta\Delta G}, \Delta\Delta G_{\mathrm{multi,exp}}) \equiv \mathrm{RMSE}(\widehat{\delta\Delta\Delta G}, \delta\Delta\Delta G_{\mathrm{exp}})$, so $\Delta\mathrm{RMSE} < 0$ directly tests whether predicted epistasis outperforms predicting zero epistasis); and (6) direct naive epistasis evaluation ($\widehat{\delta\Delta\Delta G}$ vs.\ $\delta\Delta\Delta G_{\mathrm{exp}}$). Experimental epistasis is strongly compensating ($r=-0.53$ against $\Delta\Delta G_{\mathrm{add,exp}}$). One-sided improvement significance vs.\ true additive oracle via paired mutation $\times$ seed bootstrap ($B=1,000$): $^{\S}p \le 0.05$, $^{\ddagger}p \le 0.01$, $^{\ddagger\ddagger}p \le 0.001$. Best clean (non-overlapping) entry per column is bolded (RMSE bolded among calibrated kcal/mol models). $^\dagger$Uncalibrated zero-shot log-odds (not kcal/mol; adding raw log-odds epistasis to kcal/mol additivity mixes units). $^*$Documented training overlap with PTMUL constituent singles or homologs (excluded from clean bolding).}
+\caption{\textbf{Four-Part Additivity vs.\ Epistasis Counterfactual Decomposition on PTMUL}. Evaluated across the $n=661$ PTMUL multi-mutant variants (63 proteins) whose constituent single mutants are all experimentally measured in curated $\Delta\Delta G$ (kcal/mol) single-mutant thermostability datasets (excluding 15 variants across two proteins---1CEY and 1CDC---with ProTherm sign-inversion mismatches, see Table~\ref{tab:si_ptmul_excluded_prots}; retaining all $n=676$ matched variants still yields experimental additive oracle Spearman's $\rho=0.775$). Columns report triplicate-seed mean Spearman's $\rho$ and raw RMSE (kcal/mol) for: (1) each model's strictly additive sum of single-mutant predictions ($\widehat{\Delta\Delta G}_{\mathrm{add}}$); (2) each model's direct multi-mutant prediction ($\widehat{\Delta\Delta G}_{\mathrm{multi}}$); (3) model additive predictions plus exact experimental epistasis ($\widehat{\Delta\Delta G}_{\mathrm{add}} + \delta\Delta\Delta G_{\mathrm{exp}}$); (4) experimental additive sum plus model-predicted epistasis ($\Delta\Delta G_{\mathrm{add,exp}} + \widehat{\delta\Delta\Delta G}$, where $\widehat{\delta\Delta\Delta G} = \widehat{\Delta\Delta G}_{\mathrm{multi}} - \widehat{\Delta\Delta G}_{\mathrm{add}}$); (5) improvement over the experimental additive oracle ($\Delta\rho = \rho_{\text{col.\ 4}} - \rho_{\text{oracle}}$, $\Delta\mathrm{RMSE} = \mathrm{RMSE}_{\text{col.\ 4}} - \mathrm{RMSE}_{\text{oracle}}$; note $\mathrm{RMSE}(\Delta\Delta G_{\mathrm{add,exp}} + \widehat{\delta\Delta\Delta G}, \Delta\Delta G_{\mathrm{multi,exp}}) \equiv \mathrm{RMSE}(\widehat{\delta\Delta\Delta G}, \delta\Delta\Delta G_{\mathrm{exp}})$, so $\Delta\mathrm{RMSE} < 0$ directly tests whether predicted epistasis outperforms predicting zero epistasis); and (6) direct naive epistasis evaluation ($\widehat{\delta\Delta\Delta G}$ vs.\ $\delta\Delta\Delta G_{\mathrm{exp}}$). Experimental epistasis is strongly compensating ($r=-0.51$ against $\Delta\Delta G_{\mathrm{add,exp}}$). One-sided improvement significance vs.\ true additive oracle via paired mutation $\times$ seed bootstrap ($B=1,000$): $^{\S}p \le 0.05$, $^{\ddagger}p \le 0.01$, $^{\ddagger\ddagger}p \le 0.001$. Best clean (non-overlapping) entry per column is bolded (RMSE bolded among calibrated kcal/mol models). $^\dagger$Uncalibrated zero-shot log-odds (not kcal/mol; adding raw log-odds epistasis to kcal/mol additivity mixes units). $^*$Documented training overlap with PTMUL constituent singles or homologs (excluded from clean bolding).}
 \label{tab:si_ptmul_counterfactual}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccccccccc}
@@ -932,21 +932,66 @@ ProSST & $-$0.783 & $<10^{-3}$ & 3.134 & $<10^{-3}$ & 0.521 & 4.217 & --- \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13}
 Model (add.\ / multi) & $\rho$ & RMSE & $\rho$ & RMSE & $\rho$ & RMSE & $\rho$ & RMSE & $\Delta\rho$ & $\Delta$RMSE & $\rho_{\mathrm{epi}}$ & RMSE$_{\mathrm{epi}}$ & Overlap \\
 \midrule
-\textit{Experimental additive oracle} ($\sum_i \Delta\Delta G_i$) & 0.839 & 1.56 & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-\textit{Experimental epistasis alone} ($\delta\Delta\Delta G_{\mathrm{exp}}$) & 0.034 & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+\textit{Experimental additive oracle} ($\sum_i \Delta\Delta G_i$) & 0.840 & 1.51 & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+\textit{Experimental epistasis alone} ($\delta\Delta\Delta G_{\mathrm{exp}}$) & 0.039 & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
 \midrule
-ProSST$^\dagger$ (WT-view / Dual-view) & 0.160 & 8.93 & 0.142 & 4.31 & 0.182 & 8.57 & 0.606 & 7.54 & $-$0.233 & +5.98 & +0.179 & 7.54 & --- \\
-ProteinMPNN$^\dagger$ (One-shot / $N$-order) & 0.340 & 5.15 & 0.359 & 4.94 & 0.385 & 4.77 & 0.811 & 1.62 & $-$0.028 & +0.06 & +0.257 & 1.62 & --- \\
-ESM3-small-open$^\dagger$ (Masked / Indep.) & 0.239 & 9.38 & 0.225 & 8.58 & 0.266 & 8.82 & 0.748 & 1.88 & $-$0.090 & +0.32 & \textbf{+0.345} & 1.88 & --- \\
+ProSST$^\dagger$ (WT-view / Dual-view) & 0.165 & 8.90 & 0.146 & 4.28 & 0.195 & 8.50 & 0.604 & 7.48 & $-$0.236 & +5.96 & +0.168 & 7.48 & --- \\
+ProteinMPNN$^\dagger$ (One-shot / $N$-order) & 0.334 & 5.11 & 0.352 & 4.90 & 0.381 & 4.69 & 0.813 & 1.57 & $-$0.027 & +0.06 & +0.254 & 1.57 & --- \\
+ESM3-small-open$^\dagger$ (Masked / Indep.) & 0.237 & 9.42 & 0.223 & 8.61 & 0.269 & 8.84 & 0.750 & 1.84 & $-$0.090 & +0.32 & \textbf{+0.346} & 1.84 & --- \\
 \midrule
-ESM-MSR (WT-view / Dual-view) & \textbf{0.560} & \textbf{1.94} & 0.573 & \textbf{1.83} & \textbf{0.555} & \textbf{1.91} & \textbf{0.845} & \textbf{1.42} & \textbf{+0.006} & \textbf{$-$0.14}$^{\ddagger\ddagger}$ & +0.255 & \textbf{1.42} & --- \\
-Mutate Everything (Stage 1 / Stage 2) & 0.455 & 2.01 & 0.538 & 1.92 & 0.369 & 2.29 & 0.820 & 1.67 & $-$0.019 & +0.11 & +0.016 & 1.67 & --- \\
-ThermoMPNN (single / -D) & 0.418 & 2.07 & 0.402 & 2.10 & 0.329 & 2.31 & 0.824 & 1.59 & $-$0.015 & +0.03 & +0.033 & 1.59 & --- \\
-SPURS (single / -multi) & 0.387 & 2.11 & 0.389 & 2.09 & 0.357 & 2.27 & 0.815 & 1.63 & $-$0.024 & +0.07 & +0.308 & 1.63 & --- \\
+ESM-MSR (WT-view / Dual-view) & \textbf{0.560} & \textbf{1.93} & 0.573 & \textbf{1.82} & \textbf{0.573} & \textbf{1.86} & \textbf{0.847} & \textbf{1.36} & \textbf{+0.006} & \textbf{$-$0.15}$^{\ddagger\ddagger}$ & +0.262 & \textbf{1.36} & --- \\
+Mutate Everything (Stage 1 / Stage 2) & 0.457 & 1.99 & 0.541 & 1.91 & 0.391 & 2.24 & 0.821 & 1.63 & $-$0.019 & +0.11 & +0.023 & 1.63 & --- \\
+ThermoMPNN (single / -D) & 0.416 & 2.06 & 0.402 & 2.09 & 0.338 & 2.27 & 0.824 & 1.54 & $-$0.016 & +0.03 & +0.020 & 1.54 & --- \\
+SPURS (single / -multi) & 0.388 & 2.10 & 0.386 & 2.08 & 0.369 & 2.23 & 0.816 & 1.60 & $-$0.024 & +0.08 & +0.305 & 1.60 & --- \\
 \midrule
-GeoDDG-3D$^*$ (summed / direct) & 0.745 & 1.66 & 0.760 & 1.60 & 0.780 & 1.49 & 0.847 & 1.56 & +0.008 & +0.00 & +0.184 & 1.56 & m.73 P.24 \\
-Rosetta (summed / direct) & 0.524 & 2.40 & \textbf{0.601} & 2.00 & 0.505 & 2.45 & 0.782 & 1.85 & $-$0.057 & +0.29 & +0.101 & 1.85 & --- \\
-ESM3$\Delta G^*$ (summed / direct) & 0.374 & 2.25 & 0.400 & 2.26 & 0.196 & 2.66 & 0.845 & 1.50 & +0.006$^{\ddagger}$ & $-$0.06$^{\ddagger\ddagger}$ & +0.279 & 1.50 & H.009 h.34 \\
+GeoDDG-3D$^*$ (summed / direct) & 0.746 & 1.65 & 0.760 & 1.59 & 0.793 & 1.45 & 0.848 & 1.52 & +0.008$^{\S}$ & +0.01 & +0.186 & 1.52 & m.73 P.24 \\
+Rosetta (summed / direct) & 0.523 & 2.39 & \textbf{0.601} & 1.99 & 0.515 & 2.41 & 0.783 & 1.81 & $-$0.057 & +0.29 & +0.092 & 1.81 & --- \\
+ESM3$\Delta G^*$ (summed / direct) & 0.376 & 2.24 & 0.404 & 2.25 & 0.210 & 2.62 & 0.846 & 1.45 & +0.006$^{\ddagger}$ & $-$0.06$^{\ddagger\ddagger}$ & +0.264 & 1.45 & H.009 h.34 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+
+
+% ==================== table_S4e_ptmul_excluded_proteins.tex ====================
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Audit of Excluded PTMUL ProTherm Sign-Inversion Proteins (\texttt{1CEY}, \texttt{1CDC}; $n=15$ Variants)}. Top: per-protein summary of the two proteins excluded from the $n=676$ matched PTMUL variants to form the $n=661$ clean counterfactual cohort in Table~\ref{tab:si_ptmul_counterfactual}. Single-mutant constituent medians ($\sum\Delta\Delta G_i$) are drawn strictly from $\Delta\Delta G$ (kcal/mol) single-mutant thermostability datasets (excluding \texttt{s571}, which measures $\Delta T_m$ in $^\circ$C). Both excluded proteins exhibit complete sign inversion between PTMUL multi-mutant entries and curated single-mutant $\Delta\Delta G$ entries (\texttt{1CEY}: $r=-0.998$, $\rho=-0.993$, slope $=-0.99$; \texttt{1CDC}: $r=-0.928$, $\rho=-1.000$, all four cavity-creating doubles reported as strongly stabilizing in PTMUL vs.\ strongly destabilizing as singles). Bottom: variant-level listing of all 15 excluded variants and their constituent single-mutant medians (kcal/mol).}
+\label{tab:si_ptmul_excluded_prots}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc l}
+\toprule
+PDB & Protein & $n$ & Mean $\Delta\Delta G_{\mathrm{multi}}$ & Mean $\sum\Delta\Delta G_i$ & RMSE & $r$ & $\rho$ & Slope & Diagnosis \\
+\midrule
+\texttt{1CEY} & \textit{E.\ coli} CheY & 11 & +1.45 & $-$4.30 & 6.01 & $-$0.998 & $-$0.993 & $-$0.99 & ProTherm sign inversion + F13N offset ($r=-0.998$, slope $=-0.990$) \\
+\texttt{1CDC} & CD2 domain 1 & 4 & +2.96 & $-$2.90 & 6.45 & $-$0.928 & $-$1.000 & $-$1.55 & ProTherm sign inversion ($\Delta\Delta G_{\mathrm{multi}} > 0$ vs.\ $\sum\Delta\Delta G_i < 0$; $\rho=-1.000$) \\
+\bottomrule
+\end{tabular}
+}
+\par\medskip
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccl}
+\toprule
+PDB & Mutation & PTMUL $\Delta\Delta G_{\mathrm{multi}}$ (kcal/mol) & $\sum\Delta\Delta G_i$ (kcal/mol) & $\delta\Delta\Delta G$ (kcal/mol) & Constituent singles (kcal/mol) \\
+\midrule
+\texttt{1CEY} & \texttt{F13N:A102G} & +1.20 & $-$4.03 & +5.23 & \scriptsize F13N (+2.77) + A102G (-6.80) \\
+\texttt{1CEY} & \texttt{F13N:A35G} & $-$0.20 & $-$2.63 & +2.43 & \scriptsize F13N (+2.77) + A35G (-5.40) \\
+\texttt{1CEY} & \texttt{F13N:A41G} & +0.60 & $-$3.43 & +4.03 & \scriptsize F13N (+2.77) + A41G (-6.20) \\
+\texttt{1CEY} & \texttt{F13N:A96G} & +1.50 & $-$4.33 & +5.83 & \scriptsize F13N (+2.77) + A96G (-7.10) \\
+\texttt{1CEY} & \texttt{F13N:A97G} & +1.60 & $-$4.43 & +6.03 & \scriptsize F13N (+2.77) + A97G (-7.20) \\
+\texttt{1CEY} & \texttt{F13N:D37A} & +1.00 & $-$3.83 & +4.83 & \scriptsize F13N (+2.77) + D37A (-6.60) \\
+\texttt{1CEY} & \texttt{F13N:D37G} & +1.90 & $-$4.73 & +6.63 & \scriptsize F13N (+2.77) + D37G (-7.50) \\
+\texttt{1CEY} & \texttt{F13N:D63A} & +1.70 & $-$4.73 & +6.43 & \scriptsize F13N (+2.77) + D63A (-7.50) \\
+\texttt{1CEY} & \texttt{F13N:G75A} & +3.40 & $-$6.23 & +9.63 & \scriptsize F13N (+2.77) + G75A (-9.00) \\
+\texttt{1CEY} & \texttt{F13N:T111A} & +1.40 & $-$4.23 & +5.63 & \scriptsize F13N (+2.77) + T111A (-7.00) \\
+\texttt{1CEY} & \texttt{F13N:T111G} & +1.90 & $-$4.73 & +6.63 & \scriptsize F13N (+2.77) + T111G (-7.50) \\
+\midrule
+\texttt{1CDC} & \texttt{A40G:L50V} & +0.72 & $-$1.34 & +2.06 & \scriptsize A40G (-1.71) + L50V (+0.37) \\
+\texttt{1CDC} & \texttt{I18V:V78A} & +5.06 & $-$4.18 & +9.24 & \scriptsize I18V (-1.17) + V78A (-3.01) \\
+\texttt{1CDC} & \texttt{L16V:L95V} & +2.01 & $-$2.95 & +4.96 & \scriptsize L16V (-2.20) + L95V (-0.75) \\
+\texttt{1CDC} & \texttt{V78A:L89V} & +4.06 & $-$3.15 & +7.21 & \scriptsize V78A (-3.01) + L89V (-0.14) \\
 \bottomrule
 \end{tabular}
 }

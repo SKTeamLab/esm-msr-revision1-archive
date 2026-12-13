@@ -3656,6 +3656,9 @@ def main() -> None:
     s4d_p = OUT_DIR / 'table_S4d_ptmul_additivity_counterfactual.tex'
     if s4d_p.exists():
         generated.append(s4d_p)
+    s4e_p = OUT_DIR / 'table_S4e_ptmul_excluded_proteins.tex'
+    if s4e_p.exists():
+        generated.append(s4e_p)
 
     print('[5/7] Building Tables S5a–S5d (Held-Out OOD All Models Longtable, ProteinGym Sigma, Category Breakdown & Split Comparison)...')
     generated.extend(build_table_s5_heldout_ood(extra_df, tobit_df))
@@ -3675,7 +3678,7 @@ def main() -> None:
         if old_p.exists():
             old_p.unlink()
 
-    standalone_tables = {s4d_p, s5d_p}
+    standalone_tables = {s4d_p, s4e_p, s5d_p}
     for gp in generated:
         if gp in standalone_tables:
             continue
