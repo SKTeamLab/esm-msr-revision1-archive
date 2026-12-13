@@ -49,8 +49,11 @@ def members():
     surviving = {f.replace('.pdb', '') for f in sp['thermostability']}
     for d in THERMO:
         if d == 'm1261':
+            # Exclude 1SAN_A (1/133 proteins; 1/1,261 mutations), the sole M1261 protein homologous to Train homeodomains
             df = pd.read_csv(repo_data('preprocessed', 'm1261_mapped.csv'), usecols=['code', 'chain', 'pdb_file'])
             for code, chain, pf in df[['code', 'chain', 'pdb_file']].drop_duplicates(['code', 'chain']).itertuples(index=False):
+                if str(code).upper() == '1SAN' and str(chain).upper() == 'A':
+                    continue
                 name = f'test_{code}_{chain}'
                 k = 'th::' + name
                 sets[d].append(k)
@@ -90,7 +93,7 @@ def members():
 
 
 def sequence_matrix(sets, seqs, threads: int, refresh: bool):
-    cache = WD / 'identity_mmseqs_shorter.pkl'
+    cache = WD / 'identity_mmseqs_shorter_v2.pkl'
     if cache.exists() and not refresh:
         with open(cache, 'rb') as fh:
             return pickle.load(fh)
@@ -113,6 +116,14 @@ def sequence_matrix(sets, seqs, threads: int, refresh: bool):
             check=True,
         )
     best = {'raw': defaultdict(float), 'sig': defaultdict(float)}
+    # Exact shared keys across distinct datasets have identity 1.0 (E = 0)
+    for ds_list in key_sets.values():
+        if len(ds_list) > 1:
+            for a_ in ds_list:
+                for b_ in ds_list:
+                    if a_ != b_:
+                        best['raw'][(a_, b_)] = 1.0
+                        best['sig'][(a_, b_)] = 1.0
     for ch in pd.read_csv(m8, sep='\t', names=['q', 't', 'f', 'aln', 'ql', 'tl', 'e', 'bits'], chunksize=2_000_000):
         ch = ch[ch.q != ch.t]
         ch['qs'], ch['ts'] = ch.q.map(key_sets), ch.t.map(key_sets)
@@ -137,7 +148,7 @@ def _run_foldseek(qdir: Path, tdir: Path, out: Path, threads: int, exhaustive: b
 
 
 def tm_matrix(sets, pdbs, threads: int, refresh: bool):
-    cache = WD / 'tm_pairs.pkl'
+    cache = WD / 'tm_pairs_v2.pkl'
     if cache.exists() and not refresh:
         with open(cache, 'rb') as fh:
             return pickle.load(fh)
@@ -160,6 +171,13 @@ def tm_matrix(sets, pdbs, threads: int, refresh: bool):
     if refresh or not h_mg.exists():
         _run_foldseek(dirs['mg'], dirs['nonmg'], h_mg, threads, False)
     best = defaultdict(float)
+    # Exact shared structure keys across distinct datasets have TM-score 1.0
+    for ds_list in ks.values():
+        if len(ds_list) > 1:
+            for a_ in ds_list:
+                for b_ in ds_list:
+                    if a_ != b_:
+                        best[(a_, b_)] = 1.0
     for f in (h_non, h_mg):
         for ch in pd.read_csv(f, sep='\t', names=['q', 't', 'e', 'qtm', 'ttm'], chunksize=2_000_000):
             ch['q'] = ch.q.str.replace('.pdb', '', regex=False).str.replace('__', '::', n=1, regex=False)
