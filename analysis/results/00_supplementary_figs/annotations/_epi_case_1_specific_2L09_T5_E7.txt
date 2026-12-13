@@ -1,21 +1,30 @@
 Supplementary Figure — Epistasis Decomposition & All-Model Specific Residual Comparison (2L09 T5–E7)
 ====================================================================================================
 
-Case study: Most specific-interaction–dominated site pair (rank 1/43 by % specific) across the 43 complete test site-pair blocks (n = 12,455 doubles,
-13 domains) of the Homology-Restricted MegaScale test set. Block statistics for 2L09 T5–E7:
-n = 359 uncensored doubles with both constituent singles uncensored; global diminishing-returns
-variance share = 5.7%; double-centered specific residual variance share = 49.7%.
+Case study: Most specific-interaction–dominated block among >= 95% complete pairs (rank 1/12; rank 1/43 overall) (pool: all 12 blocks with >= 95% completeness, n >= 350/361, out of 43
+complete test site-pair blocks across 13 domains; n = 12,455 uncensored test doubles).
+Block statistics for 2L09 T5–E7: n = 359/361 (99.4% complete; 2
+uncharacterized cells marked with 'x'); global diminishing-returns variance share = 5.7%;
+exact Main Figure 2h double-centered specific residual variance share = 49.7%.
+
+Exact Main Figure 2h equivalence:
+  Both ground-truth and model specific residuals are computed identically to Main Figure 2h
+  (`cell_mag_pooled` in `msr_analysis/epistasis.py`): `E.beyond_global` subtracts the 25-quantile-bin
+  global trend E[δΔΔG | x] on measured ΔG_add (ground truth) and on each model's own additive
+  expectation x_own (predictions) across all n = 12,455 doubles, followed by 8-iteration NaN-aware
+  double-centering (`EPI._dc_nan`, pruning rows/columns with < 3 cells). Seeded models show seed-mean
+  double-centered residuals and exact seed-mean Spearman's ρ_cell.
 
   - a. Measured 3-step decomposition on a single shared color scale (±1.0 kcal/mol), with rows
        sorted by single-mutant ΔΔG_A and columns by ΔΔG_B so ΔG_add increases along the diagonal:
-       (1) measured raw δΔΔG, (2) 1D global diminishing-returns curve f(ΔG_add) fitted across all
-       12,455 test doubles, and (3) measured double-centered specific residual R_ab after subtracting
-       f(ΔG_add) and row/column marginals.
-  - b. Double-centered specific residual R_ab across Ground Truth and all 9 main-text epistasis models
-       in a 2x5 layout placing ESM-MSR immediately adjacent to Ground Truth and grouping all four
-       transfer-learned models on Row 1 (Ground Truth, ESM-MSR, Mutate Everything, ThermoMPNN, SPURS),
-       followed by zero-shot and supervised models on Row 2 (ESM3-small-open, ProteinMPNN, ProSST,
-       GeoDDG-3D, Rosetta). Calibrated kcal/mol models (Ground Truth, all 4 transfer models, GeoDDG-3D,
-       Rosetta [scaled by 1/2.94]) share a common ±0.75 kcal/mol colorbar; uncalibrated zero-shot
-       models (ESM3-small-open, ProteinMPNN, ProSST) use symmetric own ±3 SD scaling.
-       Per-model Spearman's ρ_cell on 2L09 T5–E7: ESM-MSR (+0.25), Mutate Everything (-0.27), ThermoMPNN (-0.10), SPURS (-0.06), ESM3-small-open (+0.34), ProteinMPNN (+0.18), ProSST (+0.18), GeoDDG-3D (-0.03), Rosetta (+0.02).
+       (1) measured raw δΔΔG, (2) 1D global diminishing-returns curve f(ΔG_add), and (3) exact
+       Main Figure 2h measured double-centered specific residual R_ab. Uncharacterized cells are
+       marked with 'x'.
+  - b. Exact Main Figure 2h double-centered specific residual R_ab across Ground Truth and all 9
+       main-text epistasis models in a 2x5 layout placing ESM-MSR immediately adjacent to Ground Truth
+       and grouping all four transfer-learned models on Row 1 (Ground Truth, ESM-MSR, Mutate Everything,
+       ThermoMPNN, SPURS), followed by zero-shot and supervised models on Row 2 (ESM3-small-open,
+       ProteinMPNN, ProSST, GeoDDG-3D, Rosetta). Calibrated kcal/mol models (Ground Truth, all 4
+       transfer models, GeoDDG-3D, Rosetta [scaled by 1/2.94]) share a common ±0.75 kcal/mol
+       colorbar; uncalibrated zero-shot models use symmetric own ±3 SD scaling.
+       Per-model seed-mean Spearman's ρ_cell on 2L09 T5–E7: ESM-MSR (+0.26), Mutate Everything (-0.21), ThermoMPNN (+0.02), SPURS (+0.01), ESM3-small-open (+0.30), ProteinMPNN (+0.14), ProSST (+0.19), GeoDDG-3D (-0.03), Rosetta (+0.03).

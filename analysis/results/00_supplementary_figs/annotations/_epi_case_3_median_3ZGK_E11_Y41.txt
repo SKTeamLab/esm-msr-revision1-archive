@@ -1,0 +1,30 @@
+Supplementary Figure — Epistasis Decomposition & All-Model Specific Residual Comparison (3ZGK E11–Y41)
+====================================================================================================
+
+Case study: Representative median block among >= 95% complete pairs (closest to 43-block 2D median: 43.2% global, 18.2% specific) (pool: all 12 blocks with >= 95% completeness, n >= 350/361, out of 43
+complete test site-pair blocks across 13 domains; n = 12,455 uncensored test doubles).
+Block statistics for 3ZGK E11–Y41: n = 361/361 (100.0% complete; 0
+uncharacterized cells marked with 'x'); global diminishing-returns variance share = 36.0%;
+exact Main Figure 2h double-centered specific residual variance share = 18.2%.
+
+Exact Main Figure 2h equivalence:
+  Both ground-truth and model specific residuals are computed identically to Main Figure 2h
+  (`cell_mag_pooled` in `msr_analysis/epistasis.py`): `E.beyond_global` subtracts the 25-quantile-bin
+  global trend E[δΔΔG | x] on measured ΔG_add (ground truth) and on each model's own additive
+  expectation x_own (predictions) across all n = 12,455 doubles, followed by 8-iteration NaN-aware
+  double-centering (`EPI._dc_nan`, pruning rows/columns with < 3 cells). Seeded models show seed-mean
+  double-centered residuals and exact seed-mean Spearman's ρ_cell.
+
+  - a. Measured 3-step decomposition on a single shared color scale (±2.2 kcal/mol), with rows
+       sorted by single-mutant ΔΔG_A and columns by ΔΔG_B so ΔG_add increases along the diagonal:
+       (1) measured raw δΔΔG, (2) 1D global diminishing-returns curve f(ΔG_add), and (3) exact
+       Main Figure 2h measured double-centered specific residual R_ab. Uncharacterized cells are
+       marked with 'x'.
+  - b. Exact Main Figure 2h double-centered specific residual R_ab across Ground Truth and all 9
+       main-text epistasis models in a 2x5 layout placing ESM-MSR immediately adjacent to Ground Truth
+       and grouping all four transfer-learned models on Row 1 (Ground Truth, ESM-MSR, Mutate Everything,
+       ThermoMPNN, SPURS), followed by zero-shot and supervised models on Row 2 (ESM3-small-open,
+       ProteinMPNN, ProSST, GeoDDG-3D, Rosetta). Calibrated kcal/mol models (Ground Truth, all 4
+       transfer models, GeoDDG-3D, Rosetta [scaled by 1/2.94]) share a common ±0.95 kcal/mol
+       colorbar; uncalibrated zero-shot models use symmetric own ±3 SD scaling.
+       Per-model seed-mean Spearman's ρ_cell on 3ZGK E11–Y41: ESM-MSR (-0.21), Mutate Everything (+0.29), ThermoMPNN (+0.15), SPURS (-0.03), ESM3-small-open (-0.25), ProteinMPNN (-0.08), ProSST (-0.41), GeoDDG-3D (+0.01), Rosetta (-0.09).
