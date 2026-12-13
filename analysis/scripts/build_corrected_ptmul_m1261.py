@@ -36,8 +36,10 @@ from msr_analysis.data import Frame, load_frame
 from msr_analysis.paths import atomic_to_csv
 from msr_analysis.stats import boot_pvalue, paired_boot_test, seed_weights_for_family
 from _si_esm3_loaders import ESM3_SO_NAME, load_model_on_frame
+from _mega_splits_data import load_mega_ext_frame
 
 OUT_DIR = REPO_ROOT / "analysis" / "results" / "02_thermostability" / "corrected_multimutant"
+PREPROC_DIR = REPO_ROOT / "data" / "preprocessed"
 
 
 # ---------------------------------------------------------------------------
@@ -580,6 +582,57 @@ def format_comparison_table(orig_df: pd.DataFrame, clean_df: pd.DataFrame, title
     return "\n".join(lines)
 
 
+def build_mapped_export(clean_df: pd.DataFrame, orig_cols: list[str]) -> pd.DataFrame:
+    """Reconstruct exact preprocessed *_mapped.csv schema with updated ddG targets + provenance."""
+    out = pd.DataFrame(index=clean_df.index)
+    for c in orig_cols:
+        if c in ("DDG", "ddG", "ddg"):
+            out[c] = clean_df["y_clean"].astype(float)
+        elif c in clean_df.columns:
+            out[c] = clean_df[c]
+        elif f"{c}_raw" in clean_df.columns:
+            out[c] = clean_df[f"{c}_raw"]
+        else:
+            raise KeyError(f"Expected column {c} missing from aligned dataframe")
+    out["y_orig"] = clean_df["y_orig"].astype(float)
+    out["curation_action"] = clean_df["action"].astype(str)
+    out["curation_reason"] = clean_df["reason"].astype(str)
+    return out
+
+
+def get_canonical_megascale_models(mega_fr: Frame, hr_fr: Frame, ds_name: str) -> list[tuple[str, str, bool, np.ndarray]]:
+    """Return canonical main-text roster where all transfer-learned models use their
+    Canonical MegaScale (`mega_splits`) retrains, plus zero-shot & externally supervised models.
+    """
+    esm3_so = load_model_on_frame(hr_fr, ds_name, ESM3_SO_NAME)
+    assert "comb" in esm3_so, f"Failed to load {ESM3_SO_NAME} on {ds_name}"
+    esm3_so_arr = np.asarray(esm3_so["comb"], dtype=float)
+    if esm3_so_arr.ndim == 1:
+        esm3_so_arr = esm3_so_arr[None, :]
+
+    def _p(fr: Frame, key: str) -> np.ndarray:
+        arr = np.asarray(fr.pred(key), dtype=float)
+        return arr[None, :] if arr.ndim == 1 else arr
+
+    return [
+        # Zero-shot
+        ("ProSST", "ProSST", False, _p(hr_fr, "prosst:comb")),
+        ("ProteinMPNN", "ProteinMPNN", False, _p(hr_fr, "pmpnn")),
+        ("ESM3-small-open", "ESM3", False, esm3_so_arr),
+        # Canonical MegaScale retrains (mega_splits)
+        ("ESM-MSR (Dual-view)", "ESM-MSR", False, _p(mega_fr, "msrp0:comb")),
+        ("ESM-MSR (WT only)", "ESM-MSR", False, _p(mega_fr, "msrp0:wt")),
+        ("ESM-MSR σ=0.5", "ESM-MSR", False, _p(mega_fr, "msrp0@0.5:comb")),
+        ("Mutate Everything", "MutateEverything", False, _p(mega_fr, "me2")),
+        ("ThermoMPNN-D", "ThermoMPNN", False, _p(mega_fr, "tmpnnd")),
+        ("SPURS-multi", "SPURS", False, _p(mega_fr, "spursm")),
+        # Externally supervised
+        ("GeoDDG-3D*", "GeoDDG-3D", True, _p(hr_fr, "geoddg")),
+        ("Rosetta", "Rosetta", False, _p(hr_fr, "rosetta")),
+        ("ESM3ΔG*", "ESM3dG", True, _p(hr_fr, "esm3dg")),
+    ]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--B", type=int, default=100, help="Bootstrap replicates (default 100 Draft per Rule 8)")
@@ -587,22 +640,28 @@ def main():
     args = ap.parse_args()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    PREPROC_DIR.mkdir(parents=True, exist_ok=True)
 
     pt_fr = load_frame("ptmul")
     m_fr = load_frame("m1261")
-    pt_raw = pd.read_csv(REPO_ROOT / "data" / "preprocessed" / "ptmul_mapped.csv")
-    m_raw = pd.read_csv(REPO_ROOT / "data" / "preprocessed" / "m1261_mapped.csv")
+    pt_mega_fr = load_mega_ext_frame("ptmul")
+    m_mega_fr = load_mega_ext_frame("m1261")
+    assert list(pt_mega_fr.spine["id"]) == list(pt_fr.spine["id"])
+    assert list(m_mega_fr.spine["id"]) == list(m_fr.spine["id"])
+
+    pt_raw = pd.read_csv(PREPROC_DIR / "ptmul_mapped.csv")
+    m_raw = pd.read_csv(PREPROC_DIR / "m1261_mapped.csv")
 
     pt_aligned = align_raw_to_spine(pt_fr, pt_raw, "DDG")
     m_aligned = align_raw_to_spine(m_fr, m_raw, "ddG")
 
-    # 1. Build cleaned datasets
+    # 1. Build cleaned datasets (PTMULC & M1261C)
     pt_clean, pt_log = build_ptmul_clean(pt_aligned, m_aligned)
     m_clean, m_fix_only, m_log = build_m1261_clean(m_aligned)
 
-    print(f"[PTMUL-clean] {len(pt_aligned)} -> {len(pt_clean)} unique variants ({pt_clean['PDB'].nunique()} PDBs)")
+    print(f"[PTMULC] {len(pt_aligned)} -> {len(pt_clean)} unique variants ({pt_clean['PDB'].nunique()} PDBs)")
     print("  Action breakdown:\n", pt_log["action"].value_counts().to_string())
-    print(f"\n[M1261-clean] {len(m_aligned)} -> {len(m_fix_only)} (fixes only) -> {len(m_clean)} unique variants ({m_clean['PDB'].nunique()} PDBs)")
+    print(f"\n[M1261C] {len(m_aligned)} -> {len(m_fix_only)} (fixes only) -> {len(m_clean)} unique variants ({m_clean['PDB'].nunique()} PDBs)")
     print("  Action breakdown:\n", m_log["action"].value_counts().to_string())
 
     # Sanity check: cross-dataset agreement between PTMUL and M1261 BEFORE vs AFTER cleaning
@@ -622,19 +681,25 @@ def main():
     print(
         f"\n[Cross-dataset consistency on shared variants]\n"
         f"  Original (n={len(sh_orig)}): r={r_sh_o:.4f}, rho={rho_sh_o:.4f}, RMSE={rmse_sh_o:.3f} kcal/mol\n"
-        f"  Cleaned  (n={len(sh_clean)}): r={r_sh_c:.4f}, rho={rho_sh_c:.4f}, RMSE={rmse_sh_c:.3f} kcal/mol"
+        f"  PTMULC vs M1261C (n={len(sh_clean)}): r={r_sh_c:.4f}, rho={rho_sh_c:.4f}, RMSE={rmse_sh_c:.3f} kcal/mol"
     )
 
-    # Save cleaned datasets & changelogs atomically
+    # Save canonical preprocessed mapped datasets: data/preprocessed/ptmulc_mapped.csv & m1261c_mapped.csv
+    ptmulc_mapped = build_mapped_export(pt_clean, list(pt_raw.columns))
+    m1261c_mapped = build_mapped_export(m_clean, list(m_raw.columns))
+    atomic_to_csv(ptmulc_mapped, PREPROC_DIR / "ptmulc_mapped.csv", index=False)
+    atomic_to_csv(m1261c_mapped, PREPROC_DIR / "m1261c_mapped.csv", index=False)
+
+    # Save clean compact datasets & changelogs in analysis/results/02_thermostability/corrected_multimutant/
     keep_cols_pt = ["spine_idx", "id", "PDB", "code", "chain", "mut_info", "mut_info_seq_pos", "NMUT", "y_orig", "y_clean", "action", "reason", "wt_seq", "mut_seq"]
     keep_cols_m = ["spine_idx", "id", "PDB", "code", "chain", "mut_info", "mut_info_seq_pos", "NMUT", "pH", "temp", "y_orig", "y_clean", "action", "reason", "wt_seq", "mut_seq"]
-    atomic_to_csv(pt_clean[keep_cols_pt], OUT_DIR / "ptmul_clean.csv", index=False)
-    atomic_to_csv(pt_log, OUT_DIR / "ptmul_clean_changelog.csv", index=False)
-    atomic_to_csv(m_clean[keep_cols_m], OUT_DIR / "m1261_clean.csv", index=False)
-    atomic_to_csv(m_fix_only[keep_cols_m], OUT_DIR / "m1261_clean_nodup_fix_only.csv", index=False)
-    atomic_to_csv(m_log, OUT_DIR / "m1261_clean_changelog.csv", index=False)
+    atomic_to_csv(pt_clean[keep_cols_pt], OUT_DIR / "PTMULC.csv", index=False)
+    atomic_to_csv(pt_log, OUT_DIR / "PTMULC_changelog.csv", index=False)
+    atomic_to_csv(m_clean[keep_cols_m], OUT_DIR / "M1261C.csv", index=False)
+    atomic_to_csv(m_fix_only[keep_cols_m], OUT_DIR / "M1261C_nodup_fix_only.csv", index=False)
+    atomic_to_csv(m_log, OUT_DIR / "M1261C_changelog.csv", index=False)
 
-    # 2. Evaluate all main-text models on PTMUL (orig vs clean) and M1261 (orig vs clean + fix_only)
+    # 2. Evaluate Homology-Restricted MegaScale main-text models on PTMUL -> PTMULC and M1261 -> M1261C
     pt_models = get_main_model_preds(pt_fr, "ptmul")
     m_models = get_main_model_preds(m_fr, "m1261")
 
@@ -655,7 +720,6 @@ def main():
         m_clean["y_clean"].to_numpy(float), m_models, m_clean["spine_idx"].to_numpy(int), B=args.B, seed=args.seed
     )
 
-    # Save score tables atomically
     pt_tab = pt_orig_scores.merge(pt_clean_scores, on=["model", "overlap"], suffixes=("_orig", "_clean"))
     m_tab = m_orig_scores.merge(m_clean_scores, on=["model", "overlap"], suffixes=("_orig", "_clean")).merge(
         m_fixonly_scores[["model", "rho", "pearson_r", "rmse", "p_one_vs_msr"]].rename(
@@ -663,17 +727,61 @@ def main():
         ),
         on="model",
     )
-    atomic_to_csv(pt_tab, OUT_DIR / "ptmul_clean_model_scores.csv", index=False)
-    atomic_to_csv(m_tab, OUT_DIR / "m1261_clean_model_scores.csv", index=False)
+    atomic_to_csv(pt_tab, OUT_DIR / "PTMULC_hr_megascale_scores.csv", index=False)
+    atomic_to_csv(m_tab, OUT_DIR / "M1261C_hr_megascale_scores.csv", index=False)
 
-    print("\n" + format_comparison_table(pt_orig_scores, pt_clean_scores, "TABLE 1: PTMUL (Original vs. Corrected)"))
-    print(f"  PTMUL clean IUT vs all 7 clean comparators: p={pt_clean_scores.attrs.get('iut_p'):.4f} (worst: {pt_clean_scores.attrs.get('iut_worst')})")
+    # 3. Evaluate Canonical MegaScale retrains (`mega_splits`) on PTMUL -> PTMULC and M1261 -> M1261C
+    pt_mega_models = get_canonical_megascale_models(pt_mega_fr, pt_fr, "ptmul")
+    m_mega_models = get_canonical_megascale_models(m_mega_fr, m_fr, "m1261")
 
-    print("\n" + format_comparison_table(m_orig_scores, m_clean_scores, "TABLE 2: M1261 (Original vs. Corrected + Deduplicated)"))
-    print(f"  M1261 clean IUT vs all 7 clean comparators: p={m_clean_scores.attrs.get('iut_p'):.4f} (worst: {m_clean_scores.attrs.get('iut_worst')})")
+    pt_mega_orig = eval_models_with_bootstrap(
+        pt_aligned["y"].to_numpy(float), pt_mega_models, pt_aligned["spine_idx"].to_numpy(int), B=args.B, seed=args.seed
+    )
+    pt_mega_clean = eval_models_with_bootstrap(
+        pt_clean["y_clean"].to_numpy(float), pt_mega_models, pt_clean["spine_idx"].to_numpy(int), B=args.B, seed=args.seed
+    )
 
-    print("\n" + format_comparison_table(m_orig_scores, m_fixonly_scores, "SENSITIVITY CHECK: M1261 (Original vs. Verified Fixes Only, No Dedup)"))
-    print(f"  M1261 fix-only IUT vs all 7 clean comparators: p={m_fixonly_scores.attrs.get('iut_p'):.4f} (worst: {m_fixonly_scores.attrs.get('iut_worst')})")
+    m_mega_orig = eval_models_with_bootstrap(
+        m_aligned["y"].to_numpy(float), m_mega_models, m_aligned["spine_idx"].to_numpy(int), B=args.B, seed=args.seed
+    )
+    m_mega_fixonly = eval_models_with_bootstrap(
+        m_fix_only["y_clean"].to_numpy(float), m_mega_models, m_fix_only["spine_idx"].to_numpy(int), B=args.B, seed=args.seed
+    )
+    m_mega_clean = eval_models_with_bootstrap(
+        m_clean["y_clean"].to_numpy(float), m_mega_models, m_clean["spine_idx"].to_numpy(int), B=args.B, seed=args.seed
+    )
+
+    pt_mega_tab = pt_mega_orig.merge(pt_mega_clean, on=["model", "overlap"], suffixes=("_orig", "_clean"))
+    m_mega_tab = m_mega_orig.merge(m_mega_clean, on=["model", "overlap"], suffixes=("_orig", "_clean")).merge(
+        m_mega_fixonly[["model", "rho", "pearson_r", "rmse", "p_one_vs_msr"]].rename(
+            columns={"rho": "rho_fixonly", "pearson_r": "pearson_r_fixonly", "rmse": "rmse_fixonly", "p_one_vs_msr": "p_one_vs_msr_fixonly"}
+        ),
+        on="model",
+    )
+    atomic_to_csv(pt_mega_tab, OUT_DIR / "PTMULC_canonical_megascale_scores.csv", index=False)
+    atomic_to_csv(m_mega_tab, OUT_DIR / "M1261C_canonical_megascale_scores.csv", index=False)
+
+    print("\n" + format_comparison_table(pt_mega_orig, pt_mega_clean, "CANONICAL MEGASCALE RETRAINS — TABLE 1: PTMUL vs. PTMULC"))
+    print(f"  PTMULC Canonical MegaScale IUT (clean comparators): p={pt_mega_clean.attrs.get('iut_p'):.4f} (worst: {pt_mega_clean.attrs.get('iut_worst')})")
+
+    print("\n" + format_comparison_table(m_mega_orig, m_mega_clean, "CANONICAL MEGASCALE RETRAINS — TABLE 2: M1261 vs. M1261C"))
+    print(f"  M1261C Canonical MegaScale IUT (clean comparators): p={m_mega_clean.attrs.get('iut_p'):.4f} (worst: {m_mega_clean.attrs.get('iut_worst')})")
+
+    print("\n" + format_comparison_table(m_mega_orig, m_mega_fixonly, "CANONICAL MEGASCALE SENSITIVITY: M1261 vs. M1261C (Fixes Only, No Dedup)"))
+
+    # Also check strictly mutually non-homologous subset for Canonical MegaScale retrains (using _mega_splits_ext8_node_flags.csv)
+    nf_p = REPO_ROOT / "analysis/results/00_supplementary_figs/source_data/_mega_splits_ext8_node_flags.csv"
+    if nf_p.exists():
+        nf = pd.read_csv(nf_p)
+        bad_nodes = set(nf.loc[nf["homologous"], "node"].astype(str)) | {"test_1SAN_A", "test_1WY3_A", "test_2TMA_A"}
+        for ds_lbl, df_c, mods in [("PTMULC (mutually non-homologous)", pt_clean, pt_mega_models), ("M1261C (mutually non-homologous)", m_clean, m_mega_models)]:
+            node_keys = "test_" + df_c["code"].astype(str).str.upper() + "_" + df_c["chain"].astype(str)
+            keep = ~node_keys.isin(bad_nodes)
+            sub_df = df_c.loc[keep].reset_index(drop=True)
+            print(f"\n[Homology check] {ds_lbl}: kept {len(sub_df)}/{len(df_c)} variants ({(~keep).sum()} homologous to HR or Canonical MegaScale train+val)")
+            sc_sub = eval_models_with_bootstrap(sub_df["y_clean"].to_numpy(float), mods, sub_df["spine_idx"].to_numpy(int), B=args.B, seed=args.seed)
+            for _, r in sc_sub[sc_sub["model"].isin(["ESM-MSR (Dual-view)", "ESM-MSR (WT only)", "Mutate Everything", "ThermoMPNN-D", "SPURS-multi", "Rosetta"])].iterrows():
+                print(f"  {r['model']:22s}: rho={r['rho']:.3f}, r={r['pearson_r']:.3f}, RMSE={r['rmse']:.2f}, p_vs_msr={r['p_one_vs_msr'] if pd.notna(r['p_one_vs_msr']) else np.nan:.4f}")
 
 
 if __name__ == "__main__":
