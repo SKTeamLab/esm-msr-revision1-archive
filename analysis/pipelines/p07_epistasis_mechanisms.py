@@ -1902,7 +1902,8 @@ def _pooled_domain_boot_r_rmse(
 
 
 def _attach_tobit_msr_preds(fr: Frame, ds: str) -> dict[str, np.ndarray]:
-    """Return a copy of ``fr.preds`` augmented with ESM3 independent-masked and Tobit-linked ESM-MSR arrays."""
+    """Return a copy of ``fr.preds`` augmented with ESM3 independent-masked, Tobit-linked ESM-MSR,
+    and ESM-MSR MSE ablation arrays."""
     if 'esm3avg' not in fr.preds:
         add_esm3_masked(fr, ds)
     preds_map: dict[str, np.ndarray] = dict(fr.preds)
@@ -1916,6 +1917,17 @@ def _attach_tobit_msr_preds(fr: Frame, ds: str) -> dict[str, np.ndarray]:
         preds_map['msrp0:comb:tobit'] = cb_lk
     if 'msrp0:wt:tobit' in preds_map and 'msrp0:comb:tobit' in preds_map:
         preds_map['msrp0:epi:tobit'] = preds_map['msrp0:comb:tobit'] - sum_singles(sp, preds_map['msrp0:wt:tobit'])
+    try:
+        from msr_analysis.final_runs import load_final_frame
+        f_mse = load_final_frame(ds, families=['FINAL_p0_mse'])
+        if 'FINAL_p0_mse:wt' in f_mse.preds and 'FINAL_p0_mse:comb' in f_mse.preds:
+            mse_wt = np.asarray(f_mse.preds['FINAL_p0_mse:wt'], dtype=float)
+            mse_cb = np.asarray(f_mse.preds['FINAL_p0_mse:comb'], dtype=float)
+            preds_map['msrp0_mse:wt'] = mse_wt
+            preds_map['msrp0_mse:comb'] = mse_cb
+            preds_map['msrp0_mse:epi'] = mse_cb - sum_singles(sp, mse_wt)
+    except Exception as exc:
+        print(f'[p07] Note: could not attach FINAL_p0_mse for {ds}: {exc}')
     return preds_map
 
 
@@ -1947,6 +1959,7 @@ def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = Non
         ('ESM3-small-open (Indep. masking v. Masked singles)', 'Zero-shot', 'msrrel@0:epi', 'predicted δΔΔG (log-odds)', preds_map.get('msrrel@0:epi')),
         ('ESM-MSR (Dual-view v. WT, Tobit link)', 'Retrained', 'msrp0:epi:tobit', 'predicted δΔΔG (kcal/mol)', preds_map.get('msrp0:epi:tobit')),
         ('ESM-MSR (Dual-view v. WT, unlinked)', 'Retrained', 'msrp0:epi', 'predicted δΔΔG (kcal/mol)', preds_map.get('msrp0:epi')),
+        ('ESM-MSR (MSE ablation, Dual-view v. WT)', 'Retrained', 'msrp0_mse:epi', 'predicted δΔΔG (kcal/mol)', preds_map.get('msrp0_mse:epi')),
         ('Mutate Everything (Stage 2 v. 1)', 'Retrained', 'me2:epi', 'predicted δΔΔG (kcal/mol)', preds_map.get('me2:epi')),
         ('ThermoMPNN (-D v. singles)', 'Retrained', 'tmpnnd:epi', 'predicted δΔΔG (kcal/mol)', preds_map.get('tmpnnd:epi')),
         ('SPURS (-multi v. singles)', 'Retrained', 'spursm:epi', 'predicted δΔΔG (kcal/mol)', preds_map.get('spursm:epi')),
@@ -2085,8 +2098,8 @@ def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = Non
         ann_txt = (
             f'Homology-Restricted MegaScale test double mutants with both singles measured (n = {n_var:,}, {n_dom} domains).\n'
             f'Each panel plots additive stability expectation ΔG_additive = ΔG_wt + ΔΔG_A + ΔΔG_B (x-axis) against measured or predicted epistasis δΔΔG (y-axis).\n'
-            f'Panel order: Ground Truth followed by all 10 epistasis models in canonical order — Zero-shot (ProSST, ProteinMPNN, ESM3-small-open), '
-            f'Retrained (ESM-MSR Tobit-linked [σ_y={TOBIT["sigma_y"]}, μ_f={TOBIT["mu_f"]}, σ_f={TOBIT["sigma_f"]}], ESM-MSR unlinked, Mutate Everything, ThermoMPNN, SPURS), '
+            f'Panel order: Ground Truth followed by all 11 epistasis panels in canonical order — Zero-shot (ProSST, ProteinMPNN, ESM3-small-open), '
+            f'Retrained (ESM-MSR Tobit-linked [σ_y={TOBIT["sigma_y"]}, μ_f={TOBIT["mu_f"]}, σ_f={TOBIT["sigma_f"]}], ESM-MSR unlinked, ESM-MSR MSE ablation, Mutate Everything, ThermoMPNN, SPURS), '
             f'and Supervised (GeoDDG-3D, Rosetta).\n'
             f'Retrained models, ProteinMPNN (3 stochastic decoding-order replicate seeds), and Rosetta (3 Cartesian iterations) show 3 replicates integrated without ensemble averaging; stats are seed means.\n'
             f'All panels share the ΔG_additive x-axis while y-axes cover at least the measured δΔΔG range and expand where needed for uncalibrated log-likelihood/log-odds or wider-scale predictions.\n'
@@ -2096,7 +2109,12 @@ def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = Non
     return saved
 
 
-def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, compute_pvals: bool = True) -> list[Path]:
+def build_supp_megascale_scatter_trio(
+    split: str = 'capped',
+    B: int = 10_000,
+    compute_pvals: bool = True,
+    stems: tuple[str, ...] | None = None,
+) -> list[Path]:
     """Build 4 style-matched 2x5 supplementary scatter figures on MegaScale test (10 panels each,
     with Tobit-linked and unlinked ESM-MSR side-by-side in Row 1 cols 4-5):
       1. _megascale_singles_scatters.{png,pdf}       (single mutants)
@@ -2130,6 +2148,7 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
         ('ESM3-small-open (Indep. masking v. Masked singles)', 'msrrel@0:epi', 'Zero-shot', 'predicted δΔΔG (log-odds)'),
         ('ESM-MSR (Dual-view v. WT, Tobit link)', 'msrp0:epi:tobit', 'Retrained', 'predicted δΔΔG (kcal/mol)'),
         ('ESM-MSR (Dual-view v. WT, unlinked)', 'msrp0:epi', 'Retrained', 'predicted δΔΔG (kcal/mol)'),
+        ('ESM-MSR (MSE ablation, Dual-view v. WT)', 'msrp0_mse:epi', 'Retrained', 'predicted δΔΔG (kcal/mol)'),
         ('Mutate Everything (Stage 2 v. 1)', 'me2:epi', 'Retrained', 'predicted δΔΔG (kcal/mol)'),
         ('ThermoMPNN (-D v. singles)', 'tmpnnd:epi', 'Retrained', 'predicted δΔΔG (kcal/mol)'),
         ('SPURS (-multi v. singles)', 'spursm:epi', 'Retrained', 'predicted δΔΔG (kcal/mol)'),
@@ -2204,15 +2223,16 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
             y_arr=y_epi,
             ylabel=Y_DDD_LABEL,
             default_xlabel='predicted δΔΔG (kcal/mol)',
-            ncols=5,
+            ncols=4,
             pt_size=6.5,
             alpha_base=0.30,
             leg_loc='lower left',
             leg_bbox=None,
             msr_name='ESM-MSR (Dual-view v. WT, Tobit link)',
             msr_unlinked_name='ESM-MSR (Dual-view v. WT, unlinked)',
+            msr_ablation_names=('ESM-MSR (MSE ablation, Dual-view v. WT)',),
             models=epi_models,
-            extra_note=f'{link_note} ProSST (Dual-view doubles minus sum of Dual-view singles), ProteinMPNN (Two-shot doubles minus One-shot additive singles; 3 stochastic decoding-order replicate seeds), and ESM3-small-open (Indep. masking minus additive Masked singles) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model\'s prediction range.',
+            extra_note=f'{link_note} ESM-MSR (MSE ablation, Dual-view v. WT) is trained without Tobit censoring using standard MSE loss on numeric labels. ProSST (Dual-view doubles minus sum of Dual-view singles), ProteinMPNN (Two-shot doubles minus One-shot additive singles; 3 stochastic decoding-order replicate seeds), and ESM3-small-open (Indep. masking minus additive Masked singles) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model\'s prediction range.',
         ),
         dict(
             stem='_megascale_epistasis_scatters_gt0',
@@ -2222,15 +2242,16 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
             y_arr=y_epi,
             ylabel=Y_DDD_LABEL,
             default_xlabel='predicted δΔΔG (kcal/mol)',
-            ncols=5,
+            ncols=4,
             pt_size=6.5,
             alpha_base=0.30,
             leg_loc='lower left',
             leg_bbox=None,
             msr_name='ESM-MSR (Dual-view v. WT, Tobit link)',
             msr_unlinked_name='ESM-MSR (Dual-view v. WT, unlinked)',
+            msr_ablation_names=('ESM-MSR (MSE ablation, Dual-view v. WT)',),
             models=epi_models,
-            extra_note=f'{link_note} Subset restricted to unsaturated doubles with ΔG_additive = ΔG_wt + ΔΔG_A + ΔΔG_B > 0 kcal/mol. ProSST (Dual-view doubles minus sum of Dual-view singles), ProteinMPNN (Two-shot doubles minus One-shot additive singles; 3 stochastic decoding-order replicate seeds), and ESM3-small-open (Indep. masking minus additive Masked singles) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model\'s prediction range.',
+            extra_note=f'{link_note} ESM-MSR (MSE ablation, Dual-view v. WT) is trained without Tobit censoring using standard MSE loss on numeric labels. Subset restricted to unsaturated doubles with ΔG_additive = ΔG_wt + ΔΔG_A + ΔΔG_B > 0 kcal/mol. ProSST (Dual-view doubles minus sum of Dual-view singles), ProteinMPNN (Two-shot doubles minus One-shot additive singles; 3 stochastic decoding-order replicate seeds), and ESM3-small-open (Indep. masking minus additive Masked singles) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model\'s prediction range.',
         ),
     ]
 
@@ -2251,6 +2272,8 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
         return float((nf + 1) / (len(fin) + 1)), nf, int(len(fin))
 
     for cfg_i, cfg in enumerate(configs):
+        if stems is not None and cfg['stem'] not in stems:
+            continue
         entries = [
             (lbl, k, grp, xlab, preds_map[k])
             for lbl, k, grp, xlab in cfg['models']
@@ -2435,7 +2458,8 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
 
         msr_nm = cfg['msr_name']
         msr_un_nm = cfg['msr_unlinked_name']
-        ext_comps = [m for m in preds_ok_map if m not in (msr_nm, msr_un_nm)]
+        msr_abls = set(cfg.get('msr_ablation_names', ()))
+        ext_comps = [m for m in preds_ok_map if m not in (msr_nm, msr_un_nm) and m not in msr_abls]
         all_other = [m for m in preds_ok_map if m != msr_nm]
         m_clean = len(ext_comps)
         p_rows = []
@@ -2454,10 +2478,11 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
                 if is_ext:
                     p_by_c[comp] = p_one
                 lo_d, hi_d = boot_ci(d_arr)
+                tt = 'pairwise' if is_ext else ('tobit_link_vs_unlinked' if comp == msr_un_nm else 'tobit_vs_ablation')
                 p_rows.append(dict(
                     benchmark=cfg['benchmark'], metric=met_name,
                     resampling_unit='domain_cluster_x_seed',
-                    test_type='pairwise' if is_ext else 'tobit_link_vs_unlinked',
+                    test_type=tt,
                     msr_model=msr_nm, comparator=comp, direction=dir_str,
                     value_msr=pt_m[msr_nm], value_comparator=pt_m[comp],
                     delta_favoring_msr=sign * (pt_m[msr_nm] - pt_m[comp]),
