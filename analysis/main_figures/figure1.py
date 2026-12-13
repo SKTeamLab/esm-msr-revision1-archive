@@ -548,6 +548,7 @@ def _compute_epi_vs_add_pvalues(fr, cols_pair: list[dict], double_mask: np.ndarr
         ))
     res = pd.DataFrame(rows)
     if len(res):
+        res['p_one_holm'] = holm(res['p_one'].to_numpy(float))
         res['p_one_bonf'] = bonferroni(res['p_one'].to_numpy(float))
     return res
 
@@ -591,9 +592,9 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
     cells_b = {'additive': (double, 'singles'), 'epistatic': (double, 'doubles')}
     t_b = table_grouped(fr, drawn_b, cells_b, rho_fn, MIN_N, counts, libs)
     p_epi_df = _compute_epi_vs_add_pvalues(fr, drawn_b, double, B=B)
-    p_epi_ser = p_epi_df.set_index('model')['p_one'] if len(p_epi_df) else pd.Series(dtype=float)
+    p_epi_ser = p_epi_df.set_index('model')['p_one_holm'] if len(p_epi_df) else pd.Series(dtype=float)
 
-    # Match Main-Text Figure 1 (Dec 5 polish): significance stars under a & b, unified labels under c
+    # Match Main-Text Figure 1: Holm significance stars under a & b, Holm asterisks on c brackets, p_IUT top-right
     p_ov_a = _load_or_compute_overall_pvalues(
         fr, drawn_a, name_map,
         split='mega',
@@ -614,6 +615,28 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
         B=B,
         seed=520,
     )
+    # Epistatic p_IUT for Panel c (matching seed=401 in _mega_splits_fig1b_doubles_pvalues.csv)
+    _epi_vmap = {}
+    for c in drawn_b:
+        k = key_for(c, 'doubles')
+        if k is not None and k in fr.preds:
+            _epi_vmap[name_map.get(c['name'], c['name'])] = per_library(fr, k, double, rho_fn, MIN_N)
+    p_iut_epi = np.nan
+    if 'ESM-MSR' in _epi_vmap and len(_epi_vmap) >= 2:
+        _c_doms = sorted(set.intersection(*(set(v.index) for v in _epi_vmap.values())))
+        _dc_e, _ = make_domain_seed_draws(len(_c_doms), B=B, seed=401, seed_counts=(3,))
+        _rm_e = {m: boot_domain_seeds(v.reindex(_c_doms).to_numpy(float), B=B, seed=401, counts=_dc_e, family=m)[1] for m, v in _epi_vmap.items()}
+        _epi_raw_ps = []
+        for m in _rm_e:
+            if m != 'ESM-MSR':
+                _d = _rm_e['ESM-MSR'] - _rm_e[m]
+                _d = _d[np.isfinite(_d)]
+                if len(_d):
+                    _epi_raw_ps.append(float((int(np.sum(_d <= 0.0)) + 1) / (len(_d) + 1)))
+        if _epi_raw_ps:
+            p_iut_epi = float(max(_epi_raw_ps))
+    p_iut_a = float(max(p_ov_a.values())) if p_ov_a else np.nan
+    p_iut_nd = float(max(p_ov_nd.values())) if p_ov_nd else np.nan
     _lbl_c = {
         'ProSST': 'ProSST\n(WT- → Dual-view)',
         'ProteinMPNN': 'ProteinMPNN\n(One- → Two-shot)',
@@ -660,12 +683,18 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
     )
     if ax_a.get_legend() is not None:
         leg_a = ax_a.get_legend()
-        ax_a.legend(handles=list(leg_a.legend_handles), labels=[t.get_text() for t in leg_a.get_texts()], ncol=2, loc='upper right', fontsize=11.5, framealpha=0.92, borderpad=0.28, columnspacing=0.85, handlelength=1.35)
+        ax_a.legend(handles=list(leg_a.legend_handles), labels=[t.get_text() for t in leg_a.get_texts()], ncol=2, loc='upper left', fontsize=11.0, framealpha=0.92, borderpad=0.25, columnspacing=0.65, handlelength=1.25)
+    if np.isfinite(p_iut_a):
+        ax_a.text(
+            0.992, 0.96, rf'overall $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_a)}$',
+            transform=ax_a.transAxes, ha='right', va='top', fontsize=11.8, fontweight='semibold',
+            color='#222222', zorder=10,
+        )
 
     xs_nd, _ = style.bar_panel(
         ax_nd, drawn_a, t_nd_sd, ('singles', 'doubles'),
         (f'singles (n={n_sng:,})', f'doubles (n={n_dbl:,})'),
-        f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.12),
+        f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.18),
         overall_df=ov_nd_sd if draw_ov_nd else None,
         overall_label=f'overall (n={int(ov_nd_sd.n_variants.max()):,})',
         headers=False, annotate=False, tick_fs=12.5, cats=cats_mega,
@@ -679,7 +708,13 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
     )
     if ax_nd.get_legend() is not None:
         leg_nd = ax_nd.get_legend()
-        ax_nd.legend(handles=list(leg_nd.legend_handles), labels=[t.get_text() for t in leg_nd.get_texts()], ncol=3, loc='upper right', fontsize=11.5, framealpha=0.92, borderpad=0.28, columnspacing=0.75, handlelength=1.3)
+        ax_nd.legend(handles=list(leg_nd.legend_handles), labels=[t.get_text() for t in leg_nd.get_texts()], ncol=2, loc='upper left', fontsize=11.0, framealpha=0.92, borderpad=0.25, columnspacing=0.65, handlelength=1.25)
+    if np.isfinite(p_iut_nd):
+        ax_nd.text(
+            0.992, 0.96, rf'overall $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_nd)}$',
+            transform=ax_nd.transAxes, ha='right', va='top', fontsize=11.8, fontweight='semibold',
+            color='#222222', zorder=10,
+        )
 
     style.bar_panel(
         ax_b, drawn_b_plot, t_b, ('additive', 'epistatic'),
@@ -689,20 +724,27 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
     )
     ax_b.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
     if len(p_epi_ser):
-        top_y = _draw_pair_brackets(ax_b, drawn_b_plot, t_b, p_epi_ser, p_name_map={}, B_p=B, score_annotated=False)
+        top_y = _draw_pair_brackets(ax_b, drawn_b_plot, t_b, p_epi_ser, p_name_map={}, B_p=B, score_annotated=False, use_stars=True)
         for txt in ax_b.texts:
-            txt.set_fontsize(11.4)
+            txt.set_fontsize(12.5)
         if top_y > 1.28:
             ax_b.set_ylim(0.0, top_y + 0.04)
     if ax_b.get_legend() is not None:
         leg_b = ax_b.get_legend()
-        ax_b.legend(handles=list(leg_b.legend_handles), labels=[t.get_text() for t in leg_b.get_texts()], ncol=2, loc='upper left', fontsize=11.5, framealpha=0.92, borderpad=0.28, columnspacing=0.85, handlelength=1.35)
+        ax_b.legend(handles=list(leg_b.legend_handles), labels=[t.get_text() for t in leg_b.get_texts()], ncol=2, loc='upper left', fontsize=11.0, framealpha=0.92, borderpad=0.25, columnspacing=0.65, handlelength=1.25)
+    if np.isfinite(p_iut_epi):
+        ax_b.text(
+            0.992, 0.96, rf'epistatic $p_{{\mathrm{{IUT}}}}{_fmt_piut(p_iut_epi)}$',
+            transform=ax_b.transAxes, ha='right', va='top', fontsize=11.8, fontweight='semibold',
+            color='#222222', zorder=10,
+        )
 
     for ax_s in (ax_a, ax_nd, ax_b):
         ax_s.yaxis.label.set_fontsize(14.0)
         ax_s.tick_params(axis='y', labelsize=12.2)
     for txt in ax_a.texts:
-        txt.set_fontsize(12.5)
+        if 'IUT' not in txt.get_text():
+            txt.set_fontsize(12.5)
     for lbl in ax_b.get_xticklabels():
         lbl.set_rotation(45)
         lbl.set_ha('right')
@@ -730,9 +772,9 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
 
 Non-diagrammatic panels of Main Figure 1 (panels b–d; architecture schematic 1a omitted) reproduced on the canonical MegaScale split (`mega_splits`, {len(libs)} test domains, {int(ov_a_st.n_variants.max()):,} uncensored test variants) with all transfer models trained on `mega_splits` train (3 seeds each, averaged; B = {B:,} paired domain-cluster x replicate bootstrap).
 
-a. Mean per-domain Spearman's rho across stabilizing (ddG > 0, n = {n_stab:,}), destabilizing (ddG < 0, n = {n_dest:,}), and overall (horizontal bars, n = {int(ov_a_st.n_variants.max()):,}) test variants. Symbols below bars report one-sided paired bootstrap superiority of ESM-MSR over each comparator on overall rho (- = reference, * p < 0.05, ** p < 1e-2, *** p < 1e-3, **** p < 1e-4, ns p >= 0.05).
-b. Mean per-domain Rectified NDCG@96 across single mutants (n = {n_sng:,}), double mutants (n = {n_dbl:,}), and overall (horizontal bars). Symbols below bars report one-sided paired bootstrap superiority of ESM-MSR on overall Rectified NDCG@96.
-c. Mean per-domain Spearman's rho on double mutants (n = {n_dbl3:,}) comparing additive summed single-mutant predictions (hatched) versus direct epistatic double-mutant predictions (solid), with paired one-sided bootstrap p-value brackets (H1: epistatic > additive).
+a. Mean per-domain Spearman's rho across stabilizing (ddG > 0, n = {n_stab:,}), destabilizing (ddG < 0, n = {n_dest:,}), and overall (horizontal bars, n = {int(ov_a_st.n_variants.max()):,}) test variants. Symbols below bars report Holm-adjusted one-sided paired bootstrap superiority of ESM-MSR over each comparator on overall rho (- = reference, * p < 0.05, ** p < 1e-2, *** p < 1e-3, **** p < 1e-4, ns p >= 0.05); top-right reports overall p_IUT.
+b. Mean per-domain Rectified NDCG@96 across single mutants (n = {n_sng:,}), double mutants (n = {n_dbl:,}), and overall (horizontal bars). Symbols below bars report Holm-adjusted one-sided paired bootstrap superiority of ESM-MSR on overall Rectified NDCG@96; top-right reports overall p_IUT.
+c. Mean per-domain Spearman's rho on double mutants (n = {n_dbl3:,}) comparing additive summed single-mutant predictions (hatched) versus direct epistatic double-mutant predictions (solid), with Holm-adjusted paired one-sided bootstrap significance tiers (* p < 0.05, ** p < 1e-2, *** p < 1e-3, **** p < 1e-4, ns p >= 0.05; H1: epistatic > additive); top-right reports epistatic p_IUT for ESM-MSR vs all 8 comparators.
 
 Data completeness: Complete for all 9 benchmarked models (ProSST, ProteinMPNN, ESM3-small-open, ESM-MSR, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta). ESM3ΔG is omitted on MegaScale as in Main Figure 1 due to homologous overlap with its MGnify training set.
 """,
@@ -811,11 +853,12 @@ Data completeness: Complete for all 9 benchmarked models (ProSST, ProteinMPNN, E
             pt_map[m], rep_map[m] = boot_domain_seeds(arr, B=B, seed=301 + len(p_rows_a), counts=d_cnt, family=m)
         comps = [m for m in models_here if m != 'ESM-MSR']
         m_clean = len(comps)
+        sub_rows = []
         for comp in comps:
             d_arr = rep_map['ESM-MSR'] - rep_map[comp]
             p_one, nf, b_eff = _one_sided_p(d_arr)
             lo_d, hi_d = ci(d_arr)
-            p_rows_a.append(dict(
+            sub_rows.append(dict(
                 benchmark='MegaScale_mega_splits_test', subset_or_metric=f'per_domain_mean_spearman_{sub_name}',
                 resampling_unit='domain_cluster_x_seed', test_type='pairwise',
                 msr_model='ESM-MSR', comparator=comp, direction='ESM-MSR > comparator',
@@ -827,6 +870,10 @@ Data completeness: Complete for all 9 benchmarked models (ProSST, ProteinMPNN, E
                 p_one_sided_uncorrected=p_one, bonferroni_m=m_clean,
                 p_one_sided_bonferroni=min(1.0, m_clean * p_one),
             ))
+        adj_h = holm([r['p_one_sided_uncorrected'] for r in sub_rows])
+        for r, ph in zip(sub_rows, adj_h):
+            r['p_one_sided_holm'] = float(ph)
+        p_rows_a.extend(sub_rows)
     atomic_to_csv(pd.DataFrame(p_rows_a), pval_dir / '_mega_splits_fig1a_stab_destab_pvalues.csv', index=False, float_format='%.6g')
     atomic_write_text(
         pval_dir / '_mega_splits_fig1a_stab_destab_pvalues_annotation.txt',
@@ -885,11 +932,12 @@ Statistical Test & Resampling Procedure:
             pt_map[m], rep_map[m] = boot_domain_seeds(arr, B=B, seed=401 + len(p_rows_b), counts=d_cnt, family=m)
         comps = [m for m in models_here if m != 'ESM-MSR']
         m_clean = len(comps)
+        sub_rows_b = []
         for comp in comps:
             d_arr = rep_map['ESM-MSR'] - rep_map[comp]
             p_one, nf, b_eff = _one_sided_p(d_arr)
             lo_d, hi_d = ci(d_arr)
-            p_rows_b.append(dict(
+            sub_rows_b.append(dict(
                 benchmark='MegaScale_mega_splits_test_doubles', subset_or_metric=f'per_domain_mean_spearman_{sub_name}',
                 resampling_unit='domain_cluster_x_seed', test_type='pairwise',
                 msr_model='ESM-MSR', comparator=comp, direction='ESM-MSR > comparator',
@@ -901,6 +949,10 @@ Statistical Test & Resampling Procedure:
                 p_one_sided_uncorrected=p_one, bonferroni_m=m_clean,
                 p_one_sided_bonferroni=min(1.0, m_clean * p_one),
             ))
+        adj_hb = holm([r['p_one_sided_uncorrected'] for r in sub_rows_b])
+        for r, ph in zip(sub_rows_b, adj_hb):
+            r['p_one_sided_holm'] = float(ph)
+        p_rows_b.extend(sub_rows_b)
     atomic_to_csv(pd.DataFrame(p_rows_b), pval_dir / '_mega_splits_fig1b_doubles_pvalues.csv', index=False, float_format='%.6g')
     atomic_write_text(
         pval_dir / '_mega_splits_fig1b_doubles_pvalues_annotation.txt',
