@@ -585,6 +585,7 @@ def main_(args):
         ckpt_plddt_mode = parsed_config.get('plddt_mode', 'one' if parsed_config.get('default_plddt_one', False) else 'zero')
         ckpt_sequence_only = bool(parsed_config.get('sequence_only', False))
         ckpt_disable_calibration = bool(parsed_config.get('disable_calibration', False))
+        ckpt_backbone = models.resolve_backbone(parsed_config.get('backbone', models.DEFAULT_BACKBONE))
         if args.sigma != 1:
             parsed_config['wt_config']['lora_alpha'] *= args.sigma
             parsed_config['mt_config']['lora_alpha'] *= args.sigma
@@ -617,6 +618,7 @@ def main_(args):
         ckpt_plddt_mode = 'zero'
         ckpt_sequence_only = False
         ckpt_disable_calibration = False
+        ckpt_backbone = models.DEFAULT_BACKBONE
         lora_config = {'wt_config': wt_lora_config, 'mt_config': mt_lora_config, 'seed': args.seed}        
 
     if args.plddt_mode is not None:
@@ -625,17 +627,19 @@ def main_(args):
         eff_plddt_mode = 'one' if args.default_plddt_one else 'zero'
     else:
         eff_plddt_mode = ckpt_plddt_mode
-    eff_sequence_only = ckpt_sequence_only if args.sequence_only is None else bool(args.sequence_only)
+    eff_backbone = models.resolve_backbone(args.backbone if getattr(args, 'backbone', None) is not None else ckpt_backbone)
+    eff_sequence_only = (ckpt_sequence_only if args.sequence_only is None else bool(args.sequence_only)) or models.is_esmc_backbone(eff_backbone)
     eff_disable_calibration = bool(args.disable_calibration) or ckpt_disable_calibration
     model_dtype = torch.bfloat16 if args.dtype == 'bf16' else torch.float32
     eff_sigma = 0.0 if CHECKPOINT_STR == 'zeroshot' else float(args.sigma)
-    print(f"[MODEL] inference dtype = {args.dtype} ({model_dtype}), plddt_mode = {eff_plddt_mode}, sequence_only = {eff_sequence_only}, disable_calibration = {eff_disable_calibration}")
+    print(f"[MODEL] backbone = {eff_backbone}, inference dtype = {args.dtype} ({model_dtype}), plddt_mode = {eff_plddt_mode}, sequence_only = {eff_sequence_only}, disable_calibration = {eff_disable_calibration}")
     for _wmsg in inference.warn_sigma_zero_settings(
         sigma=eff_sigma,
         disable_calibration=eff_disable_calibration,
         plddt_mode=eff_plddt_mode,
         has_checkpoint=bool(args.checkpoint),
         sequence_only=eff_sequence_only,
+        backbone=eff_backbone,
     ):
         print(f"[WARNING] {_wmsg}")
     # Resource tracking (on by default, --no_resource_tracking to skip): per-dataset and per-protein wall time, CPU, RAM,
@@ -644,7 +648,7 @@ def main_(args):
         args, label='esm_msr',
         default_dir=(Path(args.pgym_out).resolve() / 'resources' if getattr(args, 'protein_gym', False) and args.pgym_out
                      else ANALYSIS / 'resources' / f'{OUT_STR}_sigma{args.sigma}'),
-        meta={'model': 'ESM-MSR', 'checkpoint': CHECKPOINT_STR, 'sigma': args.sigma, 'dtype': args.dtype,
+        meta={'model': 'ESM-MSR', 'backbone': eff_backbone, 'checkpoint': CHECKPOINT_STR, 'sigma': args.sigma, 'dtype': args.dtype,
               'precision_flag': args.precision, 'mask_strategy': str(args.mask_strategy),
               'skip_reverse': bool(args.skip_reverse),
               'plddt_mode': eff_plddt_mode,
@@ -669,6 +673,7 @@ def main_(args):
         fused_antisymmetric=fused_antisymmetric,
         epistasis_weight=args.epistasis_weight,
         disable_calibration=eff_disable_calibration,
+        backbone=eff_backbone,
     ).to(target_device)
 
     # ---------------------------------------------------------
@@ -1189,6 +1194,9 @@ if __name__ == "__main__":
                                  "Default: checkpoint hparams ('zero' when missing).")
         parser.add_argument('--default_plddt_one', action=argparse.BooleanOptionalAction, default=None,
                             help="Deprecated alias for --plddt_mode one (when True) / --plddt_mode zero (when False).")
+        parser.add_argument('--backbone', type=str, default=None, choices=list(models.BACKBONE_CHOICES),
+                            help="Pretrained ESM backbone ('esm3_sm_open_v0', 'esmc_600m', 'esmc_300m'). "
+                                 "Default: checkpoint hparams ('esm3_sm_open_v0' when missing).")
         parser.add_argument('--sequence_only', action=argparse.BooleanOptionalAction, default=None,
                             help="Opt-in sequence-only ablation: omit structure_coords, structure_tokens, and per_res_plddt. "
                                  "Default: the checkpoint's hparams (OFF when missing).")
@@ -1227,8 +1235,19 @@ if __name__ == "__main__":
             except Exception as _e:
                 print(f'Using token (login skipped: {type(_e).__name__}); HF_TOKEN exported, using cache/offline')
         else:
-            os.environ['INFRA_PROVIDER'] = "1"
-            os.chdir(Path(__file__).resolve().parent.parent)
-            print(f'Using local model which should be located at {os.path.join(os.getcwd(), "data/weights/esm3_sm_open_v1.pth")}')
+            _bb = args.backbone
+            if _bb is None and args.checkpoint:
+                _ckpt = os.path.abspath(args.checkpoint) if os.path.isfile(args.checkpoint) else str(MODEL_DIR / args.checkpoint)
+                _hp = os.path.join(os.path.dirname(_ckpt), 'hparams.yaml')
+                if os.path.isfile(_hp):
+                    _bb = inference.parse_hparams_to_lora_config(_hp).get('backbone')
+            _bb = models.resolve_backbone(_bb)
+            _rel = models.BACKBONE_WEIGHT_RELPATH[_bb]
+            if (REPO_ROOT / _rel).is_file() or not models.is_esmc_backbone(_bb):
+                os.environ['INFRA_PROVIDER'] = "1"
+                os.chdir(REPO_ROOT)
+                print(f'Using local model which should be located at {os.path.join(os.getcwd(), _rel)}')
+            else:
+                print(f'No HF token set; loading public {_bb} weights from HuggingFace cache/hub.')
 
         main_(args)

@@ -14,27 +14,56 @@ from esm.pretrained import ESM3_sm_open_v0
 from esm.utils.constants import esm3 as C
 from peft import LoraConfig, get_peft_model
 
+from esm_msr.config import (
+    BACKBONE_CHOICES,
+    BACKBONE_NUM_BLOCKS,
+    BACKBONE_WEIGHT_RELPATH,
+    DEFAULT_BACKBONE,
+    is_esmc_backbone,
+    resolve_backbone,
+)
 from esm_msr.plddt import resolve_plddt_mode, resolve_plddt_tensors
+
+
+def load_backbone_model(backbone: str = DEFAULT_BACKBONE, *, use_flash_attn: Optional[bool] = None) -> nn.Module:
+    """Load the requested pretrained ESM3 or ESMC backbone on CPU."""
+    name = resolve_backbone(backbone)
+    if name == 'esm3_sm_open_v0':
+        return ESM3_sm_open_v0()
+    from esm.pretrained import ESMC_300M_202412, ESMC_600M_202412
+    flash = bool(torch.cuda.is_available()) if use_flash_attn is None else bool(use_flash_attn)
+    if name == 'esmc_600m':
+        return ESMC_600M_202412(device='cpu', use_flash_attn=flash)
+    if name == 'esmc_300m':
+        return ESMC_300M_202412(device='cpu', use_flash_attn=flash)
+    raise ValueError(f"Unsupported backbone {backbone!r}.")
 
 if TYPE_CHECKING:  # the annotation on score_screening_batch is a string, but it should still resolve
     from esm_msr.auto_batch import AutoBatchSizer
 
 
 class ESM3PredictorBase(nn.Module):
-    """Base class for stability prediction models using ESM3."""
-    def __init__(self, esm_model: nn.Module):
+    """Base class for stability prediction models using ESM3 or ESMC."""
+    def __init__(self, esm_model: nn.Module, backbone: str = DEFAULT_BACKBONE):
         super().__init__()
-        self.model = esm_model 
+        self.model = esm_model
+        self.backbone = resolve_backbone(backbone)
+        self._is_esmc = is_esmc_backbone(self.backbone)
 
         if hasattr(esm_model, 'tokenizers') and hasattr(esm_model.tokenizers, 'sequence'):
              self.sequence_tokenizer = self.model.tokenizers.sequence
+        elif hasattr(esm_model, 'tokenizer') and esm_model.tokenizer is not None:
+             self.sequence_tokenizer = self.model.tokenizer
         else:
              raise AttributeError("Could not find sequence tokenizer in the provided ESM model.")
-        
-        try:
-             self.structure_encoder = self.model.get_structure_encoder()
-        except AttributeError:
-             raise AttributeError("Could not find structure encoder for the provided ESM model.")
+
+        if self._is_esmc:
+             self.structure_encoder = None
+        else:
+             try:
+                  self.structure_encoder = self.model.get_structure_encoder()
+             except AttributeError:
+                  raise AttributeError("Could not find structure encoder for the provided ESM model.")
 
         self.vocab = self.sequence_tokenizer.get_vocab()
         self.valid_canonical_aas = ['A', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'V', 'W', 'Y']
@@ -46,7 +75,7 @@ class ESM3PredictorBase(nn.Module):
         self.register_buffer('canonical_idx_tensor', torch.tensor(self.canonical_aa_token_ids, dtype=torch.long))
         self.plddt_mode = 'zero'
         self.default_plddt_one = False
-        self.sequence_only = False
+        self.sequence_only = bool(self._is_esmc)
 
     def _effective_plddt_mode(self) -> str:
         explicit = getattr(self, 'plddt_mode', None)
@@ -73,6 +102,8 @@ class ESM3PredictorBase(nn.Module):
 
         target_model = active_model if active_model is not None else self.model
         seq = _prepare_input(sequence_tokens, 2)
+        if getattr(self, '_is_esmc', False) or is_esmc_backbone(getattr(self, 'backbone', None)):
+            return target_model.model(sequence_tokens=seq)
         if getattr(self, 'sequence_only', False):
             # Sequence-only ablation: omit structure tokens, coords, and pLDDT; let ESM3 apply its built-in defaults.
             return target_model.model(
@@ -296,7 +327,9 @@ class MSRModel(ESM3PredictorBase):
             combined_mode: str = 'mean', per_mutation_bias: bool = True, tie_mt_scale: bool = False,
             native_cond_mt_input: bool = False, mask_native_cond_struct: bool = False,
             fused_antisymmetric: bool = False, epistasis_weight: float = 0.5,
-            disable_calibration: bool = False
+            disable_calibration: bool = False,
+            backbone: str = DEFAULT_BACKBONE,
+            base_model: Optional[nn.Module] = None,
         ):
         if (combined_mode or 'mean') != 'mean':
             raise AssertionError(f"combined_mode {combined_mode!r} was removed: the reported prediction is the mean of the two heads.")
@@ -310,16 +343,22 @@ class MSRModel(ESM3PredictorBase):
         self.fused_antisymmetric = bool(fused_antisymmetric)
         self.epistasis_weight = float(epistasis_weight)
         self.disable_calibration = bool(disable_calibration)
-        logging.info("Initializing ESM3 Base Model...")
-        base_esm3 = ESM3_sm_open_v0()
-        base_esm3.to(model_dtype)
-        super().__init__(esm_model=base_esm3)
+        resolved_backbone = resolve_backbone(backbone)
+        if base_model is None:
+            logging.info(f"Initializing Base Model ({resolved_backbone})...")
+            use_flash = bool(torch.cuda.is_available() and not (inference_mode and model_dtype == torch.float32))
+            base_esm = load_backbone_model(resolved_backbone, use_flash_attn=use_flash)
+        else:
+            logging.info(f"Using injected Base Model ({resolved_backbone})...")
+            base_esm = base_model
+        base_esm.to(model_dtype)
+        super().__init__(esm_model=base_esm, backbone=resolved_backbone)
         
         self.plddt_mode = resolve_plddt_mode(plddt_mode=plddt_mode, default_plddt_one=default_plddt_one, use_plddt=use_plddt, default='zero')
         self.quaternary_mode, self.log_likelihood, self.dtype = quaternary_mode, log_likelihood, model_dtype
         self.use_plddt = (self.plddt_mode == 'infer')
         self.default_plddt_one = (self.plddt_mode == 'one')
-        self.sequence_only = bool(sequence_only)
+        self.sequence_only = bool(sequence_only) or bool(self._is_esmc)
         self.adapter_mode, self.lora_mode = adapter_mode, lora_mode
         self.strict_loading = strict_loading
         
@@ -369,6 +408,18 @@ class MSRModel(ESM3PredictorBase):
         # 5. Log final model statistics
         self._log_trainable_parameters()
 
+    def _num_transformer_blocks(self) -> int:
+        """Number of transformer blocks in the active backbone (48 for ESM3, 36 for ESMC-600M, 30 for ESMC-300M)."""
+        cur = getattr(self, 'model', None)
+        for _ in range(3):
+            if cur is None:
+                break
+            tr = getattr(cur, 'transformer', None)
+            if tr is not None and hasattr(tr, 'blocks'):
+                return len(tr.blocks)
+            cur = getattr(cur, 'base_model', None) or getattr(cur, 'model', None)
+        return BACKBONE_NUM_BLOCKS.get(resolve_backbone(getattr(self, 'backbone', DEFAULT_BACKBONE)), 48)
+
     def _create_lora_config(self, kwargs_dict: dict) -> LoraConfig:
         """Helper to dynamically construct a LoraConfig dictionary and object."""
         lora_rank = kwargs_dict.get('lora_rank', 6)
@@ -379,7 +430,7 @@ class MSRModel(ESM3PredictorBase):
         incl_structure_encoder = kwargs_dict.get('incl_structure_encoder', False)
         incl_sequence_head = kwargs_dict.get('incl_sequence_head', False)
 
-        TOTAL_BLOCKS = 48
+        TOTAL_BLOCKS = self._num_transformer_blocks()
         targets = []
         if target_mode == "baseline": targets.append(r"(?:attn|geom_attn)\.layernorm_qkv\.1")
         elif target_mode == "qkv_outproj": targets.extend([r"(?:attn|geom_attn)\.layernorm_qkv\.1", r"(?:attn|geom_attn)\.out_proj"])
@@ -392,7 +443,9 @@ class MSRModel(ESM3PredictorBase):
         target_pattern = "|".join(targets)
         block_pattern = r"\d+" if last_n_layers <= 0 or last_n_layers >= TOTAL_BLOCKS else f"({'|'.join([str(i) for i in range(TOTAL_BLOCKS - last_n_layers, TOTAL_BLOCKS)])})"
         base_regex = f".*(?:transformer|structure_encoder)\\.(?:blocks|layers)\\.{block_pattern}\\.({target_pattern})$" if incl_structure_encoder else f"^(?!.*structure_encoder).*transformer\\.blocks\\.{block_pattern}\\.({target_pattern})$"
-        target_modules_regex = f"(?:{base_regex})|(?:.*output_heads\\.sequence_head\\.(?:0|3))$" if incl_sequence_head else base_regex
+        # Matches both ESM3's `output_heads.sequence_head.(0|3)` and ESMC's top-level `sequence_head.(0|3)`.
+        seq_head_regex = r"(?:(?:^|.*\.)(?:output_heads\.)?sequence_head\.(?:0|3))$"
+        target_modules_regex = f"(?:{base_regex})|{seq_head_regex}" if incl_sequence_head else base_regex
 
         config_dict = {
             "target_modules": target_modules_regex, 
@@ -493,7 +546,7 @@ class MSRModel(ESM3PredictorBase):
             elif "default" in name and ("lora" in name or "dora" in name): group = "Fused Adapter"
             elif "calibration" in name: group = "Calibration Heads"
             elif "layernorm" in name.lower() or "norm" in name.lower(): group = "LayerNorms"
-            else: group = "Base Model (ESM3)"
+            else: group = f"Base Model ({getattr(self, 'backbone', DEFAULT_BACKBONE)})"
 
             group_counts[group]["all"] += num_params
             

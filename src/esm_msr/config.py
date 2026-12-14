@@ -13,6 +13,42 @@ import os
 
 DEFAULT_CACHE_VERSION = 'c6'            # data.MutationStabilityDataset.CACHE_VERSION (a test pins them together)
 SUBSETS = ('single', 'double')          # what training reads. Mutant-background libraries are singles to both heads (--exclude_mutbg leaves them out)
+DEFAULT_BACKBONE = 'esm3_sm_open_v0'
+BACKBONE_CHOICES = ('esm3_sm_open_v0', 'esmc_600m', 'esmc_300m')
+BACKBONE_NUM_BLOCKS = {
+    'esm3_sm_open_v0': 48,
+    'esmc_600m': 36,
+    'esmc_300m': 30,
+}
+BACKBONE_WEIGHT_RELPATH = {
+    'esm3_sm_open_v0': 'data/weights/esm3_sm_open_v1.pth',
+    'esmc_600m': 'data/weights/esmc_600m_2024_12_v0.pth',
+    'esmc_300m': 'data/weights/esmc_300m_2024_12_v0.pth',
+}
+_BACKBONE_ALIASES = {
+    'esm3': 'esm3_sm_open_v0',
+    'esm3_sm_open_v1': 'esm3_sm_open_v0',
+    'esmc-600m': 'esmc_600m',
+    'esmc_600m_202412': 'esmc_600m',
+    'esmc-300m': 'esmc_300m',
+    'esmc_300m_202412': 'esmc_300m',
+}
+
+
+def resolve_backbone(backbone=None) -> str:
+    """Resolve a backbone identifier (or None/empty) to its canonical name in BACKBONE_CHOICES."""
+    if backbone is None or str(backbone).strip() == '':
+        return DEFAULT_BACKBONE
+    name = str(backbone).strip().lower()
+    name = _BACKBONE_ALIASES.get(name, name)
+    if name not in BACKBONE_CHOICES:
+        raise ValueError(f"Unsupported backbone {backbone!r}. Expected one of {BACKBONE_CHOICES}.")
+    return name
+
+
+def is_esmc_backbone(backbone) -> bool:
+    """True when ``backbone`` is an ESMC sequence-only backbone ('esmc_600m', 'esmc_300m')."""
+    return resolve_backbone(backbone).startswith('esmc')
 
 # What every run used. Not flags.
 ASSAY_FLOOR = 0.0                       # kcal/mol of absolute dG: the unfolded state; the teacher-forcing cut when neither --tf_cut nor --rank_censor_threshold names one
@@ -116,6 +152,9 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     data.add_argument('--num_workers', type=int, default=4)
 
     arch = parser.add_argument_group("Architecture")
+    arch.add_argument('--backbone', type=str, default=DEFAULT_BACKBONE, choices=list(BACKBONE_CHOICES),
+                      help="Pretrained ESM backbone: 'esm3_sm_open_v0' (default: ESM3-small-open 1.4B, structure+sequence), "
+                           "'esmc_600m' (ESMC-600M, sequence-only), or 'esmc_300m' (ESMC-300M, sequence-only).")
     arch.add_argument('--lora_rank_mt', type=int, default=16)
     arch.add_argument('--lora_alpha_mt', type=int, default=16)
     arch.add_argument('--lora_dropout_mt', type=float, default=0.1)
@@ -129,7 +168,7 @@ def parse_arguments(argv=None) -> argparse.Namespace:
                       choices=['expanded', 'qkv_outproj', 'baseline', 'all', 'ffn', 'ffn_outproj'],
                       help="LoRA target modules for WT adapter: expanded (QKV+FFN, default), qkv_outproj (attention only: QKV+out_proj, skipping FFN), baseline (QKV only), all (QKV+out_proj+FFN), ffn, or ffn_outproj.")
     arch.add_argument('--last_n_layers_wt', type=int, default=0,
-                      help="LoRA only in the last N of ESM3's 48 transformer blocks for the WT adapter (0, the default: every block). The sequence head's LoRA (--incl_sequence_head_wt) is separate and unchanged.")
+                      help="LoRA only in the last N transformer blocks for the WT adapter (0, the default: every block; 48 for ESM3, 36 for ESMC-600M, 30 for ESMC-300M). The sequence head's LoRA (--incl_sequence_head_wt) is separate and unchanged.")
     arch.add_argument('--last_n_layers_mt', type=int, default=0,
                       help="The same for the MT adapter.")
     arch.add_argument('--incl_sequence_head_wt', action=argparse.BooleanOptionalAction, default=True,

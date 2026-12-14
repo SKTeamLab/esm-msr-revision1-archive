@@ -35,6 +35,7 @@ def main():
     parser.add_argument("--sigma", type=float, default=1.0)
     parser.add_argument("--plddt_mode", type=str, default=None, choices=["zero", "one", "infer"])
     parser.add_argument("--disable_calibration", action="store_true")
+    parser.add_argument("--backbone", type=str, default=None, choices=["esm3_sm_open_v0", "esmc_600m", "esmc_300m"])
 
     args = parser.parse_args()
 
@@ -105,6 +106,8 @@ def main():
             cmd += ["--plddt_mode", args.plddt_mode]
         if args.disable_calibration:
             cmd += ["--disable_calibration"]
+        if args.backbone is not None:
+            cmd += ["--backbone", args.backbone]
 
         if args.checkpoint_path:
             cmd += ["--checkpoint_path", os.path.join(REPO_ROOT, args.checkpoint_path)]

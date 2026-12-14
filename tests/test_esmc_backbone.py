@@ -1,0 +1,296 @@
+"""Unit tests for native ESMC backbone support (--backbone esmc_600m / esmc_300m) across config, models, training, and inference."""
+from __future__ import annotations
+
+import re
+
+import pytest
+import torch
+import yaml
+
+from esm.models.esmc import ESMC
+from esm.tokenization.sequence_tokenizer import EsmSequenceTokenizer
+
+from esm_msr import config, inference
+from esm_msr.models import (
+    DEFAULT_BACKBONE,
+    MSRModel,
+    is_esmc_backbone,
+    resolve_backbone,
+)
+
+
+def _tiny_esmc(n_layers: int = 2, d_model: int = 64, n_heads: int = 2) -> ESMC:
+    torch.manual_seed(0)
+    return ESMC(
+        d_model=d_model,
+        n_heads=n_heads,
+        n_layers=n_layers,
+        tokenizer=EsmSequenceTokenizer(),
+        use_flash_attn=False,
+    ).eval()
+
+
+def _dual_lora_cfg(seed: int = 1, incl_seq_head: bool = True, last_n_layers: int = 0) -> dict:
+    return {
+        'wt_config': {
+            'lora_rank': 2,
+            'lora_alpha': 4,
+            'lora_dropout': 0.0,
+            'target_mode': 'expanded',
+            'last_n_layers': last_n_layers,
+            'incl_structure_encoder': False,
+            'incl_sequence_head': incl_seq_head,
+        },
+        'mt_config': {
+            'lora_rank': 4,
+            'lora_alpha': 4,
+            'lora_dropout': 0.0,
+            'target_mode': 'expanded',
+            'last_n_layers': last_n_layers,
+            'incl_structure_encoder': False,
+            'incl_sequence_head': incl_seq_head,
+        },
+        'seed': seed,
+    }
+
+
+def test_config_backbone_flag_and_resolvers(tmp_path):
+    a_def = config.parse_arguments(['--experiment_name', 't'])
+    assert a_def.backbone == DEFAULT_BACKBONE
+
+    for bb in ('esm3_sm_open_v0', 'esmc_600m', 'esmc_300m'):
+        a = config.parse_arguments(['--experiment_name', 't', '--backbone', bb])
+        assert a.backbone == bb
+
+    with pytest.raises(SystemExit):
+        config.parse_arguments(['--experiment_name', 't', '--backbone', 'unknown_model'])
+
+    assert resolve_backbone(None) == 'esm3_sm_open_v0'
+    assert resolve_backbone('esm3') == 'esm3_sm_open_v0'
+    assert resolve_backbone('esmc-600m') == 'esmc_600m'
+    assert resolve_backbone('esmc_300m_202412') == 'esmc_300m'
+    assert is_esmc_backbone('esmc_600m') is True
+    assert is_esmc_backbone('esmc_300m') is True
+    assert is_esmc_backbone('esm3_sm_open_v0') is False
+    with pytest.raises(ValueError):
+        resolve_backbone('not_a_backbone')
+
+    hp_old = tmp_path / 'old.yaml'
+    hp_old.write_text(yaml.safe_dump({
+        'lora_rank_wt': 2, 'lora_alpha_wt': 4, 'lora_dropout_wt': 0.1,
+        'lora_rank_mt': 16, 'lora_alpha_mt': 16, 'lora_dropout_mt': 0.1,
+    }))
+    assert inference.parse_hparams_to_lora_config(str(hp_old))['backbone'] == 'esm3_sm_open_v0'
+
+    hp_esmc = tmp_path / 'esmc.yaml'
+    hp_esmc.write_text(yaml.safe_dump({
+        'backbone': 'esmc_600m',
+        'lora_rank_wt': 2, 'lora_alpha_wt': 4, 'lora_dropout_wt': 0.1,
+        'lora_rank_mt': 16, 'lora_alpha_mt': 16, 'lora_dropout_mt': 0.1,
+    }))
+    assert inference.parse_hparams_to_lora_config(str(hp_esmc))['backbone'] == 'esmc_600m'
+
+
+def test_warn_sigma_zero_skips_plddt_warning_for_esmc():
+    msgs_esm3 = inference.warn_sigma_zero_settings(
+        sigma=0.0, disable_calibration=True, plddt_mode='zero', has_checkpoint=False, backbone='esm3_sm_open_v0'
+    )
+    msgs_esmc = inference.warn_sigma_zero_settings(
+        sigma=0.0, disable_calibration=True, plddt_mode='zero', has_checkpoint=False, backbone='esmc_600m'
+    )
+    assert len(msgs_esm3) == 1
+    assert msgs_esmc == []
+
+
+@pytest.mark.parametrize('backbone,n_blocks,last_n,expected', [
+    ('esm3_sm_open_v0', 48, 4, range(44, 48)),
+    ('esmc_600m', 36, 4, range(32, 36)),
+    ('esmc_300m', 30, 4, range(26, 30)),
+])
+def test_lora_regex_respects_backbone_block_count_and_seq_head(backbone, n_blocks, last_n, expected):
+    m = MSRModel.__new__(MSRModel)
+    m.backbone = backbone
+    cfg = m._create_lora_config({
+        'lora_rank': 2, 'lora_alpha': 4, 'last_n_layers': last_n,
+        'target_mode': 'expanded', 'incl_sequence_head': True,
+    })
+    rx = re.compile(cfg.target_modules)
+    for i in range(n_blocks):
+        for leaf in ('attn.layernorm_qkv.1', 'ffn.1', 'ffn.3'):
+            assert (rx.fullmatch(f'transformer.blocks.{i}.{leaf}') is not None) == (i in expected)
+    # Matches both ESMC top-level sequence_head and ESM3 output_heads.sequence_head, and rejects unrelated prefixes
+    for good in ('sequence_head.0', 'sequence_head.3', 'output_heads.sequence_head.0', 'output_heads.sequence_head.3'):
+        assert rx.fullmatch(good) is not None, good
+    assert rx.fullmatch('foo_sequence_head.0') is None
+    assert rx.fullmatch('sequence_head.1') is None
+
+
+def test_esmc_msr_model_end_to_end_forward_screening_and_checkpoint_roundtrip(tmp_path):
+    base1 = _tiny_esmc(n_layers=2)
+    base2 = _tiny_esmc(n_layers=2)
+    cfg = _dual_lora_cfg(seed=7, incl_seq_head=True)
+
+    model = MSRModel(
+        lora_config=cfg,
+        shared_scale_init=0.3,
+        shared_bias_init=0.0,
+        model_dtype=torch.float32,
+        backbone='esmc_600m',
+        base_model=base1,
+    )
+    assert model.backbone == 'esmc_600m'
+    assert model._is_esmc is True
+    assert model.structure_encoder is None
+    assert model.sequence_only is True
+    assert model._num_transformer_blocks() == 2
+
+    # Verify exact trainable LoRA + calibration parameter count:
+    # 2 layers * 3 modules * 2 (A,B) + 2 seq_head * 2 (A,B) = 16 per adapter -> 32 LoRA + 4 calib = 36
+    trainable = [n for n, p in model.named_parameters() if p.requires_grad]
+    assert len(trainable) == 36
+    assert sum('wt_adapter' in n for n in trainable) == 16
+    assert sum('mt_adapter' in n for n in trainable) == 16
+    assert sum('calibration_head_' in n for n in trainable) == 4
+
+    # Verify frozen base weights are shared between WT and MT adapters
+    def _clean(n: str) -> str:
+        return n.replace('base_model.model.', '').replace('.base_layer.', '.').replace('.original_module.', '.')
+
+    wt_base = {_clean(n): p for n, p in model.peft_wt.named_parameters() if 'lora_' not in n}
+    for n, p in model.peft_mt.named_parameters():
+        if 'lora_' not in n:
+            assert p.data.data_ptr() == wt_base[_clean(n)].data.data_ptr(), n
+
+    # Populate non-zero lora_B weights so WT and MT adapters produce distinct non-trivial predictions
+    with torch.no_grad():
+        for n, p in model.named_parameters():
+            if 'lora_B' in n:
+                p.normal_(0.0, 0.05)
+        model.calibration_head_wt.bias.fill_(0.12)
+        model.calibration_head_mt.bias.fill_(-0.07)
+
+    # Check forward_site_llr (both dedup identical rows and distinct rows, with and without dummy coords)
+    tok = model.sequence_tokenizer
+    wt_seq_str = 'ACDEFGHIKL'
+    wt_ids_t = torch.tensor(tok.encode(wt_seq_str), dtype=torch.long).unsqueeze(0)  # [1, 12]
+    read_pos = torch.tensor([1, 2, 3], dtype=torch.long)
+    wt_at = wt_ids_t[0, read_pos]
+
+    model.eval()
+    with torch.no_grad():
+        llr_none = model.forward_site_llr(wt_ids_t.expand(3, -1), read_pos, wt_at, pass_type='wt')
+        llr_dummy_struct = model.forward_site_llr(
+            wt_ids_t.expand(3, -1), read_pos, wt_at, pass_type='wt',
+            coords=torch.randn(3, 12, 3, 3), struct_tokens=torch.zeros(3, 12, dtype=torch.long),
+            plddt=torch.ones(3, 12),
+        )
+    assert llr_none.shape == (3, 20)
+    assert torch.allclose(llr_none, llr_dummy_struct, atol=0.0, rtol=0.0)
+    # Wild-type AA column reads exactly 0
+    for r, aa in enumerate(wt_seq_str[:3]):
+        aa_i = model.valid_canonical_aas.index(aa)
+        assert abs(float(llr_none[r, aa_i])) < 1e-6
+
+    # Check forward_batch, forward_cycle, and score_screening_batch (unmasked, independent, marginal)
+    v = model.vocab
+    mut_pos = torch.tensor([[1, 0], [2, 5]], dtype=torch.long)
+    wt_id = torch.tensor([[v['A'], 1], [v['C'], v['F']]], dtype=torch.long)
+    mt_id = torch.tensor([[v['G'], 1], [v['V'], v['W']]], dtype=torch.long)
+    mut_mask = torch.tensor([[True, False], [True, True]], dtype=torch.bool)
+    mt_seqs = wt_ids_t.expand(2, -1).clone()
+    mt_seqs[0, 1] = v['G']
+    mt_seqs[1, 2] = v['V']
+    mt_seqs[1, 5] = v['W']
+    batch = {
+        'wt_sequence_tokens': wt_ids_t.expand(2, -1),
+        'mt_sequence_tokens': mt_seqs,
+        'mut_pos': mut_pos,
+        'wt_id': wt_id,
+        'mt_id': mt_id,
+        'mut_mask': mut_mask,
+        'coords': None,
+        'structure_tokens': None,
+        'plddt': None,
+    }
+    with torch.no_grad():
+        fb_unmasked = model.forward_batch(batch, mask_strategy=None)
+        fb_indep = model.forward_batch(batch, mask_strategy='independent')
+        fc = model.forward_cycle(batch, mask_strategy=None)
+        sb_unmasked = model.score_screening_batch(
+            wt_sequence_tokens=wt_ids_t, mut_pos=mut_pos, wt_id=wt_id, mt_id=mt_id, mut_mask=mut_mask,
+            mask_strategy=None, batch_size=2, quiet=True,
+        )
+        sb_indep = model.score_screening_batch(
+            wt_sequence_tokens=wt_ids_t, mut_pos=mut_pos, wt_id=wt_id, mt_id=mt_id, mut_mask=mut_mask,
+            mask_strategy='independent', batch_size=2, quiet=True,
+        )
+    assert torch.allclose(fb_unmasked['combined_pred'], sb_unmasked['combined_pred'], atol=1e-5)
+    assert torch.allclose(fb_indep['combined_pred'], sb_indep['combined_pred'], atol=1e-5)
+    assert torch.isfinite(fc['wt_rev']).all() and torch.isfinite(fc['mt_fwd']).all()
+
+    # Verify strict checkpoint save/load round-trip via weights_only=True Lightning-style .ckpt
+    sd = {f'model.{k}': v.detach().cpu().clone() for k, v in model.state_dict().items()
+          if 'lora' in k.lower() or 'calibration' in k.lower()}
+    ckpt_path = tmp_path / 'esmc_test.ckpt'
+    torch.save({'state_dict': sd}, ckpt_path)
+
+    reloaded = MSRModel(
+        lora_config=cfg,
+        shared_scale_init=1.0,
+        shared_bias_init=0.0,
+        inference_mode=True,
+        strict_loading=True,
+        model_dtype=torch.float32,
+        backbone='esmc_600m',
+        base_model=base2,
+    ).eval()
+    reloaded.load_lora_weights(str(ckpt_path), load_wt_only=False)
+    with torch.no_grad():
+        sb_reloaded = reloaded.score_screening_batch(
+            wt_sequence_tokens=wt_ids_t, mut_pos=mut_pos, wt_id=wt_id, mt_id=mt_id, mut_mask=mut_mask,
+            mask_strategy=None, batch_size=2, quiet=True,
+        )
+    assert torch.allclose(sb_unmasked['wt_lora_pred'], sb_reloaded['wt_lora_pred'], atol=1e-6)
+    assert torch.allclose(sb_unmasked['mt_lora_pred'], sb_reloaded['mt_lora_pred'], atol=1e-6)
+    assert torch.allclose(sb_unmasked['combined_pred'], sb_reloaded['combined_pred'], atol=1e-6)
+
+
+def test_preprocess_structure_skips_structure_encoder_for_esmc(tmp_path):
+    # Minimal 3-residue valid backbone PDB (ALA-GLY-SER)
+    pdb_text = "\n".join([
+        "ATOM      1  N   ALA A   1       0.000   0.000   0.000  1.00 90.00           N",
+        "ATOM      2  CA  ALA A   1       1.458   0.000   0.000  1.00 90.00           C",
+        "ATOM      3  C   ALA A   1       2.009   1.420   0.000  1.00 90.00           C",
+        "ATOM      4  O   ALA A   1       1.251   2.390   0.000  1.00 90.00           O",
+        "ATOM      5  N   GLY A   2       3.326   1.540   0.000  1.00 85.00           N",
+        "ATOM      6  CA  GLY A   2       3.970   2.845   0.000  1.00 85.00           C",
+        "ATOM      7  C   GLY A   2       5.480   2.740   0.000  1.00 85.00           C",
+        "ATOM      8  O   GLY A   2       6.100   1.680   0.000  1.00 85.00           O",
+        "ATOM      9  N   SER A   3       6.060   3.930   0.000  1.00 80.00           N",
+        "ATOM     10  CA  SER A   3       7.500   4.050   0.000  1.00 80.00           C",
+        "ATOM     11  C   SER A   3       8.050   5.470   0.000  1.00 80.00           C",
+        "ATOM     12  O   SER A   3       7.300   6.440   0.000  1.00 80.00           O",
+        "TER",
+        "END",
+    ])
+    pdb_file = tmp_path / "mini.pdb"
+    pdb_file.write_text(pdb_text)
+
+    model = MSRModel(
+        lora_config=_dual_lora_cfg(),
+        shared_scale_init=0.3,
+        shared_bias_init=0.0,
+        inference_mode=True,
+        model_dtype=torch.float32,
+        backbone='esmc_600m',
+        base_model=_tiny_esmc(n_layers=1),
+    ).eval()
+
+    seq_toks, coords, plddt, struct_toks, wt_seq = inference.preprocess_structure(
+        model, str(pdb_file), 'A', torch.device('cpu'), backbone_mutation='A1V', assert_wt=True, mask_struct_only=True
+    )
+    assert wt_seq == 'VGS'
+    assert struct_toks is None
+    assert seq_toks.shape == (1, 5)  # BOS + 3 residues + EOS
+    assert coords.shape[1] == 5
+    assert plddt.shape == (1, 5)

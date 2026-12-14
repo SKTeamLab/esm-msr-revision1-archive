@@ -172,6 +172,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             plddt_mode=plddt_mode_from_hparams(hp),
             sequence_only=bool(hp.get('sequence_only', False)),
             disable_calibration=disable_cal,
+            backbone=hp.get('backbone', config.DEFAULT_BACKBONE),
             model_dtype=torch.float32,
         )
         if disable_cal:
@@ -443,9 +444,9 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             # inside backward, with the dropout draw restored), so a 40-row pair block fits a 20 GB card; the gradient is exact.
             from torch.utils.checkpoint import checkpoint
             return torch.cat([checkpoint(self.model.forward_site_llr, seqs[k:k + chunk], read_pos[k:k + chunk], wt_at[k:k + chunk], side,
-                                         b['coords'], b['structure_tokens'], b.get('plddt'), use_reentrant=False) for k in range(0, R, chunk)])
+                                         b.get('coords'), b.get('structure_tokens'), b.get('plddt'), use_reentrant=False) for k in range(0, R, chunk)])
         with torch.set_grad_enabled(grad):
-            llr = self.model.forward_site_llr(seqs, read_pos, wt_at, side, b['coords'], b['structure_tokens'], b.get('plddt'))
+            llr = self.model.forward_site_llr(seqs, read_pos, wt_at, side, b.get('coords'), b.get('structure_tokens'), b.get('plddt'))
         if not grad:
             llr = llr.detach()
             if torch.cuda.is_available():
