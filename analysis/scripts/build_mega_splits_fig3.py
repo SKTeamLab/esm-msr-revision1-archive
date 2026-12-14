@@ -5,8 +5,8 @@ strictly filtered by the four-part homology holdout rule against `mega_splits` t
 (270 parent domains).
 
 Panels:
-  a. External thermostability (8 sets filtered against mega_splits train+val, matching Main Fig. 3a):
-     Ssym, S461, K2369, S783, S2648, Q3421, S8754, M1261.
+  a. External thermostability (8 sets filtered against mega_splits train+val, using PTMUL):
+     Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL.
      All 10 models present, plus Berger (1982) p_IUT callouts where ESM-MSR beats all clean comparators.
   b. Held-out benchmarks (matching Main Fig. 3b 5-column layout):
      MegaScale test (28 test domains), MGnify avg. (held-out WTs), Rocklin avg. (held-out WTs),
@@ -14,7 +14,7 @@ Panels:
      All canonical transfer models (including Mutate Everything on MGnify & Rocklin) complete.
   c. ProteinGym 5-category Δρ versus unmasked ESM3-small-open for σ = 0 -> 0.5 -> 1.0
      (131 held-out colored dots; 86 mega_splits train+val-homologous grey x; Holm-adjusted p-values).
-  d. External Thermostability (pooled & deduplicated 8 held-out sets incl. M1261) vs. Non-Stability
+  d. External Thermostability (pooled & deduplicated 8 held-out sets incl. PTMUL) vs. Non-Stability
      ProteinGym (125 held-out assays: Expr [18], Act [35], Bind [9], Org. fit. [63])
      continuous 2-way Pareto frontier across all 9 clean models + 36 pairs
      (scale-matched on canonical `tsuboyama_mega_val`).
@@ -119,7 +119,7 @@ def _weighted_spearman(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> float:
         return np.nan
     return float(np.dot(wv, dx * dy) / np.sqrt(vx * vy))
 
-EXT8_LOW = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'm1261']
+EXT8_LOW = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'ptmul']
 NONSTAB_CATS = ('Expression', 'Activity', 'Binding', 'OrganismalFitness')
 ALL5_CATS = ('Stability', 'Expression', 'Activity', 'Binding', 'OrganismalFitness')
 CLEAN9_MODELS = [
@@ -697,7 +697,7 @@ def compute_panel_d(
     for ds in EXT8_LOW:
         fr = frames_clean[ds]
         sp = fr.spine
-        is_multi = (ds == 'm1261')
+        is_multi = (ds == 'ptmul')
         y_parts.append(sp['y'].to_numpy(float))
         cl_parts.append(sp['cluster'].astype(str).to_numpy())
         id_parts.append((sp['code'].astype(str) + ':' + sp['mut'].astype(str)).to_numpy())
@@ -1229,8 +1229,8 @@ def build_mega_splits_fig3(B: int = 1000, from_cache: bool = False) -> Path:
     for i_ds, ds in enumerate(th['sets']):
         p_v = float(th['iut'].get(ds, np.nan))
         if np.isfinite(p_v) and p_v < 0.05:
-            y_pos = 0.955 if ds == 'm1261' else (th['ymin'] + 0.032)
-            va_pos = 'top' if ds == 'm1261' else 'bottom'
+            y_pos = 0.955 if ds in ('ptmul', 'm1261') else (th['ymin'] + 0.032)
+            va_pos = 'top' if ds in ('ptmul', 'm1261') else 'bottom'
             axa.text(
                 i_ds, y_pos, rf'$p_{{\mathrm{{IUT}}}}{_fmt_piut(p_v)}$',
                 ha='center', va=va_pos, fontsize=11.8, fontweight='semibold', color='#111111',
@@ -1332,13 +1332,13 @@ def build_mega_splits_fig3(B: int = 1000, from_cache: bool = False) -> Path:
 
 Reproduction of Main Figure 3 (panels a–d) using transfer models trained on the canonical MegaScale split (`mega_splits`, 3 seeds each averaged; B = {B:,} bootstrap). Every external benchmark is strictly filtered using the canonical four-part sequence + structure homology rule (MMseqs2 E <= 1e-3, BLOSUM62 shorter-chain local identity > 0.40, Foldseek E <= 1e-3, or Foldseek TM-score > 0.70) against all 270 canonical `mega_splits` train + validation domains (239 train + 31 val).
 
-a. External thermostability (pooled Spearman's rho, 95% mutation-level x seed bootstrap CIs) across the 8 sets matching Main Figure 3a (with M1261 replacing PTMUL) after removing proteins homologous to `mega_splits` train+val: {ext8_str}. All 10 models are present; red rings mark documented external training overlap of GeoDDG-3D and ESM3ΔG; compact boxes show one-sided Berger (1982) intersection-union p_IUT (< 0.05) where ESM-MSR simultaneously beats all clean comparators.
+a. External thermostability (pooled Spearman's rho, 95% mutation-level x seed bootstrap CIs) across the 8 sets (using PTMUL) after removing proteins homologous to `mega_splits` train+val: {ext8_str}. All 10 models are present; red rings mark documented external training overlap of GeoDDG-3D and ESM3ΔG; compact boxes show one-sided Berger (1982) intersection-union p_IUT (< 0.05) where ESM-MSR simultaneously beats all clean comparators.
 b. Held-out benchmarks (per-domain / per-WT / per-assay mean Spearman's rho, 95% unit x seed bootstrap CIs) matching Main Figure 3b's 5-column layout: canonical MegaScale test ({pb['n_ms']} test domains), MGnify ({pb['n_mg']:,} of 6,066 scorable WTs retained), Rocklin de novo ({pb['n_rk']:,} scorable WTs retained), ProteinGym ({pb['n_pg']} of 217 assays retained: Stability 6/66, Expression 18/18, Activity 35/43, Binding 9/13, OrganismalFitness 63/77), and Domainome ({pb['n_dom']} of 522 domains retained). All canonical transfer models (including Mutate Everything across MGnify [91/91 Stage 2 shards] and Rocklin [Stage 1 singles + Stage 2 multi]) are complete.
 c. ProteinGym per-category delta-rho versus unmasked ESM3-small-open for canonical ESM-MSR across sigma = 0, 0.5, and 1.0 (WT-view). Colored points/boxes show the {pb['n_pg']} held-out assays; grey x marks show the {217 - pb['n_pg']} assays homologous to `mega_splits` train+val (excluded from boxes, medians, UniProt-grouped means, and Holm-Bonferroni adjusted two-sided bootstrap p-value stars).
-d. External thermostability (pooled & deduplicated 8 held-out sets including M1261, n = {pd_data['n_ext_muts']:,} unique variants across {pd_data['n_ext_cl']} protein clusters) versus Non-Stability ProteinGym ({pd_data['n_ns_dms']} held-out assays: Expression [{cc['Expression']}], Activity [{cc['Activity']}], Binding [{cc['Binding']}], Organismal fitness [{cc['OrganismalFitness']}]) continuous 2-way Pareto frontier across all 9 clean models (including ESM-MSR sigma = 0.5 and Dual-view multi-mutant ProteinGym) and C(9,2) = 36 pairwise ensembles (out-of-sample mean/SD matched on canonical `mega_splits` validation).
+d. External thermostability (pooled & deduplicated 8 held-out sets including PTMUL, n = {pd_data['n_ext_muts']:,} unique variants across {pd_data['n_ext_cl']} protein clusters) versus Non-Stability ProteinGym ({pd_data['n_ns_dms']} held-out assays: Expression [{cc['Expression']}], Activity [{cc['Activity']}], Binding [{cc['Binding']}], Organismal fitness [{cc['OrganismalFitness']}]) continuous 2-way Pareto frontier across all 9 clean models (including ESM-MSR sigma = 0.5 and Dual-view multi-mutant ProteinGym) and C(9,2) = 36 pairwise ensembles (out-of-sample mean/SD matched on canonical `mega_splits` validation).
 
 Completeness Notes (Canonical MegaScale Split):
-  1. Canonical-split ESM-MSR (sigma = 1.0 and 0.5, Dual-view on multi-mutants), Mutate Everything, ThermoMPNN(-D), and SPURS(-multi) are complete across EXT8 (including M1261), MegaScale test, MGnify, Rocklin de novo, Domainome, and ProteinGym.
+  1. Canonical-split ESM-MSR (sigma = 1.0 and 0.5, Dual-view on multi-mutants), Mutate Everything, ThermoMPNN(-D), and SPURS(-multi) are complete across EXT8 (including PTMUL), MegaScale test, MGnify, Rocklin de novo, Domainome, and ProteinGym.
   2. Mutate Everything uses Stage 1 (singles) + Stage 2 (multi) on EXT8, MegaScale test, Rocklin de novo, and ProteinGym (lacking the same 2 >2,000-aa assays BRCA2 and POLG as HR), and Stage 2 (all 91/91 shards, 3 seeds) on MGnify.
   3. On ProteinGym, canonical ESM-MSR sigma = 0.5 covers 128/131 held-out WT assays (missing 3 >2,000-aa assays BRCA2, POLG, SCN5A) and 16/16 held-out multi-mutant assays. Panel c shows sigma in {{0, 0.5, 1.0}} (intermediate ticks 0.25 and 0.75 were not evaluated on the canonical split).
 """,
