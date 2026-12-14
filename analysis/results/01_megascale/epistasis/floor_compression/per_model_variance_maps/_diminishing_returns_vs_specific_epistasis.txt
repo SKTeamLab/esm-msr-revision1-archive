@@ -1,0 +1,24 @@
+Supplementary Figure — Global Diminishing-Returns vs. Specific Pairwise Epistasis (ESM-MSR)
+===========================================================================================================
+
+Evaluated identically for ESM-MSR (3-seed mean unlinked dual-view minus WT-view additive) across all 43 complete double-mutant site-pair blocks
+(n = 12,455 doubles across 13 held-out domains) in the Homology-Restricted MegaScale test set,
+using identical per-row color scales (±2.2 kcal/mol in a; ±1.0 kcal/mol in b) and an identical Panel c
+scale-normalized epistasis error colorbar (NRMSE = RMSE(δΔΔG) / SD(δΔΔG) on [0.7, 2.5], viridis_r,
+lower = better) for direct side-by-side comparison across transfer-learned models.
+
+  - a. Diminishing-returns-dominated test pair (2KVS F2–Y63, n = 341; 69.2% global
+       variance, 7.6% specific variance; ±2.2 kcal/mol shared scale). Rows sorted by
+       ΔΔG_A and columns by ΔΔG_B: (1) measured raw δΔΔG, (2) 1D global diminishing-returns curve f(ΔG_add),
+       (3) measured double-centered specific residual R_ab, and (4) ESM-MSR double-centered specific
+       residual (Spearman's ρ_cell = -0.25; block raw RMSE = 0.84 kcal/mol,
+       NRMSE = 0.98).
+  - b. Specific-interaction-dominated test pair (2KRU D42–K46, wild-type salt bridge, n = 353;
+       1.0% global variance, 37.3% specific variance; ±1.0 kcal/mol
+       shared scale). Panels as in (a); ESM-MSR achieves Spearman's ρ_cell = +0.53
+       (block raw RMSE = 0.35 kcal/mol, NRMSE = 1.06).
+  - c. 2D global vs. specific variance decomposition across all 43 complete test site-pair blocks
+       colored by ESM-MSR per-block scale-normalized epistasis error NRMSE = RMSE(δΔΔG) / SD(δΔΔG)
+       (median NRMSE = 1.05; mean raw RMSE = 0.70 kcal/mol;
+       Spearman's ρ(% specific, NRMSE) = -0.07; Spearman's ρ(% global, NRMSE) = -0.05;
+       Spearman's ρ(% specific, raw RMSE) = -0.48; Spearman's ρ(% global, raw RMSE) = +0.46).
