@@ -1,6 +1,6 @@
 Statistical Annotation: _epi_mcc_pvalues.csv
 ============================================
-Figure / Panel: Supplementary Figure (_epi_mcc), Panel a (raw epistasis sign classification, threshold = 0 on both measured dddG and predicted dddG) and Panel b (saturation-corrected epistasis sign classification, threshold = 0 on both measured residual r = dddG - E[dddG | dG_add] and predicted residual r' = dddG' - E[dddG' | dG_add']).
+Figure / Panel: Supplementary Figure (_epi_mcc), Panel a (raw epistasis sign classification, threshold = 0 on both measured δΔΔG and predicted δΔΔG) and Panel b (saturation-corrected epistasis sign classification, threshold = 0 on both measured residual r = δΔΔG - E[δΔΔG | ΔG_add] and predicted residual r' = δΔΔG' - E[δΔΔG' | ΔG_add']).
 
 Metric Tested:
   Pooled Matthews Correlation Coefficient (MCC) across all 12,455 usable Homology-Restricted MegaScale test doubles with both constituent singles measured (13 test domains; 3-seed average for retrained transfer models). ProSST epistasis uses Dual-view direct minus sum of Dual-view singles (cancelling unmasked single-site self-bias).
