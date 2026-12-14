@@ -98,11 +98,9 @@ no rank loss & lambda\_rank\_wt/mt 0.5 $\to$ 0 & $-$0.005 & $-$0.012 & $-$0.045 
 no reg. loss (rank only) & lambda\_reg\_wt/mt 15 $\to$ 0 (rank loss only) & +0.001 & $-$0.009 & $-$0.123 & +0.019 & $-$0.003 & $-$0.012 & +0.001 & -- \\
 rank censor 0 & rank\_censor\_threshold -1 $\to$ 0 & $-$0.001 & $-$0.005 & $-$0.051 & +0.006 & $-$0.001 & +0.007 & \textbf{+0.001} & -- \\
 no range-tagged cells & Tobit regression without the assay's range-tagged ($<$-1 / $>$5) cells & $-$0.002 & $-$0.005 & $-$0.031 & +0.014 & $-$0.001 & $-$0.006 & +0.003 & -- \\
-MSE (no range-tagged) & Tobit NLL $\to$ plain MSE on ddG, range-tagged cells excluded & \textbf{$-$0.004} & $-$0.006 & $-$0.026 & +0.007 & 0.000 & $-$0.006 & $-$0.001 & -- \\
 sigmoid head + MSE & Tobit NLL $\to$ sigmoid range head + MSE & $-$0.003 & $-$0.002 & $-$0.052 & +0.009 & $-$0.001 & +0.001 & +0.001 & -- \\
 measured TF labels & tf\_label posterior $\to$ measured (Tobit NLL retained) & $-$0.001 & 0.000 & $-$0.048 & +0.007 & $-$0.001 & $-$0.001 & +0.003 & -- \\
 no teacher forcing & tf\_mix 1.0 $\to$ 0.0 (no teacher-forced doubles) & $-$0.003 & $-$0.004 & $-$0.055 & +0.005 & $-$0.001 & $-$0.002 & \textbf{+0.001} & -- \\
-naive (MSE, measured TF) & plain MSE + measured teacher-forcing labels + range-tagged excluded + rank censor -1 & $-$0.002 & $-$0.004 & $-$0.044 & +0.019 & +0.001 & $-$0.007 & 0.000 & -- \\
 deep floor (-1, 1) & Tobit floor mu\_f/sigma\_f -0.14/0.5 $\to$ -1.0/1.0 (also the posterior teacher-forcing label); sigma\_y unchanged & $-$0.002 & $-$0.005 & $-$0.027 & +0.007 & +0.001 & +0.004 & +0.001 & -- \\
 flat floor (0, 0.5) & Tobit floor mu\_f/sigma\_f -0.14/0.5 $\to$ 0.0/0.5 (also the posterior teacher-forcing label); sigma\_y unchanged & 0.000 & $-$0.002 & $-$0.005 & +0.005 & +0.001 & +0.005 & 0.000 & -- \\
 \midrule
@@ -125,7 +123,6 @@ pLDDT = 1.0 & default\_plddt\_one=True (per\_res\_plddt = 1.0) & +0.002 & +0.009
 AF2 pLDDT (infer) & plddt\_mode=infer (predicted AF2 per-residue pLDDT) & +0.001 & $-$0.002 & $-$0.041 & +0.013 & \textbf{$-$0.013} & \textbf{$-$0.033} & $-$0.005 & -- \\
 \midrule
 \multicolumn{10}{l}{\textit{Combined}} \\
-combined ablations & no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head & $-$0.002 & $-$0.009 & $-$0.064 & $-$0.005 & $-$0.005 & +0.002 & \textbf{+0.004} & -- \\
 \midrule
 \multicolumn{10}{l}{\textit{Cross-masking (evaluation only)}} \\
 ESM-MSR, tested masked & ESM-MSR checkpoint evaluated with independent masking & \textbf{$-$0.025} & \textbf{$-$0.073} & $-$0.048 & +0.019 & $-$0.006 & $-$0.017 & \textbf{+0.012} & -- \\
@@ -155,11 +152,9 @@ no rank loss & lambda\_rank\_wt/mt 0.5 $\to$ 0 & $-$0.002 & $-$0.003 & $-$0.001 
 no reg. loss (rank only) & lambda\_reg\_wt/mt 15 $\to$ 0 (rank loss only) & $-$0.002 & 0.000 & $-$0.002 & $-$0.003 & $-$0.016 & +0.001 & $-$0.002 \\
 rank censor 0 & rank\_censor\_threshold -1 $\to$ 0 & \textbf{+0.003} & \textbf{+0.002} & +0.004 & $-$0.001 & $-$0.001 & \textbf{+0.001} & +0.001 \\
 no range-tagged cells & Tobit regression without the assay's range-tagged ($<$-1 / $>$5) cells & $-$0.002 & 0.000 & $-$0.003 & $-$0.001 & $-$0.012 & +0.003 & 0.000 \\
-MSE (no range-tagged) & Tobit NLL $\to$ plain MSE on ddG, range-tagged cells excluded & \textbf{$-$0.004} & \textbf{$-$0.003} & $-$0.005 & 0.000 & \textbf{$-$0.014} & $-$0.001 & $-$0.002 \\
 sigmoid head + MSE & Tobit NLL $\to$ sigmoid range head + MSE & $-$0.003 & $-$0.002 & $-$0.006 & $-$0.001 & $-$0.007 & +0.001 & $-$0.002 \\
 measured TF labels & tf\_label posterior $\to$ measured (Tobit NLL retained) & $-$0.001 & $-$0.001 & $-$0.002 & $-$0.001 & $-$0.005 & +0.003 & $-$0.001 \\
 no teacher forcing & tf\_mix 1.0 $\to$ 0.0 (no teacher-forced doubles) & 0.000 & 0.000 & +0.001 & $-$0.001 & $-$0.009 & \textbf{+0.001} & 0.000$^\ddagger$ \\
-naive (MSE, measured TF) & plain MSE + measured teacher-forcing labels + range-tagged excluded + rank censor -1 & $-$0.004 & $-$0.003 & $-$0.006 & +0.001 & \textbf{$-$0.018} & 0.000 & $-$0.001 \\
 deep floor (-1, 1) & Tobit floor mu\_f/sigma\_f -0.14/0.5 $\to$ -1.0/1.0 (also the posterior teacher-forcing label); sigma\_y unchanged & $-$0.002 & $-$0.001 & $-$0.004 & +0.001 & +0.002 & +0.001 & $-$0.001 \\
 flat floor (0, 0.5) & Tobit floor mu\_f/sigma\_f -0.14/0.5 $\to$ 0.0/0.5 (also the posterior teacher-forcing label); sigma\_y unchanged & 0.000 & 0.000 & $-$0.001 & +0.001 & +0.002 & 0.000 & 0.000 \\
 \midrule
@@ -180,7 +175,6 @@ pLDDT = 1.0 & default\_plddt\_one=True (per\_res\_plddt = 1.0) & +0.004 & +0.004
 AF2 pLDDT (infer) & plddt\_mode=infer (predicted AF2 per-residue pLDDT) & $-$0.001 & 0.000 & $-$0.001 & \textbf{$-$0.013} & \textbf{$-$0.045} & $-$0.005 & $-$0.002 \\
 \midrule
 \multicolumn{9}{l}{\textit{Combined}} \\
-combined ablations & no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head & $-$0.001 & $-$0.001 & $-$0.004 & $-$0.005 & $-$0.010 & \textbf{+0.004} & \textbf{+0.002} \\
 \midrule
 \multicolumn{9}{l}{\textit{Cross-masking (evaluation only)}} \\
 ESM-MSR, tested masked & ESM-MSR checkpoint evaluated with independent masking & \textbf{$-$0.010} & \textbf{$-$0.009} & $-$0.028 & $-$0.006 & \textbf{$-$0.023} & \textbf{+0.012} & \textbf{$-$0.005} \\

@@ -7,11 +7,9 @@
 | FINAL_p0_noreg | No regression loss (rank only) | 45 | 0 | 0 |
 | FINAL_p0_rcthr0 | Rank censor threshold 0 | 45 | 4 | 0 |
 | FINAL_p0_norange | Exclude range-tagged cells | 45 | 0 | 0 |
-| FINAL_p0_mse | Plain MSE (no Tobit NLL) | 45 | 1 | 8 |
 | FINAL_p0_sigmoid_mse | Sigmoid range head + MSE | 45 | 0 | 5 |
 | FINAL_p0_noposttf | Measured TF labels | 45 | 0 | 0 |
 | FINAL_p0_notf | No teacher forcing | 45 | 2 | 1 |
-| FINAL_p0_naive | Naive (MSE, measured TF) | 45 | 0 | 5 |
 | FINAL_p0_deepfloor | Deep floor (−1, 1) | 45 | 0 | 0 |
 | FINAL_p0_floor0 | Flat floor (0, 0.5) | 45 | 1 | 0 |
 | FINAL_p0_noseqhwm | No sequence head | 45 | 2 | 2 |
@@ -28,6 +26,5 @@
 | FINAL_p0_seqonly | Sequence only (no structure) | 45 | 0 | 32 |
 | FINAL_p0_plddt1 | pLDDT = 1.0 | 45 | 1 | 2 |
 | FINAL_p0_plddt_infer | Predicted AF2 pLDDT | 45 | 0 | 8 |
-| FINAL_p0_bestabl | Combined ablations | 45 | 3 | 1 |
 | FINAL_p0_halfdata | Half training domains (50%) | 0 | 0 | 0 |
 | FINAL_p0_mega | Full MegaScale split | 33 | 3 | 1 |

@@ -476,13 +476,12 @@ def _is_internal_model(name: str) -> bool:
 EXT_MAIN_SINGLES_7 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754']
 
 # Arms trained directly on observed ddG without an observation link must remain unlinked.
-UNLINKED_ABLATION_ARMS = {'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_unlinked'}
+UNLINKED_ABLATION_ARMS = {'FINAL_p0_naive_norank', 'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_unlinked'}
 
 # Arm-specific Tobit floor parameters (mu_f, sigma_f) for floor-ablation arms.
 ARM_TOBIT_FLOORS: dict[str, tuple[float, float]] = {
     'FINAL_p0_deepfloor': (-1.0, 1.0),
     'FINAL_p0_floor0': (0.0, 0.5),
-    'FINAL_p0_bestabl': (0.0, 0.5),
     'FINAL_p0_tobit05': (0.5, 1.0),
 }
 
@@ -601,11 +600,11 @@ def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float, 
     fams = [
         'FINAL_p0', 'FINAL_p0_independent', 'FINAL_p1', 'FINAL_p1_unmasked', 'FINAL_p1_marg',
         'FINAL_p0_pw0', 'FINAL_p0_norank', 'FINAL_p0_noreg', 'FINAL_p0_rcthr0',
-        'FINAL_p0_norange', 'FINAL_p0_mse', 'FINAL_p0_sigmoid_mse', 'FINAL_p0_noposttf', 'FINAL_p0_notf', 'FINAL_p0_naive',
+        'FINAL_p0_norange', 'FINAL_p0_sigmoid_mse', 'FINAL_p0_noposttf', 'FINAL_p0_notf',
         'FINAL_p0_deepfloor', 'FINAL_p0_floor0',
         'FINAL_p0_noseqhwm', 'FINAL_p0_nocal', 'FINAL_p0_wtr16', 'FINAL_p0_r2a4', 'FINAL_p0_r1a2', 'FINAL_p0_shared',
         'FINAL_p0_last4', 'FINAL_p0_qkv_outproj', 'FINAL_p0_mlp_probe', 'FINAL_p0_frozen_nn', 'FINAL_p0_frozen_antisym',
-        'FINAL_p0_seqonly', 'FINAL_p0_plddt1', 'FINAL_p0_plddt_infer', 'FINAL_p0_bestabl', 'FINAL_p0_halfdata', 'FINAL_p0_mega',
+        'FINAL_p0_seqonly', 'FINAL_p0_plddt1', 'FINAL_p0_plddt_infer', 'FINAL_p0_halfdata', 'FINAL_p0_mega',
     ]
     tasks = []
     for run, src_name, colkey in (('all', 'mgnify', 'mgnify'), ('rdenovo', 'rocklin_denovo', 'rocklin')):
@@ -1165,11 +1164,9 @@ def build_table_s1_ablations() -> list[Path]:
         ('FINAL_p0_noreg', 'No reg. loss / rank only', 'cl_primary'),
         ('FINAL_p0_rcthr0', r'Rank censor $\tau=0$', 'cl_primary'),
         ('FINAL_p0_norange', 'No range cells', 'cl_primary'),
-        ('FINAL_p0_mse', 'MSE, no range', 'cl_primary'),
         ('FINAL_p0_sigmoid_mse', 'Sigmoid range head + MSE', 'cl_primary'),
         ('FINAL_p0_noposttf', 'Measured TF labels', 'cl_primary'),
         ('FINAL_p0_notf', 'No teacher forcing', 'cl_primary'),
-        ('FINAL_p0_naive', 'Naive', 'cl_primary'),
         ('FINAL_p0_deepfloor', r'Tobit floor ($-1, 1$)', 'cl_primary'),
         ('FINAL_p0_floor0', r'Tobit floor ($0, 0.5$)', 'cl_primary'),
         ('FINAL_p0_noseqhwm', 'No seq. head', 'cl_primary'),
@@ -1186,7 +1183,6 @@ def build_table_s1_ablations() -> list[Path]:
         ('FINAL_p0_seqonly', 'Sequence only', 'cl_primary'),
         ('FINAL_p0_plddt1', r'pLDDT $= 1.0$', 'cl_primary'),
         ('FINAL_p0_plddt_infer', 'Predicted AF2 pLDDT', 'cl_primary'),
-        ('FINAL_p0_bestabl', 'Combined ablations', 'cl_primary'),
         ('FINAL_p0_halfdata', r'Half training domains (50\%)', 'cl_primary'),
         ('FINAL_p0_mega', r'Full MegaScale$^\dagger$', 'cl_mega'),
     ])
@@ -1352,9 +1348,9 @@ def build_table_s1_ablations() -> list[Path]:
             r"Top rows prefixed with ESM-MSR use the exact same weights as the deployed reference (\textbf{ESM-MSR (Dual-view multis, WT singles)}), "
             r"followed by zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and retrained ablations on the Homology-Restricted MegaScale split. "
             r"Tobit-trained arms apply the Clark observation link using each arm's trained floor parameters "
-            r"(default $\mu_f=-0.14, \sigma_f=0.50$; $(-1.0, 1.0)$ for Tobit floor $(-1, 1)$; $(0.0, 0.5)$ for Tobit floor $(0, 0.5)$ and Combined ablations), "
+            r"(default $\mu_f=-0.14, \sigma_f=0.50$; $(-1.0, 1.0)$ for Tobit floor $(-1, 1)$; $(0.0, 0.5)$ for Tobit floor $(0, 0.5)$), "
             r"Sigmoid range head + MSE applies its learned sigmoid observation link, "
-            r"and non-linked arms (MSE, no range; Naive; and ESM-MSR [unlinked]) remain unlinked. "
+            r"and ESM-MSR (unlinked) remains unlinked. "
             r"ESM-MSR (unlinked) reports all statistics without the observation link (per-domain MegaScale $\rho$ is identical to the reference up to monotonicity, "
             r"whereas epistasis metrics and pooled cross-scaffold MGnify/Rocklin $\rho$ differ markedly). "
             r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked, Tobit-linked); "

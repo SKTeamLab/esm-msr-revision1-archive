@@ -8,11 +8,9 @@
 | no reg. loss (rank only) | lambda_reg_wt/mt 15 -> 0 (rank loss only) | 1,2,3 | −0.002 | 0.000 | −0.002 | −0.003 | −0.016 | +0.001 | −0.002 |
 | rank censor 0 | rank_censor_threshold -1 -> 0 | 1,2,3 | **+0.003** | **+0.002** | +0.004 | −0.001 | −0.001 | **+0.001** | +0.001 |
 | no range-tagged cells | Tobit regression without the assay's range-tagged (<-1 / >5) cells | 1,2,3 | −0.002 | 0.000 | −0.003 | −0.001 | −0.012 | +0.003 | 0.000 |
-| MSE (no range-tagged) | Tobit NLL -> plain MSE on ddG, range-tagged cells excluded | 1,2,3 | **−0.004** | **−0.003** | −0.005 | 0.000 | **−0.014** | −0.001 | −0.002 |
 | sigmoid head + MSE | Tobit NLL -> sigmoid range head + MSE | 1,2,3 | −0.003 | −0.002 | −0.006 | −0.001 | −0.007 | +0.001 | −0.002 |
 | measured TF labels | tf_label posterior -> measured (Tobit NLL retained) | 1,2,3 | −0.001 | −0.001 | −0.002 | −0.001 | −0.005 | +0.003 | −0.001 |
 | no teacher forcing | tf_mix 1.0 -> 0.0 (no teacher-forced doubles) | 1,2,3 | 0.000 | 0.000 | +0.001 | −0.001 | −0.009 | **+0.001** | 0.000‡ |
-| naive (MSE, measured TF) | plain MSE + measured teacher-forcing labels + range-tagged excluded + rank censor -1 | 1,2,3 | −0.004 | −0.003 | −0.006 | +0.001 | **−0.018** | 0.000 | −0.001 |
 | deep floor (-1, 1) | Tobit floor mu_f/sigma_f -0.14/0.5 -> -1.0/1.0 (also the posterior teacher-forcing label); sigma_y unchanged | 1,2,3 | −0.002 | −0.001 | −0.004 | +0.001 | +0.002 | +0.001 | −0.001 |
 | flat floor (0, 0.5) | Tobit floor mu_f/sigma_f -0.14/0.5 -> 0.0/0.5 (also the posterior teacher-forcing label); sigma_y unchanged | 1,2,3 | 0.000 | 0.000 | −0.001 | +0.001 | +0.002 | 0.000 | 0.000 |
 | *Architecture* | | | | | | | | | |
@@ -30,7 +28,6 @@
 | pLDDT = 1.0 | default_plddt_one=True (per_res_plddt = 1.0) | 1,2,3 | +0.004 | +0.004 | +0.006 | +0.003 | −0.020 | +0.002 | **−0.004** |
 | AF2 pLDDT (infer) | plddt_mode=infer (predicted AF2 per-residue pLDDT) | 1,2,3 | −0.001 | 0.000 | −0.001 | **−0.013** | **−0.045** | −0.005 | −0.002 |
 | *Combined* | | | | | | | | | |
-| combined ablations | no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head | 1,2,3 | −0.001 | −0.001 | −0.004 | −0.005 | −0.010 | **+0.004** | **+0.002** |
 | *Cross-masking (evaluation only)* | | | | | | | | | |
 | ESM-MSR, tested masked | ESM-MSR checkpoint evaluated with independent masking | 1,2,3 | **−0.010** | **−0.009** | −0.028 | −0.006 | **−0.023** | **+0.012** | **−0.005** |
 | Indep. mask., tested unmasked | Independent-masking checkpoint evaluated unmasked | 1,2,3 | −0.005 | **−0.008** | −0.003 | **−0.013** | −0.013 | **−0.018** | **−0.004** |

@@ -54,13 +54,13 @@ B_BOOT = 1000
 B_EPI_HIER = 1000
 
 # Arms trained directly on observed ddG (no Tobit observation model) must NEVER be Tobit-linked.
-UNLINKED_ABLATION_ARMS = {'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_unlinked'}
+UNLINKED_ABLATION_ARMS = {'FINAL_p0_naive_norank', 'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_unlinked'}
 
 # Arm-specific Tobit floor parameters (mu_f, sigma_f) for floor-ablation arms.
 ARM_TOBIT_FLOORS: dict[str, tuple[float, float]] = {
     'FINAL_p0_deepfloor': (-1.0, 1.0),
     'FINAL_p0_floor0': (0.0, 0.5),
-    'FINAL_p0_bestabl': (0.0, 0.5),
+    'FINAL_p0_tobit05': (0.5, 1.0),
 }
 
 

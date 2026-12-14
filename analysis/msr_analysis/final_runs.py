@@ -31,11 +31,10 @@ FAMILIES = {
     'FINAL_p0_noreg':    dict(short='no reg. loss (rank only)', group='loss', change='lambda_reg_wt/mt 15 -> 0 (rank loss only)'),
     'FINAL_p0_rcthr0':   dict(short='rank censor 0', group='loss', change='rank_censor_threshold -1 -> 0'),
     'FINAL_p0_norange':  dict(short='no range-tagged cells', group='loss', change="Tobit regression without the assay's range-tagged (<-1 / >5) cells (--reg_exclude_range)"),
-    'FINAL_p0_mse':      dict(short='MSE (no range-tagged)', group='loss', change='Tobit NLL -> plain MSE on ddG, range-tagged cells excluded (--reg_nll none)'),
+    'FINAL_p0_naive_norank': dict(short='naive MSE (no rank)', group='loss', change='plain MSE + measured teacher-forcing labels + range-tagged excluded + no ListMLE rank loss (--reg_nll none --tf_label measured --reg_exclude_range --lambda_rank_wt 0 --lambda_rank_mt 0)'),
     'FINAL_p0_sigmoid_mse': dict(short='sigmoid head + MSE', group='loss', change='Tobit NLL -> sigmoid range head + MSE (--reg_nll none --sigmoid_head)'),
     'FINAL_p0_noposttf': dict(short='measured TF labels', group='loss', change='tf_label posterior -> measured (Tobit NLL retained)'),
     'FINAL_p0_notf':     dict(short='no teacher forcing', group='loss', change='tf_mix 1.0 -> 0.0 (no teacher-forced doubles)'),
-    'FINAL_p0_naive':    dict(short='naive (MSE, measured TF)', group='loss', change='plain MSE + measured teacher-forcing labels + range-tagged excluded + rank censor -1'),
     'FINAL_p0_deepfloor': dict(short='deep floor (-1, 1)', group='loss', change='Tobit floor mu_f/sigma_f -0.14/0.5 -> -1.0/1.0 (also the posterior teacher-forcing label); sigma_y unchanged'),
     'FINAL_p0_floor0':  dict(short='flat floor (0, 0.5)', group='loss', change='Tobit floor mu_f/sigma_f -0.14/0.5 -> 0.0/0.5 (also the posterior teacher-forcing label); sigma_y unchanged'),
     'FINAL_p0_noseqhwm': dict(short='no seq. head', group='architecture', change='incl_sequence_head_wt/mt True -> False'),
@@ -52,11 +51,19 @@ FAMILIES = {
     'FINAL_p0_seqonly':  dict(short='sequence only', group='input', change='sequence_only=True (structure coordinates/tokens omitted)'),
     'FINAL_p0_plddt1':   dict(short='pLDDT = 1.0', group='input', change='default_plddt_one=True (per_res_plddt = 1.0)'),
     'FINAL_p0_plddt_infer': dict(short='AF2 pLDDT (infer)', group='input', change='plddt_mode=infer (predicted AF2 per-residue pLDDT)'),
-    'FINAL_p0_bestabl':  dict(short='combined ablations', group='combined', change='no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head'),
     'FINAL_p0_halfdata': dict(short='half training domains (50%)', group='data', change='train_domain_frac 1.0 -> 0.5 (50% of Homology-Restricted training domains)'),
     'FINAL_p0_mega':     dict(short='full MegaScale', group='data', change='train split splits_oct06_capped -> mega_splits (evaluated on its own test split)'),
     'FINAL_p0@independent': dict(short='ESM-MSR, tested masked', group='cross-mask', change='ESM-MSR checkpoint evaluated with independent masking'),
     'FINAL_p1@unmasked':    dict(short='Indep. mask., tested unmasked', group='cross-mask', change='Independent-masking checkpoint evaluated unmasked'),
+}
+# Demoted / archived families physically moved out of final_* into archived_ablations/
+# (excluded from all active ablation tables and figures).
+ARCHIVED_FAMILIES = {
+    'FINAL_p0_mse':           dict(short='MSE (no range-tagged) [archived]', group='archived', change='Superseded: plain MSE still keeping ListMLE + posterior TF; replaced by FINAL_p0_naive_norank'),
+    'FINAL_p0_naive':         dict(short='naive (MSE, measured TF) [archived]', group='archived', change='Superseded: plain MSE + measured TF still keeping ListMLE; replaced by FINAL_p0_naive_norank'),
+    'FINAL_p0_bestabl':       dict(short='combined ablations [archived]', group='archived', change='Ad-hoc combined-ablations bundle; excluded from tables and figures'),
+    'FINAL_p0_res_mt':        dict(short='residual MT LoRA (1 seed) [archived]', group='archived', change='Exploratory 1-seed residual MT LoRA on frozen WT LoRA'),
+    'FINAL_p0_mlp_probe_reg': dict(short='regularized MLP probe (1 seed) [archived]', group='archived', change='Exploratory 1-seed regularized raw-output MLP head'),
 }
 NATIVE_TAG = {'FINAL_p1': 'independent', 'FINAL_p1_marg': 'wt-independent_mt-marginal'}
 SEEDS = (1, 2, 3)
