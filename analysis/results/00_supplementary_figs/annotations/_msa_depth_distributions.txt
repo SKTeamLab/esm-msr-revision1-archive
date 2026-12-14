@@ -1,0 +1,9 @@
+Supplementary Figure — Benchmark MSA depth distributions across all 16 datasets
+===============================================================================
+
+MSA depth is measured as the exact number of unique aligned sequences (`num_alignments`, after stripping lowercase insertion columns and deduplicating identical rows identically to OpenFold / Mutate Everything `make_msa_features`) in the `.a3m` MSAs generated for Mutate Everything.
+
+Horizontal bar = median, vertical line = interquartile range (IQR), and top annotations report median, min–max, and structure count n for each benchmark.
+
+a. External thermostability benchmarks (Ssym includes both wild-type and reverse-mutation structures; † S461 uses upstream Mutate Everything JackHMMER/HHblits MSAs [max 337k], whereas all other 15 sets use ColabFold MMseqs2 UniRef100+Env MSAs).
+b. Homology-Restricted MegaScale splits (grey: Train, Validation, Test — bimodal due to de novo domains at depth 1 vs natural domains at ~10^3–10^4) and reduced, held-out external benchmarks (teal): ProteinGym* (176/217 assays), Domainome* (436/522 domains), MGnify* (152,680/180,367 scaffolds; 1,800-point subsample plotted), and Rocklin designs* (742/1,000 synthetic de novo designs, all single-sequence depth 1).

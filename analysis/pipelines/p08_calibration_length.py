@@ -1399,8 +1399,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.only == 'msa_depth':
         from scripts.build_msa_depth_figure import build_supp_msa_depth
-        out = build_supp_msa_depth(B=B)
-        print(f'[p08:calibration_length] Saved {out}.{{png,pdf}}')
+        outs = build_supp_msa_depth(B=B)
+        for out in outs:
+            print(f'[p08:calibration_length] Saved {out}.{{png,pdf}}')
         return 0
 
     if args.only == 'supp_figure6':
