@@ -411,18 +411,22 @@ def _deployed_preds_for_frame(fr: Frame, single_key: str, multi_key: str) -> np.
     return np.where((n_mut == 1)[None, :], ps[:n_s], pm[:n_s])
 
 
-def build_supp_sequence_length_combined():
-    """Build combined SI sequence-length figure (`00_supplementary_figs/_sequence_length.{png,pdf}`):
-    a: Actual structure C-alpha sequence lengths across the 9 thermostability benchmarks.
-    b: Actual structure C-alpha sequence lengths across MegaScale splits & held-out benchmarks (all 176 PGym).
-    c: 2x4 per-protein Spearman's rho vs wild-type sequence length across all 12 external thermostability sets
-       under the deployed singles-for-singles / doubles-for-doubles paradigm across the 8 main models.
+def build_supp_sequence_length_combined() -> tuple[Path, Path]:
+    """Build the two standalone SI sequence-length figures (split from combined `_sequence_length`):
+    1. `_sequence_length_distributions.{png,pdf}` (panels a–b):
+       - a. Actual structure C-alpha sequence lengths across the 10 thermostability benchmarks.
+       - b. Actual structure C-alpha sequence lengths across MegaScale splits & held-out benchmarks (all 176 PGym).
+    2. `_sequence_length_thermostability.{png,pdf}` (2x4 grid):
+       - Per-protein Spearman's rho vs wild-type sequence length across all 12 external thermostability sets
+         under the deployed singles-for-singles / doubles-for-doubles paradigm across the 8 main models.
     """
     from scipy.stats import pearsonr
     from audits.homology_and_splits.active_builders import set_overlap_matrix as som
 
     out_supp = results_dir('supplementary_figs')
     out_len = results_dir('sequence_length')
+    ann_dir = out_supp / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
 
     # --- Data for panels a & b (matching supp_figure6; no PG_DROP, all 176 unseen ProteinGym assays) ---
     sets, seqs, _pdbs = som.members()
@@ -503,15 +507,14 @@ def build_supp_sequence_length_combined():
     D_c = pd.DataFrame(rows_c)
     atomic_to_csv(D_c, out_len / 'per_protein_metrics_8models.csv', index=False, float_format='%.4f')
 
-    # --- Layout: panels a & b on top (thermostability / MegaScale & held-out), panel c (2x4) below ---
-    fig = plt.figure(figsize=(15.4, 10.6), facecolor='white')
-    outer = fig.add_gridspec(2, 1, height_ratios=[1.12, 1.78], hspace=0.38)
-    gs_top = outer[0].subgridspec(1, 2, width_ratios=[len(thermo_order), len(other_order)], wspace=0.055)
-    ax_a = fig.add_subplot(gs_top[0, 0])
-    ax_b = fig.add_subplot(gs_top[0, 1], sharey=ax_a)
-    gs_c = outer[1].subgridspec(2, 4, hspace=0.28, wspace=0.14)
+    # =========================================================================
+    # FIGURE 1: Benchmark structure sequence-length distributions (Panels a–b)
+    # =========================================================================
+    fig1 = plt.figure(figsize=(15.0, 5.1), facecolor='white')
+    gs_top = fig1.add_gridspec(1, 2, width_ratios=[len(thermo_order), len(other_order)], wspace=0.055)
+    ax_a = fig1.add_subplot(gs_top[0, 0])
+    ax_b = fig1.add_subplot(gs_top[0, 1], sharey=ax_a)
 
-    # Panels a & b: actual structure sequence-length distributions
     rng = np.random.default_rng(7)
     y_min_all = min(float(v.min()) for v in lengths_by_key.values())
     y_max_all = max(float(v.max()) for v in lengths_by_key.values())
@@ -542,8 +545,8 @@ def build_supp_sequence_length_combined():
         ax.set_xlim(-0.55, len(items) - 0.45)
         ax.set_ylim(ylo, yhi)
         ax.set_xticks(range(len(items)))
-        ax.set_xticklabels([disp for _, disp in items], rotation=26, ha='right', fontsize=9.0)
-        ax.set_title(title_txt, fontsize=10.6, fontweight='bold', loc='left', pad=8)
+        ax.set_xticklabels([disp for _, disp in items], rotation=26, ha='right', fontsize=9.2)
+        ax.set_title(title_txt, fontsize=10.8, fontweight='bold', loc='left', pad=8)
         ax.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
@@ -558,11 +561,42 @@ def build_supp_sequence_length_combined():
     ax_a.tick_params(axis='y', labelsize=9.2)
     ax_b.tick_params(axis='y', labelleft=False)
 
-    # Panel c: 2x4 per-protein Spearman vs sequence length (deployed singles-for-singles / doubles-for-doubles)
+    fig1.subplots_adjust(left=0.065, right=0.988, top=0.885, bottom=0.185)
+    fig1.canvas.draw()
+    pa = ax_a.get_position()
+    pb = ax_b.get_position()
+    fig1.text(0.012, pa.y1 + 0.065, 'a', ha='left', va='top', fontsize=14, fontweight='bold')
+    fig1.text(pb.x0 - 0.022, pb.y1 + 0.065, 'b', ha='left', va='top', fontsize=14, fontweight='bold')
+
+    out_dist = out_supp / '_sequence_length_distributions'
+    style.save(fig1, out_dist)
+    plt.close(fig1)
+
+    n_pg = len(lengths_by_key['ProteinGym'])
+    n_dom = len(lengths_by_key['Domainome'])
+    n_mgn = len(lengths_by_key['MGnify'])
+    n_rk = len(lengths_by_key['Rocklin designs'])
+    note_dist = (
+        'Supplementary Figure — Benchmark structure sequence length distributions across all 16 datasets\n'
+        '==============================================================================================\n\n'
+        'Actual PDB / AlphaFold structure Cα sequence lengths (horizontal bar = median, vertical line = IQR, '
+        'top annotations = median, min–max, and structure count n) across:\n'
+        'a. External thermostability benchmarks (Ssym includes both wild-type and reverse-mutation structures).\n'
+        'b. Homology-Restricted MegaScale splits (grey: Train, Validation, Test) and reduced, held-out external benchmarks (teal): '
+        f'ProteinGym* ({n_pg}/217 assays), Domainome* ({n_dom}/522 domains), MGnify* ({n_mgn:,}/180,367 scaffolds; 1,800-point subsample plotted), '
+        f'and Rocklin designs* ({n_rk}/1,000 designs).\n'
+    )
+    atomic_write_text(ann_dir / '_sequence_length_distributions.txt', note_dist)
+
+    # =========================================================================
+    # FIGURE 2: External thermostability per-protein ρ vs sequence length (2x4)
+    # =========================================================================
+    fig2 = plt.figure(figsize=(14.6, 6.8), facecolor='white')
+    gs_c = fig2.add_gridspec(2, 4, hspace=0.30, wspace=0.14)
     axes_c = np.empty((2, 4), dtype=object)
     for idx, (_sk, _mk, label, col, grp) in enumerate(DEPLOYED_LEN_MODELS):
         r_i, c_i = divmod(idx, 4)
-        ax = fig.add_subplot(
+        ax = fig2.add_subplot(
             gs_c[r_i, c_i],
             sharex=axes_c[0, 0] if idx > 0 else None,
             sharey=axes_c[0, 0] if idx > 0 else None,
@@ -573,9 +607,9 @@ def build_supp_sequence_length_combined():
         d_m = dm[dm['has_multi']]
 
         ax.axhline(0.0, color='#cccccc', lw=0.8, ls=':', zorder=1)
-        ax.scatter(d_s['length'], d_s['rho'], s=13, color=col, alpha=0.45, edgecolors='none', zorder=3, rasterized=True)
+        ax.scatter(d_s['length'], d_s['rho'], s=14, color=col, alpha=0.45, edgecolors='none', zorder=3, rasterized=True)
         ax.scatter(
-            d_m['length'], d_m['rho'], s=24, color=col, alpha=0.82,
+            d_m['length'], d_m['rho'], s=25, color=col, alpha=0.82,
             edgecolors='#e31a1c', linewidths=0.9, zorder=4, rasterized=True,
         )
         ax.set_xscale('log')
@@ -587,75 +621,58 @@ def build_supp_sequence_length_combined():
         ax.text(
             0.04, 0.05, f'ρ = {r0:+.2f}',
             transform=ax.transAxes, ha='left', va='bottom',
-            fontsize=12.0, fontweight='bold', color='#111111', zorder=10,
+            fontsize=11.8, fontweight='bold', color='#111111', zorder=10,
             bbox=dict(boxstyle='round,pad=0.25', fc='white', ec='#cccccc', alpha=0.92),
         )
         ax.text(
             0.96, 0.05, grp,
             transform=ax.transAxes, ha='right', va='bottom',
-            fontsize=8.5, color='#555555', zorder=10,
+            fontsize=8.6, color='#555555', zorder=10,
             bbox=dict(boxstyle='round,pad=0.18', fc='white', ec='none', alpha=0.75),
         )
-        ax.set_title(label, fontsize=10.5, fontweight='bold', pad=5)
+        ax.set_title(label, fontsize=10.6, fontweight='bold', pad=5)
         if c_i == 0:
-            ax.set_ylabel("per-protein Spearman's ρ", fontsize=9.8)
+            ax.set_ylabel("per-protein Spearman's ρ", fontsize=10.0)
         else:
             ax.tick_params(axis='y', labelleft=False)
         if r_i == 1:
-            ax.set_xlabel('wild-type sequence length (residues)', fontsize=9.6)
+            ax.set_xlabel('wild-type sequence length (residues)', fontsize=9.8)
         else:
             ax.tick_params(axis='x', labelbottom=False)
         ax.tick_params(axis='both', labelsize=8.8)
-
-    # Panel letters a, b, c and legend above Panel c (clean figure: no embedded caption)
-    fig.subplots_adjust(left=0.062, right=0.988, top=0.948, bottom=0.060)
-    fig.canvas.draw()
-    pa = ax_a.get_position()
-    pb = ax_b.get_position()
-    pc0 = axes_c[0, 0].get_position()
-    fig.text(0.012, pa.y1 + 0.032, 'a', ha='left', va='top', fontsize=14, fontweight='bold')
-    fig.text(pb.x0 - 0.022, pb.y1 + 0.032, 'b', ha='left', va='top', fontsize=14, fontweight='bold')
-    fig.text(0.012, pc0.y1 + 0.032, 'c', ha='left', va='top', fontsize=14, fontweight='bold')
 
     d_ref = D_c[D_c['model'] == DEPLOYED_LEN_MODELS[0][2]]
     n_single = int((~d_ref['has_multi']).sum())
     n_multi = int(d_ref['has_multi'].sum())
     c_handles = [
-        Line2D([0], [0], marker='o', ls='', color='#444444', ms=4.5, alpha=0.55, label=f'Single-mutant protein (n = {n_single})'),
-        Line2D([0], [0], marker='o', ls='', color='#444444', markeredgecolor='#e31a1c', markeredgewidth=0.95, ms=5.8, alpha=0.85, label=f'Contains multi-mutants: PTMUL / PTMUL-D / M1261 (n = {n_multi})'),
+        Line2D([0], [0], marker='o', ls='', color='#444444', ms=4.8, alpha=0.55, label=f'Single-mutant protein (n = {n_single})'),
+        Line2D([0], [0], marker='o', ls='', color='#444444', markeredgecolor='#e31a1c', markeredgewidth=0.95, ms=6.0, alpha=0.85, label=f'Contains multi-mutants: PTMUL / PTMUL-D / M1261 (n = {n_multi})'),
     ]
-    fig.legend(
-        handles=c_handles, loc='lower right',
-        bbox_to_anchor=(0.988, pc0.y1 + 0.016),
-        ncol=2, fontsize=8.4, frameon=True, framealpha=0.92, edgecolor='#dddddd',
+    fig2.subplots_adjust(left=0.062, right=0.988, top=0.875, bottom=0.095)
+    fig2.legend(
+        handles=c_handles, loc='upper center',
+        bbox_to_anchor=(0.525, 0.985),
+        ncol=2, fontsize=9.0, frameon=True, framealpha=0.94, edgecolor='#dddddd',
     )
+
+    out_thermo = out_supp / '_sequence_length_thermostability'
+    style.save(fig2, out_thermo)
+    plt.close(fig2)
 
     n_tot = len(d_ref)
-    n_pg = len(lengths_by_key['ProteinGym'])
-    n_dom = len(lengths_by_key['Domainome'])
-    n_mgn = len(lengths_by_key['MGnify'])
-    n_rk = len(lengths_by_key['Rocklin designs'])
-    note = (
-        'Supplementary Figure — Benchmark structure sequence lengths and per-protein length dependence\n'
-        '============================================================================================\n\n'
-        'a–b. Actual PDB / AlphaFold structure Cα sequence lengths (horizontal bar = median, vertical line = IQR, '
-        'top annotations = median, min–max, and structure count n) across:\n'
-        '  - a. External thermostability benchmarks (Ssym includes both wild-type and reverse-mutation structures).\n'
-        '  - b. Homology-Restricted MegaScale splits (grey: Train, Validation, Test) and reduced, held-out external benchmarks (teal): '
-        f'ProteinGym* ({n_pg}/217 assays), Domainome* ({n_dom}/522 domains), MGnify* ({n_mgn:,}/180,367 scaffolds; 1,800-point subsample plotted), '
-        f'and Rocklin designs* ({n_rk}/1,000 designs).\n'
-        f"c. Per-protein Spearman's ρ vs wild-type sequence length across all 12 external thermostability sets (proteins with ≥ {MIN_PROT_N} mutations, "
-        f'n = {n_tot}: {n_single} single-mutant proteins and {n_multi} proteins containing multi-mutants from PTMUL / PTMUL-D / M1261, red outline); '
-        'all models use the deployed singles-for-singles / doubles-for-doubles readout (3-seed mean ρ for retrained models and ProteinMPNN; '
-        'independent-masked true zero-shot for ESM3-small-open).\n'
+    note_thermo = (
+        "Supplementary Figure — External thermostability per-protein Spearman's ρ versus sequence length\n"
+        '==============================================================================================\n\n'
+        f"Per-protein Spearman's ρ versus wild-type sequence length across all 12 external thermostability sets "
+        f'(proteins with ≥ {MIN_PROT_N} mutations, n = {n_tot}: {n_single} single-mutant proteins and {n_multi} '
+        'proteins containing multi-mutants from PTMUL / PTMUL-D / M1261, red outline); all models use the deployed '
+        'singles-for-singles / doubles-for-doubles readout (3-seed mean ρ for retrained models and ProteinMPNN; '
+        'independent-masked true zero-shot for ESM3-small-open). Inset reports the Spearman correlation between '
+        'wild-type sequence length and per-protein performance for each model.\n'
     )
-    ann_dir = out_supp / 'annotations'
-    ann_dir.mkdir(parents=True, exist_ok=True)
-    atomic_write_text(ann_dir / '_sequence_length.txt', note)
+    atomic_write_text(ann_dir / '_sequence_length_thermostability.txt', note_thermo)
 
-    out_path = out_supp / '_sequence_length'
-    style.save(fig, out_path)
-    return out_path
+    return out_dist, out_thermo
 
 
 def build_supp_ssym_antisymmetry_bias(B: int = 10_000) -> Path:
@@ -1393,8 +1410,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.only == 'sequence_length':
-        out = build_supp_sequence_length_combined()
-        print(f'[p08:calibration_length] Saved {out}.{{png,pdf}}')
+        outs = build_supp_sequence_length_combined()
+        for out in outs:
+            print(f'[p08:calibration_length] Saved {out}.{{png,pdf}}')
         return 0
 
     if args.only == 'msa_depth':

@@ -1,0 +1,4 @@
+Supplementary Figure — External thermostability per-protein Spearman's ρ versus sequence length
+==============================================================================================
+
+Per-protein Spearman's ρ versus wild-type sequence length across all 12 external thermostability sets (proteins with ≥ 5 mutations, n = 776: 664 single-mutant proteins and 112 proteins containing multi-mutants from PTMUL / PTMUL-D / M1261, red outline); all models use the deployed singles-for-singles / doubles-for-doubles readout (3-seed mean ρ for retrained models and ProteinMPNN; independent-masked true zero-shot for ESM3-small-open). Inset reports the Spearman correlation between wild-type sequence length and per-protein performance for each model.
