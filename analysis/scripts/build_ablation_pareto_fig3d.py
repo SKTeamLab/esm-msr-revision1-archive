@@ -107,11 +107,11 @@ def _find_bench_csv(ds: str, fam: str, seed: int) -> Path:
     raise FileNotFoundError(f'No prediction CSV for {fam} s{seed} on {ds} in {base}')
 
 
-EXTRA_SINGLE_SEED_FAMILIES: dict[str, dict[str, str]] = {
+EXTRA_FAMILIES: dict[str, dict[str, str]] = {
     'FINAL_p0_esmc600m': {
-        'short': 'ESM-C 600M backbone (1 seed)',
+        'short': 'ESM-C 600M backbone',
         'group': 'architecture',
-        'change': 'backbone esm3_sm_open_v0 -> esmc_600m (sequence-only, 1 seed)',
+        'change': 'backbone esm3_sm_open_v0 -> esmc_600m (sequence-only)',
     },
 }
 
@@ -119,7 +119,7 @@ EXTRA_SINGLE_SEED_FAMILIES: dict[str, dict[str, str]] = {
 def _family_meta(fam: str) -> dict[str, str]:
     if fam in FR.FAMILIES:
         return FR.FAMILIES[fam]
-    return EXTRA_SINGLE_SEED_FAMILIES[fam]
+    return EXTRA_FAMILIES[fam]
 
 
 def _available_seeds(fam: str) -> tuple[int, ...]:
@@ -263,14 +263,13 @@ def _ext_boot_worker(b_idx: int) -> tuple[int, np.ndarray, np.ndarray]:
 
 
 def compute_ablation_pareto_stats(B: int = 1000, workers: int = 12, refresh_raw: bool = False) -> pd.DataFrame:
-    candidates = [k for k in FR.FAMILIES if '@' not in k and k != 'FINAL_p0_mega'] + list(EXTRA_SINGLE_SEED_FAMILIES)
+    candidates = [k for k in FR.FAMILIES if '@' not in k and k != 'FINAL_p0_mega'] + [
+        k for k in EXTRA_FAMILIES if k not in FR.FAMILIES
+    ]
     seeds_by_fam: dict[str, tuple[int, ...]] = {}
     for k in candidates:
         sds = _available_seeds(k)
-        if k in EXTRA_SINGLE_SEED_FAMILIES:
-            if len(sds) >= 1:
-                seeds_by_fam[k] = sds
-        elif len(sds) == 3:
+        if len(sds) == 3:
             seeds_by_fam[k] = sds
     families = list(seeds_by_fam.keys())
 
@@ -280,7 +279,10 @@ def compute_ablation_pareto_stats(B: int = 1000, workers: int = 12, refresh_raw:
         with open(raw_cache, 'rb') as fh:
             raw = pickle.load(fh)
         cached_fams = set(raw.get('families', []))
-        missing_fams = [f for f in families if f not in cached_fams]
+        missing_fams = [
+            f for f in families
+            if (f not in cached_fams) or (raw['wt_ext'][f].shape[0] != len(seeds_by_fam[f]))
+        ]
         if not missing_fams:
             print(f'[ablation_pareto] Loaded cached raw EXT12 + PGym arrays for {len(families)} families.')
             dedup_meta, wt_ext, dep_ext = raw['dedup_meta'], raw['wt_ext'], raw['dep_ext']
@@ -504,7 +506,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         'FINAL_p0_frozen_antisym': ('frozen ESM3 +\nantisym. MLP', (4, -46), 'left', 'top'),
         'FINAL_p0_frozen_nn': ('frozen ESM3 + MLP', (-14, -14), 'right', 'top'),
         'FINAL_p0_mlp_probe': ('MLP readout head', (30, -2), 'left', 'top'),
-        'FINAL_p0_esmc600m': ('ESM-C 600M\n(1 seed)', (-50, -5), 'right', 'top'),
+        'FINAL_p0_esmc600m': ('ESM-C 600M\nbackbone', (-50, -5), 'right', 'top'),
     }
 
     zx0, zx1 = 0.602, 0.656
@@ -733,7 +735,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
     note = (
         'Supplementary Figure — ESM-MSR ablations on the External Thermostability versus Non-Stability ProteinGym Pareto frontier\n'
         '=======================================================================================================================\n\n'
-        f'All {n_abl} completed active Homology-Restricted ESM-MSR ablations (27 three-seed ablations plus 1-seed fine-tuned ESM-C 600M backbone) overlaid onto the Main Figure 3d axes:\n'
+        f'All {n_abl} completed active 3-seed Homology-Restricted ESM-MSR ablations overlaid onto the Main Figure 3d axes:\n'
         '  - X-axis: External thermostability pooled & deduplicated Spearman\'s ρ across all 12 experimental ΔΔG datasets '
         '(Ssym, S461, S669, K2369, K3822, S783, S2648, Q3421, S8754, PTMUL, PTMUL-D, M1261; n = 10,123 unique mutations across 444 protein clusters; '
         'deployed WT-view on singles sets and Dual-view on multi-mutant sets).\n'
