@@ -228,7 +228,7 @@ def run_20_split_construction() -> None:
 
     # 20b: Set-overlap heatmaps
     set_lbl = {
-        'train': 'Train', 'val': 'Validation', 'test': 'Test', 'ssym': 'Ssym', 'ptmul': 'PTMUL', 'm1261': 'M1261', 's461': 'S461',
+        'train': 'Train', 'val': 'Validation', 'test': 'Test', 'ssym': 'Ssym', 'ptmul': 'PTMUL', 'm1261': 'M1261*', 's461': 'S461',
         'k2369': 'K2369', 'q3421': 'Q3421', 's571': 'S571', 's783': 'S783', 's2648': 'S2648', 's8754': 'S8754',
         'ProteinGym': 'ProteinGym*', 'Domainome': 'Domainome*', 'MGnify': 'MGnify*', 'Rocklin designs': 'Rocklin designs*',
     }
@@ -256,9 +256,14 @@ def run_20_split_construction() -> None:
                 else:
                     ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fc='#e4e4e4', ec='none'))
                     ax.text(j, i, '–', ha='center', va='center', fontsize=7.4, color='#777777')
-        for e in np.cumsum([3, 9, 4])[:-1] - 0.5:
+        for e in np.cumsum([3, 10, 4])[:-1] - 0.5:
             ax.plot([-0.5, e], [e, e], color='black', lw=1.1)
             ax.plot([e, e], [e, n - 0.5], color='black', lw=1.1)
+        if kind == 'identity':
+            ax.legend(
+                handles=[Patch(facecolor='#e4e4e4', edgecolor='#bbbbbb', label='– : no MMseqs2 hit (E > 10)')],
+                loc='upper right', frameon=True, facecolor='white', edgecolor='#cccccc', fontsize=8.5,
+            )
         ax.set_xlim(-0.5, n - 1.5)
         ax.set_ylim(n - 0.5, 0.5)
         ax.set_xticks(range(n - 1))
@@ -398,7 +403,7 @@ def build_supp_figure1(groups: dict[str, pd.DataFrame] | None = None) -> Path:
             groups = _groups_of_split(pairs, mem)
 
     set_lbl = {
-        'train': 'Train', 'val': 'Validation', 'test': 'Test', 'ssym': 'Ssym', 'ptmul': 'PTMUL', 'm1261': 'M1261', 's461': 'S461',
+        'train': 'Train', 'val': 'Validation', 'test': 'Test', 'ssym': 'Ssym', 'ptmul': 'PTMUL', 'm1261': 'M1261*', 's461': 'S461',
         'k2369': 'K2369', 'q3421': 'Q3421', 's571': 'S571', 's783': 'S783', 's2648': 'S2648', 's8754': 'S8754',
         'ProteinGym': 'ProteinGym*', 'Domainome': 'Domainome*', 'MGnify': 'MGnify*', 'Rocklin designs': 'Rocklin designs*',
     }
@@ -437,9 +442,14 @@ def build_supp_figure1(groups: dict[str, pd.DataFrame] | None = None) -> Path:
                 else:
                     ax_hm.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fc='#e4e4e4', ec='none'))
                     ax_hm.text(j, i, '–', ha='center', va='center', fontsize=6.4, color='#777777')
-        for e in np.cumsum([3, 9, 4])[:-1] - 0.5:
+        for e in np.cumsum([3, 10, 4])[:-1] - 0.5:
             ax_hm.plot([-0.5, e], [e, e], color='black', lw=1.0)
             ax_hm.plot([e, e], [e, n - 0.5], color='black', lw=1.0)
+        if kind == 'identity':
+            ax_hm.legend(
+                handles=[Patch(facecolor='#e4e4e4', edgecolor='#bbbbbb', label='– : no MMseqs2 hit (E > 10)')],
+                loc='upper right', frameon=True, facecolor='white', edgecolor='#cccccc', fontsize=7.8,
+            )
         ax_hm.set_xlim(-0.5, n - 1.5)
         ax_hm.set_ylim(n - 0.5, 0.5)
         ax_hm.set_xticks(range(n - 1))
@@ -516,8 +526,9 @@ def build_supp_figure1(groups: dict[str, pd.DataFrame] | None = None) -> Path:
     note = (
         'Supplementary Figure 1 — Homology-Restricted MegaScale split construction and four-criterion global homology bounds\n'
         '===================================================================================================================\n\n'
-        'a, b. Pairwise maximum sequence identity (MMseqs2, shorter-chain normalized; rule ≤ 0.40) and structural similarity (Foldseek TM-score, shorter-chain normalized; rule ≤ 0.70) across the Train/Validation/Test splits, external thermostability sets, and held-out benchmarks.\n'
+        'a, b. Pairwise maximum sequence identity (MMseqs2, -s 7.5 -e 10.0, shorter-chain normalized; rule ≤ 0.40) and structural similarity (Foldseek TM-score, shorter-chain normalized; rule ≤ 0.70) across the Train/Validation/Test splits, 10 external thermostability sets, and 4 held-out benchmarks. Exact shared PDB structure keys across distinct datasets are assigned identity = 1.00 and TM-score = 1.00. Grey cells marked "–" in panel a denote dataset pairs with zero MMseqs2 alignments passing E ≤ 10.0 (all five pairs share zero structures or identical sequences).\n'
         '* Reduced, held-out benchmark sets after removing homologs to Train under the four-part rule: '
+        'M1261* (132/133 proteins; 1,260/1,261 mutations — excludes the single homologous protein 1SAN_A, 1 quadruple-mutant row), '
         'ProteinGym* (176/217 assays; 2,367,688/2,465,767 variants), '
         'Domainome* (436/522 domains; 451,569/540,265 variants), '
         'MGnify* (152,680/180,367 scaffolds; 612,406/705,864 scored variants), and '
