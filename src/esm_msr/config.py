@@ -145,6 +145,10 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     arch.add_argument('--sequence_only', action=argparse.BooleanOptionalAction, default=False,
                       help="Opt-in sequence-only ablation: omit structure_coords, structure_tokens, and per_res_plddt from every ESM3 forward pass, "
                            "letting the base ESM3 model handle missing structure inputs with its built-in defaults (default False).")
+    arch.add_argument('--struct_span_mask_frac', type=float, default=0.0,
+                      help="Opt-in training-only structure span-masking ablation: mask a random contiguous span of round(frac * L_res) residues "
+                           "per training block (structure_tokens -> STRUCTURE_MASK_TOKEN, coords -> NaN, plddt -> 0; BOS/EOS preserved). "
+                           "Validation and inference remain unmasked (default 0.0).")
     arch.add_argument('--disable_calibration', action=argparse.BooleanOptionalAction, default=False,
                       help="Opt-in no-calibration ablation: omit the affine calibration heads (scale & bias) during training and validation so raw logit "
                            "differences enter the regression and ranking losses directly, forcing the LoRA adapters alone to rescale logits (default False).")
@@ -286,6 +290,8 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     for f in ('block_mask_wt', 'block_mask_mt'):
         if not 0.0 <= getattr(args, f) <= 1.0:
             parser.error(f"--{f} is a probability in [0, 1]")
+    if not 0.0 <= float(args.struct_span_mask_frac) <= 1.0:
+        parser.error(f"--struct_span_mask_frac must be in [0, 1]; got {args.struct_span_mask_frac}")
     if args.block_marginal_mt and args.block_mask_mt < 1.0:
         parser.error("--block_marginal_mt requires --block_mask_mt 1.0")
     if args.block_marginal_mt and args.lambda_cond_mt > 0:

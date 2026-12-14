@@ -176,6 +176,9 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         )
         if disable_cal:
             logging.info("Calibration heads disabled (--disable_calibration): raw logit differences fed directly to loss and validation.")
+        span_frac = float(hp.get('struct_span_mask_frac', 0.0) or 0.0)
+        if span_frac > 0.0:
+            logging.info(f"Training-only contiguous structure span masking enabled: --struct_span_mask_frac={span_frac:.2f}")
 
         # on_save_checkpoint deliberately keeps only the lora / calibration entries, so a
         # checkpoint is missing every frozen base weight. Lightning's default strict load would then refuse
@@ -541,6 +544,9 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
 
     def _block_step(self, b):
         self._block_sums, self._block_cnts = defaultdict(float), defaultdict(float)
+        span_frac = float(self.hparams.get('struct_span_mask_frac', 0.0) or 0.0)
+        if span_frac > 0.0:
+            b = blocks.mask_structure_span(b, span_frac)
         (self._block_singles if b['block'] == 'single' else self._block_pair)(b)
         logs = {f'L_{k}': self._block_sums[k] / max(1, self._block_cnts[k])
                 for k in ('reg_wt', 'rank_wt', 'reg_combined', 'rank_combined', 'reg_cond', 'rank_cond') if self._block_cnts[k] > 0}
