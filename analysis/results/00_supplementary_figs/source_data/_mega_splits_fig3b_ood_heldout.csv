@@ -1,8 +1,19 @@
 benchmark,model,rho,lo,hi,hollow,overlap
+MegaScale,ProSST,0.64220,0.57495,0.70260,True,False
+MegaScale,ProteinMPNN,0.59504,0.51859,0.66630,False,False
+MegaScale,ESM3-small-open,0.63389,0.56463,0.69131,False,False
+MegaScale,ESM-MSR σ=0.5,0.77201,0.71908,0.81861,False,False
+MegaScale,ESM-MSR,0.82008,0.77150,0.86364,False,False
+MegaScale,MutateEverything,0.77501,0.73684,0.81246,False,False
+MegaScale,ThermoMPNN,0.77865,0.74084,0.81487,False,False
+MegaScale,SPURS,0.80088,0.75951,0.83897,False,False
+MegaScale,GeoDDG-3D,0.64497,0.59095,0.69377,False,False
+MegaScale,Rosetta,0.67296,0.63338,0.71479,False,False
 x0,ESM-MSR,0.60844,0.59962,0.61751,False,False
 x0,ESM-MSR σ=0.5,0.51439,0.50422,0.52341,False,False
 x0,ThermoMPNN,0.53989,0.53045,0.54856,False,False
 x0,SPURS,0.55307,0.53378,0.57896,False,False
+x0,MutateEverything,0.54546,0.53715,0.55400,False,False
 x0,ProSST,0.34037,0.33124,0.34928,False,False
 x0,ProteinMPNN,0.32595,0.31626,0.33529,False,False
 x0,ESM3-small-open,0.33565,0.32597,0.34478,False,False
@@ -12,31 +23,31 @@ x1,ESM-MSR,0.28972,0.26745,0.31247,False,False
 x1,ESM-MSR σ=0.5,0.20446,0.18416,0.22540,False,False
 x1,ThermoMPNN,0.19642,0.17671,0.21583,False,False
 x1,SPURS,0.23110,0.20070,0.26509,False,False
-x1,MutateEverything,0.24728,0.22470,0.26851,False,False
+x1,MutateEverything,0.24708,0.22472,0.26793,False,False
 x1,ProSST,0.08071,0.06244,0.09866,False,False
 x1,ProteinMPNN,0.07235,0.05503,0.08941,False,False
 x1,ESM3-small-open,0.07435,0.05472,0.09300,False,False
 x1,GeoDDG-3D,0.19548,0.17801,0.21304,False,False
 x1,ESM3ΔG,0.36523,0.34120,0.38791,False,True
 x1,Rosetta,0.14999,0.13044,0.17095,False,False
-PG avg,ProSST,0.45274,0.41361,0.49469,False,False
-PG avg,ProteinMPNN,0.38410,0.35007,0.42321,False,False
+PG avg,ProSST,0.46351,0.42743,0.50436,True,False
+PG avg,ProteinMPNN,0.38410,0.34993,0.42323,False,False
 PG avg,ESM3-small-open,0.43367,0.40057,0.47066,False,False
 PG avg,GeoDDG-3D,0.34581,0.29912,0.39177,False,False
-PG avg,Rosetta,0.32092,0.26284,0.36725,False,False
+PG avg,Rosetta,0.32092,0.26291,0.36728,False,False
 PG avg,ESM3ΔG,0.30459,0.24933,0.35824,False,True
-PG avg,ESM-MSR,0.46772,0.41980,0.51632,False,False
-PG avg,ESM-MSR σ=0.5,0.46671,0.42715,0.50900,False,False
-PG avg,MutateEverything,0.42581,0.38414,0.46587,False,False
-PG avg,ThermoMPNN,0.40459,0.35647,0.45137,False,False
-PG avg,SPURS,0.42281,0.37948,0.46408,False,False
-Domainome,ProSST,0.50947,0.49270,0.52558,True,False
-Domainome,ProteinMPNN,0.52932,0.51154,0.54699,False,False
-Domainome,ESM3-small-open,0.54248,0.52459,0.55998,True,False
-Domainome,ESM-MSR σ=0.5,0.54893,0.53012,0.56748,True,False
-Domainome,ESM-MSR,0.52396,0.50604,0.54318,True,False
-Domainome,MutateEverything,0.49574,0.47823,0.51492,True,False
-Domainome,ThermoMPNN,0.38310,0.35276,0.41097,True,False
-Domainome,SPURS,0.43063,0.40037,0.45961,True,False
-Domainome,GeoDDG-3D,0.39061,0.37621,0.40528,False,False
-Domainome,ESM3ΔG,0.44918,0.42656,0.47286,False,False
+PG avg,ESM-MSR,0.46772,0.42010,0.51695,False,False
+PG avg,ESM-MSR σ=0.5,0.46671,0.42717,0.50939,False,False
+PG avg,MutateEverything,0.42581,0.38484,0.46604,False,False
+PG avg,ThermoMPNN,0.40459,0.35512,0.45072,False,False
+PG avg,SPURS,0.42281,0.37999,0.46417,False,False
+Domainome,ProSST,0.50947,0.49381,0.52662,True,False
+Domainome,ProteinMPNN,0.52932,0.51300,0.54607,False,False
+Domainome,ESM3-small-open,0.54248,0.52699,0.56020,True,False
+Domainome,ESM-MSR σ=0.5,0.54893,0.53129,0.56851,True,False
+Domainome,ESM-MSR,0.52396,0.50648,0.54397,True,False
+Domainome,MutateEverything,0.49574,0.47805,0.51501,True,False
+Domainome,ThermoMPNN,0.38310,0.35387,0.41243,True,False
+Domainome,SPURS,0.43063,0.39992,0.46126,True,False
+Domainome,GeoDDG-3D,0.39061,0.37559,0.40522,False,False
+Domainome,ESM3ΔG,0.44918,0.42449,0.47363,False,False

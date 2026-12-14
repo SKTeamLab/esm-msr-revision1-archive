@@ -93,6 +93,7 @@ test_1C5G_A,,0.3255813953488372,1.895,0.3887,False,False,False,False,False,
 test_1C9O_A,,0.3333333333333333,2.471e-06,0.8392,False,False,True,True,True,ST
 test_1CAH_A,,0.3636363636363636,1.732,0.2707,False,False,False,False,False,
 test_1CDC_A,,0.3023255813953488,1.007,0.3111,False,False,False,False,False,
+test_1CEC_A,1.387,0.35185185185185186,0.649,0.5204,False,False,False,False,False,
 test_1CEY_A,,0.3454545454545454,3.235,0.3301,False,False,False,False,False,
 test_1CFD_A,3.064e-39,0.9701492537313432,8.494e-09,0.8105,True,True,True,True,True,EIST
 test_1CHK_A,,0.2909090909090909,4.658,0.3143,False,False,False,False,False,
@@ -122,6 +123,7 @@ test_1CYO_A,1.674,0.3953488372093023,5.646,0.2508,False,False,False,False,False,
 test_1D2W_A,9.401,0.3225806451612903,1.679,0.4222,False,False,False,False,False,
 test_1D2Y_A,9.401,0.3387096774193548,1.65,0.4753,False,False,False,False,False,
 test_1D3J_A,9.401,0.3064516129032258,1.962,0.4666,False,False,False,False,False,
+test_1D5G_A,,0.2682926829268293,,,False,False,False,False,False,
 test_1DFO_A,1.497,0.3333333333333333,0.939,0.5924,False,False,False,False,False,
 test_1DIL_A,,0.3111111111111111,1.91,0.3768,False,False,False,False,False,
 test_1DIV_A,8.032000000000001e-28,1.0,9.686e-07,0.8006,True,True,True,True,True,EIST
@@ -136,7 +138,7 @@ test_1DYD_A,9.401,0.3225806451612903,2.959,0.496,False,False,False,False,False,
 test_1DYE_A,6.726,0.325,2.651,0.4877,False,False,False,False,False,
 test_1DYF_A,9.401,0.3225806451612903,3.004,0.4238,False,False,False,False,False,
 test_1DYG_A,9.401,0.3225806451612903,2.339,0.4906,False,False,False,False,False,
-test_1E0L_A,4.125e-23,1.0,1.933e-05,0.7964,True,True,True,True,True,EIST
+test_1E0L_A,4.1249999999999995e-23,1.0,1.933e-05,0.7964,True,True,True,True,True,EIST
 test_1E65_A,,0.2745098039215686,2.346,0.3972,False,False,False,False,False,
 test_1E6K_A,,0.3454545454545454,4.141,0.3427,False,False,False,False,False,
 test_1E6L_A,,0.3454545454545454,6.442,0.3384,False,False,False,False,False,
@@ -247,6 +249,7 @@ test_1IMQ_A,,0.3255813953488372,3.147,0.4702,False,False,False,False,False,
 test_1INU_A,,0.275,3.816,0.3551,False,False,False,False,False,
 test_1IO2_A,0.05606,0.4186046511627907,2.54,0.3606,False,True,False,False,True,I
 test_1IOB_A,,0.3023255813953488,1.164,0.2594,False,False,False,False,False,
+test_1IOF_A,0.7513,0.3191489361702128,,,False,False,False,False,False,
 test_1IOJ_A,1.475,0.3720930232558139,9.572,0.2849,False,False,False,False,False,
 test_1IOS_A,,0.2692307692307692,4.253,0.3667,False,False,False,False,False,
 test_1IOT_A,,0.2692307692307692,4.253,0.3677,False,False,False,False,False,
@@ -472,10 +475,12 @@ test_1RTP_1,7.897e-06,0.3255813953488372,0.0002198,0.8488,True,False,True,True,T
 test_1RW5_A,,0.3181818181818182,6.199,0.7485,False,False,False,True,True,T
 test_1RX4_A,7.619,0.325,3.748,0.3691,False,False,False,False,False,
 test_1SAK_A,,0.3095238095238095,6.01,0.3855,False,False,False,False,False,
+test_1SAN_A,4.243e-12,0.5454545454545454,7.595e-05,0.9337,True,True,True,True,True,EIST
 test_1SCE_A,,0.3023255813953488,0.3076,0.3636,False,False,False,False,False,
 test_1SHF_A,9.746e-35,0.9473684210526316,4.935e-09,0.973,True,True,True,True,True,EIST
 test_1SHG_A,2.376e-39,1.0,1.288e-09,0.9788,True,True,True,True,True,EIST
 test_1SPD_A,,0.2807017543859649,5.599,0.3592,False,False,False,False,False,
+test_1SPH_A,0.01579,0.3469387755102041,,,False,False,False,False,False,
 test_1SS8_A,,0.3958333333333333,2.617,0.4799,False,False,False,False,False,
 test_1SSO_A,3.563e-33,1.0,5.519e-08,0.8379,True,True,True,True,True,EIST
 test_1STN_A,0.2883,0.3265306122448979,0.4127,0.4923,False,False,False,False,False,
@@ -497,9 +502,10 @@ test_1TYV_A,2.79,0.3,1.612,0.4927,False,False,False,False,False,
 test_1U4Q_A,,0.3617021276595745,6.258,0.4149,False,False,False,False,False,
 test_1U7S_A,4.806,0.35,5.097,0.4586,False,False,False,False,False,
 test_1UBQ_A,,0.3255813953488372,0.1027,0.5005,False,False,False,False,False,
+test_1UR1_A,6.247,0.358974358974359,2.599,0.4563,False,False,False,False,False,
 test_1URK_A,,0.2727272727272727,4.78,0.2812,False,False,False,False,False,
 test_1UWO_A,0.004075,0.3015873015873015,0.01389,0.716,False,False,False,True,True,T
-test_1UZC_A,5.463e-37,1.0,3.018e-08,0.9592,True,True,True,True,True,EIST
+test_1UZC_A,5.4629999999999995e-37,1.0,3.018e-08,0.9592,True,True,True,True,True,EIST
 test_1VII_A,3.3440000000000002e-21,1.0,0.0001531,0.7805,True,True,True,True,True,EIST
 test_1VQB_A,,0.275,1.071,0.4106,False,False,False,False,False,
 test_1VQG_A,,0.275,1.28,0.4072,False,False,False,False,False,
@@ -648,9 +654,11 @@ test_2RN4_A,,0.25,1.163,0.3395,False,False,False,False,False,
 test_2RPN_A,1.569e-13,0.4137931034482758,7.394e-06,0.8672,True,True,True,True,True,EIST
 test_2SNM_A,0.2883,0.3265306122448979,0.7529,0.4812,False,False,False,False,False,
 test_2SPZ_A,4.743e-32,1.0,2.46e-06,0.8915,True,True,True,True,True,EIST
+test_2TMA_A,,0.43478260869565216,,,False,True,False,False,True,I
 test_2TRT_A,0.8431,0.3636363636363636,1.494,0.5213,False,False,False,False,False,
 test_2TRX_A,,0.2857142857142857,1.213,0.4333,False,False,False,False,False,
 test_2TS1_A,0.01789,0.3673469387755102,0.8938,0.6212,False,False,False,False,False,
+test_2VY0_A,,0.35,,,False,False,False,False,False,
 test_2W0K_A,,0.2857142857142857,1.18,0.299,False,False,False,False,False,
 test_2WQG_A,5.118e-23,1.0,9.195e-06,0.9113,True,True,True,True,True,EIST
 test_2WSY_A,,0.3272727272727272,5.265,0.3532,False,False,False,False,False,
@@ -700,6 +708,7 @@ test_3L15_B,,0.25,1.725,0.3103,False,False,False,False,False,
 test_3MBP_A,7.504e-10,0.5740740740740741,5.716,0.5475,True,True,False,False,True,EI
 test_3MON_B,,0.3,7.355,0.383,False,False,False,False,False,
 test_3MXF_A,,0.2790697674418604,5.606,0.4133,False,False,False,False,False,
+test_3N4Y_A,,0.3181818181818182,0.4591,0.5055,False,False,False,False,False,
 test_3OLM_D,,0.2857142857142857,0.0182,0.6499,False,False,False,False,False,
 test_3PGK_A,0.916,0.3953488372093023,7.078,0.244,False,False,False,False,False,
 test_3R2P_A,4.044,0.3404255319148936,7.95,0.3346,False,False,False,False,False,
@@ -719,6 +728,7 @@ test_4HE7_A,,0.25,1.169,0.4279,False,False,False,False,False,
 test_4HXJ_A,3.139e-36,0.9818181818181818,2.033e-09,0.929,True,True,True,True,True,EIST
 test_4LYZ_A,,0.2692307692307692,7.036,0.3549,False,False,False,False,False,
 test_4NC0_A,0.007869,0.2702702702702703,1.151,0.3909,False,False,False,False,False,
+test_4NC0_B,,0.325,,,False,False,False,False,False,
 test_4Q0M_A,,0.3235294117647059,5.497,0.3841,False,False,False,False,False,
 test_4REX_A,4.221e-10,0.5,9.214e-05,0.8994,True,True,True,True,True,EIST
 test_4U7S_A,,0.275,1.722,0.3223,False,False,False,False,False,
@@ -754,7 +764,7 @@ test_P02647_A,4.044,0.358974358974359,6.952,0.3062,False,False,False,False,False
 test_P02689_A,,0.3255813953488372,0.3013,0.468,False,False,False,False,False,
 test_P05230_A,3.284,0.3255813953488372,0.8107,0.4539,False,False,False,False,False,
 test_P06182_A,,0.3,0.5891,0.3953,False,False,False,False,False,
-test_P06654_A,1.832e-32,0.9642857142857144,5.183e-10,0.9926,True,True,True,True,True,EIST
+test_P06654_A,1.8320000000000002e-32,0.9642857142857144,5.183e-10,0.9926,True,True,True,True,True,EIST
 test_P06876_A,0.1182,0.3055555555555556,0.637,0.6745,False,False,False,False,False,
 test_P08058_A,,0.3043478260869565,1.151,0.42,False,False,False,False,False,
 test_P08821_A,,0.3023255813953488,0.3579,0.5532,False,False,False,False,False,
