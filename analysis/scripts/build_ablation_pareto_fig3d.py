@@ -176,8 +176,9 @@ def _load_ablation_ext12_preds(
                 src_ids = dfp['id'].astype(str).to_numpy(dtype=object)
                 wt_col = 'wt_lora_pred' if 'wt_lora_pred' in dfp else ('pred_ddG' if 'pred_ddG' in dfp else 'pred')
                 cb_col = 'combined_pred' if 'combined_pred' in dfp else wt_col
-                v_wt = _align_series(ids_use, src_ids, dfp[wt_col].to_numpy(np.float64))
-                v_dep = _align_series(ids_use, src_ids, dfp[cb_col].to_numpy(np.float64)) if is_multi else v_wt
+                use_comb = is_multi or (fam in FR.ALWAYS_COMB_FAMS)
+                v_wt = _align_series(ids_use, src_ids, dfp[cb_col if fam in FR.ALWAYS_COMB_FAMS else wt_col].to_numpy(np.float64))
+                v_dep = _align_series(ids_use, src_ids, dfp[cb_col].to_numpy(np.float64)) if use_comb else v_wt
                 v_dep = np.where(np.isfinite(v_dep), v_dep, v_wt)
                 wt_parts[(fam, sd)].append(v_wt)
                 dep_parts[(fam, sd)].append(v_dep)
@@ -209,15 +210,16 @@ def _load_ablation_ext12_preds(
 
 def _pgym_fam_worker(args: tuple[str, tuple[int, ...], list[str]]) -> tuple[str, np.ndarray]:
     fam, seeds_f, dms_ids = args
+    pred_col = 'combined_pred' if fam in FR.ALWAYS_COMB_FAMS else 'wt_lora_pred'
     mat = np.full((len(dms_ids), len(seeds_f)), np.nan, dtype=np.float64)
     for i, dms in enumerate(dms_ids):
         for j, sd in enumerate(seeds_f):
             fp = FINAL_PGYM_WT / fam / f's{sd}' / f'{dms}.csv'
             if not fp.exists():
                 continue
-            d = pd.read_csv(fp, usecols=['DMS_score', 'wt_lora_pred'])
+            d = pd.read_csv(fp, usecols=['DMS_score', pred_col])
             mat[i, j] = _safe_rho(
-                d['wt_lora_pred'].to_numpy(np.float64),
+                d[pred_col].to_numpy(np.float64),
                 d['DMS_score'].to_numpy(np.float64),
                 min_n=3,
             )
@@ -499,9 +501,9 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         return {'both_weaker': ' (*xy)', 'x_weaker': ' (*x)', 'y_weaker': ' (*y)', 'x_better': ' (+x)', 'y_better': ' (+y)'}.get(s, '')
 
     panel_a_labels = {
-        'FINAL_p0_frozen_antisym': ('frozen ESM3 +\nantisym. MLP', (12, 8), 'left', 'bottom'),
-        'FINAL_p0_frozen_nn': ('frozen ESM3 + MLP', (-12, -16), 'right', 'top'),
-        'FINAL_p0_mlp_probe': ('MLP readout head', (12, -12), 'left', 'top'),
+        'FINAL_p0_frozen_antisym': ('frozen ESM3 +\nantisym. MLP', (4, -46), 'left', 'top'),
+        'FINAL_p0_frozen_nn': ('frozen ESM3 + MLP', (-14, -14), 'right', 'top'),
+        'FINAL_p0_mlp_probe': ('MLP readout head', (30, -2), 'left', 'top'),
         'FINAL_p0_esmc600m': ('ESM-C 600M\n(1 seed)', (-50, -5), 'right', 'top'),
     }
 
@@ -559,7 +561,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
 
     base_offsets = {
         'ProSST': ('ProSST', (-6, 10), 'right', 'bottom'),
-        'ESM3-small-open': ('ESM3-small-open', (-8, 10), 'right', 'bottom'),
+        'ESM3-small-open': ('ESM3-small-open', (6, 10), 'left', 'bottom'),
         'ESM-MSR σ=0': ('ESM-MSR σ = 0', (8, -14), 'left', 'top'),
         'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (-10, 12), 'right', 'bottom'),
         'ProteinMPNN': ('ProteinMPNN', (-8, -12), 'right', 'top'),
@@ -624,8 +626,8 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
             bbox=dict(fc='white', ec='none', alpha=0.88, pad=0.4), zorder=11,
         )
 
-    axa.set_xlim(0.34, 0.725)
-    axa.set_ylim(0.165, 0.515)
+    axa.set_xlim(0.36, 0.725)
+    axa.set_ylim(0.255, 0.515)
     axa.set_xlabel("External thermostability: pooled Spearman's ρ (12 sets, n = 10,123)", fontsize=10.6)
     axa.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=10.4)
 
@@ -640,7 +642,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         Line2D([0], [0], color='#a93226', lw=1.4, alpha=0.55, label='Fig. 3d 2-way Pareto (no MSA)'),
         Line2D([0], [0], color='#1b8a4b', lw=1.4, alpha=0.55, label='Fig. 3d 2-way Pareto (MSA)'),
     ]
-    axa.legend(handles=leg_a, loc='lower right', ncol=1, fontsize=8.0, frameon=True, facecolor='white', edgecolor='#cccccc', borderpad=0.35)
+    axa.legend(handles=leg_a, loc='lower left', ncol=1, fontsize=7.8, frameon=True, facecolor='white', edgecolor='#cccccc', borderpad=0.35)
 
     # --- Panel b: Zoomed ESM-MSR neighborhood ---
     axb.grid(color=style.GRID, lw=0.6, zorder=0)
@@ -737,7 +739,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         'deployed WT-view on singles sets and Dual-view on multi-mutant sets).\n'
         '  - Y-axis: Non-stability ProteinGym 4-category macro-average Spearman\'s ρ across 139 unseen assays '
         '(125 unique (UniProt, category) units: Expression [18], Activity [38], Binding [13], Organismal fitness [70]; '
-        'WT-view evaluated across all ablations and reference ESM-MSR for an apples-to-apples comparison).\n'
+        'WT-view evaluated across ablations and reference ESM-MSR, except frozen ESM3 + antisym. MLP which inherently requires its dual-pass combined_pred readout on both axes).\n'
         f'  - Paired significance (*x, *y, *xy): two-sided paired [cluster/unit x seed] bootstrap (B = {B:,}, p < 0.05) against '
         f'reference ESM-MSR ({x_ref:.4f}, {y_ref:.4f}).\n\n'
         'a. Full Main Figure 3d Pareto context showing clean Main-Text baselines and 2-way Pareto curves (muted) alongside all '
