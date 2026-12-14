@@ -84,3 +84,14 @@ There must always be **one single uniform bootstrap replicate count `B`** across
 - **Metric & hyperparameter formatting**: Always write possessive `Spearman's ρ` / `Spearman's $\rho$` (never `Spearman ρ`). Whenever LoRA scale `σ` is written explicitly alongside `0.5` or `0`, format the full-adapter value as `1.0` (e.g. `ESM-MSR σ = 1.0`, `σ = 1.0`).
 - **Additional spelling & capitalization**: Always capitalize `MegaScale` (never `Megascale`), use `Homology-Restricted MegaScale test set` (never `Tsuboyama capped test set` in display captions/tables), use lowercase `v` in `WT-view` / `Dual-view` (never `WT-View` / `Dual-View`), write `ESMtherm` (never `EsmTherm`) and `ESM3ΔG` / `ESM3$\Delta G$` (never `ESM3dG` or `ESM3$\Delta$G`), and use American spelling (`normalized`, `centered`).
 - **Automated check**: Keep `analysis/tests/test_language_consistency.py` passing (`pytest analysis/tests/test_language_consistency.py`) whenever editing figure/table generators or schematics.
+
+## 12. Demoted / Archived Ablations & Canonical Naive MSE Baseline
+
+- **Physically archived & dropped from all active tables/figures (`/home/sareeves/playground/esm-msr-devel/archived_ablations/`):** The following **5** checkpoint families have been demoted, removed from active `final_runs.FAMILIES` and SI Tables S1a/S1b, and physically moved out of `final_checkpoints/`, `final_bench/`, `final_pgym_wt/`, `final_pgym_comb/`, and `final_mgnify/` into `archived_ablations/` (preserving original relative paths). Do **not** include them in any manuscript table or figure:
+  1. **`FINAL_p0_mse`** — superseded plain-MSE ablation that still retained ListMLE rank loss and posterior teacher forcing.
+  2. **`FINAL_p0_naive`** — superseded naive-MSE ablation (plain MSE + measured TF + range-excluded) that still retained ListMLE rank loss.
+  3. **`FINAL_p0_bestabl`** — ad-hoc combined-ablations bundle.
+  4. **`FINAL_p0_res_mt`** — exploratory 1-seed residual MT LoRA run.
+  5. **`FINAL_p0_mlp_probe_reg`** — exploratory 1-seed regularized raw-output MLP probe run.
+- **Canonical Naive MSE ablation (use this once evaluation completes):** **`FINAL_p0_naive_norank`** (*"ESM-MSR (naive MSE, no rank)"*) — plain MSE on $\Delta\Delta G$ (`--reg_nll none`), measured teacher-forcing labels (`--tf_label measured`), range-tagged variants excluded (`--reg_exclude_range`), and **no ListMLE rank loss** (`--lambda_rank_wt 0.0 --lambda_rank_mt 0.0`), matching standard regression transfer-learning baselines (e.g., `Mutate Everything`). It must always remain **unlinked** (registered in `UNLINKED_ABLATION_ARMS`).
+- **Active pool:** All `33` remaining completed families in `final_checkpoints/` are full 3-seed triplicates (`99/99` seeds, `100%` coverage across External 12, M1261, Domainome, MegaScale, Rocklin, MGnify, and ProteinGym `217/217`), with `FINAL_p0_naive_norank` (`s1–s3`) completing to make `34` triplicates.

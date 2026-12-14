@@ -1,15 +1,12 @@
 | family | column | delta | lo | hi | p | B |
 | --- | --- | --- | --- | --- | --- | --- |
 | FINAL_p0@independent | tsuboyama_capped_test | -0.0254 | -0.0340 | -0.0180 | 0.0010 | 1,000 |
-| FINAL_p0_bestabl | tsuboyama_capped_test | -0.0024 | -0.0072 | 0.0023 | 0.2260 | 1,000 |
 | FINAL_p0_deepfloor | tsuboyama_capped_test | -0.0023 | -0.0053 | 0.0001 | 0.0580 | 1,000 |
 | FINAL_p0_floor0 | tsuboyama_capped_test | -0.0003 | -0.0026 | 0.0014 | 0.7860 | 1,000 |
 | FINAL_p0_frozen_antisym | tsuboyama_capped_test | -0.0369 | -0.0548 | -0.0215 | 0.0010 | 1,000 |
 | FINAL_p0_frozen_nn | tsuboyama_capped_test | -0.0457 | -0.0554 | -0.0352 | 0.0010 | 1,000 |
 | FINAL_p0_last4 | tsuboyama_capped_test | -0.0075 | -0.0183 | 0.0045 | 0.2120 | 1,000 |
 | FINAL_p0_mlp_probe | tsuboyama_capped_test | -0.0007 | -0.0122 | 0.0173 | 0.7900 | 1,000 |
-| FINAL_p0_mse | tsuboyama_capped_test | -0.0041 | -0.0080 | -0.0010 | 0.0060 | 1,000 |
-| FINAL_p0_naive | tsuboyama_capped_test | -0.0022 | -0.0055 | 0.0004 | 0.1200 | 1,000 |
 | FINAL_p0_nocal | tsuboyama_capped_test | -0.0036 | -0.0080 | 0.0009 | 0.1200 | 1,000 |
 | FINAL_p0_noposttf | tsuboyama_capped_test | -0.0008 | -0.0037 | 0.0023 | 0.5980 | 1,000 |
 | FINAL_p0_norange | tsuboyama_capped_test | -0.0021 | -0.0062 | 0.0011 | 0.2300 | 1,000 |
@@ -32,7 +29,6 @@
 | FINAL_p1@unmasked | tsuboyama_capped_test | -0.0259 | -0.0369 | -0.0158 | 0.0010 | 1,000 |
 | FINAL_p1_marg | tsuboyama_capped_test | -0.0090 | -0.0166 | -0.0029 | 0.0060 | 1,000 |
 | FINAL_p0@independent | domainome|lowid | 0.0116 | 0.0097 | 0.0136 | 0.0010 | 1,000 |
-| FINAL_p0_bestabl | domainome|lowid | 0.0040 | 0.0015 | 0.0071 | 0.0010 | 1,000 |
 | FINAL_p0_deepfloor | domainome|lowid | 0.0010 | -0.0006 | 0.0037 | 0.5820 | 1,000 |
 | FINAL_p0_floor0 | domainome|lowid | -0.0004 | -0.0013 | 0.0002 | 0.2900 | 1,000 |
 | FINAL_p0_frozen_antisym | domainome|lowid | -0.0400 | -0.0487 | -0.0323 | 0.0010 | 1,000 |
@@ -40,8 +36,6 @@
 | FINAL_p0_last4 | domainome|lowid | -0.0110 | -0.0145 | -0.0078 | 0.0010 | 1,000 |
 | FINAL_p0_mega | domainome|lowid | 0.0136 | 0.0068 | 0.0216 | 0.0010 | 1,000 |
 | FINAL_p0_mlp_probe | domainome|lowid | -0.0749 | -0.0867 | -0.0647 | 0.0010 | 1,000 |
-| FINAL_p0_mse | domainome|lowid | -0.0011 | -0.0033 | 0.0012 | 0.3140 | 1,000 |
-| FINAL_p0_naive | domainome|lowid | -0.0004 | -0.0023 | 0.0020 | 0.6220 | 1,000 |
 | FINAL_p0_nocal | domainome|lowid | -0.0092 | -0.0117 | -0.0068 | 0.0010 | 1,000 |
 | FINAL_p0_noposttf | domainome|lowid | 0.0028 | -0.0001 | 0.0078 | 0.0960 | 1,000 |
 | FINAL_p0_norange | domainome|lowid | 0.0034 | -0.0004 | 0.0080 | 0.0800 | 1,000 |
@@ -71,10 +65,8 @@
 | FINAL_p0_r1a2 | ext_singles_mean | 0.0007 | -0.0036 | 0.0055 | 0.7080 | 1,000 |
 | FINAL_p0_deepfloor | ext_singles_mean | 0.0008 | -0.0020 | 0.0047 | 0.6260 | 1,000 |
 | FINAL_p0_last4 | ext_singles_mean | -0.0082 | -0.0225 | 0.0079 | 0.3420 | 1,000 |
-| FINAL_p0_bestabl | ext_singles_mean | -0.0054 | -0.0127 | -0.0000 | 0.0480 | 1,000 |
 | FINAL_p0_pw0 | ext_singles_mean | 0.0012 | -0.0013 | 0.0039 | 0.3040 | 1,000 |
 | FINAL_p0_norange | ext_singles_mean | -0.0013 | -0.0064 | 0.0036 | 0.6020 | 1,000 |
-| FINAL_p0_mse | ext_singles_mean | -0.0004 | -0.0056 | 0.0050 | 0.8700 | 1,000 |
 | FINAL_p0_floor0 | ext_singles_mean | 0.0009 | -0.0002 | 0.0023 | 0.1300 | 1,000 |
 | FINAL_p0_shared | ext_singles_mean | -0.0060 | -0.0161 | 0.0027 | 0.1880 | 1,000 |
 | FINAL_p0@independent | ext_singles_mean | -0.0063 | -0.0149 | 0.0004 | 0.0700 | 1,000 |
@@ -84,7 +76,6 @@
 | FINAL_p0_noposttf | ext_singles_mean | -0.0011 | -0.0039 | 0.0013 | 0.4300 | 1,000 |
 | FINAL_p0_seqonly | ext_singles_mean | -0.0340 | -0.0541 | -0.0150 | 0.0010 | 1,000 |
 | FINAL_p0_wtr16 | ext_singles_mean | -0.0057 | -0.0132 | 0.0017 | 0.1360 | 1,000 |
-| FINAL_p0_naive | ext_singles_mean | 0.0007 | -0.0047 | 0.0070 | 0.7740 | 1,000 |
 | FINAL_p0_notf | ext_singles_mean | -0.0012 | -0.0057 | 0.0022 | 0.6660 | 1,000 |
 | FINAL_p1 | ext_singles_mean | -0.0073 | -0.0162 | 0.0013 | 0.1000 | 1,000 |
 | FINAL_p0_frozen_nn | ext_singles_mean | -0.0720 | -0.0941 | -0.0437 | 0.0010 | 1,000 |
@@ -103,10 +94,8 @@
 | FINAL_p0_r1a2 | ext_multi_mean | 0.0041 | -0.0111 | 0.0180 | 0.6420 | 1,000 |
 | FINAL_p0_deepfloor | ext_multi_mean | 0.0043 | -0.0026 | 0.0112 | 0.1980 | 1,000 |
 | FINAL_p0_last4 | ext_multi_mean | -0.0198 | -0.0462 | 0.0059 | 0.1220 | 1,000 |
-| FINAL_p0_bestabl | ext_multi_mean | 0.0019 | -0.0095 | 0.0113 | 0.6980 | 1,000 |
 | FINAL_p0_pw0 | ext_multi_mean | 0.0039 | -0.0080 | 0.0149 | 0.4680 | 1,000 |
 | FINAL_p0_norange | ext_multi_mean | -0.0062 | -0.0179 | 0.0079 | 0.5200 | 1,000 |
-| FINAL_p0_mse | ext_multi_mean | -0.0064 | -0.0134 | 0.0032 | 0.1960 | 1,000 |
 | FINAL_p0_floor0 | ext_multi_mean | 0.0053 | -0.0012 | 0.0109 | 0.1400 | 1,000 |
 | FINAL_p0@independent | ext_multi_mean | -0.0172 | -0.0357 | 0.0095 | 0.2420 | 1,000 |
 | FINAL_p0_noreg | ext_multi_mean | -0.0123 | -0.0332 | 0.0036 | 0.1120 | 1,000 |
@@ -115,7 +104,6 @@
 | FINAL_p0_noposttf | ext_multi_mean | -0.0015 | -0.0141 | 0.0082 | 0.8120 | 1,000 |
 | FINAL_p0_seqonly | ext_multi_mean | -0.0418 | -0.0853 | -0.0008 | 0.0440 | 1,000 |
 | FINAL_p0_wtr16 | ext_multi_mean | -0.0046 | -0.0154 | 0.0091 | 0.6340 | 1,000 |
-| FINAL_p0_naive | ext_multi_mean | -0.0069 | -0.0145 | 0.0034 | 0.1760 | 1,000 |
 | FINAL_p0_plddt1 | ext_multi_mean | -0.0076 | -0.0287 | 0.0176 | 0.6520 | 1,000 |
 | FINAL_p0_notf | ext_multi_mean | -0.0020 | -0.0171 | 0.0069 | 0.5380 | 1,000 |
 | FINAL_p1 | ext_multi_mean | -0.0222 | -0.0473 | 0.0108 | 0.2120 | 1,000 |
@@ -131,11 +119,9 @@
 | FINAL_p0_noreg | tsuboyama_capped_test|beyond_rho | -0.1234 | -0.2495 | 0.0097 | 0.0820 | 1,000 |
 | FINAL_p0_rcthr0 | tsuboyama_capped_test|beyond_rho | -0.0515 | -0.1357 | 0.0161 | 0.2540 | 1,000 |
 | FINAL_p0_norange | tsuboyama_capped_test|beyond_rho | -0.0307 | -0.0935 | 0.0284 | 0.4780 | 1,000 |
-| FINAL_p0_mse | tsuboyama_capped_test|beyond_rho | -0.0260 | -0.0693 | 0.0251 | 0.3340 | 1,000 |
 | FINAL_p0_sigmoid_mse | tsuboyama_capped_test|beyond_rho | -0.0522 | -0.1028 | 0.0110 | 0.1380 | 1,000 |
 | FINAL_p0_noposttf | tsuboyama_capped_test|beyond_rho | -0.0477 | -0.1026 | 0.0200 | 0.2160 | 1,000 |
 | FINAL_p0_notf | tsuboyama_capped_test|beyond_rho | -0.0552 | -0.1620 | 0.0298 | 0.3620 | 1,000 |
-| FINAL_p0_naive | tsuboyama_capped_test|beyond_rho | -0.0445 | -0.0840 | 0.0110 | 0.1760 | 1,000 |
 | FINAL_p0_deepfloor | tsuboyama_capped_test|beyond_rho | -0.0269 | -0.0747 | 0.0217 | 0.4060 | 1,000 |
 | FINAL_p0_floor0 | tsuboyama_capped_test|beyond_rho | -0.0046 | -0.0447 | 0.0253 | 0.8480 | 1,000 |
 | FINAL_p0_noseqhwm | tsuboyama_capped_test|beyond_rho | -0.0210 | -0.0921 | 0.0352 | 0.6360 | 1,000 |
@@ -152,7 +138,6 @@
 | FINAL_p0_seqonly | tsuboyama_capped_test|beyond_rho | -0.2510 | -0.4075 | -0.0930 | 0.0010 | 1,000 |
 | FINAL_p0_plddt1 | tsuboyama_capped_test|beyond_rho | -0.0454 | -0.0745 | 0.0167 | 0.2160 | 1,000 |
 | FINAL_p0_plddt_infer | tsuboyama_capped_test|beyond_rho | -0.0405 | -0.1042 | 0.0244 | 0.2620 | 1,000 |
-| FINAL_p0_bestabl | tsuboyama_capped_test|beyond_rho | -0.0642 | -0.1228 | 0.0063 | 0.1020 | 1,000 |
 | FINAL_p0@independent | tsuboyama_capped_test|beyond_rho | -0.0477 | -0.1193 | 0.0028 | 0.0660 | 1,000 |
 | FINAL_p1@unmasked | tsuboyama_capped_test|beyond_rho | -0.0212 | -0.1370 | 0.0583 | 0.4920 | 1,000 |
 | FINAL_p1 | pg|avg | -0.0040 | -0.0074 | -0.0003 | 0.0400 | 1,000 |

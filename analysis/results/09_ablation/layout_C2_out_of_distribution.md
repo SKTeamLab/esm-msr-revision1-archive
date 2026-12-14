@@ -11,11 +11,9 @@
 | no reg. loss (rank only) | lambda_reg_wt/mt 15 -> 0 (rank loss only) | 1,2,3 | 0.651 ± 0.003 (-0.003) | 0.587 ± 0.002 (-0.012) | 0.540 ± 0.002 (+0.001) | 0.540 ± 0.002 (+0.001) | — | — | — |
 | rank censor 0 | rank_censor_threshold -1 -> 0 | 1,2,3 | 0.653 ± 0.005 (-0.001) | 0.607 ± 0.006 (+0.007) | 0.541 ± 0.004 (**+0.001**) | 0.541 ± 0.004 (**+0.001**) | — | — | — |
 | no range-tagged cells | Tobit regression without the assay's range-tagged (<-1 / >5) cells (--reg_exclude_range) | 1,2,3 | 0.653 ± 0.004 (-0.001) | 0.593 ± 0.009 (-0.006) | 0.543 ± 0.001 (+0.003) | 0.543 ± 0.001 (+0.003) | — | — | — |
-| MSE (no range-tagged) | Tobit NLL -> plain MSE on ddG, range-tagged cells excluded (--reg_nll none) | 1,2,3 | 0.654 ± 0.001 (-0.000) | 0.593 ± 0.006 (-0.006) | 0.538 ± 0.002 (-0.001) | 0.538 ± 0.002 (-0.001) | — | — | — |
 | sigmoid head + MSE | Tobit NLL -> sigmoid range head + MSE (--reg_nll none --sigmoid_head) | 1,2,3 | 0.654 ± 0.004 (-0.001) | 0.600 ± 0.002 (+0.001) | 0.540 ± 0.003 (+0.001) | 0.540 ± 0.003 (+0.001) | — | — | — |
 | measured TF labels | tf_label posterior -> measured (Tobit NLL retained) | 1,2,3 | 0.653 ± 0.005 (-0.001) | 0.598 ± 0.006 (-0.001) | 0.542 ± 0.002 (+0.003) | 0.542 ± 0.002 (+0.003) | — | — | — |
 | no teacher forcing | tf_mix 1.0 -> 0.0 (no teacher-forced doubles) | 1,2,3 | 0.653 ± 0.005 (-0.001) | 0.598 ± 0.007 (-0.002) | 0.541 ± 0.003 (**+0.001**) | 0.541 ± 0.003 (**+0.001**) | — | — | — |
-| naive (MSE, measured TF) | plain MSE + measured teacher-forcing labels + range-tagged excluded + rank censor -1 | 1,2,3 | 0.655 ± 0.002 (+0.001) | 0.593 ± 0.001 (-0.007) | 0.539 ± 0.002 (-0.000) | 0.539 ± 0.002 (-0.000) | — | — | — |
 | deep floor (-1, 1) | Tobit floor mu_f/sigma_f -0.14/0.5 -> -1.0/1.0 (also the posterior teacher-forcing label); sigma_y unchanged | 1,2,3 | 0.655 ± 0.002 (+0.001) | 0.604 ± 0.005 (+0.004) | 0.541 ± 0.002 (+0.001) | 0.541 ± 0.002 (+0.001) | — | — | — |
 | flat floor (0, 0.5) | Tobit floor mu_f/sigma_f -0.14/0.5 -> 0.0/0.5 (also the posterior teacher-forcing label); sigma_y unchanged | 1,2,3 | 0.655 ± 0.003 (+0.001) | 0.605 ± 0.003 (+0.005) | 0.539 ± 0.005 (-0.000) | 0.539 ± 0.005 (-0.000) | — | — | — |
 | no seq. head | incl_sequence_head_wt/mt True -> False | 1,2,3 | 0.656 ± 0.004 (+0.001) | 0.592 ± 0.008 (-0.007) | 0.544 ± 0.004 (**+0.005**) | 0.544 ± 0.004 (**+0.005**) | — | — | — |
@@ -32,7 +30,6 @@
 | sequence only | sequence_only=True (structure coordinates/tokens omitted) | 1,2,3 | 0.620 ± 0.002 (**-0.034**) | 0.558 ± 0.004 (**-0.042**) | 0.522 ± 0.004 (**-0.018**) | 0.522 ± 0.004 (**-0.018**) | — | — | — |
 | pLDDT = 1.0 | default_plddt_one=True (per_res_plddt = 1.0) | 1,2,3 | 0.658 ± 0.006 (+0.003) | 0.592 ± 0.010 (-0.008) | 0.541 ± 0.003 (+0.002) | 0.541 ± 0.003 (+0.002) | — | — | — |
 | AF2 pLDDT (infer) | plddt_mode=infer (predicted AF2 per-residue pLDDT) | 1,2,3 | 0.641 ± 0.004 (**-0.013**) | 0.567 ± 0.010 (-0.033) | 0.535 ± 0.003 (-0.005) | 0.535 ± 0.003 (-0.005) | — | — | — |
-| combined ablations | no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head | 1,2,3 | 0.649 ± 0.001 (**-0.005**) | 0.601 ± 0.008 (+0.002) | 0.544 ± 0.007 (**+0.004**) | 0.544 ± 0.007 (**+0.004**) | — | — | — |
 | half training domains (50%) | train_domain_frac 1.0 -> 0.5 (50% of Homology-Restricted training domains) | — | — | — | — | — | — | — | — |
 | full MegaScale | train split splits_oct06_capped -> mega_splits (evaluated on its own test split) | 1,2,3 | 0.649 ± 0.003 (-0.006) | 0.586 ± 0.010 (-0.014) | 0.553 ± 0.006 (**+0.014**) | 0.553 ± 0.006 (**+0.014**) | — | — | — |
 | ESM-MSR, tested masked | ESM-MSR checkpoint evaluated with independent masking | 1,2,3 | 0.648 ± 0.005 (-0.006) | 0.582 ± 0.002 (-0.017) | 0.551 ± 0.003 (**+0.012**) | 0.551 ± 0.003 (**+0.012**) | — | — | — |
