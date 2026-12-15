@@ -161,7 +161,13 @@ EXTRA_FAMILIES: dict[str, dict[str, str]] = {
         'group': 'architecture',
         'change': 'backbone esm3_sm_open_v0 -> esmc_600m (sequence-only)',
     },
+    'FINAL_p0_prosst2048': {
+        'short': 'ProSST-2048 backbone (1 seed)',
+        'group': 'architecture',
+        'change': 'backbone esm3_sm_open_v0 -> ProSST-2048 (unmasked MSR fine-tune, 1 seed)',
+    },
 }
+ALLOW_SINGLE_SEED_FAMS = frozenset({'FINAL_p0_prosst2048'})
 
 
 def _family_meta(fam: str) -> dict[str, str]:
@@ -317,7 +323,10 @@ def compute_ablation_pareto_stats(B: int = 1000, workers: int = 12, refresh_raw:
     seeds_by_fam: dict[str, tuple[int, ...]] = {}
     for k in candidates:
         sds = _available_seeds(k)
-        if len(sds) == 3:
+        if k in ALLOW_SINGLE_SEED_FAMS:
+            if len(sds) >= 1:
+                seeds_by_fam[k] = sds
+        elif len(sds) == 3:
             seeds_by_fam[k] = sds
     families = list(seeds_by_fam.keys())
 
@@ -554,7 +563,8 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         'FINAL_p0_frozen_antisym': ('frozen ESM3 +\nantisym. MLP', (4, -46), 'left', 'top'),
         'FINAL_p0_frozen_nn': ('frozen ESM3 + MLP', (-14, -14), 'right', 'top'),
         'FINAL_p0_mlp_probe': ('MLP readout head', (30, -2), 'left', 'top'),
-        'FINAL_p0_esmc600m': ('ESM-C 600M\n(fine-tuned)', (-50, -5), 'right', 'top'),
+        'FINAL_p0_esmc600m': ('ESM-C 600M\n(fine-tuned)', (-50, -3), 'right', 'center'),
+        'FINAL_p0_prosst2048': ('ProSST-2048\n(fine-tuned, 1 seed)', (-40, -10), 'right', 'top'),
     }
 
     zx0, zx1 = 0.602, 0.656
@@ -564,8 +574,9 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         'FINAL_p0_seqonly': ('sequence only', (10, -12), 'left', 'top'),
         'FINAL_p1': ('p1 masked', (-6, -18), 'center', 'top'),
         'FINAL_p1_marg': ('p1 MT marginal', (-10, 12), 'right', 'bottom'),
-        'FINAL_p0_plddt_infer': ('AF2 pLDDT (infer)', (-10, 11), 'right', 'bottom'),
-        'FINAL_p0_qkv_outproj': ('QKV + out_proj only', (-8, 13), 'right', 'bottom'),
+        'FINAL_p0_plddt_infer': ('AF2 pLDDT (infer)', (-12, 0), 'right', 'center'),
+        'FINAL_p0_naive_norank': ('naive MSE (no rank)', (-18, 4), 'right', 'bottom'),
+        'FINAL_p0_qkv_outproj': ('QKV + out_proj only', (-8, 19), 'right', 'bottom'),
         'FINAL_p0_shared': ('shared WT/MT LoRA', (-10, -15), 'right', 'top'),
         'FINAL_p0_nocal': ('no calibration heads', (12, -10), 'left', 'top'),
         'FINAL_p0_last4': ('last 4 layers', (-10, -14), 'right', 'top'),
@@ -627,13 +638,21 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
             zorder=5,
         )
 
+    prosst_ft_rows = df[df['family'] == 'FINAL_p0_prosst2048']
+    if len(prosst_ft_rows) and 'ProSST' in pt_x:
+        axa.plot(
+            [pt_x['ProSST'], float(prosst_ft_rows['x_dep'].iloc[0])],
+            [pt_y['ProSST'], float(prosst_ft_rows['y_pg'].iloc[0])],
+            color=GROUP_COLOR['architecture'], ls=':', lw=1.3, alpha=0.55, zorder=3,
+        )
+
     base_offsets = {
         'ProSST': ('ProSST', (-6, 10), 'right', 'bottom'),
         'ESM3-small-open': ('ESM3-small-open', (6, 10), 'left', 'bottom'),
         'ESM-MSR σ=0': ('ESM-MSR σ = 0', (8, -14), 'left', 'top'),
         'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (-10, 12), 'right', 'bottom'),
         'ProteinMPNN': ('ProteinMPNN', (-8, -12), 'right', 'top'),
-        'SPURS': ('SPURS', (-14, -4), 'right', 'center'),
+        'SPURS': ('SPURS', (8, 8), 'left', 'bottom'),
         'ThermoMPNN': ('ThermoMPNN', (-10, -14), 'right', 'top'),
         'MutateEverything': ('Mutate Everything', (10, -10), 'left', 'top'),
         'Rosetta': ('Rosetta', (10, -4), 'left', 'center'),
@@ -801,7 +820,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
     note = (
         'Supplementary Figure — ESM-MSR ablations on the External Thermostability versus Non-Stability ProteinGym Pareto frontier\n'
         '=======================================================================================================================\n\n'
-        f'All {n_abl} completed active 3-seed Homology-Restricted ESM-MSR ablations overlaid onto the Main Figure 3d axes:\n'
+        f'All {n_abl} completed active Homology-Restricted ESM-MSR ablations ({n_abl - 1} three-seed ablations plus 1-seed fine-tuned ProSST-2048 backbone) overlaid onto the Main Figure 3d axes:\n'
         '  - X-axis: External thermostability pooled & deduplicated Spearman\'s ρ across all 12 experimental ΔΔG datasets '
         '(Ssym, S461, S669, K2369, K3822, S783, S2648, Q3421, S8754, PTMUL, PTMUL-D, M1261; n = 10,123 unique mutations across 444 protein clusters; '
         'deployed WT-view on singles sets and Dual-view on multi-mutant sets).\n'
@@ -812,8 +831,9 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         f'reference ESM-MSR ({x_ref:.4f}, {y_ref:.4f}).\n\n'
         'a. Full Main Figure 3d Pareto context showing clean Main-Text baselines and 2-way Pareto curves (muted) alongside all '
         f'{n_abl} active ablations colored/shaped by ablation category (Architecture, Masking, Input, Loss/Tobit, Data) plus '
-        'independent-masked true zero-shot ESM-C 600M (0.3275, 0.3728) connected by a dotted trajectory to fine-tuned ESM-C 600M (0.5699, 0.4054; +0.242 thermo, +0.033 ProteinGym). '
-        '95% bootstrap CIs are shown on the four architectural ablations falling outside the zoom box.\n'
+        'independent-masked true zero-shot ESM-C 600M (0.3275, 0.3728) connected by a dotted trajectory to fine-tuned ESM-C 600M (0.5699, 0.4054; +0.242 thermo, +0.033 ProteinGym), '
+        'and zero-shot ProSST (0.3894, 0.4682) connected by a dotted trajectory to fine-tuned ProSST-2048 (0.5523, 0.3774; +0.163 thermo, -0.091 ProteinGym). '
+        '95% bootstrap CIs are shown on the five architectural ablations falling outside the zoom box.\n'
         f'b. Zoomed ESM-MSR neighborhood (x ∈ [{zx0:.3f}, {zx1:.3f}], y ∈ [{zy0:.3f}, {zy1:.3f}]) with shaded upper-right dominance quadrant. '
         f'{n_dom} of {n_abl} ablations significantly dominate ESM-MSR on both axes (and none significantly exceed ESM-MSR on either axis alone). '
         f'The {n_unlab} unlabelled faded points cluster tightly around ESM-MSR and are statistically indistinguishable from it on both axes.\n\n'
