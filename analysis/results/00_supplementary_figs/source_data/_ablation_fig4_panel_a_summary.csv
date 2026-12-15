@@ -1,0 +1,37 @@
+model,category,quadrant,gain_mean,gain_lo,gain_hi,picks_mean,picks_pct,n_domains,n_muts,k,B
+Top 96 per Domain,oracle,Δ hydrophobicity ≤ 0 & relative ASA ≤ 0.5,6.50232,4.75344,8.78551,12.96970,13.51010,33,35295,96,1000
+Top 96 per Domain,oracle,Δ hydrophobicity ≤ 0 & relative ASA > 0.5,6.48853,4.96025,8.33245,17.18182,17.89773,33,35295,96,1000
+Top 96 per Domain,oracle,Δ hydrophobicity > 0 & relative ASA ≤ 0.5,13.24822,10.15842,17.43939,26.87879,27.99874,33,35295,96,1000
+Top 96 per Domain,oracle,Δ hydrophobicity > 0 & relative ASA > 0.5,16.64869,12.91032,20.93808,38.96970,40.59343,33,35295,96,1000
+ESM-MSR (reference),reference,Δ hydrophobicity ≤ 0 & relative ASA ≤ 0.5,3.46805,2.52867,4.54171,11.85859,12.35269,33,35295,96,1000
+ESM-MSR (reference),reference,Δ hydrophobicity ≤ 0 & relative ASA > 0.5,3.63408,2.64089,4.75013,16.47475,17.16120,33,35295,96,1000
+ESM-MSR (reference),reference,Δ hydrophobicity > 0 & relative ASA ≤ 0.5,9.35921,7.03568,12.55194,28.64646,29.84007,33,35295,96,1000
+ESM-MSR (reference),reference,Δ hydrophobicity > 0 & relative ASA > 0.5,10.11107,7.69911,12.97972,39.02020,40.64604,33,35295,96,1000
+naive MSE (no rank),loss,Δ hydrophobicity ≤ 0 & relative ASA ≤ 0.5,3.46794,2.56636,4.50252,12.80808,13.34175,33,35295,96,1000
+naive MSE (no rank),loss,Δ hydrophobicity ≤ 0 & relative ASA > 0.5,3.24850,2.33430,4.24448,15.24242,15.87753,33,35295,96,1000
+naive MSE (no rank),loss,Δ hydrophobicity > 0 & relative ASA ≤ 0.5,9.78368,7.15032,13.46181,30.61616,31.89184,33,35295,96,1000
+naive MSE (no rank),loss,Δ hydrophobicity > 0 & relative ASA > 0.5,9.63879,7.38312,12.24056,37.33333,38.88889,33,35295,96,1000
+no rank loss,loss,Δ hydrophobicity ≤ 0 & relative ASA ≤ 0.5,3.61772,2.65316,4.73317,12.71717,13.24705,33,35295,96,1000
+no rank loss,loss,Δ hydrophobicity ≤ 0 & relative ASA > 0.5,3.54905,2.54744,4.68728,16.61616,17.30850,33,35295,96,1000
+no rank loss,loss,Δ hydrophobicity > 0 & relative ASA ≤ 0.5,9.65596,7.05530,13.39601,29.52525,30.75547,33,35295,96,1000
+no rank loss,loss,Δ hydrophobicity > 0 & relative ASA > 0.5,9.89988,7.52385,12.64806,37.14141,38.68897,33,35295,96,1000
+p1 masked,masking,Δ hydrophobicity ≤ 0 & relative ASA ≤ 0.5,3.14505,2.30884,4.07412,10.73737,11.18476,33,35295,96,1000
+p1 masked,masking,Δ hydrophobicity ≤ 0 & relative ASA > 0.5,3.26936,2.30531,4.32991,14.15152,14.74116,33,35295,96,1000
+p1 masked,masking,Δ hydrophobicity > 0 & relative ASA ≤ 0.5,8.87787,6.60324,12.04799,28.12121,29.29293,33,35295,96,1000
+p1 masked,masking,Δ hydrophobicity > 0 & relative ASA > 0.5,10.74060,8.15843,13.79052,42.98990,44.78114,33,35295,96,1000
+sequence only,input,Δ hydrophobicity ≤ 0 & relative ASA ≤ 0.5,3.12933,2.19910,4.28032,11.80808,12.30008,33,35295,96,1000
+sequence only,input,Δ hydrophobicity ≤ 0 & relative ASA > 0.5,3.13846,2.14183,4.25341,14.12121,14.70960,33,35295,96,1000
+sequence only,input,Δ hydrophobicity > 0 & relative ASA ≤ 0.5,9.25245,6.69183,12.86545,29.40404,30.62921,33,35295,96,1000
+sequence only,input,Δ hydrophobicity > 0 & relative ASA > 0.5,10.49201,7.72392,13.61944,40.66667,42.36111,33,35295,96,1000
+MLP readout head,architecture,Δ hydrophobicity ≤ 0 & relative ASA ≤ 0.5,2.89619,2.06906,3.88634,10.80808,11.25842,33,35295,96,1000
+MLP readout head,architecture,Δ hydrophobicity ≤ 0 & relative ASA > 0.5,3.90651,2.76930,5.20233,17.69697,18.43434,33,35295,96,1000
+MLP readout head,architecture,Δ hydrophobicity > 0 & relative ASA ≤ 0.5,8.48098,6.15861,11.94391,27.33333,28.47222,33,35295,96,1000
+MLP readout head,architecture,Δ hydrophobicity > 0 & relative ASA > 0.5,10.26010,7.76103,13.12663,40.16162,41.83502,33,35295,96,1000
+ESM-C 600M backbone,architecture,Δ hydrophobicity ≤ 0 & relative ASA ≤ 0.5,2.76893,1.85725,3.85344,11.04040,11.50042,33,35295,96,1000
+ESM-C 600M backbone,architecture,Δ hydrophobicity ≤ 0 & relative ASA > 0.5,2.91300,1.98885,4.09318,13.19192,13.74158,33,35295,96,1000
+ESM-C 600M backbone,architecture,Δ hydrophobicity > 0 & relative ASA ≤ 0.5,8.58245,6.16627,11.82210,30.89899,32.18645,33,35295,96,1000
+ESM-C 600M backbone,architecture,Δ hydrophobicity > 0 & relative ASA > 0.5,9.93209,7.27591,12.96399,40.86869,42.57155,33,35295,96,1000
+frozen ESM3 + antisym. MLP,architecture,Δ hydrophobicity ≤ 0 & relative ASA ≤ 0.5,3.06759,2.14682,4.26860,10.77778,11.22685,33,35295,96,1000
+frozen ESM3 + antisym. MLP,architecture,Δ hydrophobicity ≤ 0 & relative ASA > 0.5,2.91281,2.02735,3.93608,13.42424,13.98359,33,35295,96,1000
+frozen ESM3 + antisym. MLP,architecture,Δ hydrophobicity > 0 & relative ASA ≤ 0.5,9.76723,7.21538,13.30645,34.29293,35.72180,33,35295,96,1000
+frozen ESM3 + antisym. MLP,architecture,Δ hydrophobicity > 0 & relative ASA > 0.5,10.22734,7.66279,13.19125,37.50505,39.06776,33,35295,96,1000
