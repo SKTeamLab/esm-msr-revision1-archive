@@ -2510,19 +2510,18 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(
         is_pf_s = bool(row['is_pareto_clean9']) if key in c9_df.index else False
         sz = 104 if (is_pf_s or mk == '^') else 86
 
-        # Faint colored capless 95% joint bootstrap CIs on both axes for ALL filled markers
+        # Faint colored capless 95% joint bootstrap CIs on both axes for each model's canonical readout
+        # (filled multi-mutant marker for all models except ProSST, whose canonical readout is its hollow WT-view marker)
         if not show_pairwise:
-            if key == 'ProSST' and prosst_dual_ci is not None:
-                xlo, xhi = float(prosst_dual_ci['thermo_lo']), float(prosst_dual_ci['thermo_hi'])
-                ylo, yhi = float(prosst_dual_ci['nonstab_lo']), float(prosst_dual_ci['nonstab_hi'])
-            else:
-                xlo, xhi = float(row['thermo_lo']), float(row['thermo_hi'])
-                ylo, yhi = float(row['nonstab_lo']), float(row['nonstab_hi'])
+            ex_c = float(row['thermo'])
+            ey_c = float(row['nonstab'])
+            xlo, xhi = float(row['thermo_lo']), float(row['thermo_hi'])
+            ylo, yhi = float(row['nonstab_lo']), float(row['nonstab_hi'])
             is_hi_err = is_pf_s or key.startswith('ESM-MSR')
             ax.errorbar(
-                xv, yv,
-                xerr=[[max(0.0, xv - xlo)], [max(0.0, xhi - xv)]],
-                yerr=[[max(0.0, yv - ylo)], [max(0.0, yhi - yv)]],
+                ex_c, ey_c,
+                xerr=[[max(0.0, ex_c - xlo)], [max(0.0, xhi - ex_c)]],
+                yerr=[[max(0.0, ey_c - ylo)], [max(0.0, yhi - ey_c)]],
                 fmt='none', ecolor=col,
                 elinewidth=1.65 if is_hi_err else 1.25,
                 alpha=0.52 if is_hi_err else 0.34,
@@ -2773,7 +2772,7 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(
     else:
         legend_handles = [
             Line2D([0], [0], color='#444444', lw=1.15, ls='--', alpha=0.72, label=f'Single-model Pareto ({len(pf_s)}/{len(c9_df)})'),
-            Line2D([0], [0], color='#555555', lw=1.45, ls='-', alpha=0.45, label='95% CI on filled markers'),
+            Line2D([0], [0], color='#555555', lw=1.45, ls='-', alpha=0.45, label='95% CI on canonical markers'),
             Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='#444444', markeredgewidth=1.0, markersize=6.8, label='Filled: singles + multi models'),
             Line2D([0], [0], marker='s', color='none', markerfacecolor='white', markeredgecolor='#444444', markeredgewidth=1.5, markersize=6.8, label='Hollow: additive (WT / singles)'),
             Line2D([0], [0], marker='', ls='none', color='none', label='▲ Zero-shot · ■ Transfer · ● Sup.'),
