@@ -12,7 +12,7 @@ Panels:
      MegaScale test (28 test domains), MGnify avg. (held-out WTs), Rocklin avg. (held-out WTs),
      ProteinGym avg. (131 held-out assays), Domainome avg. (275 held-out domains).
      All canonical transfer models (including Mutate Everything on MGnify & Rocklin) complete.
-  c. ProteinGym 5-category Δρ versus unmasked ESM3-small-open for σ = 0 -> 0.5 -> 1.0
+  c. ProteinGym 5-category Δρ versus canonical independent-masked ESM3-small-open for σ = 0 -> 0.5 -> 1.0
      (131 held-out colored dots; 86 mega_splits train+val-homologous grey x; Holm-adjusted p-values).
   d. External Thermostability (pooled & deduplicated 8 held-out sets incl. PTMUL) vs. Non-Stability
      ProteinGym (125 held-out assays: Expr [18], Act [35], Bind [9], Org. fit. [63])
@@ -572,7 +572,7 @@ def compute_panel_b_and_c(B: int = 100) -> tuple[dict, pd.DataFrame, pd.DataFram
         has_me_mg=('x0', 'MutateEverything') in table_b,
     )
 
-    # 4. Panel c: ProteinGym σ = 0 (unmasked ESM3-small-open) -> σ = 0.5 -> σ = 1.0 (FINAL_p0_mega WT-view)
+    # 4. Panel c: ProteinGym σ = 0 (independent-masked ESM3-small-open) -> σ = 0.5 -> σ = 1.0 (FINAL_p0_mega WT-view)
     s0_df = PG.load_final_pgym_seeds(family='FINAL_p0', mode='wt', sigma=0.0, dms_ids=all_dms, seeds=(1,), heldout=False)
     s0_ser = s0_df.iloc[:, 0]
     s05_df = mega_pg_seeds['ESM-MSR σ=0.5 (WT)'].reindex(all_dms)
@@ -1334,7 +1334,7 @@ Reproduction of Main Figure 3 (panels a–d) using transfer models trained on th
 
 a. External thermostability (pooled Spearman's rho, 95% mutation-level x seed bootstrap CIs) across the 8 sets (using PTMUL) after removing proteins homologous to `mega_splits` train+val: {ext8_str}. All 10 models are present; red rings mark documented external training overlap of GeoDDG-3D and ESM3ΔG; compact boxes show one-sided Berger (1982) intersection-union p_IUT (< 0.05) where ESM-MSR simultaneously beats all clean comparators.
 b. Held-out benchmarks (per-domain / per-WT / per-assay mean Spearman's rho, 95% unit x seed bootstrap CIs) matching Main Figure 3b's 5-column layout: canonical MegaScale test ({pb['n_ms']} test domains), MGnify ({pb['n_mg']:,} of 6,066 scorable WTs retained), Rocklin de novo ({pb['n_rk']:,} scorable WTs retained), ProteinGym ({pb['n_pg']} of 217 assays retained: Stability 6/66, Expression 18/18, Activity 35/43, Binding 9/13, OrganismalFitness 63/77), and Domainome ({pb['n_dom']} of 522 domains retained). All canonical transfer models (including Mutate Everything across MGnify [91/91 Stage 2 shards] and Rocklin [Stage 1 singles + Stage 2 multi]) are complete.
-c. ProteinGym per-category delta-rho versus unmasked ESM3-small-open for canonical ESM-MSR across sigma = 0, 0.5, and 1.0 (WT-view). Colored points/boxes show the {pb['n_pg']} held-out assays; grey x marks show the {217 - pb['n_pg']} assays homologous to `mega_splits` train+val (excluded from boxes, medians, UniProt-grouped means, and Holm-Bonferroni adjusted two-sided bootstrap p-value stars).
+c. ProteinGym per-category delta-rho versus canonical independent-masked ESM3-small-open for canonical ESM-MSR across sigma = 0, 0.5, and 1.0 (WT-view). Colored points/boxes show the {pb['n_pg']} held-out assays; grey x marks show the {217 - pb['n_pg']} assays homologous to `mega_splits` train+val (excluded from boxes, medians, UniProt-grouped means, and Holm-Bonferroni adjusted two-sided bootstrap p-value stars).
 d. External thermostability (pooled & deduplicated 8 held-out sets including PTMUL, n = {pd_data['n_ext_muts']:,} unique variants across {pd_data['n_ext_cl']} protein clusters) versus Non-Stability ProteinGym ({pd_data['n_ns_dms']} held-out assays: Expression [{cc['Expression']}], Activity [{cc['Activity']}], Binding [{cc['Binding']}], Organismal fitness [{cc['OrganismalFitness']}]) continuous 2-way Pareto frontier across all 9 clean models (including ESM-MSR sigma = 0.5 and Dual-view multi-mutant ProteinGym) and C(9,2) = 36 pairwise ensembles (out-of-sample mean/SD matched on canonical `mega_splits` validation).
 
 Completeness Notes (Canonical MegaScale Split):

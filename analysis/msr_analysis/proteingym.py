@@ -86,7 +86,7 @@ SIGMAS = tuple(
 )
 
 _SEEDS_CACHE_VERSION = 9
-_SIGMA_CACHE_VERSION = 7
+_SIGMA_CACHE_VERSION = 8
 _ASSAY_META_CACHE: dict[str, tuple[bool, bool]] = {}
 
 
@@ -214,11 +214,11 @@ def _wt_csv_path(family: str, seed: int, dms_id: str, sigma: float = 1.0, includ
         return p if p.exists() else None
     sg = float(sigma)
     if sg == 0.0:
-        # Unmasked ESM3-small-open true zero-shot (pLDDT=1.0, calibration disabled) for matched unmasked sigma sweep
-        p = ESM_MSR_S0_UNMASKED_PGYM_WT / f'{dms_id}.csv'
+        # Canonical independent-masked ESM3-small-open true zero-shot (pLDDT=1.0, calibration disabled)
+        p = ESM3_S0_PGYM_WT / f'{dms_id}.csv'
         if p.exists():
             return p
-        fb = ESM_MSR_S0_UNMASKED_PGYM_COMB / f'{dms_id}.csv'
+        fb = ESM3_S0_PGYM_COMB / f'{dms_id}.csv'
         return fb if fb.exists() else None
     if sg == 0.25:
         p = FINAL_PGYM_WT_S025 / family / f's{seed}' / f'{dms_id}.csv'
@@ -247,8 +247,8 @@ def _comb_csv_path(family: str, seed: int, dms_id: str, sigma: float = 1.0) -> P
         return None
     sg = float(sigma)
     if sg == 0.0:
-        # Unmasked ESM3-small-open true zero-shot (pLDDT=1.0, calibration disabled) for matched unmasked sigma sweep
-        p = ESM_MSR_S0_UNMASKED_PGYM_COMB / f'{dms_id}.csv'
+        # Canonical independent-masked ESM3-small-open true zero-shot (pLDDT=1.0, calibration disabled)
+        p = ESM3_S0_PGYM_COMB / f'{dms_id}.csv'
         return p if p.exists() and 'combined_pred' in set(pd.read_csv(p, nrows=0).columns) else None
     if sg == 0.25:
         p = FINAL_PGYM_COMB_S025 / family / f's{seed}' / f'{dms_id}.csv'
@@ -481,7 +481,7 @@ def load_sigma_pgym(
                 files = {
                     1.0: FINAL_BENCH / name / 'final_checkpoints' / 'FINAL_p0' / f's{sd}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv',
                     0.5: FINAL_BENCH / name / 'final_checkpoints' / 'FINAL_p0' / f's{sd}' / 'best.ckpt_sigma0.5_unmasked_predictions.csv',
-                    0.0: esm3_catalog_file(name, 'unmasked'),
+                    0.0: esm3_catalog_file(name, 'independent'),
                 }
                 if not all(f.exists() for f in files.values()):
                     continue

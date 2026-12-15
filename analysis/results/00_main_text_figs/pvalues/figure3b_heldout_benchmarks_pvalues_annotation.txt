@@ -2,7 +2,7 @@ Statistical Annotation: figure3b_heldout_benchmarks_pvalues.csv
 =================================================================
 Figure / Panel: Main-Text Figure 3, Panel b (MegaScale test and held-out external benchmarks: Homology-Restricted MegaScale test, MGnify per-WT avg., Rocklin Designs per-WT avg., ProteinGym avg., Domainome avg.).
 
-Metrics & Resampling Units (per-protein / per-WT averages and paired per-protein/per-WT bootstrap across all 5 benchmarks, matching Figure 3b exactly):
+Metrics & Resampling Units (per-domain / per-WT averages and paired per-domain/per-WT bootstrap across all 5 benchmarks, matching Figure 3b exactly):
   0. Homology-Restricted MegaScale test (33 held-out domains; 48,740 variants: 35,421 singles + 13,319 doubles):
      Mean per-domain Spearman's rho using deployed single/double readouts (ProSST canonical WT-view additive).
      Resampling unit: paired domain-cluster x replicate bootstrap (B = 10,000).

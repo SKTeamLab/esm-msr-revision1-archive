@@ -2668,8 +2668,8 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(
         }
         # Dynamic non-overlapping snug placements for ESMC-600M and any available ESMC-MSR σ points
         esmc_label_defaults = {
-            'ESMC-600M': ('ESMC-600M', (0.320, 0.356), 'right', 'top', 'semibold'),
-            'ESMC-MSR σ=0': ('ESMC-MSR σ = 0', None, 'right', 'top', 'semibold'),
+            'ESMC-600M': ('ESMC-600M', (0.344, 0.349), 'left', 'top', 'semibold'),
+            'ESMC-MSR σ=0': ('ESMC-MSR σ = 0', (0.248, 0.349), 'left', 'top', 'semibold'),
             'ESMC-MSR σ=0.25': ('ESMC-MSR σ = 0.25', None, 'left', 'top', 'semibold'),
             'ESMC-MSR σ=0.5': ('ESMC-MSR σ = 0.5', (0.442, 0.402), 'left', 'top', 'semibold'),
             'ESMC-MSR σ=0.75': ('ESMC-MSR σ = 0.75', None, 'left', 'bottom', 'semibold'),

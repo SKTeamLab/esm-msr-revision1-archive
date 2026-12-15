@@ -996,7 +996,7 @@ def enrich_figure3bc() -> None:
     for row in df_s3c.itertuples():
         dms = str(row.assay)
         has_mm = bool(row.has_multi)
-        # sigma = 0: unmasked ESM3-small-open (per_res_plddt = 1.0, calibration disabled) via pg_mod._comb/_wt_csv_path(..., 0.0)
+        # sigma = 0: canonical independent-masked ESM3-small-open (per_res_plddt = 1.0, calibration disabled) via pg_mod._comb/_wt_csv_path(..., 0.0)
         p0_c = pg_mod._comb_csv_path('FINAL_p0', 1, dms, 0.0) if has_mm else None
         if p0_c is not None and p0_c.exists():
             d = pd.read_csv(p0_c)

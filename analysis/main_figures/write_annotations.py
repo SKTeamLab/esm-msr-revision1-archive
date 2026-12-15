@@ -251,10 +251,10 @@ ANNOTATIONS: dict[str, str] = {
     'figure3_panel_c.txt': (
         "Figure 3, Panel c — ProteinGym per-assay delta-rho by functional property across sigma = 0.25, 0.5, 0.75, and 1.0\n"
         "==================================================================================================================\n\n"
-        "Per-assay Spearman's rho change (delta-rho = rho(ESM-MSR, sigma) - rho(ESM3-small-open, unmasked)) across "
+        "Per-assay Spearman's rho change (delta-rho = rho(ESM-MSR, sigma) - rho(ESM3-small-open)) across "
         "the five ProteinGym coarse functional categories (Stability, Expression / abundance, Activity, Binding, Organismal fitness) "
-        "comparing ESM-MSR at sigma = 0.25, 0.5, 0.75, and 1.0 against unmasked ESM3-small-open (per_res_plddt = 1.0, "
-        "calibration disabled; matching ESM-MSR's unmasked inference), using the deployed readout (Dual-view combined "
+        "comparing ESM-MSR at sigma = 0.25, 0.5, 0.75, and 1.0 against canonical independent-masked zero-shot ESM3-small-open "
+        "(per_res_plddt = 1.0, calibration disabled; consistent with Figures 1-4), using the deployed readout (Dual-view combined "
         "head on multi-mutant assays, WT-view on single-mutant assays). Each dot represents one assay; thin grey 'x' "
         "markers show assays homologous to the training set (plotted for completeness but excluded from boxes, medians, "
         "means, header counts, and p-values). Boxes show the interquartile range (IQR), thick horizontal lines show "
