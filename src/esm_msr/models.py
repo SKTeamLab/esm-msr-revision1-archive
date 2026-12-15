@@ -83,21 +83,17 @@ def _resolve_esmc_6b_snapshot_dir() -> Path:
 def _load_esmc_6b_model(*, use_flash_attn: bool = True, bf16_transformer_linears: bool = True) -> nn.Module:
     """Stream-load ``biohub/esmc-6b-2024-12`` (6.35B, 80 layers, d=2560, 40 heads) directly into ``esm.models.esmc.ESMC``.
 
-    Materializes on ``meta`` first and casts frozen 2D ``transformer.blocks.*`` Linear weights straight to ``bf16``
-    per shard so peak CPU RAM stays ~14 GB (instead of 25.4 GB fp32) and GPU allocation stays ~12.7 GB.
+    Uses sequential file reads (avoiding slow WSL2/9p mmap page faults) and prefers a pre-remapped compact
+    ``esmc_6b_bf16_remapped.safetensors`` file (~11.8 GiB) when present so CPU RAM stays ~12.5 GiB and GPU
+    allocation stays ~11.9 GiB.
     """
-    from safetensors import safe_open
+    import gc
+    from safetensors.torch import load as st_load
     from esm.layers.rotary import RotaryEmbedding
     from esm.models.esmc import ESMC
     from esm.tokenization import get_esmc_model_tokenizers
 
     snap_dir = _resolve_esmc_6b_snapshot_dir()
-    idx_data = json.loads((snap_dir / "model.safetensors.index.json").read_text())
-    weight_map: Dict[str, str] = idx_data["weight_map"]
-
-    by_shard: Dict[str, list[str]] = defaultdict(list)
-    for k, shard in weight_map.items():
-        by_shard[shard].append(k)
 
     with torch.device("meta"):
         model = ESMC(
@@ -108,33 +104,50 @@ def _load_esmc_6b_model(*, use_flash_attn: bool = True, bf16_transformer_linears
             use_flash_attn=use_flash_attn,
         )
 
-    def _remap(raw_key: str) -> str:
-        if raw_key.startswith("esmc."):
-            return raw_key[len("esmc."):]
-        if raw_key.startswith("lm_head."):
-            return "sequence_head." + raw_key[len("lm_head."):]
-        return raw_key
-
-    sd: Dict[str, torch.Tensor] = {}
     t0 = time.perf_counter()
-    for shard_name in sorted(by_shard.keys()):
-        with safe_open(str(snap_dir / shard_name), framework="pt", device="cpu") as fh:
+    fast_bf16 = snap_dir / "esmc_6b_bf16_remapped.safetensors"
+    if bf16_transformer_linears and fast_bf16.is_file():
+        raw = fast_bf16.read_bytes()
+        sd = st_load(raw)
+        del raw
+        gc.collect()
+    else:
+        idx_data = json.loads((snap_dir / "model.safetensors.index.json").read_text())
+        weight_map: Dict[str, str] = idx_data["weight_map"]
+        by_shard: Dict[str, list[str]] = defaultdict(list)
+        for k, shard in weight_map.items():
+            by_shard[shard].append(k)
+
+        def _remap(raw_key: str) -> str:
+            if raw_key.startswith("esmc."):
+                return raw_key[len("esmc."):]
+            if raw_key.startswith("lm_head."):
+                return "sequence_head." + raw_key[len("lm_head."):]
+            return raw_key
+
+        sd = {}
+        for shard_name in sorted(by_shard.keys()):
+            raw = (snap_dir / shard_name).read_bytes()
+            shard_d = st_load(raw)
+            del raw
             for raw_key in by_shard[shard_name]:
                 k = _remap(raw_key)
-                t = fh.get_tensor(raw_key)
+                t = shard_d.pop(raw_key)
                 if (
                     bf16_transformer_linears
                     and k.startswith("transformer.blocks.")
                     and k.endswith(".weight")
                     and t.ndim == 2
                 ):
-                    t = t.to(torch.bfloat16)
+                    sd[k] = t.to(torch.bfloat16)
                 else:
-                    t = t.to(torch.float32)
-                sd[k] = t
+                    sd[k] = t.to(torch.float32)
+            del shard_d
+            gc.collect()
 
     model.load_state_dict(sd, strict=True, assign=True)
     del sd
+    gc.collect()
 
     # Materialize non-persistent RotaryEmbedding.inv_freq buffers on CPU in fp32 (meta init left them on meta).
     for mod in model.modules():
@@ -148,7 +161,7 @@ def _load_esmc_6b_model(*, use_flash_attn: bool = True, bf16_transformer_linears
 
     logging.info(
         f"[esmc_6b] Loaded biohub/esmc-6b-2024-12 from {snap_dir} in {time.perf_counter() - t0:.1f}s "
-        f"(bf16_transformer_linears={bf16_transformer_linears}, use_flash_attn={use_flash_attn})"
+        f"(bf16_transformer_linears={bf16_transformer_linears}, fast_bf16={fast_bf16.is_file()}, use_flash_attn={use_flash_attn})"
     )
     return model
 
