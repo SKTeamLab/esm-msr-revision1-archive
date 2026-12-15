@@ -281,8 +281,8 @@ def _ext_dataset_worker(args: tuple[str, bool, list[tuple[str, str]]]) -> list[d
 
 def compute_thermostability_extras() -> list[dict]:
     print('[1/5] Computing extra models for all 13 external thermostability benchmarks...')
-    main8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'm1261']
-    extra4 = ['s571', 's669', 'k3822', 'ptmul', 'ptmuld']
+    main8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'ptmul']
+    extra4 = ['s571', 's669', 'k3822', 'm1261', 'ptmuld']
 
     def model_list(is_multi: bool, include_main: bool) -> list[tuple[str, str]]:
         hd = 'comb' if is_multi else 'wt'
