@@ -994,11 +994,11 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     #   Row 3 (full width): d (External Thermostability vs Non-Stability ProteinGym continuous 2-way Pareto)
     #   No in-figure footnote.)
     assert pg_main is not None
-    fig3 = plt.figure(figsize=(16.8, 17.6), facecolor='white')
-    axa = fig3.add_axes([0.066, 0.741, 0.920, 0.236])
-    axb = fig3.add_axes([0.064, 0.418, 0.476, 0.247])
-    axc = fig3.add_axes([0.628, 0.418, 0.358, 0.247])
-    axd = fig3.add_axes([0.078, 0.051, 0.908, 0.287])
+    fig3 = plt.figure(figsize=(16.8, 19.4), facecolor='white')
+    axa = fig3.add_axes([0.066, 0.765, 0.920, 0.214])
+    axb = fig3.add_axes([0.064, 0.472, 0.476, 0.224])
+    axc = fig3.add_axes([0.628, 0.472, 0.358, 0.224])
+    axd = fig3.add_axes([0.078, 0.047, 0.908, 0.353])
 
     hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.27))
     axa.set_yticks([t for t in np.arange(np.ceil(th['ymin'] * 5) / 5, 1.0001, 0.2)])
@@ -1136,17 +1136,23 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     axd.yaxis.label.set_fontsize(15.8)
     axd.tick_params(axis='both', labelsize=14.4)
     for t in axd.texts:
-        t.set_fontsize(14.5 if '↔' in t.get_text() else 13.8)
+        txt_s = t.get_text()
+        if '↔' in txt_s:
+            t.set_fontsize(14.5)
+        elif 'p_{\\mathrm{IUT}}' in txt_s or 'vs. transfer' in txt_s:
+            t.set_fontsize(12.6)
+        else:
+            t.set_fontsize(11.8)
     if axd.get_legend() is not None:
         for t in axd.get_legend().get_texts():
             t.set_fontsize(11.4)
 
     fig3.canvas.draw()
     for ax_x, lt, dx, dy in (
-        (axa, 'a', -0.058, 0.019),
-        (axb, 'b', -0.058, 0.045),
-        (axc, 'c', -0.058, 0.045),
-        (axd, 'd', -0.070, 0.024),
+        (axa, 'a', -0.058, 0.017),
+        (axb, 'b', -0.058, 0.041),
+        (axc, 'c', -0.058, 0.041),
+        (axd, 'd', -0.070, 0.022),
     ):
         pos = ax_x.get_position()
         fig3.text(pos.x0 + dx, pos.y1 + dy, lt, ha='left', va='top', fontsize=19.2, fontweight='bold')
