@@ -1,0 +1,19 @@
+Supplementary Figure — ESM-MSR Ablations on Virtual Screening, Biophysical Property Gain, and Activity Preservation
+====================================================================================================================
+
+Ablation-focused companion to Main-Text Figure 4 (panels a–g; B = 1,000 joint domain/assay x seed bootstrap) comparing reference ESM-MSR (black) against 7 representative 3-seed Homology-Restricted ablations colored by ablation category (matching _ablation_pareto_fig3d: Loss/Tobit = steel blue, Masking = burnt orange, Input = teal, Architecture = purple). All models use WT-view single-mutant readouts except frozen ESM3 + antisym. MLP, which inherently requires its dual-pass antisymmetric readout on every variant.
+
+a. Per-property rectified stability gain @ k = 96 across Δ hydrophobicity x relative ASA quadrants + Picks (%) strip on Homology-Restricted MegaScale test domains (n = 33 domains with structural features, 35,295 single mutants).
+b, c. Homology-Restricted MegaScale test set [no Cys] single-mutant virtual screening (n = 33 domains): (b) hit rate (> 0.5 kcal/mol), (c) P(at least one hit in top K). Gray band shows the 95% bootstrap CI of reference ESM-MSR.
+d, e. Held-out Domainome single-mutant virtual screening (n = 436 domains under the 4-part homology holdout filter): (d) hit rate (abundance > wild type), (e) P(at least one hit in top K).
+f, g. Held-out ProteinGym Activity single-mutant screening: (f) all 38 held-out Activity assays, (g) 16 held-out enzymes. Fraction of top-K picks that hurt activity (> 0.5 assay SD below measured WT; lower is better).
+
+Summary statistics (3-seed means):
+  - ESM-MSR (reference) [reference]: Panel a gain@96 = 26.57 kcal/mol | MegaScale HR@1/10 = 0.586/0.446 | Domainome HR@1/10 = 0.482/0.415 | PGym Activity harm@10 = 0.320 (enzymes 0.331)
+  - naive MSE (no rank) [loss]: Panel a gain@96 = 26.14 kcal/mol | MegaScale HR@1/10 = 0.606/0.441 | Domainome HR@1/10 = 0.474/0.399 | PGym Activity harm@10 = 0.318 (enzymes 0.342)
+  - no rank loss [loss]: Panel a gain@96 = 26.72 kcal/mol | MegaScale HR@1/10 = 0.616/0.456 | Domainome HR@1/10 = 0.468/0.408 | PGym Activity harm@10 = 0.387 (enzymes 0.379)
+  - p1 masked [masking]: Panel a gain@96 = 26.03 kcal/mol | MegaScale HR@1/10 = 0.606/0.427 | Domainome HR@1/10 = 0.395/0.366 | PGym Activity harm@10 = 0.373 (enzymes 0.356)
+  - sequence only [input]: Panel a gain@96 = 26.01 kcal/mol | MegaScale HR@1/10 = 0.535/0.419 | Domainome HR@1/10 = 0.463/0.400 | PGym Activity harm@10 = 0.315 (enzymes 0.342)
+  - MLP readout head [architecture]: Panel a gain@96 = 25.54 kcal/mol | MegaScale HR@1/10 = 0.545/0.425 | Domainome HR@1/10 = 0.460/0.382 | PGym Activity harm@10 = 0.345 (enzymes 0.381)
+  - ESM-C 600M backbone [architecture]: Panel a gain@96 = 24.20 kcal/mol | MegaScale HR@1/10 = 0.455/0.379 | Domainome HR@1/10 = 0.473/0.398 | PGym Activity harm@10 = 0.282 (enzymes 0.265)
+  - frozen ESM3 + antisym. MLP [architecture]: Panel a gain@96 = 25.97 kcal/mol | MegaScale HR@1/10 = 0.485/0.418 | Domainome HR@1/10 = 0.404/0.362 | PGym Activity harm@10 = 0.446 (enzymes 0.460)
