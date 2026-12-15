@@ -1990,16 +1990,17 @@ def compute_additive_and_dual_singles(*, workers: int = 8, refresh: bool = False
     return out
 
 
-def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6, seed: int = 42, layout: str = 'wide') -> dict:
-    """Draw External Thermostability vs. Non-Stability ProteinGym (Singles + Continuous 2-Way Pareto)
+def draw_fig3d_thermo_vs_nonstab_pairwise(
+    ax, *, B: int = 100, workers: int = 6, seed: int = 42, layout: str = 'wide', show_pairwise: bool = False
+) -> dict:
+    """Draw External Thermostability vs. Non-Stability ProteinGym Pareto frontier
     tuned for Main-Text Figure 3 Panel d (wide ~2.2:1 aspect ratio).
 
-    Evaluates continuous convex blends (1 - w) * A + w * B for w in [0, 1] across all C(9, 2) = 36
-    clean pairs (100% variant fallback, scale-invariant under Spearman's rho), plotting the exact
-    continuous 2-way Pareto frontier curves (colored by MSA-free vs. MSA) alongside 50/50 anchors
-    with light 95% bootstrap CIs, subtle background 50/50 non-frontier pairs, deployed single models
-    (filled markers, including ProSST Dual-view and ESM3-large), and additive single models (hollow
-    markers connected by a thin line to their deployed counterpart whenever separated).
+    When ``show_pairwise=False`` (default), renders the single-model trade-off across all 9 clean
+    canonical models (with ProSST Dual-view) plus ESM-MSR σ = 0 and ESM3-large, paired with their
+    pure additive (hollow) counterparts and 95% joint bootstrap CIs on both axes for ESM-MSR's
+    filled (multi-mutant) marker. When ``show_pairwise=True``, overlays continuous 2-way blends
+    and 50/50 anchors.
     """
     misc_dir = results_dir('99_misc/pareto_thermo_nonstab', create=True)
     bundle_path = misc_dir / f'pareto_thermo_vs_nonstab_bundle_valsd_prosst_wt_B{B}.pkl'
@@ -2021,8 +2022,8 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         bundle = dict(B=B, scaling='val_sd_all', prosst_mode='wt_additive', thermo=thermo, pgym=pgym)
         atomic_pickle_dump(bundle, bundle_path)
 
-    cont = compute_continuous_2way_curves(workers=max(6, workers))
-    curves = cont['curves']
+    cont = compute_continuous_2way_curves(workers=max(6, workers)) if show_pairwise else None
+    curves = cont['curves'] if cont is not None else {}
     add_info = compute_additive_and_dual_singles(workers=max(6, workers))
     add_coords: dict[str, tuple[float, float]] = add_info['additive']
     prosst_dual_th = float(add_info['prosst_dual_thermo'])
@@ -2033,7 +2034,7 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
     pf_s = c9_df[c9_df['is_pareto_clean9']].sort_values('thermo', ascending=False)
 
     # Identify the exact pairs surviving on the continuous 2-way Pareto frontier across all 36 pairs
-    cont_pf_keys = [pkey for pkey, d in curves.items() if bool(d['is_pareto'].any())]
+    cont_pf_keys = [pkey for pkey, d in curves.items() if bool(d['is_pareto'].any())] if show_pairwise else []
     cont_pf_set = set(cont_pf_keys)
 
     ax.grid(color=style.GRID, lw=0.6, zorder=0)
@@ -2053,8 +2054,12 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
             return '#4d4d4d'
         return _model_color(key)
 
-    xlim_vals = (0.268, 0.788) if layout != 'tall' else (0.265, 0.766)
-    ylim_vals = (0.246, 0.540) if layout != 'tall' else (0.205, 0.548)
+    if show_pairwise:
+        xlim_vals = (0.268, 0.788) if layout != 'tall' else (0.265, 0.766)
+        ylim_vals = (0.246, 0.540) if layout != 'tall' else (0.205, 0.548)
+    else:
+        xlim_vals = (0.268, 0.742) if layout != 'tall' else (0.265, 0.742)
+        ylim_vals = (0.260, 0.502) if layout != 'tall' else (0.230, 0.506)
     x_span = xlim_vals[1] - xlim_vals[0]
     y_span = ylim_vals[1] - ylim_vals[0]
 
@@ -2062,29 +2067,28 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
     sx_s, sy_s = _staircase_coords(pf_s['thermo'].to_numpy(), pf_s['nonstab'].to_numpy())
     ax.plot(sx_s, sy_s, color='#444444', lw=1.15, ls='--', alpha=0.62, zorder=5)
 
-    # 2. Subtle background 50/50 dots for the 32 non-frontier pairs (shows full 36-pair sweep)
-    for pkey, row in pair_df.iterrows():
-        if pkey in cont_pf_set:
-            continue
-        col, alph = ('#a569bd', 0.38) if row['has_prosst'] else (('#5d6d7e', 0.34) if row['has_msr'] else ('#aeb6bf', 0.30))
-        ax.scatter(
-            float(row['thermo']), float(row['nonstab']), s=40, marker='D',
-            facecolor=col, edgecolor='#ffffff', linewidth=0.4, alpha=alph, zorder=3,
-        )
-
-    # 3. Continuous 2-way linear interpolation curves (1 - w) * A + w * B for the frontier pairs:
-    #    - faint full w in [0, 1] trajectory connecting the two endpoints
-    #    - crisp solid curve along the exact Pareto-undominated segment (crimson = MSA-free, green = MSA)
     COL_NO_MSA = '#b03a2e'
     COL_MSA = '#1e8449'
-    for pkey in cont_pf_keys:
-        d = curves[pkey]
-        tx, py, is_p = d['thermo'], d['nonstab'], d['is_pareto']
-        uses_msa = ('MutateEverything' in (d['model_a'], d['model_b']))
-        col = COL_MSA if uses_msa else COL_NO_MSA
-        ax.plot(tx, py, color=col, lw=0.95, ls='-', alpha=0.22, zorder=4)
-        idx = np.flatnonzero(is_p)
-        ax.plot(tx[idx], py[idx], color=col, lw=2.0, ls='-', alpha=0.92, solid_capstyle='round', zorder=8)
+    if show_pairwise:
+        # 2. Subtle background 50/50 dots for the 32 non-frontier pairs (shows full 36-pair sweep)
+        for pkey, row in pair_df.iterrows():
+            if pkey in cont_pf_set:
+                continue
+            col, alph = ('#a569bd', 0.38) if row['has_prosst'] else (('#5d6d7e', 0.34) if row['has_msr'] else ('#aeb6bf', 0.30))
+            ax.scatter(
+                float(row['thermo']), float(row['nonstab']), s=40, marker='D',
+                facecolor=col, edgecolor='#ffffff', linewidth=0.4, alpha=alph, zorder=3,
+            )
+
+        # 3. Continuous 2-way linear interpolation curves (1 - w) * A + w * B for the frontier pairs
+        for pkey in cont_pf_keys:
+            d = curves[pkey]
+            tx, py, is_p = d['thermo'], d['nonstab'], d['is_pareto']
+            uses_msa = ('MutateEverything' in (d['model_a'], d['model_b']))
+            col = COL_MSA if uses_msa else COL_NO_MSA
+            ax.plot(tx, py, color=col, lw=0.95, ls='-', alpha=0.22, zorder=4)
+            idx = np.flatnonzero(is_p)
+            ax.plot(tx[idx], py[idx], color=col, lw=2.0, ls='-', alpha=0.92, solid_capstyle='round', zorder=8)
 
     # 4. Single models: all 9 canonical clean models (with ProSST Dual-view) + ESM-MSR σ = 0 + ESM3-large,
     #    paired with their pure additive (WT/singles) hollow counterparts and thin connector when separated
@@ -2099,6 +2103,18 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
         mk = MODALITY_MARKER[key]
         is_pf_s = bool(row['is_pareto_clean9']) if key in c9_df.index else False
         sz = 104 if (is_pf_s or mk == '^') else 86
+
+        # 95% joint bootstrap CIs on both axes for ESM-MSR's filled marker only
+        if not show_pairwise and key == 'ESM-MSR':
+            xlo, xhi = float(row['thermo_lo']), float(row['thermo_hi'])
+            ylo, yhi = float(row['nonstab_lo']), float(row['nonstab_hi'])
+            ax.errorbar(
+                xv, yv,
+                xerr=[[max(0.0, xv - xlo)], [max(0.0, xhi - xv)]],
+                yerr=[[max(0.0, yv - ylo)], [max(0.0, yhi - yv)]],
+                fmt='none', ecolor='#111111', elinewidth=1.45, capsize=3.4, capthick=1.20,
+                alpha=0.82, zorder=7.8,
+            )
 
         # Additive (hollow) counterpart + connector line when visually separated
         if key in add_coords:
@@ -2119,78 +2135,93 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
             zorder=9.5 if is_pf_s else 9.0,
         )
 
-    # 5. Representative 50/50 anchor markers + light 95% bootstrap CIs on each continuous frontier pair
-    for pkey in cont_pf_keys:
-        row = pair_df.loc[pkey]
-        xv, yv = float(row['thermo']), float(row['nonstab'])
-        xlo, xhi = float(row['thermo_lo']), float(row['thermo_hi'])
-        ylo, yhi = float(row['nonstab_lo']), float(row['nonstab_hi'])
-        uses_msa = bool(row['has_me'])
-        col = COL_MSA if uses_msa else COL_NO_MSA
-        fc = '#239b56' if uses_msa else '#c0392b'
-        mk = 'D'
-        sz = 108 if uses_msa else 105
-        ax.errorbar(
-            xv, yv,
-            xerr=[[max(0.0, xv - xlo)], [max(0.0, xhi - xv)]],
-            yerr=[[max(0.0, yv - ylo)], [max(0.0, yhi - yv)]],
-            fmt='none', ecolor=col, elinewidth=0.90, alpha=0.24, capsize=0, zorder=9,
-        )
-        ax.scatter(
-            xv, yv, s=sz, marker=mk, facecolor=fc,
-            edgecolor='#222222', linewidth=0.90, zorder=11,
-        )
+    if show_pairwise:
+        # 5. Representative 50/50 anchor markers + light 95% bootstrap CIs on each continuous frontier pair
+        for pkey in cont_pf_keys:
+            row = pair_df.loc[pkey]
+            xv, yv = float(row['thermo']), float(row['nonstab'])
+            xlo, xhi = float(row['thermo_lo']), float(row['thermo_hi'])
+            ylo, yhi = float(row['nonstab_lo']), float(row['nonstab_hi'])
+            uses_msa = bool(row['has_me'])
+            col = COL_MSA if uses_msa else COL_NO_MSA
+            fc = '#239b56' if uses_msa else '#c0392b'
+            mk = 'D'
+            sz = 108 if uses_msa else 105
+            ax.errorbar(
+                xv, yv,
+                xerr=[[max(0.0, xv - xlo)], [max(0.0, xhi - xv)]],
+                yerr=[[max(0.0, yv - ylo)], [max(0.0, yhi - yv)]],
+                fmt='none', ecolor=col, elinewidth=0.90, alpha=0.24, capsize=0, zorder=9,
+            )
+            ax.scatter(
+                xv, yv, s=sz, marker=mk, facecolor=fc,
+                edgecolor='#222222', linewidth=0.90, zorder=11,
+            )
 
-    # 6. Compact non-overlapping annotations for the 4 continuous Pareto frontier curves (short leaders)
-    if layout == 'tall':
-        cont_label_specs = {
-            'ProSST__ESM-MSR σ=0.5': (
-                'ProSST ↔ ESM-MSR σ = 0.5', (0.510, 0.526), 'center', 'bottom', COL_NO_MSA, None,
-            ),
-            'ProSST__ESM-MSR': (
-                'ProSST ↔ ESM-MSR', (0.635, 0.506), 'center', 'bottom', COL_NO_MSA, 0.50,
-            ),
-            'ESM-MSR σ=0.5__MutateEverything': (
-                'ESM-MSR σ = 0.5 ↔\nMutate Everything', (0.758, 0.456), 'right', 'bottom', COL_MSA, 0.50,
-            ),
-            'ESM-MSR__MutateEverything': (
-                'ESM-MSR ↔\nMutate Everything', (0.758, 0.405), 'right', 'top', COL_MSA, 0.50,
-            ),
-        }
-    else:
-        cont_label_specs = {
-            'ProSST__ESM-MSR σ=0.5': (
-                'ProSST ↔ ESM-MSR σ = 0.5', (0.530, 0.507), 'right', 'bottom', COL_NO_MSA, None,
-            ),
-            'ProSST__ESM-MSR': (
-                'ProSST ↔ ESM-MSR', (0.616, 0.507), 'left', 'bottom', COL_NO_MSA, 0.50,
-            ),
-            'ESM-MSR σ=0.5__MutateEverything': (
-                'ESM-MSR σ = 0.5 ↔\nMutate Everything', (0.674, 0.465), 'left', 'center', COL_MSA, 0.50,
-            ),
-            'ESM-MSR__MutateEverything': (
-                'ESM-MSR ↔\nMutate Everything', (0.692, 0.427), 'left', 'center', COL_MSA, 0.50,
-            ),
-        }
-    for pkey, (txt, (tx, ty), ha, va, col_t, w_pt) in cont_label_specs.items():
-        if pkey not in cont_pf_set:
-            continue
-        if w_pt is None:
-            xv, yv = float(pair_df.loc[pkey, 'thermo']), float(pair_df.loc[pkey, 'nonstab'])
+        # 6. Compact non-overlapping annotations for the 4 continuous Pareto frontier curves (short leaders)
+        if layout == 'tall':
+            cont_label_specs = {
+                'ProSST__ESM-MSR σ=0.5': (
+                    'ProSST ↔ ESM-MSR σ = 0.5', (0.510, 0.526), 'center', 'bottom', COL_NO_MSA, None,
+                ),
+                'ProSST__ESM-MSR': (
+                    'ProSST ↔ ESM-MSR', (0.635, 0.506), 'center', 'bottom', COL_NO_MSA, 0.50,
+                ),
+                'ESM-MSR σ=0.5__MutateEverything': (
+                    'ESM-MSR σ = 0.5 ↔\nMutate Everything', (0.758, 0.456), 'right', 'bottom', COL_MSA, 0.50,
+                ),
+                'ESM-MSR__MutateEverything': (
+                    'ESM-MSR ↔\nMutate Everything', (0.758, 0.405), 'right', 'top', COL_MSA, 0.50,
+                ),
+            }
         else:
-            d = curves[pkey]
-            wi = int(np.argmin(np.abs(d['weights'] - w_pt)))
-            xv, yv = float(d['thermo'][wi]), float(d['nonstab'][wi])
-        ax.annotate(
-            txt, (xv, yv), xytext=(tx, ty), textcoords='data',
-            fontsize=7.9, fontweight='bold', color=col_t, ha=ha, va=va,
-            arrowprops=dict(arrowstyle='-', color=col_t, lw=0.72, alpha=0.80, shrinkA=1.5, shrinkB=6.0),
-            bbox=dict(fc='white', ec='none', alpha=0.86, pad=0.35),
-            zorder=13,
-        )
+            cont_label_specs = {
+                'ProSST__ESM-MSR σ=0.5': (
+                    'ProSST ↔ ESM-MSR σ = 0.5', (0.530, 0.507), 'right', 'bottom', COL_NO_MSA, None,
+                ),
+                'ProSST__ESM-MSR': (
+                    'ProSST ↔ ESM-MSR', (0.616, 0.507), 'left', 'bottom', COL_NO_MSA, 0.50,
+                ),
+                'ESM-MSR σ=0.5__MutateEverything': (
+                    'ESM-MSR σ = 0.5 ↔\nMutate Everything', (0.674, 0.465), 'left', 'center', COL_MSA, 0.50,
+                ),
+                'ESM-MSR__MutateEverything': (
+                    'ESM-MSR ↔\nMutate Everything', (0.692, 0.427), 'left', 'center', COL_MSA, 0.50,
+                ),
+            }
+        for pkey, (txt, (tx, ty), ha, va, col_t, w_pt) in cont_label_specs.items():
+            if pkey not in cont_pf_set:
+                continue
+            if w_pt is None:
+                xv, yv = float(pair_df.loc[pkey, 'thermo']), float(pair_df.loc[pkey, 'nonstab'])
+            else:
+                d = curves[pkey]
+                wi = int(np.argmin(np.abs(d['weights'] - w_pt)))
+                xv, yv = float(d['thermo'][wi]), float(d['nonstab'][wi])
+            ax.annotate(
+                txt, (xv, yv), xytext=(tx, ty), textcoords='data',
+                fontsize=7.9, fontweight='bold', color=col_t, ha=ha, va=va,
+                arrowprops=dict(arrowstyle='-', color=col_t, lw=0.72, alpha=0.80, shrinkA=1.5, shrinkB=6.0),
+                bbox=dict(fc='white', ec='none', alpha=0.86, pad=0.35),
+                zorder=13,
+            )
 
     # 7. Crisp single-model annotations placed right next to each point (short leaders; additive not separately labeled)
-    if layout == 'tall':
+    if not show_pairwise:
+        single_label_specs = {
+            'ESM3-large': ('ESM3-large', (0.299, 0.438), 'center', 'bottom', 'semibold', _fig3d_lbl_color('ESM3-large')),
+            'ProSST': ('ProSST', (0.402, 0.481), 'center', 'bottom', 'bold', _fig3d_lbl_color('ProSST')),
+            'ESM3-small-open': ('ESM3-small-open', (0.436, 0.422), 'left', 'center', 'semibold', _fig3d_lbl_color('ESM3-small-open')),
+            'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.389, 0.384), 'center', 'top', 'bold', '#555555'),
+            'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.544, 0.456), 'right', 'bottom', 'bold', '#333333'),
+            'ESM-MSR': ('ESM-MSR', (0.654, 0.456), 'left', 'bottom', 'bold', '#000000'),
+            'MutateEverything': ('Mutate Everything', (0.650, 0.373), 'left', 'center', 'semibold', _fig3d_lbl_color('MutateEverything')),
+            'SPURS': ('SPURS', (0.552, 0.378), 'right', 'center', 'semibold', _fig3d_lbl_color('SPURS')),
+            'ThermoMPNN': ('ThermoMPNN', (0.605, 0.347), 'left', 'top', 'semibold', _fig3d_lbl_color('ThermoMPNN')),
+            'ProteinMPNN': ('ProteinMPNN', (0.472, 0.356), 'left', 'center', 'semibold', _fig3d_lbl_color('ProteinMPNN')),
+            'Rosetta': ('Rosetta', (0.598, 0.305), 'left', 'center', 'semibold', _fig3d_lbl_color('Rosetta')),
+        }
+    elif layout == 'tall':
         single_label_specs = {
             'ESM3-large': ('ESM3-large', (0.299, 0.440), 'center', 'bottom', 'semibold', _fig3d_lbl_color('ESM3-large')),
             'ProSST': ('ProSST', (0.409, 0.484), 'center', 'bottom', 'bold', _fig3d_lbl_color('ProSST')),
@@ -2232,19 +2263,30 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(ax, *, B: int = 100, workers: int = 6,
             zorder=12,
         )
 
-    legend_handles = [
-        Line2D([0], [0], color=COL_NO_MSA, lw=2.0, ls='-', label='2-way Pareto (no MSA; w ∈ [0,1])'),
-        Line2D([0], [0], color=COL_MSA, lw=2.0, ls='-', label='2-way Pareto (MSA; w ∈ [0,1])'),
-        Line2D([0], [0], color='#444444', lw=1.15, ls='--', alpha=0.72, label=f'Single-model Pareto ({len(pf_s)}/{len(c9_df)})'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#c0392b', markeredgecolor='#222222', markeredgewidth=0.85, markersize=6.8, label='50/50 anchor, no MSA (95% CI)'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#239b56', markeredgecolor='#222222', markeredgewidth=0.85, markersize=6.8, label='50/50 anchor, MSA (95% CI)'),
-        Line2D([0], [0], marker='D', color='none', markerfacecolor='#8e7fa3', markeredgecolor='none', markersize=5.4, alpha=0.52, label=f'Other 50/50 pair ({len(pair_df) - len(cont_pf_keys)}/{len(pair_df)})'),
-        Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='#444444', markeredgewidth=1.0, markersize=6.8, label='Filled: singles + multi models'),
-        Line2D([0], [0], marker='s', color='none', markerfacecolor='white', markeredgecolor='#444444', markeredgewidth=1.5, markersize=6.8, label='Hollow: additive (WT / singles)'),
-        Line2D([0], [0], marker='', ls='none', color='none', label='▲ Zero-shot · ■ Transfer · ● Sup.'),
-    ]
+    if show_pairwise:
+        legend_handles = [
+            Line2D([0], [0], color=COL_NO_MSA, lw=2.0, ls='-', label='2-way Pareto (no MSA; w ∈ [0,1])'),
+            Line2D([0], [0], color=COL_MSA, lw=2.0, ls='-', label='2-way Pareto (MSA; w ∈ [0,1])'),
+            Line2D([0], [0], color='#444444', lw=1.15, ls='--', alpha=0.72, label=f'Single-model Pareto ({len(pf_s)}/{len(c9_df)})'),
+            Line2D([0], [0], marker='D', color='none', markerfacecolor='#c0392b', markeredgecolor='#222222', markeredgewidth=0.85, markersize=6.8, label='50/50 anchor, no MSA (95% CI)'),
+            Line2D([0], [0], marker='D', color='none', markerfacecolor='#239b56', markeredgecolor='#222222', markeredgewidth=0.85, markersize=6.8, label='50/50 anchor, MSA (95% CI)'),
+            Line2D([0], [0], marker='D', color='none', markerfacecolor='#8e7fa3', markeredgecolor='none', markersize=5.4, alpha=0.52, label=f'Other 50/50 pair ({len(pair_df) - len(cont_pf_keys)}/{len(pair_df)})'),
+            Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='#444444', markeredgewidth=1.0, markersize=6.8, label='Filled: singles + multi models'),
+            Line2D([0], [0], marker='s', color='none', markerfacecolor='white', markeredgecolor='#444444', markeredgewidth=1.5, markersize=6.8, label='Hollow: additive (WT / singles)'),
+            Line2D([0], [0], marker='', ls='none', color='none', label='▲ Zero-shot · ■ Transfer · ● Sup.'),
+        ]
+        leg_ncol = 1 if layout == 'tall' else 3
+    else:
+        legend_handles = [
+            Line2D([0], [0], color='#444444', lw=1.15, ls='--', alpha=0.72, label=f'Single-model Pareto ({len(pf_s)}/{len(c9_df)})'),
+            Line2D([0], [0], color='#111111', lw=1.45, ls='-', marker='|', markersize=6.5, label='ESM-MSR 95% CI (both axes)'),
+            Line2D([0], [0], marker='s', color='none', markerfacecolor='#444444', markeredgecolor='#444444', markeredgewidth=1.0, markersize=6.8, label='Filled: singles + multi models'),
+            Line2D([0], [0], marker='s', color='none', markerfacecolor='white', markeredgecolor='#444444', markeredgewidth=1.5, markersize=6.8, label='Hollow: additive (WT / singles)'),
+            Line2D([0], [0], marker='', ls='none', color='none', label='▲ Zero-shot · ■ Transfer · ● Sup.'),
+        ]
+        leg_ncol = 1 if layout == 'tall' else 2
     ax.legend(
-        handles=legend_handles, loc='lower left', ncol=1 if layout == 'tall' else 3, frameon=True,
+        handles=legend_handles, loc='lower left', ncol=leg_ncol, frameon=True,
         facecolor='white', edgecolor='#cccccc', framealpha=0.96,
         fontsize=6.8, handlelength=1.25, columnspacing=0.95, handletextpad=0.35, borderpad=0.36, labelspacing=0.28,
     )
