@@ -722,7 +722,7 @@ def build_3obj_tables(bundle: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     return sdf, pdf
 
 
-def load_3obj_extra_models(sigmas: tuple[str, ...] = ('0.0', '0.25', '0.5', '0.75', '1.0')) -> dict[str, dict]:
+def load_3obj_extra_models(sigmas: tuple[str, ...] = ('0.25', '0.5', '0.75', '1.0')) -> dict[str, dict]:
     """Load/compute (with mtime cache) 3-objective coordinates (Ext12 Thermo, Held-out Domainome 436,
     ProteinGym Functional-3 121) plus additive counterparts and exact coverage for ESM3-medium,
     ESM3-large, ESMC-600M zero-shot, and all available FINAL_p0_esmc600m LoRA-scale σ runs.

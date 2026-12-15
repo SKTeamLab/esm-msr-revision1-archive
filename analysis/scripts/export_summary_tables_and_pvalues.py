@@ -1390,15 +1390,15 @@ Test Types & Hypotheses:
 """,
     )
 
-    # --- Figure 3c: ProteinGym delta-rho vs unmasked ESM3-small-open across 5 functional categories ---
-    print('[5/10] Exporting Figure 3c (ProteinGym LoRA scale sigma sweep vs unmasked ESM3-small-open)...')
+    # --- Figure 3c: ProteinGym delta-rho vs canonical independent-masked ESM3-small-open across 5 functional categories ---
+    print('[5/10] Exporting Figure 3c (ProteinGym LoRA scale sigma sweep vs independent-masked ESM3-small-open)...')
     t_all, _ = load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True)
     t_held, per_seed_held = load_sigma_pgym(heldout=True, drop_large=False, include_fallback_small=True)
     atomic_to_csv(t_all.reset_index(), MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv', index=False, float_format='%.6f')
 
     pos_sigmas = [s for s in SIGMAS if s > 0.0]
     p_rows_3c: list[dict] = []
-    vs_base_indices: list[int] = []
+    vs_base_by_sig: dict[float, list[int]] = {s: [] for s in pos_sigmas}
     s10_vs_s05_indices: list[int] = []
     cat_rp_store: dict[float, list[np.ndarray]] = {s: [] for s in SIGMAS}
     cat_pt_store: dict[float, list[float]] = {s: [] for s in SIGMAS}
@@ -1512,7 +1512,7 @@ Test Types & Hypotheses:
                 fwer_family='',
                 notes=(
                     f'Held-out assays only ({n_a_sc}/{len(sub_h)} assays across {n_u_shared}/{n_u} UniProts; 41 homologous assays excluded){cov_s}. '
-                    f'Baseline is unmasked ESM3-small-open (per_res_plddt=1.0, calibration disabled). '
+                    f'Baseline is independent-masked ESM3-small-open (per_res_plddt=1.0, calibration disabled). '
                     f'Wilcoxon two-sided p={p_wilc:.4g}.'
                 ),
             ))
@@ -1521,15 +1521,18 @@ Test Types & Hypotheses:
             return f'ESM-MSR (σ={s_val:.1f})' if s_val in (0.5, 1.0) else f'ESM-MSR (σ={s_val:g})'
 
         for sg in pos_sigmas:
-            _append_3c_row(sg, 0.0, _sig_lbl(sg), 'ESM3-small-open', vs_base_indices)
+            _append_3c_row(sg, 0.0, _sig_lbl(sg), 'ESM3-small-open', vs_base_by_sig[sg])
         if 1.0 in SIGMAS and 0.5 in SIGMAS:
             _append_3c_row(1.0, 0.5, 'ESM-MSR (σ=1.0)', 'ESM-MSR (σ=0.5)', s10_vs_s05_indices)
 
-    apply_holm_to_rows(
-        p_rows_3c,
-        family_name=f'Figure3c_{len(vs_base_indices)}_category_x_sigma_vs_ESM3_small_open',
-        indices=vs_base_indices,
-    )
+    for sg in pos_sigmas:
+        if vs_base_by_sig[sg]:
+            sg_tag = f'{sg:.1f}' if sg in (0.5, 1.0) else f'{sg:g}'
+            apply_holm_to_rows(
+                p_rows_3c,
+                family_name=f'Figure3c_{len(vs_base_by_sig[sg])}_categories_sigma{sg_tag}_vs_ESM3_small_open',
+                indices=vs_base_by_sig[sg],
+            )
     if s10_vs_s05_indices:
         apply_holm_to_rows(
             p_rows_3c,
@@ -1579,7 +1582,7 @@ Test Types & Hypotheses:
             p_one_sided_bonf=p_one,
             p_two_sided_bonf=p_two,
             fwer_family='Figure3c_macro_average_single_hypothesis',
-            notes='Equal 5-category macro average across all 176 held-out ProteinGym assays (162 unique (UniProt_ID, category) units) vs unmasked ESM3-small-open.',
+            notes='Equal 5-category macro average across all 176 held-out ProteinGym assays (162 unique (UniProt_ID, category) units) vs independent-masked ESM3-small-open.',
         ))
 
     save_table_and_annotation(
@@ -1587,15 +1590,15 @@ Test Types & Hypotheses:
         MAIN_PVAL / 'figure3c_proteingym_sigma_pvalues.csv',
         f"""Statistical Annotation: figure3c_proteingym_sigma_pvalues.csv
 ===============================================================
-Figure / Panel: Main-Text Figure 3, Panel c (Per-category ProteinGym delta-rho vs unmasked ESM3-small-open for ESM-MSR sigma in {tuple(pos_sigmas)}).
+Figure / Panel: Main-Text Figure 3, Panel c (Per-category ProteinGym delta-rho vs canonical independent-masked ESM3-small-open for ESM-MSR sigma in {tuple(pos_sigmas)}).
 
 Metric Tested:
-  Official ProteinGym UniProt-grouped paired gain Delta_rho = rho(ESM-MSR, sigma) - rho(ESM3-small-open, unmasked)
+  Official ProteinGym UniProt-grouped paired gain Delta_rho = rho(ESM-MSR, sigma) - rho(ESM3-small-open)
   across held-out ProteinGym assays within each of the 5 functional categories (assays sharing (UniProt_ID, category)
   are averaged first: Stability 37/37, Expression 18/18, Activity 36/38, Binding 12/13, Organismal fitness 59/70
   UniProt units/assays), plus sigma = 1.0 vs sigma = 0.5 within each category and the 5-category Macro average.
-  Baseline is unmasked ESM3-small-open (per_res_plddt = 1.0, calibration disabled) so LoRA scaling is compared
-  under matching unmasked inference.
+  Baseline is canonical independent-masked zero-shot ESM3-small-open (per_res_plddt = 1.0, calibration disabled),
+  consistent with Figures 1–4.
 
 Statistical Test & Resampling Procedure:
   Paired nonparametric (UniProt_ID, category) x training-seed bootstrap (B = {B_FAST:,}) within each functional category.
@@ -1608,8 +1611,8 @@ Hypotheses & P-Value Formulas:
     improve biophysical assays or trade off against functional assays.
   - Directional one-sided `p_one_sided_uncorrected` (H1: Delta_rho > 0) and paired Wilcoxon signed-rank two-sided p
     (in `notes`) are also reported.
-  - Auxiliary step-down Holm-Bonferroni adjustment (`p_two_sided_holm`, `p_one_sided_holm`) is reported across the
-    m = {len(vs_base_indices)} (category x sigma) tests vs ESM3-small-open and across the m = 5 categories for sigma=1.0 vs sigma=0.5.
+  - Step-down Holm-Bonferroni adjustment (`p_two_sided_holm`, `p_one_sided_holm`) is applied across the
+    m = 5 functional categories per fixed sigma value vs ESM3-small-open (and across the m = 5 categories for sigma=1.0 vs sigma=0.5).
 
 Key Assumptions & Limitations:
   - Held-out (UniProt_ID, Selection Type) units within a functional category are treated as independent experimental units.

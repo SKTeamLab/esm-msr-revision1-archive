@@ -85,8 +85,8 @@ SIGMAS = tuple(
     if req
 )
 
-_SEEDS_CACHE_VERSION = 9
-_SIGMA_CACHE_VERSION = 7
+_SEEDS_CACHE_VERSION = 10
+_SIGMA_CACHE_VERSION = 8
 _ASSAY_META_CACHE: dict[str, tuple[bool, bool]] = {}
 
 
@@ -214,11 +214,11 @@ def _wt_csv_path(family: str, seed: int, dms_id: str, sigma: float = 1.0, includ
         return p if p.exists() else None
     sg = float(sigma)
     if sg == 0.0:
-        # Unmasked ESM3-small-open true zero-shot (pLDDT=1.0, calibration disabled) for matched unmasked sigma sweep
-        p = ESM_MSR_S0_UNMASKED_PGYM_WT / f'{dms_id}.csv'
+        # Canonical independent-masked ESM3-small-open true zero-shot (pLDDT=1.0, calibration disabled)
+        p = ESM3_S0_PGYM_WT / f'{dms_id}.csv'
         if p.exists():
             return p
-        fb = ESM_MSR_S0_UNMASKED_PGYM_COMB / f'{dms_id}.csv'
+        fb = ESM3_S0_PGYM_COMB / f'{dms_id}.csv'
         return fb if fb.exists() else None
     if sg == 0.25:
         p = FINAL_PGYM_WT_S025 / family / f's{seed}' / f'{dms_id}.csv'
@@ -247,8 +247,8 @@ def _comb_csv_path(family: str, seed: int, dms_id: str, sigma: float = 1.0) -> P
         return None
     sg = float(sigma)
     if sg == 0.0:
-        # Unmasked ESM3-small-open true zero-shot (pLDDT=1.0, calibration disabled) for matched unmasked sigma sweep
-        p = ESM_MSR_S0_UNMASKED_PGYM_COMB / f'{dms_id}.csv'
+        # Canonical independent-masked ESM3-small-open true zero-shot (pLDDT=1.0, calibration disabled)
+        p = ESM3_S0_PGYM_COMB / f'{dms_id}.csv'
         return p if p.exists() and 'combined_pred' in set(pd.read_csv(p, nrows=0).columns) else None
     if sg == 0.25:
         p = FINAL_PGYM_COMB_S025 / family / f's{seed}' / f'{dms_id}.csv'
@@ -481,7 +481,7 @@ def load_sigma_pgym(
                 files = {
                     1.0: FINAL_BENCH / name / 'final_checkpoints' / 'FINAL_p0' / f's{sd}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv',
                     0.5: FINAL_BENCH / name / 'final_checkpoints' / 'FINAL_p0' / f's{sd}' / 'best.ckpt_sigma0.5_unmasked_predictions.csv',
-                    0.0: esm3_catalog_file(name, 'unmasked'),
+                    0.0: esm3_catalog_file(name, 'independent'),
                 }
                 if not all(f.exists() for f in files.values()):
                     continue
@@ -1022,10 +1022,14 @@ def sigma_delta_pvalues(
             ))
     R = pd.DataFrame(rows)
     if len(R):
-        R['p_holm'] = holm(R['p_boot'])
-        R['p_wilcoxon_holm'] = holm(R['p_wilcoxon'])
-        R['p_bonf'] = bonferroni(R['p_boot'])
-        R['p_wilcoxon_bonf'] = bonferroni(R['p_wilcoxon'])
+        # Step-down Holm-Bonferroni (and Bonferroni) across the m = 5 categories per fixed sigma
+        for col_out in ('p_holm', 'p_wilcoxon_holm', 'p_bonf', 'p_wilcoxon_bonf'):
+            R[col_out] = np.nan
+        for _sg, idx_g in R.groupby('sigma', sort=False).groups.items():
+            R.loc[idx_g, 'p_holm'] = holm(R.loc[idx_g, 'p_boot'])
+            R.loc[idx_g, 'p_wilcoxon_holm'] = holm(R.loc[idx_g, 'p_wilcoxon'])
+            R.loc[idx_g, 'p_bonf'] = bonferroni(R.loc[idx_g, 'p_boot'])
+            R.loc[idx_g, 'p_wilcoxon_bonf'] = bonferroni(R.loc[idx_g, 'p_wilcoxon'])
     return R
 
 
@@ -1219,7 +1223,7 @@ def draw_property_sigma_panel(
             and p_stars
             and len(nz_stars) == n_nz
             and len(set(nz_stars)) == 1
-            and nz_stars[0] == '****'
+            and nz_stars[0] in ('***', '****')
         )
         if use_bracket:
             bracket_cats.append((cat, nz_stars[0]))
@@ -1255,11 +1259,11 @@ def draw_property_sigma_panel(
             )
     lbl_fs = 10.2 if not compact else 9.0
     if p_stars and short_sigma_ticks:
-        adj_s = 'Holm ' if use_holm else ''
-        xlbl = f'σ (LoRA scale; {adj_s}* p<0.05, ** <1e-2, *** <1e-3, **** <1e-4, ns ≥0.05)'
+        adj_s = 'Holm per σ: ' if use_holm else ''
+        xlbl = f'σ (LoRA scale; {adj_s}* p<0.05, ** <1e-2, *** <1e-3, ns ≥0.05)'
     elif p_stars:
-        adj_s = 'Holm ' if use_holm else ''
-        xlbl = f'σ (LoRA scale; {adj_s}* p<0.05, ** p<1e-2, *** p<1e-3, **** p<1e-4, ns p≥0.05)'
+        adj_s = 'Holm per σ: ' if use_holm else ''
+        xlbl = f'σ (LoRA scale; {adj_s}* p<0.05, ** p<1e-2, *** p<1e-3, ns p≥0.05)'
     elif dense:
         xlbl = 'σ (LoRA scale; two-sided p below each σ)'
     else:
