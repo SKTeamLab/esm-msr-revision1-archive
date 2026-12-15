@@ -2163,7 +2163,7 @@ def _load_prosst_dual_ci(B: int = 10000) -> dict[str, float]:
     return out
 
 
-def load_esmc_sigma_points(sigmas: tuple[str, ...] = ('0.0', '0.25', '0.5', '0.75', '1.0'), *, B: int = 10000) -> dict[str, dict]:
+def load_esmc_sigma_points(sigmas: tuple[str, ...] = ('0.25', '0.5', '0.75', '1.0'), *, B: int = 10000) -> dict[str, dict]:
     """Dynamically discover and evaluate ESMC-600M zero-shot and all available FINAL_p0_esmc600m
     LoRA-scale sigma runs across EXT8 (12 experimental ΔΔG sets) and 139 unseen non-stability
     ProteinGym assays, including exact B-replicate 95% joint bootstrap CIs on both axes.
@@ -2390,10 +2390,10 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(
     tuned for Main-Text Figure 3 Panel d (wide ~2.2:1 aspect ratio).
 
     When ``show_pairwise=False`` (default), renders the single-model trade-off across all 9 clean
-    canonical models (with ProSST Dual-view), ESM-MSR σ = 0, ESM3-medium, ESM3-large, and all
-    available ESMC-600M / ESMC-MSR LoRA-scale σ runs, paired with their pure additive (hollow)
-    counterparts, 95% joint bootstrap CIs on both axes for ESM-MSR's filled marker, and transfer-
-    only p_IUT annotations on both axes.
+    canonical models (with ProSST Dual-view), ESM3-medium, and all available ESMC-600M / ESMC-MSR
+    LoRA-scale σ > 0 runs (σ = 0 omitted from figures), paired with their pure additive (hollow)
+    counterparts, 95% joint bootstrap CIs on both axes for all filled markers, and transfer-only
+    p_IUT annotations on both axes.
     """
     misc_dir = results_dir('99_misc/pareto_thermo_nonstab', create=True)
     bundle_path = misc_dir / f'pareto_thermo_vs_nonstab_bundle_valsd_prosst_wt_B{B}.pkl'
@@ -2496,9 +2496,9 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(
             idx = np.flatnonzero(is_p)
             ax.plot(tx[idx], py[idx], color=col, lw=2.0, ls='-', alpha=0.92, solid_capstyle='round', zorder=8)
 
-    # 4. Single models: all 9 canonical clean models (with ProSST Dual-view) + ESM-MSR σ = 0 + ESM3-medium
-    #    (ESM3-large omitted because it is strictly dominated by smaller ESM3 models)
-    all_single_keys = list(c9_df.index) + ['ESM-MSR σ=0', 'ESM3-medium'] + (['ESM3-large'] if show_pairwise else [])
+    # 4. Single models: all 9 canonical clean models (with ProSST Dual-view) + ESM3-medium
+    #    (σ = 0 and ESM3-large omitted from figures)
+    all_single_keys = list(c9_df.index) + ['ESM3-medium'] + (['ESM3-large'] if show_pairwise else [])
     dep_coords: dict[str, tuple[float, float]] = {}
     for key in all_single_keys:
         row = single_df.loc[key]
@@ -2657,7 +2657,6 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(
             'ProSST': ('ProSST', (0.376, 0.478), 'right', 'bottom', 'bold', _fig3d_lbl_color('ProSST')),
             'ESM3-medium': ('ESM3-medium\n(136/139)', (0.440, 0.448), 'left', 'bottom', 'semibold', _fig3d_lbl_color('ESM3-medium')),
             'ESM3-small-open': ('ESM3-small-open', (0.382, 0.427), 'right', 'center', 'semibold', _fig3d_lbl_color('ESM3-small-open')),
-            'ESM-MSR σ=0': ('ESM-MSR σ = 0', (0.388, 0.384), 'center', 'top', 'bold', '#555555'),
             'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (0.553, 0.454), 'right', 'bottom', 'bold', '#333333'),
             'ESM-MSR': ('ESM-MSR', (0.646, 0.443), 'left', 'bottom', 'bold', '#000000'),
             'MutateEverything': ('Mutate Everything', (0.642, 0.374), 'left', 'center', 'semibold', _fig3d_lbl_color('MutateEverything')),
@@ -2668,8 +2667,7 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(
         }
         # Dynamic non-overlapping snug placements for ESMC-600M and any available ESMC-MSR σ points
         esmc_label_defaults = {
-            'ESMC-600M': ('ESMC-600M', (0.344, 0.349), 'left', 'top', 'semibold'),
-            'ESMC-MSR σ=0': ('ESMC-MSR σ = 0', (0.248, 0.349), 'left', 'top', 'semibold'),
+            'ESMC-600M': ('ESMC-600M', (0.326, 0.351), 'center', 'top', 'semibold'),
             'ESMC-MSR σ=0.25': ('ESMC-MSR σ = 0.25', None, 'left', 'top', 'semibold'),
             'ESMC-MSR σ=0.5': ('ESMC-MSR σ = 0.5', (0.442, 0.402), 'left', 'top', 'semibold'),
             'ESMC-MSR σ=0.75': ('ESMC-MSR σ = 0.75', None, 'left', 'bottom', 'semibold'),

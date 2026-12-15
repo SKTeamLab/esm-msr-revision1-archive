@@ -772,37 +772,13 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
     )
 
     # 4. ESM-MSR trajectory in canonical manuscript greyscale (Structure + Seq., no MSA -> 's'):
-    #    starts at ESM3-small-open unmasked (pLDDT=0, cal. enabled) -> ESM-MSR σ = 0.5 -> ESM-MSR σ = 1.0
-    s0_unm_key = 'ESM3-small (unmasked, pLDDT=0, cal.)'
-    s0_row = esm3_cat.loc[s0_unm_key]
-    xs = [float(s0_row[xcol]), float(tab.loc['ESM-MSR (σ=0.5)', xcol]), float(tab.loc['ESM-MSR (σ=1.0)', xcol])]
-    ys = [float(s0_row[ycol]), float(tab.loc['ESM-MSR (σ=0.5)', ycol]), float(tab.loc['ESM-MSR (σ=1.0)', ycol])]
+    #    starts at canonical independent-masked ESM3-small-open (pLDDT=1, nocal) -> ESM-MSR σ = 0.5 -> ESM-MSR σ = 1.0
+    #    (legacy unmasked ESM-MSR σ = 0 is omitted from figures)
+    e3_indep_key = 'ESM3-small (indep., pLDDT=1, nocal)'
+    e3_indep_row = esm3_cat.loc[e3_indep_key]
+    xs = [float(e3_indep_row[xcol]), float(tab.loc['ESM-MSR (σ=0.5)', xcol]), float(tab.loc['ESM-MSR (σ=1.0)', xcol])]
+    ys = [float(e3_indep_row[ycol]), float(tab.loc['ESM-MSR (σ=0.5)', ycol]), float(tab.loc['ESM-MSR (σ=1.0)', ycol])]
     ax.plot(xs, ys, color='#555555', lw=1.7, ls=':', alpha=0.90, zorder=6)
-
-    # Plot ESM3-small-open unmasked (pLDDT=0, cal.) at σ = 0 with 95% bootstrap whiskers (+ unannotated WT-view hollow companion)
-    ax.errorbar(
-        float(s0_row[xcol]), float(s0_row[ycol]),
-        xerr=[[float(s0_row[xcol]) - float(s0_row['Biophys2_lo'])], [float(s0_row['Biophys2_hi']) - float(s0_row[xcol])]],
-        yerr=[[float(s0_row[ycol]) - float(s0_row['Func3_lo'])], [float(s0_row['Func3_hi']) - float(s0_row[ycol])]],
-        fmt='none', ecolor='#7f8c8d', elinewidth=1.25, alpha=0.45, capsize=0, zorder=6,
-    )
-    draw_wt_combined_pair(
-        ax,
-        float(comp.loc[('ESM-MSR σ=0', 'wt'), 'biophys2_seedmean']),
-        float(comp.loc[('ESM-MSR σ=0', 'wt'), 'func3_seedmean']),
-        float(s0_row[xcol]),
-        float(s0_row[ycol]),
-        color='#7f8c8d',
-        s_solid=54,
-        s_hollow=50,
-        marker='s',
-        solid_edge='#ffffff',
-        solid_lw=0.75,
-        hollow_lw=1.35,
-        z_link=8,
-        z_hollow=9,
-        z_solid=10,
-    )
 
     msr_map = [
         ('ESM-MSR (σ=0.5)', 'ESM-MSR σ=0.5', 'ESM-MSR σ=0.5', 's', 58),
@@ -861,16 +837,6 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
             bbox=dict(fc='white', ec='none', alpha=0.84, pad=0.4),
             zorder=11,
         )
-
-    # Annotate ESM-MSR σ = 0 (unmasked, pLDDT=0, cal.) start of ESM-MSR trajectory
-    ax.annotate(
-        'ESM-MSR σ = 0', (float(s0_row[xcol]), float(s0_row[ycol])),
-        xytext=(0.482, 0.344), textcoords='data',
-        fontsize=7.6, fontweight='bold', color='#555555', ha='right', va='top',
-        arrowprops=dict(arrowstyle='-', color='#888888', lw=0.65, shrinkA=1, shrinkB=4),
-        bbox=dict(fc='white', ec='none', alpha=0.84, pad=0.4),
-        zorder=11,
-    )
 
     # 5. Explicit non-overlapping labels for ALL stability baselines, ESM-MSR greyscale trajectory, and top public methods
     label_specs = {

@@ -1073,24 +1073,25 @@ def _draw_panel_d_mega(ax, pd_data: dict) -> None:
     if len(pf_s) >= 2:
         ax.plot([t[1] for t in pf_s], [t[2] for t in pf_s], color='#666666', ls='--', lw=1.15, alpha=0.80, zorder=4)
 
-    # 4. ESM-MSR σ=0 -> σ=0.5 -> σ=1.0 dotted trajectory
+    # 4. ESM3-small-open -> ESM-MSR σ=0.5 -> σ=1.0 dotted trajectory (ESM-MSR σ=0 omitted from figures)
     ax.plot(
-        [singles['ESM-MSR σ=0']['x'], singles['ESM-MSR σ=0.5']['x'], singles['ESM-MSR']['x']],
-        [singles['ESM-MSR σ=0']['y'], singles['ESM-MSR σ=0.5']['y'], singles['ESM-MSR']['y']],
+        [singles['ESM3-small-open']['x'], singles['ESM-MSR σ=0.5']['x'], singles['ESM-MSR']['x']],
+        [singles['ESM3-small-open']['y'], singles['ESM-MSR σ=0.5']['y'], singles['ESM-MSR']['y']],
         color='#555555', ls=':', lw=1.45, alpha=0.88, zorder=4,
     )
 
     # 5. Plot single models (unified Main Figure 3 class markers: ▲ Zero-shot, ■ Transfer, ● Supervised)
     disp_names = {
         'ProSST': 'ProSST', 'ProteinMPNN': 'ProteinMPNN', 'ESM3-small-open': 'ESM3-small-open',
-        'ESM-MSR σ=0': 'ESM-MSR σ = 0', 'ESM-MSR σ=0.5': 'ESM-MSR σ = 0.5', 'ESM-MSR': 'ESM-MSR',
+        'ESM-MSR σ=0.5': 'ESM-MSR σ = 0.5', 'ESM-MSR': 'ESM-MSR',
         'MutateEverything': 'Mutate Everything', 'ThermoMPNN': 'ThermoMPNN',
         'SPURS': 'SPURS', 'Rosetta': 'Rosetta',
     }
-    zs_models = {'ProSST', 'ProteinMPNN', 'ESM3-small-open', 'ESM-MSR σ=0'}
+    zs_models = {'ProSST', 'ProteinMPNN', 'ESM3-small-open'}
     sup_models = {'Rosetta', 'GeoDDG-3D', 'ESM3ΔG'}
-    for m, v in singles.items():
-        col = '#7f8c8d' if m == 'ESM-MSR σ=0' else M.BY_NAME[m].color
+    plot_singles = {m: v for m, v in singles.items() if m != 'ESM-MSR σ=0'}
+    for m, v in plot_singles.items():
+        col = M.BY_NAME[m].color
         mk = '^' if m in zs_models else ('o' if m in sup_models else 's')
         ax.scatter(
             v['x'], v['y'], s=62 if mk == '^' else 58, marker=mk,
@@ -1100,7 +1101,6 @@ def _draw_panel_d_mega(ax, pd_data: dict) -> None:
         offs = {
             'ProSST': (0, 14),
             'ESM3-small-open': (-10, 12),
-            'ESM-MSR σ=0': (-10, -16),
             'ESM-MSR σ=0.5': (-12, -18),
             'ProteinMPNN': (10, -14),
             'SPURS': (-18, 2),
@@ -1145,8 +1145,8 @@ def _draw_panel_d_mega(ax, pd_data: dict) -> None:
     ax.grid(color=style.GRID, lw=0.6, zorder=0)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
-    xs_all = [v['x'] for v in singles.values()] + [v['x'] for v in pairs50.values()]
-    ys_all = [v['y'] for v in singles.values()] + [v['y'] for v in pairs50.values()]
+    xs_all = [v['x'] for v in plot_singles.values()] + [v['x'] for v in pairs50.values()]
+    ys_all = [v['y'] for v in plot_singles.values()] + [v['y'] for v in pairs50.values()]
     ax.set_xlim(min(xs_all) - 0.055, max(xs_all) + 0.095)
     ax.set_ylim(min(ys_all) - 0.045, max(ys_all) + 0.072)
 
@@ -1154,7 +1154,7 @@ def _draw_panel_d_mega(ax, pd_data: dict) -> None:
         Line2D([0], [0], color='#a93226', lw=2.0, label='2-way Pareto (no MSA; w ∈ [0,1])'),
         Line2D([0], [0], color='#1b8a4b', lw=2.0, label='2-way Pareto (MSA; w ∈ [0,1])'),
         Line2D([0], [0], color='#666666', ls='--', lw=1.2, label=f'Single-model Pareto ({len(pf_s)}/{len(CLEAN9_MODELS)})'),
-        Line2D([0], [0], color='#555555', ls=':', lw=1.45, label='ESM-MSR σ: 0 → 0.5 → 1.0'),
+        Line2D([0], [0], color='#555555', ls=':', lw=1.45, label='ESM3-small-open → ESM-MSR (σ = 0.5, 1.0)'),
         Line2D([0], [0], marker='D', ms=6.2, color='#a93226', ls='none', label='50/50 anchor, no MSA (95% CI)'),
         Line2D([0], [0], marker='^', ms=6.5, color='#1b8a4b', ls='none', label='50/50 anchor, MSA (95% CI)'),
         Line2D([0], [0], marker='D', ms=5.0, color='#c8cdd3', ls='none', label=f'Other 50/50 pair ({len(pairs50) - len(curves)}/{len(pairs50)})'),
