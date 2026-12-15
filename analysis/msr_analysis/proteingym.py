@@ -85,7 +85,7 @@ SIGMAS = tuple(
     if req
 )
 
-_SEEDS_CACHE_VERSION = 9
+_SEEDS_CACHE_VERSION = 10
 _SIGMA_CACHE_VERSION = 8
 _ASSAY_META_CACHE: dict[str, tuple[bool, bool]] = {}
 

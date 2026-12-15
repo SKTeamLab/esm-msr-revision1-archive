@@ -30,7 +30,7 @@ x1,ESM3-small-open,0.07435,0.05472,0.09300,False,False
 x1,GeoDDG-3D,0.19548,0.17801,0.21304,False,False
 x1,ESM3ΔG,0.36523,0.34120,0.38791,False,True
 x1,Rosetta,0.14999,0.13044,0.17095,False,False
-PG avg,ProSST,0.45274,0.41361,0.49469,True,False
+PG avg,ProSST,0.46351,0.42743,0.50436,True,False
 PG avg,ProteinMPNN,0.38410,0.34993,0.42323,False,False
 PG avg,ESM3-small-open,0.43367,0.40057,0.47066,False,False
 PG avg,GeoDDG-3D,0.34581,0.29912,0.39177,False,False
