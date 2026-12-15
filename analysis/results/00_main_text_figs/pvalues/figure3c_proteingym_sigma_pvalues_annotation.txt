@@ -21,13 +21,9 @@ Hypotheses & P-Value Formulas:
     improve biophysical assays or trade off against functional assays.
   - Directional one-sided `p_one_sided_uncorrected` (H1: Delta_rho > 0) and paired Wilcoxon signed-rank two-sided p
     (in `notes`) are also reported.
-  - Auxiliary step-down Holm-Bonferroni adjustment (`p_two_sided_holm`, `p_one_sided_holm`) is reported across the
-    m = 20 (category x sigma) tests vs ESM3-small-open and across the m = 5 categories for sigma=1.0 vs sigma=0.5.
+  - Step-down Holm-Bonferroni adjustment (`p_two_sided_holm`, `p_one_sided_holm`) is applied across the
+    m = 5 functional categories per fixed sigma value vs ESM3-small-open (and across the m = 5 categories for sigma=1.0 vs sigma=0.5).
 
 Key Assumptions & Limitations:
   - Held-out (UniProt_ID, Selection Type) units within a functional category are treated as independent experimental units.
   - The 41 ProteinGym assays homologous to MegaScale train are excluded from all statistics (matching Figure 3c).
-
-Companion Point Metrics (No Additional Significance Testing):
-Columns `pearson_r_msr`, `pearson_r_comparator`, and `n_variants` report category-mean per-assay Pearson r
-  and total variants across the held-out assays in each category. RMSE is NaN (non-kcal/mol DMS scales).

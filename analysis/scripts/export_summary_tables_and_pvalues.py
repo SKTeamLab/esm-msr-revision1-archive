@@ -1398,7 +1398,7 @@ Test Types & Hypotheses:
 
     pos_sigmas = [s for s in SIGMAS if s > 0.0]
     p_rows_3c: list[dict] = []
-    vs_base_indices: list[int] = []
+    vs_base_by_sig: dict[float, list[int]] = {s: [] for s in pos_sigmas}
     s10_vs_s05_indices: list[int] = []
     cat_rp_store: dict[float, list[np.ndarray]] = {s: [] for s in SIGMAS}
     cat_pt_store: dict[float, list[float]] = {s: [] for s in SIGMAS}
@@ -1521,15 +1521,18 @@ Test Types & Hypotheses:
             return f'ESM-MSR (σ={s_val:.1f})' if s_val in (0.5, 1.0) else f'ESM-MSR (σ={s_val:g})'
 
         for sg in pos_sigmas:
-            _append_3c_row(sg, 0.0, _sig_lbl(sg), 'ESM3-small-open', vs_base_indices)
+            _append_3c_row(sg, 0.0, _sig_lbl(sg), 'ESM3-small-open', vs_base_by_sig[sg])
         if 1.0 in SIGMAS and 0.5 in SIGMAS:
             _append_3c_row(1.0, 0.5, 'ESM-MSR (σ=1.0)', 'ESM-MSR (σ=0.5)', s10_vs_s05_indices)
 
-    apply_holm_to_rows(
-        p_rows_3c,
-        family_name=f'Figure3c_{len(vs_base_indices)}_category_x_sigma_vs_ESM3_small_open',
-        indices=vs_base_indices,
-    )
+    for sg in pos_sigmas:
+        if vs_base_by_sig[sg]:
+            sg_tag = f'{sg:.1f}' if sg in (0.5, 1.0) else f'{sg:g}'
+            apply_holm_to_rows(
+                p_rows_3c,
+                family_name=f'Figure3c_{len(vs_base_by_sig[sg])}_categories_sigma{sg_tag}_vs_ESM3_small_open',
+                indices=vs_base_by_sig[sg],
+            )
     if s10_vs_s05_indices:
         apply_holm_to_rows(
             p_rows_3c,
@@ -1608,8 +1611,8 @@ Hypotheses & P-Value Formulas:
     improve biophysical assays or trade off against functional assays.
   - Directional one-sided `p_one_sided_uncorrected` (H1: Delta_rho > 0) and paired Wilcoxon signed-rank two-sided p
     (in `notes`) are also reported.
-  - Auxiliary step-down Holm-Bonferroni adjustment (`p_two_sided_holm`, `p_one_sided_holm`) is reported across the
-    m = {len(vs_base_indices)} (category x sigma) tests vs ESM3-small-open and across the m = 5 categories for sigma=1.0 vs sigma=0.5.
+  - Step-down Holm-Bonferroni adjustment (`p_two_sided_holm`, `p_one_sided_holm`) is applied across the
+    m = 5 functional categories per fixed sigma value vs ESM3-small-open (and across the m = 5 categories for sigma=1.0 vs sigma=0.5).
 
 Key Assumptions & Limitations:
   - Held-out (UniProt_ID, Selection Type) units within a functional category are treated as independent experimental units.

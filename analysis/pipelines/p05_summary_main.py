@@ -1093,7 +1093,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     for lbl in axc.get_xticklabels():
         lbl.set_fontsize(12.2)
     for t in axc.texts:
-        if t.get_text().strip() == '****':
+        if t.get_text().strip() in ('***', '****'):
             t.set_fontsize(12.2)
         else:
             t.set_fontsize(14.0)

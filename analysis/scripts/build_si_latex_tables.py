@@ -2587,7 +2587,8 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             r"canonical independent-masked zero-shot ESM3-small-open (pLDDT$=1$, no calibration; matching Figure~3c, alongside Pearson's $r$) and "
             r"ESM-MSR at $\sigma \in \{0.25, 0.5, 0.75, 1.0\}$. "
             r"Two-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=10{,}000$; uncorrected) test "
-            r"$H_0\colon \Delta\rho = 0$ vs.\ $H_1\colon \Delta\rho \ne 0$ against ESM3-small-open (and between $\sigma=1.0$ and $\sigma=0.5$). "
+            r"$H_0\colon \Delta\rho = 0$ vs.\ $H_1\colon \Delta\rho \ne 0$ against ESM3-small-open (and between $\sigma=1.0$ and $\sigma=0.5$); "
+            r"Figure~3c applies step-down Holm--Bonferroni correction across the $m=5$ functional categories per fixed $\sigma$. "
             r"All five $\sigma$ values cover all 176/176 held-out assays (at $\sigma=0.25$ and $\sigma=0.75$, 10 and 5 of the 47 multi-mutant assays respectively fall back to WT-view additive predictions pending Dual-view combined scoring). "
             r"Best $\rho$ per row is indicated in bold. See Table~\ref{tab:si_proteingym_esm3_family} for the full zero-shot ESM3 model family."
         ),

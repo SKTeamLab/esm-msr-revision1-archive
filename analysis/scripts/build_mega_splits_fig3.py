@@ -624,11 +624,9 @@ def compute_panel_b_and_c(B: int = 100) -> tuple[dict, pd.DataFrame, pd.DataFram
             n_uniprot=nu1, mean_delta=pt1, p_two=p1_v,
         ))
     p_c = pd.DataFrame(p_rows).set_index('category')
-    # Holm-Bonferroni correction across all 10 (category x sigma) tests (matching Main Fig. 3c)
-    p_all_raw = pd.Series(list(p_c['p_two_s05']) + list(p_c['p_two']))
-    p_all_holm = np.asarray(holm(p_all_raw), dtype=float)
-    p_c['p_holm_s05'] = p_all_holm[:len(p_c)]
-    p_c['p_holm'] = p_all_holm[len(p_c):]
+    # Step-down Holm-Bonferroni correction per fixed sigma across the m = 5 categories (matching Main Fig. 3c)
+    p_c['p_holm_s05'] = np.asarray(holm(p_c['p_two_s05']), dtype=float)
+    p_c['p_holm'] = np.asarray(holm(p_c['p_two']), dtype=float)
     return panel_b, t_c, p_c, mega_pg_seeds
 
 
@@ -1022,16 +1020,19 @@ def _draw_panel_c_mega(ax, t_c: pd.DataFrame, p_c: pd.DataFrame) -> None:
 
     ax.set_xlim(-0.5, len(cats) - 0.5)
     ax.set_ylim(-0.50, 0.52)
+    # Ensure per-sigma Holm-Bonferroni (m = 5 categories per fixed sigma) even when rendering from cache
+    p_holm_05_map = pd.Series(np.asarray(holm(p_c['p_two_s05']), dtype=float), index=p_c.index)
+    p_holm_10_map = pd.Series(np.asarray(holm(p_c['p_two']), dtype=float), index=p_c.index)
     xticks, xlabels = [], []
     for i, cat in enumerate(cats):
         xticks.extend([i - 0.30, i - 0.02, i + 0.26])
-        star05 = _p_to_stars(float(p_c.loc[cat, 'p_holm_s05']))
-        star1 = _p_to_stars(float(p_c.loc[cat, 'p_holm']))
+        star05 = _p_to_stars(float(p_holm_05_map.loc[cat]))
+        star1 = _p_to_stars(float(p_holm_10_map.loc[cat]))
         xlabels.extend(['0', f'0.5\n{star05}', f'1\n{star1}'])
     ax.set_xticks(xticks)
     ax.set_xticklabels(xlabels, fontsize=10.4)
     ax.set_ylabel('Δρ versus ESM3-small-open', fontsize=14.6)
-    ax.set_xlabel('σ (LoRA scale; Holm * p<0.05, ** <1e-2, *** <1e-3, **** <1e-4, ns ≥0.05)', fontsize=10.6, labelpad=8)
+    ax.set_xlabel('σ (LoRA scale; Holm per σ: * p<0.05, ** <1e-2, *** <1e-3, **** <1e-4, ns ≥0.05)', fontsize=10.4, labelpad=8)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
 
@@ -1206,7 +1207,10 @@ def build_mega_splits_fig3(B: int = 1000, from_cache: bool = False) -> Path:
         for (g, m), v in pb['table'].items()
     ]
     atomic_to_csv(pd.DataFrame(pb_rows), src_dir / '_mega_splits_fig3b_ood_heldout.csv', index=False, float_format='%.5f')
-    atomic_to_csv(p_c.reset_index(), src_dir / '_mega_splits_fig3c_pgym_sigma_heldout.csv', index=False, float_format='%.5f')
+    p_c_out = p_c.copy()
+    p_c_out['p_holm_s05'] = np.asarray(holm(p_c_out['p_two_s05']), dtype=float)
+    p_c_out['p_holm'] = np.asarray(holm(p_c_out['p_two']), dtype=float)
+    atomic_to_csv(p_c_out.reset_index(), src_dir / '_mega_splits_fig3c_pgym_sigma_heldout.csv', index=False, float_format='%.5f')
 
     # Render Figure 3 (matching Main Figure 3's 3-row portrait layout: 16.8 x 20.4 in)
     fig3 = plt.figure(figsize=(16.8, 20.4), facecolor='white')
@@ -1334,7 +1338,7 @@ Reproduction of Main Figure 3 (panels a–d) using transfer models trained on th
 
 a. External thermostability (pooled Spearman's rho, 95% mutation-level x seed bootstrap CIs) across the 8 sets (using PTMUL) after removing proteins homologous to `mega_splits` train+val: {ext8_str}. All 10 models are present; red rings mark documented external training overlap of GeoDDG-3D and ESM3ΔG; compact boxes show one-sided Berger (1982) intersection-union p_IUT (< 0.05) where ESM-MSR simultaneously beats all clean comparators.
 b. Held-out benchmarks (per-domain / per-WT / per-assay mean Spearman's rho, 95% unit x seed bootstrap CIs) matching Main Figure 3b's 5-column layout: canonical MegaScale test ({pb['n_ms']} test domains), MGnify ({pb['n_mg']:,} of 6,066 scorable WTs retained), Rocklin de novo ({pb['n_rk']:,} scorable WTs retained), ProteinGym ({pb['n_pg']} of 217 assays retained: Stability 6/66, Expression 18/18, Activity 35/43, Binding 9/13, OrganismalFitness 63/77), and Domainome ({pb['n_dom']} of 522 domains retained). All canonical transfer models (including Mutate Everything across MGnify [91/91 Stage 2 shards] and Rocklin [Stage 1 singles + Stage 2 multi]) are complete.
-c. ProteinGym per-category delta-rho versus canonical independent-masked ESM3-small-open for canonical ESM-MSR across sigma = 0, 0.5, and 1.0 (WT-view). Colored points/boxes show the {pb['n_pg']} held-out assays; grey x marks show the {217 - pb['n_pg']} assays homologous to `mega_splits` train+val (excluded from boxes, medians, UniProt-grouped means, and Holm-Bonferroni adjusted two-sided bootstrap p-value stars).
+c. ProteinGym per-category delta-rho versus canonical independent-masked ESM3-small-open for canonical ESM-MSR across sigma = 0, 0.5, and 1.0 (WT-view). Colored points/boxes show the {pb['n_pg']} held-out assays; grey x marks show the {217 - pb['n_pg']} assays homologous to `mega_splits` train+val (excluded from boxes, medians, UniProt-grouped means, and per-sigma Holm-Bonferroni adjusted [m = 5 categories per sigma] two-sided bootstrap p-value stars).
 d. External thermostability (pooled & deduplicated 8 held-out sets including PTMUL, n = {pd_data['n_ext_muts']:,} unique variants across {pd_data['n_ext_cl']} protein clusters) versus Non-Stability ProteinGym ({pd_data['n_ns_dms']} held-out assays: Expression [{cc['Expression']}], Activity [{cc['Activity']}], Binding [{cc['Binding']}], Organismal fitness [{cc['OrganismalFitness']}]) continuous 2-way Pareto frontier across all 9 clean models (including ESM-MSR sigma = 0.5 and Dual-view multi-mutant ProteinGym) and C(9,2) = 36 pairwise ensembles (out-of-sample mean/SD matched on canonical `mega_splits` validation).
 
 Completeness Notes (Canonical MegaScale Split):
