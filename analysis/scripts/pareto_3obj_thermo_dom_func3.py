@@ -1350,7 +1350,30 @@ def render_3obj_figure(
 
     sd_s = sdf.reset_index().assign(kind='single')
     sd_p = pdf.reset_index().rename(columns={'pair_key': 'key'}).assign(kind='pairwise_50_50')
-    sd_all = pd.concat([sd_s, sd_p], ignore_index=True, sort=False)
+    sd_extra_rows = []
+    for ek, ed in extra_models.items():
+        if ek == 'ESM3-large':
+            continue
+        sd_extra_rows.append(dict(
+            key=ek,
+            label=ed['label'],
+            thermo=float(ed['thermo']),
+            thermo_lo=np.nan,
+            thermo_hi=np.nan,
+            dom=float(ed['dom']),
+            dom_lo=np.nan,
+            dom_hi=np.nan,
+            func3=float(ed['func3']),
+            func3_lo=np.nan,
+            func3_hi=np.nan,
+            mean3=float((ed['thermo'] + ed['dom'] + ed['func3']) / 3.0),
+            kind='extra_single',
+            n_seeds=len(ed.get('seeds', [])),
+            n_func3=int(ed.get('n_func3', 121)),
+            n_dom=int(ed.get('n_dom', 436)),
+        ))
+    sd_parts = [sd_s, sd_p] + ([pd.DataFrame(sd_extra_rows)] if sd_extra_rows else [])
+    sd_all = pd.concat(sd_parts, ignore_index=True, sort=False)
     sd_path = sd_dir / '_pareto_3obj_thermo_dom_func3_sourcedata.csv'
     atomic_to_csv(sd_all, sd_path, index=False, float_format='%.5f')
 

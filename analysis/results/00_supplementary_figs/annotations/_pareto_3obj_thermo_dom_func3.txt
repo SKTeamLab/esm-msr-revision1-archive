@@ -39,7 +39,7 @@ Single-Model 3D Pareto Frontier (3 of 8 clean canonical models):
 Additional Single Models (ESM3-medium, ESM3-large, ESMC-600M & ESMC-MSR σ-sweep):
   - ESM3-medium         : Thermo = 0.4322, Domainome = 0.5564 (436/436), Func-3 = 0.4183 (118/121), seeds = [1]
   - ESMC-600M           : Thermo = 0.3275, Domainome = 0.4843 (436/436), Func-3 = 0.3569 (121/121), seeds = [1]
-  - ESMC-MSR σ = 0.5    : Thermo = 0.4291, Domainome = 0.5366 (436/436), Func-3 = 0.3945 (121/121), seeds = [1, 2]
+  - ESMC-MSR σ = 0.5    : Thermo = 0.4300, Domainome = 0.5371 (436/436), Func-3 = 0.3941 (121/121), seeds = [1, 2, 3]
   - ESMC-MSR            : Thermo = 0.5699, Domainome = 0.5219 (436/436), Func-3 = 0.3750 (121/121), seeds = [1, 2, 3]
 
 Continuous 2-Way 3D Pareto Frontier (10 of 28 clean pairs):
