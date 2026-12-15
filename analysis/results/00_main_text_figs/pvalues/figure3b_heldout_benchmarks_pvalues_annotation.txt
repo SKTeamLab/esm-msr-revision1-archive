@@ -30,8 +30,3 @@ Test Types & Hypotheses:
     uncorrected p-values and auxiliary step-down Holm-Bonferroni p-values across clean external comparators.
   - iut_beats_all_clean / iut_sigma05_beats_all_clean: Berger (1982) Intersection-Union Test of beating all clean
     external comparators simultaneously (p_IUT = max_j p_j_one_sided_uncorrected; zero multiplicity penalty).
-
-Companion Point Metrics (No Additional Significance Testing):
-Columns `pearson_r_msr`, `pearson_r_comparator`, `rmse_msr`, `rmse_comparator`, and `n_variants` report
-  companion point metrics without additional significance testing. ProteinGym RMSE is NaN because ProteinGym
-  DMS assay scores are on heterogeneous, non-kcal/mol scales (whereas Pearson r is scale-invariant).
