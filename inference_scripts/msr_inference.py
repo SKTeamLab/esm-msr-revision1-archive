@@ -35,7 +35,7 @@ def main():
     parser.add_argument("--sigma", type=float, default=1.0)
     parser.add_argument("--plddt_mode", type=str, default=None, choices=["zero", "one", "infer"])
     parser.add_argument("--disable_calibration", action="store_true")
-    parser.add_argument("--backbone", type=str, default=None, choices=["esm3_sm_open_v0", "esmc_600m", "esmc_300m"])
+    parser.add_argument("--backbone", type=str, default=None, choices=["esm3_sm_open_v0", "esmc_600m", "esmc_300m", "esmc_6b"])
 
     args = parser.parse_args()
 

@@ -58,7 +58,7 @@ def test_config_backbone_flag_and_resolvers(tmp_path):
     a_def = config.parse_arguments(['--experiment_name', 't'])
     assert a_def.backbone == DEFAULT_BACKBONE
 
-    for bb in ('esm3_sm_open_v0', 'esmc_600m', 'esmc_300m'):
+    for bb in ('esm3_sm_open_v0', 'esmc_600m', 'esmc_300m', 'esmc_6b'):
         a = config.parse_arguments(['--experiment_name', 't', '--backbone', bb])
         assert a.backbone == bb
 
@@ -69,8 +69,11 @@ def test_config_backbone_flag_and_resolvers(tmp_path):
     assert resolve_backbone('esm3') == 'esm3_sm_open_v0'
     assert resolve_backbone('esmc-600m') == 'esmc_600m'
     assert resolve_backbone('esmc_300m_202412') == 'esmc_300m'
+    assert resolve_backbone('esmc-6b') == 'esmc_6b'
+    assert resolve_backbone('biohub/esmc-6b-2024-12') == 'esmc_6b'
     assert is_esmc_backbone('esmc_600m') is True
     assert is_esmc_backbone('esmc_300m') is True
+    assert is_esmc_backbone('esmc_6b') is True
     assert is_esmc_backbone('esm3_sm_open_v0') is False
     with pytest.raises(ValueError):
         resolve_backbone('not_a_backbone')
@@ -106,6 +109,7 @@ def test_warn_sigma_zero_skips_plddt_warning_for_esmc():
     ('esm3_sm_open_v0', 48, 4, range(44, 48)),
     ('esmc_600m', 36, 4, range(32, 36)),
     ('esmc_300m', 30, 4, range(26, 30)),
+    ('esmc_6b', 80, 4, range(76, 80)),
 ])
 def test_lora_regex_respects_backbone_block_count_and_seq_head(backbone, n_blocks, last_n, expected):
     m = MSRModel.__new__(MSRModel)
@@ -294,3 +298,61 @@ def test_preprocess_structure_skips_structure_encoder_for_esmc(tmp_path):
     assert seq_toks.shape == (1, 5)  # BOS + 3 residues + EOS
     assert coords.shape[1] == 5
     assert plddt.shape == (1, 5)
+
+
+def test_esmc_6b_fast_forward_checkpointing_and_param_identity_sharing():
+    base = _tiny_esmc(n_layers=6, d_model=64, n_heads=2)
+    seq = torch.tensor([[0, 5, 6, 8, 4, 2]], dtype=torch.long)
+    with torch.no_grad():
+        ref_logits = base(sequence_tokens=seq).sequence_logits
+        fast_logits = MSRModel._forward_esmc_fast(base, seq, grad_checkpointing=False).sequence_logits
+    assert torch.allclose(fast_logits, ref_logits, atol=1e-6)
+
+    # Dual-adapter MSRModel with esmc_6b shares identical frozen nn.Parameter objects and trains block 0 via checkpointing.
+    m = MSRModel(
+        lora_config=_dual_lora_cfg(seed=7, incl_seq_head=True),
+        shared_scale_init=0.3,
+        shared_bias_init=0.0,
+        inference_mode=False,
+        model_dtype=torch.float32,
+        backbone='esmc_6b',
+        base_model=_tiny_esmc(n_layers=6, d_model=64, n_heads=2),
+    )
+    assert m._grad_checkpointing is True
+
+    def _clean(n: str) -> str:
+        return n.replace("base_model.model.", "").replace(".base_layer.", ".").replace(".original_module.", ".")
+
+    wt_base = {_clean(n): p for n, p in m.peft_wt.named_parameters() if "lora_" not in n}
+    mt_base = {_clean(n): p for n, p in m.peft_mt.named_parameters() if "lora_" not in n}
+    assert set(wt_base.keys()) == set(mt_base.keys()) and len(wt_base) > 0
+    for k in wt_base:
+        assert wt_base[k] is mt_base[k], f"Frozen parameter {k} was duplicated across WT/MT PEFT models"
+
+    # Compare exact gradients with grad_checkpointing=True vs False (including block 0 LoRA params!).
+    # Non-zero init for lora_B so block 0 lora_A receives a real gradient on step 1.
+    for n, p in m.peft_wt.named_parameters():
+        if "lora_B" in n:
+            with torch.no_grad():
+                p.fill_(0.05)
+
+    m.train()
+    m._grad_checkpointing = False
+    m.zero_grad()
+    out_nockpt = m._get_esm3_outputs(seq, active_model=m.peft_wt).sequence_logits
+    out_nockpt.sum().backward()
+    grads_ref = {n: p.grad.clone() for n, p in m.peft_wt.named_parameters() if p.requires_grad}
+
+    m._grad_checkpointing = True
+    m.zero_grad()
+    out_ckpt = m._get_esm3_outputs(seq, active_model=m.peft_wt).sequence_logits
+    out_ckpt.sum().backward()
+    grads_ckpt = {n: p.grad.clone() for n, p in m.peft_wt.named_parameters() if p.requires_grad}
+
+    assert torch.allclose(out_ckpt, out_nockpt, atol=1e-6)
+    blk0_keys = [k for k in grads_ckpt if "blocks.0." in k]
+    assert blk0_keys, "Expected LoRA params in block 0"
+    for k in grads_ref:
+        assert grads_ckpt[k] is not None and grads_ckpt[k].abs().sum().item() > 0, f"Zero/missing grad for {k}"
+        assert torch.allclose(grads_ckpt[k], grads_ref[k], atol=1e-5), f"Grad mismatch for {k}"
+

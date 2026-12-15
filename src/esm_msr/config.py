@@ -14,16 +14,18 @@ import os
 DEFAULT_CACHE_VERSION = 'c6'            # data.MutationStabilityDataset.CACHE_VERSION (a test pins them together)
 SUBSETS = ('single', 'double')          # what training reads. Mutant-background libraries are singles to both heads (--exclude_mutbg leaves them out)
 DEFAULT_BACKBONE = 'esm3_sm_open_v0'
-BACKBONE_CHOICES = ('esm3_sm_open_v0', 'esmc_600m', 'esmc_300m')
+BACKBONE_CHOICES = ('esm3_sm_open_v0', 'esmc_600m', 'esmc_300m', 'esmc_6b')
 BACKBONE_NUM_BLOCKS = {
     'esm3_sm_open_v0': 48,
     'esmc_600m': 36,
     'esmc_300m': 30,
+    'esmc_6b': 80,
 }
 BACKBONE_WEIGHT_RELPATH = {
     'esm3_sm_open_v0': 'data/weights/esm3_sm_open_v1.pth',
     'esmc_600m': 'data/weights/esmc_600m_2024_12_v0.pth',
     'esmc_300m': 'data/weights/esmc_300m_2024_12_v0.pth',
+    'esmc_6b': 'biohub/esmc-6b-2024-12',
 }
 _BACKBONE_ALIASES = {
     'esm3': 'esm3_sm_open_v0',
@@ -32,6 +34,11 @@ _BACKBONE_ALIASES = {
     'esmc_600m_202412': 'esmc_600m',
     'esmc-300m': 'esmc_300m',
     'esmc_300m_202412': 'esmc_300m',
+    'esmc-6b': 'esmc_6b',
+    'esmc_6b_202412': 'esmc_6b',
+    'esmc-6b-2024-12': 'esmc_6b',
+    'biohub/esmc-6b-2024-12': 'esmc_6b',
+    'biohub/esmc-6b': 'esmc_6b',
 }
 
 
@@ -154,7 +161,8 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     arch = parser.add_argument_group("Architecture")
     arch.add_argument('--backbone', type=str, default=DEFAULT_BACKBONE, choices=list(BACKBONE_CHOICES),
                       help="Pretrained ESM backbone: 'esm3_sm_open_v0' (default: ESM3-small-open 1.4B, structure+sequence), "
-                           "'esmc_600m' (ESMC-600M, sequence-only), or 'esmc_300m' (ESMC-300M, sequence-only).")
+                           "'esmc_600m' (ESMC-600M, sequence-only), 'esmc_300m' (ESMC-300M, sequence-only), "
+                           "or 'esmc_6b' (ESMC-6B, sequence-only, Biohub open weights).")
     arch.add_argument('--lora_rank_mt', type=int, default=16)
     arch.add_argument('--lora_alpha_mt', type=int, default=16)
     arch.add_argument('--lora_dropout_mt', type=float, default=0.1)
