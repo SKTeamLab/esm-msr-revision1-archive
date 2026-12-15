@@ -138,6 +138,76 @@ def _load_esmc_zeroshot_point() -> tuple[float, float] | None:
     return float(x_zs), float(y_zs)
 
 
+def _load_esmc_sigma_points() -> dict[str, tuple[float, float]]:
+    """Compute (or load cached) ESMC-600M zero-shot (indep.), sigma=0 (unmasked), and sigma=0.5 (3-seed) points."""
+    out: dict[str, tuple[float, float]] = {}
+    zs = _load_esmc_zeroshot_point()
+    if zs is not None:
+        out['zs'] = zs
+
+    pt_cache = CACHE / 'esmc_sigma_traj_pts.pkl'
+    cached: dict[str, tuple[float, float]] = {}
+    if pt_cache.exists():
+        with open(pt_cache, 'rb') as fh:
+            cached = dict(pickle.load(fh))
+
+    specs = [('s05', '0.5', (1, 2, 3)), ('s0', '0.0', (1,))]
+    need = [(k, sg, sds) for k, sg, sds in specs if k not in cached]
+    if need:
+        frames = {ds: load_frame(ds, heldout=True) for ds in EXT8}
+        ref176 = pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)
+        ns_ref = ref176[ref176['category'].isin(NONSTAB_CATS)].copy()
+        for k, sg, sds in need:
+            pg_base = Path(f'/home/sareeves/playground/esm-msr-devel/final_pgym_wt_sigma{sg}/FINAL_p0_esmc600m')
+            # Verify all EXT12 and PGym files exist before caching
+            ext_ok = all(
+                (P0 / runner_folder(ds) / 'final_checkpoints' / 'FINAL_p0_esmc600m' / f's{s}' / f'best.ckpt_sigma{sg}_unmasked_predictions.csv').exists()
+                for ds in EXT8 for s in sds
+            )
+            pg_ok = all((pg_base / f's{s}').exists() and len(list((pg_base / f's{s}').glob('*.csv'))) >= 217 for s in sds)
+            if not (ext_ok and pg_ok):
+                continue
+            parts = []
+            for ds in EXT8:
+                sp = frames[ds].spine
+                use = sp['use'].to_numpy(bool) & np.isfinite(sp['y'].to_numpy(np.float64))
+                ids_use = sp['id'].astype(str).to_numpy(dtype=object)[use]
+                row_d: dict[str, object] = {
+                    'id': canonical_thermo_id(sp['code'].to_numpy()[use], sp['mut'].to_numpy()[use]),
+                    'y': sp['y'].to_numpy(np.float64)[use],
+                }
+                col = 'combined_pred' if ds in MULTI_THERMO_SETS else 'wt_lora_pred'
+                for s in sds:
+                    fp = P0 / runner_folder(ds) / 'final_checkpoints' / 'FINAL_p0_esmc600m' / f's{s}' / f'best.ckpt_sigma{sg}_unmasked_predictions.csv'
+                    dfp = pd.read_csv(fp, usecols=['id', 'wt_lora_pred', 'combined_pred'], low_memory=False)
+                    row_d[f's{s}'] = _align_series(ids_use, dfp['id'].astype(str).to_numpy(dtype=object), dfp[col].to_numpy(np.float64))
+                parts.append(pd.DataFrame(row_d))
+            dedup = pd.concat(parts, ignore_index=True).groupby('id', sort=False).mean().reset_index()
+            x_v = float(np.mean([_safe_rho(dedup[f's{s}'].to_numpy(np.float64), dedup['y'].to_numpy(np.float64), min_n=5) for s in sds]))
+
+            ys = []
+            for s in sds:
+                rows = []
+                for dms, row in ns_ref.iterrows():
+                    fp = pg_base / f's{s}' / f'{dms}.csv'
+                    if not fp.exists():
+                        continue
+                    d = pd.read_csv(fp, usecols=['DMS_score', 'wt_lora_pred'])
+                    r = _safe_rho(d['wt_lora_pred'].to_numpy(np.float64), d['DMS_score'].to_numpy(np.float64), min_n=3)
+                    if np.isfinite(r):
+                        rows.append((row['uniprot'], row['category'], r))
+                rdf = pd.DataFrame(rows, columns=['uniprot', 'category', 'r'])
+                u = rdf.groupby(['uniprot', 'category'], as_index=False)['r'].mean()
+                ys.append(float(u.groupby('category')['r'].mean().mean()))
+            y_v = float(np.mean(ys))
+            cached[k] = (x_v, y_v)
+        if cached:
+            atomic_pickle_dump(cached, pt_cache)
+
+    out.update(cached)
+    return out
+
+
 def _find_bench_csv(ds: str, fam: str, seed: int) -> Path:
     base = P0 / runner_folder(ds) / 'final_checkpoints' / fam / f's{seed}'
     for pat in (
@@ -610,20 +680,45 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         color='#555555', ls=':', lw=1.3, alpha=0.65, zorder=3,
     )
 
-    esmc_zs = _load_esmc_zeroshot_point()
-    if esmc_zs is not None:
-        xz_e, yz_e = esmc_zs
-        esmc_ft_rows = df[df['family'] == 'FINAL_p0_esmc600m']
-        if len(esmc_ft_rows):
-            axa.plot(
-                [xz_e, float(esmc_ft_rows['x_dep'].iloc[0])],
-                [yz_e, float(esmc_ft_rows['y_pg'].iloc[0])],
-                color=GROUP_COLOR['architecture'], ls=':', lw=1.3, alpha=0.55, zorder=3,
-            )
-        axa.scatter(xz_e, yz_e, s=54, marker='^', facecolor=GROUP_COLOR['architecture'], edgecolor='white', lw=0.7, alpha=0.62, zorder=4)
+    esmc_pts = _load_esmc_sigma_points()
+    esmc_ft_rows = df[df['family'] == 'FINAL_p0_esmc600m']
+    esmc_ft_pt = (float(esmc_ft_rows['x_dep'].iloc[0]), float(esmc_ft_rows['y_pg'].iloc[0])) if len(esmc_ft_rows) else None
+
+    # Dotted ESMC-600M LoRA-scaling trajectory: sigma=0 -> sigma=0.5 -> sigma=1.0 (mirroring ESM-MSR trajectory)
+    traj_esmc = [esmc_pts[k] for k in ('s0', 's05') if k in esmc_pts]
+    if esmc_ft_pt is not None:
+        traj_esmc.append(esmc_ft_pt)
+    if len(traj_esmc) >= 2:
+        axa.plot(
+            [p[0] for p in traj_esmc],
+            [p[1] for p in traj_esmc],
+            color=GROUP_COLOR['architecture'], ls=':', lw=1.35, alpha=0.60, zorder=3,
+        )
+
+    if 'zs' in esmc_pts:
+        xz_e, yz_e = esmc_pts['zs']
+        axa.scatter(xz_e, yz_e, s=50, marker='^', facecolor='#7f8c8d', edgecolor='white', lw=0.7, alpha=0.60, zorder=4)
         axa.annotate(
-            'ESM-C 600M\n(zero-shot)', (xz_e, yz_e), xytext=(6, -10), textcoords='offset points',
-            fontsize=8.5, color='#555555', ha='left', va='top',
+            'ESM-C 600M', (xz_e, yz_e), xytext=(-14, 15), textcoords='offset points',
+            fontsize=8.5, color='#555555', ha='left', va='bottom',
+            arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.5, shrinkA=1, shrinkB=3),
+            zorder=5,
+        )
+    if 's0' in esmc_pts:
+        x0_e, y0_e = esmc_pts['s0']
+        axa.scatter(x0_e, y0_e, s=52, marker='^', facecolor=GROUP_COLOR['architecture'], edgecolor='white', lw=0.7, alpha=0.62, zorder=4)
+        axa.annotate(
+            'ESM-C 600M σ = 0', (x0_e, y0_e), xytext=(6, -12), textcoords='offset points',
+            fontsize=8.4, color='#555555', ha='left', va='top',
+            arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.5, shrinkA=1, shrinkB=3),
+            zorder=5,
+        )
+    if 's05' in esmc_pts:
+        x5_e, y5_e = esmc_pts['s05']
+        axa.scatter(x5_e, y5_e, s=52, marker='s', facecolor=GROUP_COLOR['architecture'], edgecolor='white', lw=0.7, alpha=0.68, zorder=4)
+        axa.annotate(
+            'ESM-C 600M\nσ = 0.5', (x5_e, y5_e), xytext=(-2, -16), textcoords='offset points',
+            fontsize=8.3, color='#555555', ha='center', va='top',
             arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.5, shrinkA=1, shrinkB=3),
             zorder=5,
         )
@@ -631,7 +726,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
     base_offsets = {
         'ProSST': ('ProSST', (-6, 10), 'right', 'bottom'),
         'ESM3-small-open': ('ESM3-small-open', (6, 10), 'left', 'bottom'),
-        'ESM-MSR σ=0': ('ESM-MSR σ = 0', (8, -14), 'left', 'top'),
+        'ESM-MSR σ=0': ('ESM-MSR σ = 0', (-8, 12), 'right', 'bottom'),
         'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (-10, 12), 'right', 'bottom'),
         'ProteinMPNN': ('ProteinMPNN', (-8, -12), 'right', 'top'),
         'SPURS': ('SPURS', (-14, -4), 'right', 'center'),
@@ -695,7 +790,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
             bbox=dict(fc='white', ec='none', alpha=0.88, pad=0.4), zorder=11,
         )
 
-    axa.set_xlim(0.305, 0.725)
+    axa.set_xlim(0.285, 0.725)
     axa.set_ylim(0.255, 0.515)
     axa.set_xlabel("External thermostability: pooled Spearman's ρ (12 sets, n = 10,123)", fontsize=10.6)
     axa.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=10.4)
@@ -799,6 +894,18 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
             for r in sub_d.itertuples()
         ) or 'none'
 
+    esmc_traj_note = ''
+    if 's0' in esmc_pts and 's05' in esmc_pts and esmc_ft_pt is not None:
+        esmc_traj_note = (
+            f"plus independent-masked true zero-shot ESM-C 600M ({esmc_pts['zs'][0]:.4f}, {esmc_pts['zs'][1]:.4f}) "
+            f"and the full ESM-C 600M LoRA-scaling trajectory: σ = 0 ({esmc_pts['s0'][0]:.4f}, {esmc_pts['s0'][1]:.4f}) "
+            f"-> σ = 0.5 ({esmc_pts['s05'][0]:.4f}, {esmc_pts['s05'][1]:.4f}) -> σ = 1.0 ({esmc_ft_pt[0]:.4f}, {esmc_ft_pt[1]:.4f}). "
+        )
+    elif 'zs' in esmc_pts and esmc_ft_pt is not None:
+        esmc_traj_note = (
+            f"plus independent-masked true zero-shot ESM-C 600M ({esmc_pts['zs'][0]:.4f}, {esmc_pts['zs'][1]:.4f}) "
+            f"and fine-tuned ESM-C 600M ({esmc_ft_pt[0]:.4f}, {esmc_ft_pt[1]:.4f}). "
+        )
     note = (
         'Supplementary Figure — ESM-MSR ablations on the External Thermostability versus Non-Stability ProteinGym Pareto frontier\n'
         '=======================================================================================================================\n\n'
@@ -812,8 +919,8 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         f'  - Paired significance (*x, *y, *xy): two-sided paired [cluster/unit x seed] bootstrap (B = {B:,}, p < 0.05) against '
         f'reference ESM-MSR ({x_ref:.4f}, {y_ref:.4f}).\n\n'
         'a. Full Main Figure 3d Pareto context showing clean Main-Text baselines and 2-way Pareto curves (muted) alongside all '
-        f'{n_abl} active ablations colored/shaped by ablation category (Architecture, Masking, Input, Loss/Tobit, Data) plus '
-        'independent-masked true zero-shot ESM-C 600M (0.3275, 0.3728) connected by a dotted trajectory to fine-tuned ESM-C 600M (0.5699, 0.4054; +0.242 thermo, +0.033 ProteinGym). '
+        f'{n_abl} active ablations colored/shaped by ablation category (Architecture, Masking, Input, Loss/Tobit, Data) '
+        f'{esmc_traj_note}'
         '95% bootstrap CIs are shown on the four architectural ablations falling outside the zoom box.\n'
         f'b. Zoomed ESM-MSR neighborhood (x ∈ [{zx0:.3f}, {zx1:.3f}], y ∈ [{zy0:.3f}, {zy1:.3f}]) with shaded upper-right dominance quadrant. '
         f'{n_dom} of {n_abl} ablations significantly dominate ESM-MSR on both axes (and none significantly exceed ESM-MSR on either axis alone). '
