@@ -26,8 +26,3 @@ Hypotheses, Multiple-Testing Adjustment & Seed Variance:
     m_clean = 8 on Ssym, S461, S783, Q3421).
   - Cross-seed reproducibility SD (`seed_sd_msr`, `seed_sd_comparator`, ddof=1 across training seeds / runs) is
     reported separately from bootstrap uncertainty (`se_boot`).
-
-Companion Point Metrics (No Additional Significance Testing):
-Columns `pearson_r_msr`, `pearson_r_comparator`, `rmse_msr`, and `rmse_comparator` report the
-  raw (unrecalibrated) pooled Pearson r and RMSE (kcal/mol, seed-averaged) on each benchmark set;
-  `n_variants` = total variants, `n_units` = mutations (for mutation_x_seed).
