@@ -659,8 +659,8 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
     axa.spines['right'].set_visible(False)
 
     axa.plot(
-        [pt_x['ESM-MSR σ=0'], pt_x['ESM-MSR σ=0.5'], x_ref],
-        [pt_y['ESM-MSR σ=0'], pt_y['ESM-MSR σ=0.5'], y_ref],
+        [pt_x['ESM3-small-open'], pt_x['ESM-MSR σ=0.5'], x_ref],
+        [pt_y['ESM3-small-open'], pt_y['ESM-MSR σ=0.5'], y_ref],
         color='#555555', ls=':', lw=1.3, alpha=0.65, zorder=3,
     )
 
@@ -668,8 +668,8 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
     esmc_ft_rows = df[df['family'] == 'FINAL_p0_esmc600m']
     esmc_ft_pt = (float(esmc_ft_rows['x_dep'].iloc[0]), float(esmc_ft_rows['y_pg'].iloc[0])) if len(esmc_ft_rows) else None
 
-    # Dotted ESMC-600M LoRA-scaling trajectory: sigma=0 -> sigma=0.5 -> sigma=1.0 (mirroring ESM-MSR trajectory)
-    traj_esmc = [esmc_pts[k] for k in ('s0', 's05') if k in esmc_pts]
+    # Dotted ESMC-600M trajectory: zero-shot -> sigma=0.5 -> sigma=1.0 (mirroring ESM3-small-open -> ESM-MSR)
+    traj_esmc = [esmc_pts[k] for k in ('zs', 's05') if k in esmc_pts]
     if esmc_ft_pt is not None:
         traj_esmc.append(esmc_ft_pt)
     if len(traj_esmc) >= 2:
@@ -681,19 +681,10 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
 
     if 'zs' in esmc_pts:
         xz_e, yz_e = esmc_pts['zs']
-        axa.scatter(xz_e, yz_e, s=50, marker='^', facecolor='#7f8c8d', edgecolor='white', lw=0.7, alpha=0.60, zorder=4)
+        axa.scatter(xz_e, yz_e, s=52, marker='^', facecolor=GROUP_COLOR['architecture'], edgecolor='white', lw=0.7, alpha=0.62, zorder=4)
         axa.annotate(
-            'ESM-C 600M', (xz_e, yz_e), xytext=(-14, 15), textcoords='offset points',
-            fontsize=8.5, color='#555555', ha='left', va='bottom',
-            arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.5, shrinkA=1, shrinkB=3),
-            zorder=5,
-        )
-    if 's0' in esmc_pts:
-        x0_e, y0_e = esmc_pts['s0']
-        axa.scatter(x0_e, y0_e, s=52, marker='^', facecolor=GROUP_COLOR['architecture'], edgecolor='white', lw=0.7, alpha=0.62, zorder=4)
-        axa.annotate(
-            'ESM-C 600M σ = 0', (x0_e, y0_e), xytext=(6, -12), textcoords='offset points',
-            fontsize=8.4, color='#555555', ha='left', va='top',
+            'ESM-C 600M', (xz_e, yz_e), xytext=(6, -12), textcoords='offset points',
+            fontsize=8.6, color='#555555', ha='left', va='top',
             arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.5, shrinkA=1, shrinkB=3),
             zorder=5,
         )
@@ -709,8 +700,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
 
     base_offsets = {
         'ProSST': ('ProSST', (-6, 10), 'right', 'bottom'),
-        'ESM3-small-open': ('ESM3-small-open', (6, 10), 'left', 'bottom'),
-        'ESM-MSR σ=0': ('ESM-MSR σ = 0', (-8, 12), 'right', 'bottom'),
+        'ESM3-small-open': ('ESM3-small-open', (-6, 10), 'right', 'bottom'),
         'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (-10, 12), 'right', 'bottom'),
         'ProteinMPNN': ('ProteinMPNN', (-8, -12), 'right', 'top'),
         'SPURS': ('SPURS', (-14, -4), 'right', 'center'),
@@ -774,7 +764,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
             bbox=dict(fc='white', ec='none', alpha=0.88, pad=0.4), zorder=11,
         )
 
-    axa.set_xlim(0.285, 0.725)
+    axa.set_xlim(0.300, 0.725)
     axa.set_ylim(0.255, 0.490)
     axa.set_xlabel("External thermostability: pooled Spearman's ρ (12 sets, n = 10,123)", fontsize=10.6)
     axa.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=10.4)
@@ -787,7 +777,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         Line2D([0], [0], marker='P', ms=6.8, mfc=GROUP_COLOR['loss'], mec='#111111', mew=0.9, ls='none', label='Loss / Tobit ablation'),
         Line2D([0], [0], marker='v', ms=6.5, mfc=GROUP_COLOR['data'], mec='white', mew=0.6, ls='none', label='Data ablation (50% train)'),
         Line2D([0], [0], marker='o', ms=6.2, mfc='#dddddd', mec='#111111', mew=1.2, ls='none', label='Black border: p < 0.05 weaker'),
-        Line2D([0], [0], color='#555555', ls=':', lw=1.3, alpha=0.75, label='LoRA-scale trajectory (σ = 0 → 0.5 → 1)'),
+        Line2D([0], [0], color='#555555', ls=':', lw=1.3, alpha=0.75, label='LoRA-scale trajectory (zero-shot → σ = 0.5 → 1)'),
     ]
     axa.legend(handles=leg_a, loc='lower left', ncol=1, fontsize=7.8, frameon=True, facecolor='white', edgecolor='#cccccc', borderpad=0.35)
 
@@ -878,11 +868,11 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         ) or 'none'
 
     esmc_traj_note = ''
-    if 's0' in esmc_pts and 's05' in esmc_pts and esmc_ft_pt is not None:
+    if 'zs' in esmc_pts and 's05' in esmc_pts and esmc_ft_pt is not None:
         esmc_traj_note = (
-            f"plus independent-masked true zero-shot ESM-C 600M ({esmc_pts['zs'][0]:.4f}, {esmc_pts['zs'][1]:.4f}) "
-            f"and the full ESM-C 600M LoRA-scaling trajectory: σ = 0 ({esmc_pts['s0'][0]:.4f}, {esmc_pts['s0'][1]:.4f}) "
-            f"-> σ = 0.5 ({esmc_pts['s05'][0]:.4f}, {esmc_pts['s05'][1]:.4f}) -> σ = 1.0 ({esmc_ft_pt[0]:.4f}, {esmc_ft_pt[1]:.4f}). "
+            f"plus dotted LoRA-scaling trajectories connecting each independent-masked true zero-shot backbone to its σ = 0.5 and σ = 1.0 fine-tuned models: "
+            f"ESM3-small-open ({pt_x['ESM3-small-open']:.4f}, {pt_y['ESM3-small-open']:.4f}) -> ESM-MSR σ = 0.5 ({pt_x['ESM-MSR σ=0.5']:.4f}, {pt_y['ESM-MSR σ=0.5']:.4f}) -> ESM-MSR ({x_ref:.4f}, {y_ref:.4f}), "
+            f"and ESM-C 600M ({esmc_pts['zs'][0]:.4f}, {esmc_pts['zs'][1]:.4f}) -> ESM-C 600M σ = 0.5 ({esmc_pts['s05'][0]:.4f}, {esmc_pts['s05'][1]:.4f}) -> ESM-C 600M fine-tuned ({esmc_ft_pt[0]:.4f}, {esmc_ft_pt[1]:.4f}). "
         )
     elif 'zs' in esmc_pts and esmc_ft_pt is not None:
         esmc_traj_note = (
