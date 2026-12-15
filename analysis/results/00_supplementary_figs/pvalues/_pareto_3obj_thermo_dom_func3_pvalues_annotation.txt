@@ -1,0 +1,8 @@
+Statistical Annotation: _pareto_3obj_thermo_dom_func3_pvalues.csv
+=================================================================
+Paired bootstrap comparisons (B = 10,000) directly from the 3-objective Pareto bundle
+(pareto_3obj_thermo_dom_func3_bundle_valsd_ext12_B10000.pkl) covering:
+  - External_Thermo_12sets: 12 experimental ddG datasets (n = 10,123 unique variants, 444 clusters; cluster x seed).
+  - Domainome: 436 unseen domains (n = 451,569 uncensored singles; domain x seed).
+  - PGym_Func3: 121 unseen functional ProteinGym assays (107 (UniProt_ID, Selection Type) units: Activity [38], Binding [13], Org. fitness [70]; category-stratified unit x seed).
+All 50/50 pairwise ensembles use Val-SD standardization calibrated on Homology-Restricted MegaScale-val.
