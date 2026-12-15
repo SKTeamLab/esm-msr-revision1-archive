@@ -653,26 +653,10 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
     axa = fig.add_subplot(gs[0, 0])
     axb = fig.add_subplot(gs[0, 1])
 
-    # --- Panel a: Full Main Figure 3d Pareto context ---
+    # --- Panel a: Full Main Figure 3d trade-off context ---
     axa.grid(color=style.GRID, lw=0.6, zorder=0)
     axa.spines['top'].set_visible(False)
     axa.spines['right'].set_visible(False)
-
-    for key_c, info in cont.get('curves', {}).items():
-        if not np.any(info.get('is_pareto', False)):
-            continue
-        xs_c = np.asarray(info['thermo'], dtype=float)
-        ys_c = np.asarray(info['nonstab'], dtype=float)
-        col_c = '#1b8a4b' if ('MutateEverything' in key_c) else '#a93226'
-        axa.plot(xs_c, ys_c, color=col_c, lw=1.6, alpha=0.45, zorder=2)
-
-    sm_pts = sorted([(m, pt_x[m], pt_y[m]) for m in models_b], key=lambda t: t[1])
-    pf_s = [
-        (m, xm, ym) for m, xm, ym in sm_pts
-        if not any((xo >= xm and yo >= ym and (xo > xm or yo > ym)) for _, xo, yo in sm_pts)
-    ]
-    if len(pf_s) >= 2:
-        axa.plot([t[1] for t in pf_s], [t[2] for t in pf_s], color='#888888', ls='--', lw=1.1, alpha=0.55, zorder=2)
 
     axa.plot(
         [pt_x['ESM-MSR σ=0'], pt_x['ESM-MSR σ=0.5'], x_ref],
@@ -791,7 +775,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         )
 
     axa.set_xlim(0.285, 0.725)
-    axa.set_ylim(0.255, 0.515)
+    axa.set_ylim(0.255, 0.490)
     axa.set_xlabel("External thermostability: pooled Spearman's ρ (12 sets, n = 10,123)", fontsize=10.6)
     axa.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=10.4)
 
@@ -803,8 +787,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         Line2D([0], [0], marker='P', ms=6.8, mfc=GROUP_COLOR['loss'], mec='#111111', mew=0.9, ls='none', label='Loss / Tobit ablation'),
         Line2D([0], [0], marker='v', ms=6.5, mfc=GROUP_COLOR['data'], mec='white', mew=0.6, ls='none', label='Data ablation (50% train)'),
         Line2D([0], [0], marker='o', ms=6.2, mfc='#dddddd', mec='#111111', mew=1.2, ls='none', label='Black border: p < 0.05 weaker'),
-        Line2D([0], [0], color='#a93226', lw=1.4, alpha=0.55, label='Fig. 3d 2-way Pareto (no MSA)'),
-        Line2D([0], [0], color='#1b8a4b', lw=1.4, alpha=0.55, label='Fig. 3d 2-way Pareto (MSA)'),
+        Line2D([0], [0], color='#555555', ls=':', lw=1.3, alpha=0.75, label='LoRA-scale trajectory (σ = 0 → 0.5 → 1)'),
     ]
     axa.legend(handles=leg_a, loc='lower left', ncol=1, fontsize=7.8, frameon=True, facecolor='white', edgecolor='#cccccc', borderpad=0.35)
 
@@ -918,7 +901,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         'WT-view evaluated across ablations and reference ESM-MSR, except frozen ESM3 + antisym. MLP which inherently requires its dual-pass combined_pred readout on both axes).\n'
         f'  - Paired significance (*x, *y, *xy): two-sided paired [cluster/unit x seed] bootstrap (B = {B:,}, p < 0.05) against '
         f'reference ESM-MSR ({x_ref:.4f}, {y_ref:.4f}).\n\n'
-        'a. Full Main Figure 3d Pareto context showing clean Main-Text baselines and 2-way Pareto curves (muted) alongside all '
+        'a. Full Main Figure 3d trade-off context showing clean Main-Text baselines (muted) alongside all '
         f'{n_abl} active ablations colored/shaped by ablation category (Architecture, Masking, Input, Loss/Tobit, Data) '
         f'{esmc_traj_note}'
         '95% bootstrap CIs are shown on the four architectural ablations falling outside the zoom box.\n'
