@@ -153,6 +153,7 @@ def main() -> None:
         'table_S4_thermostability_all.tex',
         'table_S4c_thermostability_rmse_and_ssym_antisym.tex',
         'table_S4d_ptmul_additivity_counterfactual.tex',
+        'table_S4e_ptmul_excluded_proteins.tex',
         'table_S5a_heldout_ood_benchmarks.tex',
         'table_S5b_proteingym_sigma_categories.tex',
         'table_S5c_proteingym_all_models_categories.tex',

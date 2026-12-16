@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
-"""Build Supplementary Table S4d: Four-part PTMUL additivity vs. epistasis counterfactual decomposition.
+"""Build Supplementary Tables S4d & S4e: Four-part PTMUL additivity vs. epistasis counterfactual decomposition
+and audit of excluded ProTherm sign-inversion proteins.
 
 Matches PTMUL multi-mutant variants (n = 914) whose constituent single mutations are all
-experimentally measured across the curated single-mutant thermostability sets (n = 676 matched;
-n = 650 clean after excluding 3 proteins—1OTR, 1CEY, 1CDC—with ProTherm kJ/mol-vs-kcal/mol
-unit or sign-flip mismatches). Evaluates all 10 canonical models (zero-shot, transfer-learned,
-and externally supervised) using triplicate seed averaging (per-seed metric averaged across
-seeds 1-3, never pre-averaging predictions) and joint [mutation x seed] paired bootstrap.
+experimentally measured across the curated ΔΔG (kcal/mol) single-mutant thermostability sets
+(excluding s571, which measures ΔTm in °C; n = 676 matched; n = 661 clean after excluding 2
+proteins—1CEY and 1CDC, 15 variants—with ProTherm sign-inversion mismatches). Evaluates all 10
+canonical models (zero-shot, transfer-learned, and externally supervised) using triplicate seed
+averaging (per-seed metric averaged across seeds 1-3, never pre-averaging predictions) and joint
+[mutation x seed] paired bootstrap.
 
 Exports:
-  - analysis/results/02_thermostability/ptmul_counterfactual/ptmul_counterfactual_clean650.csv
+  - analysis/results/02_thermostability/ptmul_counterfactual/ptmul_counterfactual_clean661.csv
   - analysis/results/02_thermostability/ptmul_counterfactual/ptmul_counterfactual_all676.csv
   - analysis/results/00_supplementary_figs/source_data/_table_S4d_ptmul_additivity_counterfactual_sourcedata.csv
+  - analysis/results/00_supplementary_figs/source_data/_table_S4e_ptmul_excluded_proteins_sourcedata.csv
   - analysis/results/00_supplementary_figs/tables/table_S4d_ptmul_additivity_counterfactual.tex
+  - analysis/results/00_supplementary_figs/tables/table_S4e_ptmul_excluded_proteins.tex
   - analysis/results/00_supplementary_figs/tables/rendered/individual/table_S4d_ptmul_additivity_counterfactual.{pdf,png}
+  - analysis/results/00_supplementary_figs/tables/rendered/individual/table_S4e_ptmul_excluded_proteins.{pdf,png}
 
 Usage:
     PYTHONPATH=src:analysis python analysis/scripts/ptmul_additivity_counterfactual.py --B 1000
@@ -49,8 +54,15 @@ from msr_analysis.paths import TASKS, atomic_to_csv, atomic_write_text, results_
 
 warnings.filterwarnings('ignore')
 
-SINGLE_DATASETS = ('s8754', 'q3421', 's2648', 'k2369', 's783', 's461', 'ssym', 's669', 's571', 'k3822')
-ARTIFACT_PROTS = frozenset({'1OTR', '1CEY', '1CDC'})
+# Strictly ΔΔG (kcal/mol) single-mutant sets; s571 measures ΔTm (°C) and must be excluded.
+SINGLE_DATASETS = ('s8754', 'q3421', 's2648', 'k2369', 's783', 's461', 'ssym', 's669', 'k3822')
+# Two proteins with verified ProTherm sign-inversion mismatches between PTMUL and single-mutant ΔΔG sets:
+# 1CEY (11 variants, r=-0.998, slope=-0.990) and 1CDC (4 variants, r=-0.928, rho=-1.000).
+ARTIFACT_PROTS = frozenset({'1CEY', '1CDC'})
+ARTIFACT_META = [
+    ('1CEY', r'\textit{E.\ coli} CheY', r'ProTherm sign inversion + F13N offset ($r=-0.998$, slope $=-0.990$)'),
+    ('1CDC', 'CD2 domain 1', r'ProTherm sign inversion ($\Delta\Delta G_{\mathrm{multi}} > 0$ vs.\ $\sum\Delta\Delta G_i < 0$; $\rho=-1.000$)'),
+]
 
 # Canonical model ordering per analysis/AGENTS.md Section 5:
 # (display_name_tex, display_name_csv, group, key_add, key_dir, overlap_code, is_overlap, is_uncal)
@@ -116,7 +128,7 @@ def _load_matched_ptmul():
         add_exp.append(float(np.sum(vals)) if len(vals) == len(parts) else np.nan)
     pt['ddG_add_exp'] = add_exp
     pt['epi_exp'] = pt['y'] - pt['ddG_add_exp']
-    return pt, fr
+    return pt, fr, single_mean
 
 
 def _seed_mean_rho_rmse(arr2d: np.ndarray, target: np.ndarray) -> tuple[float, float]:
@@ -297,7 +309,7 @@ def build_latex_table(oracle_clean: dict, df_clean: pd.DataFrame, oracle_all: di
         r'\centering',
         (
             r'\caption{\textbf{Four-Part Additivity vs.\ Epistasis Counterfactual Decomposition on PTMUL}. '
-            f'Evaluated across the $n={n_c}$ PTMUL multi-mutant variants ({n_p} proteins) whose constituent single mutants are all experimentally measured in curated single-mutant thermostability datasets (excluding 26 variants across three proteins---1OTR, 1CEY, 1CDC---with ProTherm kJ/mol-vs-kcal/mol unit or sign-flip mismatches; retaining all $n={n_all}$ matched variants still yields experimental additive oracle Spearman\'s $\\rho={r0_all:.3f}$). '
+            f'Evaluated across the $n={n_c}$ PTMUL multi-mutant variants ({n_p} proteins) whose constituent single mutants are all experimentally measured in curated $\\Delta\\Delta G$ (kcal/mol) single-mutant thermostability datasets (excluding 15 variants across two proteins---1CEY and 1CDC---with ProTherm sign-inversion mismatches, see Table~\\ref{{tab:si_ptmul_excluded_prots}}; retaining all $n={n_all}$ matched variants still yields experimental additive oracle Spearman\'s $\\rho={r0_all:.3f}$). '
             r'Columns report triplicate-seed mean Spearman'"'"r's $\rho$ and raw RMSE (kcal/mol) for: (1) each model'"'"r's strictly additive sum of single-mutant predictions ($\widehat{\Delta\Delta G}_{\mathrm{add}}$); '
             r'(2) each model'"'"r's direct multi-mutant prediction ($\widehat{\Delta\Delta G}_{\mathrm{multi}}$); '
             r'(3) model additive predictions plus exact experimental epistasis ($\widehat{\Delta\Delta G}_{\mathrm{add}} + \delta\Delta\Delta G_{\mathrm{exp}}$); '
@@ -371,6 +383,100 @@ def build_latex_table(oracle_clean: dict, df_clean: pd.DataFrame, oracle_all: di
     return '\n'.join(lines)
 
 
+def build_excluded_proteins_table(
+    pt: pd.DataFrame, single_mean: dict[tuple[str, int, str, str], float]
+) -> tuple[str, pd.DataFrame]:
+    """Build Supplementary Table S4e auditing the 2 excluded ProTherm sign-inversion proteins (1CEY, 1CDC)."""
+    sum_rows: list[str] = []
+    var_rows: list[str] = []
+    src_records: list[dict] = []
+
+    def _fm(x: float, d: int = 2) -> str:
+        return f'$-${abs(x):.{d}f}' if x < 0 else f'+{x:.{d}f}'
+
+    def _fm0(x: float, d: int = 3) -> str:
+        return f'$-${abs(x):.{d}f}' if x < 0 else f'{x:.{d}f}'
+
+    for p_idx, (code, pname, diag) in enumerate(ARTIFACT_META):
+        g = pt[(pt['code'] == code) & np.isfinite(pt['ddG_add_exp'].to_numpy(float))].copy()
+        yv = g['y'].to_numpy(float)
+        ya = g['ddG_add_exp'].to_numpy(float)
+        rmse = float(np.sqrt(np.mean((yv - ya) ** 2)))
+        rp = float(pearsonr(ya, yv)[0])
+        rs = float(spearmanr(ya, yv)[0])
+        slope = float(np.polyfit(ya, yv, 1)[0])
+        sum_rows.append(
+            f'\\texttt{{{code}}} & {pname} & {len(g)} & {_fm(yv.mean())} & {_fm(ya.mean())} & '
+            f'{rmse:.2f} & {_fm0(rp, 3)} & {_fm0(rs, 3)} & {_fm0(slope, 2)} & {diag} \\\\'
+        )
+        if p_idx > 0:
+            var_rows.append(r'\midrule')
+        for r in g.itertuples():
+            parts = str(r.mut_type).split(':')
+            singles_parts = []
+            for p_str in parts:
+                mm = re.match(r'^([A-Z])(\d+)([A-Z])$', p_str.strip())
+                if mm:
+                    k = (str(r.ref_seq), int(mm.group(2)), mm.group(1), mm.group(3))
+                    sv = single_mean[k]
+                    singles_parts.append(f'{p_str} ({sv:+.2f})')
+            singles_txt = ' + '.join(singles_parts)
+            var_rows.append(
+                f'\\texttt{{{code}}} & \\texttt{{{r.mut_type}}} & {_fm(r.y)} & '
+                f'{_fm(r.ddG_add_exp)} & {_fm(r.epi_exp)} & \\scriptsize {singles_txt} \\\\'
+            )
+            src_records.append(dict(
+                pdb=code,
+                protein=pname.replace(r'\textit{', '').replace('}', '').replace(r'.\ ', '. '),
+                mut_type=str(r.mut_type),
+                ptmul_ddG=float(r.y),
+                sum_single_ddG=float(r.ddG_add_exp),
+                residual_epi=float(r.epi_exp),
+                constituent_singles=singles_txt,
+                protein_rmse=rmse,
+                protein_pearson_r=rp,
+                protein_spearman_rho=rs,
+                protein_slope=slope,
+            ))
+
+    n_excl = len(src_records)
+    tex = '\n'.join([
+        r'\begin{table}[H]',
+        r'\centering',
+        (
+            r'\caption{\textbf{Audit of Excluded PTMUL ProTherm Sign-Inversion Proteins (\texttt{1CEY}, \texttt{1CDC}; $n='
+            f'{n_excl}$ Variants)' + r'}. '
+            r'Top: per-protein summary of the two proteins excluded from the $n=676$ matched PTMUL variants to form the $n=661$ clean counterfactual cohort in Table~\ref{tab:si_ptmul_counterfactual}. '
+            r'Single-mutant constituent medians ($\sum\Delta\Delta G_i$) are drawn strictly from $\Delta\Delta G$ (kcal/mol) single-mutant thermostability datasets (excluding \texttt{s571}, which measures $\Delta T_m$ in $^\circ$C). '
+            r'Both excluded proteins exhibit complete sign inversion between PTMUL multi-mutant entries and curated single-mutant $\Delta\Delta G$ entries (\texttt{1CEY}: $r=-0.998$, $\rho=-0.993$, slope $=-0.99$; \texttt{1CDC}: $r=-0.928$, $\rho=-1.000$, all four cavity-creating doubles reported as strongly stabilizing in PTMUL vs.\ strongly destabilizing as singles). '
+            r'Bottom: variant-level listing of all 15 excluded variants and their constituent single-mutant medians (kcal/mol).}'
+        ),
+        r'\label{tab:si_ptmul_excluded_prots}',
+        r'\resizebox{\textwidth}{!}{%',
+        r'\begin{tabular}{llccccccc l}',
+        r'\toprule',
+        r'PDB & Protein & $n$ & Mean $\Delta\Delta G_{\mathrm{multi}}$ & Mean $\sum\Delta\Delta G_i$ & RMSE & $r$ & $\rho$ & Slope & Diagnosis \\',
+        r'\midrule',
+        *sum_rows,
+        r'\bottomrule',
+        r'\end{tabular}',
+        r'}',
+        r'\par\medskip',
+        r'\resizebox{\textwidth}{!}{%',
+        r'\begin{tabular}{llcccl}',
+        r'\toprule',
+        r'PDB & Mutation & PTMUL $\Delta\Delta G_{\mathrm{multi}}$ (kcal/mol) & $\sum\Delta\Delta G_i$ (kcal/mol) & $\delta\Delta\Delta G$ (kcal/mol) & Constituent singles (kcal/mol) \\',
+        r'\midrule',
+        *var_rows,
+        r'\bottomrule',
+        r'\end{tabular}',
+        r'}',
+        r'\end{table}',
+        '',
+    ])
+    return tex, pd.DataFrame(src_records)
+
+
 def render_single_table_pdf_png(tex_body: str, out_pdf: Path) -> Path:
     import pymupdf
 
@@ -395,6 +501,8 @@ def render_single_table_pdf_png(tex_body: str, out_pdf: Path) -> Path:
         r'\resizebox{\textwidth}{!}{%',
         r'\adjustbox{max width=\textwidth,max totalheight=0.72\textheight}{%',
     )
+    fitted = fitted.replace(r'Table~\ref{tab:si_ptmul_excluded_prots}', 'Supplementary Table~S4e')
+    fitted = fitted.replace(r'Table~\ref{tab:si_ptmul_counterfactual}', 'Supplementary Table~S4d')
     full_tex = preamble + fitted + '\n\\end{document}\n'
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     tex_path = out_pdf.with_suffix('.tex')
@@ -402,7 +510,7 @@ def render_single_table_pdf_png(tex_body: str, out_pdf: Path) -> Path:
 
     env = os.environ.copy()
     env['PATH'] = str(Path(tectonic).parent) + ':' + env.get('PATH', '')
-    proc = subprocess.run([tectonic, '--keep-logs', '-o', str(out_pdf.parent), str(tex_path)], capture_output=True, text=True, env=env)
+    proc = subprocess.run([tectonic, '-o', str(out_pdf.parent), str(tex_path)], capture_output=True, text=True, env=env)
     if proc.returncode != 0:
         raise RuntimeError(f'tectonic failed:\n{proc.stdout[-1500:]}\n{proc.stderr[-1500:]}')
 
@@ -414,13 +522,13 @@ def render_single_table_pdf_png(tex_body: str, out_pdf: Path) -> Path:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description='Generate Supplementary Table S4d (PTMUL additivity counterfactual).')
+    ap = argparse.ArgumentParser(description='Generate Supplementary Tables S4d & S4e (PTMUL additivity counterfactual & excluded proteins).')
     ap.add_argument('--B', type=int, default=1000, help='Paired mutation x seed bootstrap replicates.')
     ap.add_argument('--fast', action='store_true', help='Draft mode (B = 100).')
     args = ap.parse_args()
     B = 100 if args.fast else int(args.B)
 
-    pt, fr = _load_matched_ptmul()
+    pt, fr, single_mean = _load_matched_ptmul()
     mask_all = np.isfinite(pt['ddG_add_exp'].to_numpy(float))
     mask_clean = mask_all & (~pt['code'].isin(ARTIFACT_PROTS).to_numpy())
 
@@ -437,7 +545,8 @@ def main() -> None:
     src_dir.mkdir(parents=True, exist_ok=True)
 
     drop_cols = ['model_tex']
-    atomic_to_csv(df_clean.drop(columns=drop_cols), out_work / 'ptmul_counterfactual_clean650.csv', index=False, float_format='%.4f')
+    n_c = int(mask_clean.sum())
+    atomic_to_csv(df_clean.drop(columns=drop_cols), out_work / f'ptmul_counterfactual_clean{n_c}.csv', index=False, float_format='%.4f')
     atomic_to_csv(df_all.drop(columns=drop_cols), out_work / 'ptmul_counterfactual_all676.csv', index=False, float_format='%.4f')
     atomic_to_csv(df_clean.drop(columns=drop_cols), src_dir / '_table_S4d_ptmul_additivity_counterfactual_sourcedata.csv', index=False, float_format='%.4f')
 
@@ -449,6 +558,15 @@ def main() -> None:
     out_png = render_single_table_pdf_png(tex_body, indiv_pdf)
     print(f'Wrote LaTeX table: {tex_out}')
     print(f'Rendered PDF/PNG:  {indiv_pdf} & {out_png}')
+
+    tex_s4e, df_s4e = build_excluded_proteins_table(pt, single_mean)
+    atomic_to_csv(df_s4e, src_dir / '_table_S4e_ptmul_excluded_proteins_sourcedata.csv', index=False, float_format='%.4f')
+    tex_s4e_out = tables_dir / 'table_S4e_ptmul_excluded_proteins.tex'
+    atomic_write_text(tex_s4e_out, tex_s4e)
+    indiv_s4e_pdf = tables_dir / 'rendered' / 'individual' / 'table_S4e_ptmul_excluded_proteins.pdf'
+    out_s4e_png = render_single_table_pdf_png(tex_s4e, indiv_s4e_pdf)
+    print(f'Wrote LaTeX table: {tex_s4e_out}')
+    print(f'Rendered PDF/PNG:  {indiv_s4e_pdf} & {out_s4e_png}')
 
 
 if __name__ == '__main__':
