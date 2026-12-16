@@ -17,7 +17,7 @@
 \begin{document}
 \begin{table}[H]
 \centering
-\caption{\textbf{Raw Calibration RMSE Comparison Across MegaScale and 9 External Thermostability Benchmarks}. Raw (unrecalibrated) RMSE (kcal/mol, lower is better) across Homology-Restricted MegaScale test (33 domains) and 9 external thermostability sets. On MegaScale, ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE and paired $p$-value on MegaScale (external thermostability sets have no cDNA proteolysis $\Delta G_{\mathrm{wt}}$). Zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and ESM3-small/medium/large report raw log-likelihood-ratio RMSE without calibration. One-sided $p$-values test $H_1\colon \text{RMSE}_{\text{ESM-MSR}} < \text{RMSE}_{\text{model}}$ via paired bootstrap (domain-cluster $\times$ seed on MegaScale; mutation $\times$ seed on external sets; $B=1{,}000$; uncorrected). Lowest clean (non-overlapping) RMSE per column is bolded. $^*$Documented training overlap (see Table~\ref{tab:si_thermostability_all} for full overlap codes).}
+\caption{\textbf{Raw Calibration RMSE Comparison Across MegaScale and 9 External Thermostability Benchmarks}. Raw (unrecalibrated) RMSE (kcal/mol, lower is better) across Homology-Restricted MegaScale test (33 domains) and 9 external thermostability sets. On MegaScale, ESM-MSR (including $\sigma=0$) and ESMC-MSR ($\sigma \in \{0.5, 1.0\}$) use the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE and paired $p$-value on MegaScale (external thermostability sets have no cDNA proteolysis $\Delta G_{\mathrm{wt}}$). Zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), ESM3-small/medium/large, and ESMC-600M report raw log-likelihood-ratio RMSE without calibration. One-sided $p$-values test $H_1\colon \text{RMSE}_{\text{ESM-MSR}} < \text{RMSE}_{\text{model}}$ via paired bootstrap (domain-cluster $\times$ seed on MegaScale; mutation $\times$ seed on external sets; $B=1{,}000$; uncorrected). Lowest clean (non-overlapping) RMSE per column is bolded. $^*$Documented training overlap (see Table~\ref{tab:si_thermostability_all} for full overlap codes).}
 \label{tab:si_thermo_rmse_raw}
 \adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
 \begin{tabular}{lcccccccccccccccccccc}
@@ -28,10 +28,12 @@ ID & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$
 \midrule
 ESM-MSR & 0.730 & --- & 1.156 & --- & \textbf{0.839} & --- & \textbf{1.062} & --- & \textbf{1.375} & --- & 1.148 & --- & 1.662 & --- & \textbf{1.593} & --- & 2.501$^*$ & --- & \textbf{1.888} & --- \\
 ESM-MSR (unlinked) & 0.798 & $<10^{-3}$ & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-ESM-MSR (Dual View always) & 0.731 & 0.442 & \textbf{1.145} & 0.760 & 0.872 & 0.016 & 1.065 & 0.378 & 1.431 & $<10^{-3}$ & 1.124 & 0.999 & \textbf{1.657} & 0.723 & 1.594 & 0.420 & 2.501$^*$ & --- & \textbf{1.888} & --- \\
-ESM-MSR (WT-view only) & \textbf{0.698} & 0.584 & 1.156 & --- & \textbf{0.839} & --- & \textbf{1.062} & --- & \textbf{1.375} & --- & 1.148 & --- & 1.662 & --- & \textbf{1.593} & --- & 2.821$^*$ & $<10^{-3}$ & 1.969 & $<0.01$ \\
+ESM-MSR (Dual-view always) & 0.731 & 0.442 & \textbf{1.145} & 0.760 & 0.872 & 0.016 & 1.065 & 0.378 & 1.431 & $<10^{-3}$ & 1.124 & 0.999 & \textbf{1.657} & 0.723 & 1.594 & 0.420 & 2.501$^*$ & --- & \textbf{1.888} & --- \\
+ESM-MSR (WT-view only) & 0.698 & 0.656 & 1.156 & --- & \textbf{0.839} & --- & \textbf{1.062} & --- & \textbf{1.375} & --- & 1.148 & --- & 1.662 & --- & \textbf{1.593} & --- & 2.821$^*$ & $<10^{-3}$ & 1.969 & 0.005 \\
 ESM-MSR ($\sigma$=0) & 1.000 & $<10^{-3}$ & 1.546 & $<10^{-3}$ & 1.232 & $<10^{-3}$ & 1.553 & $<10^{-3}$ & 1.682 & $<10^{-3}$ & 1.492 & $<10^{-3}$ & 1.931 & $<10^{-3}$ & 1.926 & $<10^{-3}$ & 3.133$^*$ & $<10^{-3}$ & 2.484 & $<10^{-3}$ \\
-ESM-MSR (context control) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & 2.519 & 0.075 \\
+ESM-MSR (context control) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & 2.519$^*$ & 0.075 & 1.879 & 0.755 \\
+ESMC-MSR & \textbf{0.677} & 0.604 & 1.249 & $<10^{-3}$ & 0.916 & 0.006 & 1.149 & $<10^{-3}$ & 1.480 & $<10^{-3}$ & 1.175 & 0.038 & 1.705 & 0.003 & 1.633 & $<10^{-3}$ & 2.552$^*$ & 0.071 & 2.087 & $<10^{-3}$ \\
+ESMC-MSR ($\sigma$=0.5) & 0.803 & 0.323 & 1.371 & $<10^{-3}$ & 1.104 & $<10^{-3}$ & 1.338 & $<10^{-3}$ & 1.606 & $<10^{-3}$ & 1.446 & $<10^{-3}$ & 1.879 & $<10^{-3}$ & 1.810 & $<10^{-3}$ & 2.986$^*$ & $<10^{-3}$ & 2.489 & $<10^{-3}$ \\
 SPURS & 0.717 & 0.536 & 1.274 & $<10^{-3}$ & 1.101 & $<10^{-3}$ & 1.217 & $<10^{-3}$ & 1.562 & $<10^{-3}$ & 1.184 & 0.042 & 1.719 & 0.007 & 1.698 & $<10^{-3}$ & 2.663$^*$ & 0.005 & 2.211 & $<10^{-3}$ \\
 Mutate Everything & 0.744 & 0.393 & 1.428 & $<10^{-3}$ & 0.942 & $<10^{-3}$ & 1.173 & $<10^{-3}$ & 1.530 & $<10^{-3}$ & \textbf{1.116} & 0.956 & 1.691 & 0.047 & 1.665 & $<10^{-3}$ & 2.602$^*$ & 0.044 & 2.062 & $<10^{-3}$ \\
 ThermoMPNN & 0.755 & 0.314 & 1.389 & $<10^{-3}$ & 1.126 & $<10^{-3}$ & 1.227 & $<10^{-3}$ & 1.636 & $<10^{-3}$ & 1.215 & $<10^{-3}$ & 1.752 & $<10^{-3}$ & 1.705 & $<10^{-3}$ & 2.650$^*$ & 0.007 & 2.130 & $<10^{-3}$ \\
@@ -42,6 +44,7 @@ ESM3-small-open & 7.830 & $<10^{-3}$ & 5.268 & $<10^{-3}$ & 4.337 & $<10^{-3}$ &
 ESM3-small & 7.842 & $<10^{-3}$ & 4.496 & $<10^{-3}$ & 4.028 & $<10^{-3}$ & 5.466 & $<10^{-3}$ & 5.329 & $<10^{-3}$ & 5.304 & $<10^{-3}$ & 5.480 & $<10^{-3}$ & 5.701 & $<10^{-3}$ & 9.241 & $<10^{-3}$ & 8.481 & $<10^{-3}$ \\
 ESM3-medium & 9.326 & $<10^{-3}$ & 6.558 & $<10^{-3}$ & 5.024 & $<10^{-3}$ & 6.476 & $<10^{-3}$ & 6.965 & $<10^{-3}$ & 6.360 & $<10^{-3}$ & 6.739 & $<10^{-3}$ & 6.885 & $<10^{-3}$ & 13.115 & $<10^{-3}$ & 12.662 & $<10^{-3}$ \\
 ESM3-large & 11.703 & $<10^{-3}$ & 7.439 & $<10^{-3}$ & 11.110 & $<10^{-3}$ & 10.889 & $<10^{-3}$ & 10.882 & $<10^{-3}$ & 10.774 & $<10^{-3}$ & 10.899 & $<10^{-3}$ & 10.474 & $<10^{-3}$ & 22.553 & $<10^{-3}$ & 22.227 & $<10^{-3}$ \\
+ESMC-600M & 5.571 & $<10^{-3}$ & 5.596 & $<10^{-3}$ & 4.025 & $<10^{-3}$ & 4.608 & $<10^{-3}$ & 5.226 & $<10^{-3}$ & 5.225 & $<10^{-3}$ & 5.547 & $<10^{-3}$ & 5.156 & $<10^{-3}$ & 10.737 & $<10^{-3}$ & 9.881 & $<10^{-3}$ \\
 \bottomrule
 \end{tabular}
 }
@@ -49,7 +52,7 @@ ESM3-large & 11.703 & $<10^{-3}$ & 7.439 & $<10^{-3}$ & 11.110 & $<10^{-3}$ & 10
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Ssym Direct--Reverse Antisymmetry and Bias Across Models (342 Mutation Pairs)}. Direct--reverse Pearson correlation $r_{\mathrm{dir,rev}}$ (ideal $-1.000$), absolute mean antisymmetry bias $|\langle\delta\rangle|$ (kcal/mol, ideal $0.000$), pooled Ssym Pearson's $r$, and raw RMSE (kcal/mol) across 342 direct/reverse mutation pairs ($n=684$). Includes literal ESM-MSR ($\sigma=0$; Dual-view and WT-view), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large (WT-view; structure-conditioned forward pass per crystal structure). One-sided $p$-values test ESM-MSR (Dual-view) superiority via paired mutation-pair $\times$ seed bootstrap ($B=1{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{Ssym Direct--Reverse Antisymmetry and Bias Across Models (342 Mutation Pairs)}. Direct--reverse Pearson correlation $r_{\mathrm{dir,rev}}$ (ideal $-1.000$), absolute mean antisymmetry bias $|\langle\delta\rangle|$ (kcal/mol, ideal $0.000$), pooled Ssym Pearson's $r$, and raw RMSE (kcal/mol) across 342 direct/reverse mutation pairs ($n=684$). Includes literal ESM-MSR ($\sigma=0$; Dual-view and WT-view), sequence-only ESMC-MSR (Dual-view, WT-view, and $\sigma=0.5$), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), zero-shot ESM3-small/medium/large (WT-view; structure-conditioned forward pass per crystal structure), and sequence-only zero-shot ESMC-600M (independent-masked sequence-only log-odds, which are exactly antisymmetric by construction since direct and reverse sequences share identical masked context). One-sided $p$-values test ESM-MSR (Dual-view) superiority via paired mutation-pair $\times$ seed bootstrap ($B=1{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_ssym_antisymmetry}
 \adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
 \begin{tabular}{lccccccl}
@@ -62,16 +65,20 @@ ESM-MSR (Dual-view) & $-$0.901 & --- & 0.092 & --- & \textbf{0.796} & \textbf{1.
 ESM-MSR (WT-view) & $-$0.832 & $<10^{-3}$ & 0.221 & $<10^{-3}$ & 0.790 & 1.156 & --- \\
 ESM-MSR ($\sigma$=0) & $-$0.675 & $<10^{-3}$ & 0.171 & $<10^{-3}$ & 0.593 & 1.483 & --- \\
 ESM-MSR ($\sigma$=0, WT-view) & $-$0.549 & $<10^{-3}$ & 0.336 & $<10^{-3}$ & 0.591 & 1.546 & --- \\
+ESMC-MSR (Dual-view) & $-$0.950 & 0.996 & 0.093 & 0.494 & 0.764 & 1.229 & --- \\
+ESMC-MSR (WT-view) & $-$0.878 & 0.200 & 0.167 & $<10^{-3}$ & 0.762 & 1.249 & --- \\
+ESMC-MSR ($\sigma$=0.5) & $-$0.986 & 1.000 & 0.042 & 1.000 & 0.698 & 1.313 & --- \\
 SPURS & $-$0.872 & 0.070 & 0.182 & $<10^{-3}$ & 0.746 & 1.274 & --- \\
 Mutate Everything & $-$0.445 & $<10^{-3}$ & 0.203 & $<10^{-3}$ & 0.688 & 1.428 & --- \\
 ThermoMPNN & $-$0.785 & $<10^{-3}$ & 0.302 & $<10^{-3}$ & 0.721 & 1.389 & --- \\
 GeoDDG-3D$^*$ & $-$0.999 & 1.000 & 0.001 & 1.000 & 0.882 & 0.908 & M.50 P.50 \\
-ESM3$\Delta G$ & \textbf{$-$0.963} & 1.000 & \textbf{0.012} & 1.000 & 0.763 & 1.605 & h.72 \\
+ESM3$\Delta G$ & $-$0.963 & 1.000 & 0.012 & 1.000 & 0.763 & 1.605 & h.72 \\
 Rosetta & $-$0.323 & $<10^{-3}$ & 0.656 & $<10^{-3}$ & 0.580 & 1.812 & --- \\
 ESM3-small-open & $-$0.654 & $<10^{-3}$ & 1.005 & $<10^{-3}$ & 0.642 & 5.268 & --- \\
 ESM3-small & $-$0.626 & $<10^{-3}$ & 1.030 & $<10^{-3}$ & 0.612 & 4.496 & --- \\
 ESM3-medium & $-$0.563 & $<10^{-3}$ & 1.498 & $<10^{-3}$ & 0.647 & 6.558 & --- \\
 ESM3-large & $-$0.045 & $<10^{-3}$ & 2.377 & $<10^{-3}$ & 0.513 & 7.439 & --- \\
+ESMC-600M & \textbf{$-$0.999} & 1.000 & \textbf{0.001} & 1.000 & 0.603 & 5.596 & --- \\
 ProteinMPNN & $-$0.594 & $<10^{-3}$ & 0.665 & $<10^{-3}$ & 0.662 & 2.395 & --- \\
 ProSST & $-$0.783 & $<10^{-3}$ & 3.134 & $<10^{-3}$ & 0.521 & 4.217 & --- \\
 \bottomrule

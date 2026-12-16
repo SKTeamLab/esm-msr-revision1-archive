@@ -8,7 +8,9 @@
         Model & Pretrained Backbone(s) & Adaptation Mechanism & Trainable Params & Frozen Params & Total Params & Trainable (\%) \\\midrule
         \multicolumn{7}{@{}l}{\textit{MegaScale-Retrained Transfer Models (Homology-Restricted Split)}} \\\midrule
         \textbf{ESM-MSR (WT-view; singles default)} & ESM3-small-open + Struct.\ Enc. & WT rsLoRA ($r{=}2, \alpha{=}4$) + affine cal. & 2,073,730 & 1,432,904,644 & 1,434,978,374 & 0.14\% \\
-        \textbf{ESM-MSR (Dual-View; multis default)} & ESM3-small-open + Struct.\ Enc. & WT ($r{=}2$) + MT ($r{=}16$) rsLoRA + 2 cal. & 18,663,556 & 1,432,904,644 & 1,451,568,200 & 1.29\% \\
+        \textbf{ESM-MSR (Dual-view; multis default)} & ESM3-small-open + Struct.\ Enc. & WT ($r{=}2$) + MT ($r{=}16$) rsLoRA + 2 cal. & 18,663,556 & 1,432,904,644 & 1,451,568,200 & 1.29\% \\
+        ESMC-MSR (WT-view; singles default) & ESMC-600M (sequence-only) & WT rsLoRA ($r{=}2, \alpha{=}4$) + affine cal. & 1,168,258 & 575,036,992 & 576,205,250 & 0.20\% \\
+        ESMC-MSR (Dual-view; multis default) & ESMC-600M (sequence-only) & WT ($r{=}2$) + MT ($r{=}16$) rsLoRA + 2 cal. & 10,514,308 & 575,036,992 & 585,551,300 & 1.80\% \\
         Mutate Everything (Stage 1 / Stage 2)$^\dagger$ & AlphaFold2 (\texttt{finetuning\_ptm\_2}) & End-to-end AF2 trunk + mut.\ heads & 94,351,264 & 261,948 & 94,613,212 & 99.72\% \\
         ThermoMPNN (singles) & ProteinMPNN (\texttt{v\_48\_020}) & Light attention + MLP readout & 323,093 & 1,660,485 & 1,983,578 & 16.29\% \\
         ThermoMPNN-D (epistatic head)$^\ddagger$ & ProteinMPNN (\texttt{v\_48\_020}) & Epistatic attention + MLP readout & 116,225 & 1,660,485 & 1,776,710 & 6.54\% \\

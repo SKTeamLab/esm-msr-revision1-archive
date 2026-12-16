@@ -43,14 +43,20 @@ from esm_msr.val_stats import tobit_link  # noqa: E402
 from msr_analysis.tobit import TOBIT  # noqa: E402
 from scripts._si_esm3_loaders import (  # noqa: E402
     ALL_ESM3_SI_MODELS,
+    ALL_ESM_FAMILY_SI_MODELS,
     ESM3_L_NAME,
     ESM3_M_NAME,
     ESM3_S_NAME,
     ESM3_SO_NAME,
+    ESMC_MSR_NAME,
+    ESMC_MSR_S05_NAME,
+    ESMC_ZS_NAME,
     MSR_S0_NAME,
+    TOBIT_LINKED_SI_MODELS,
     load_model_on_frame,
     load_pgym_activity_variants,
     load_pgym_per_assay,
+    load_pgym_per_assay_seeds,
 )
 
 H_TOBIT = tobit_link(**TOBIT)
@@ -61,11 +67,14 @@ _SI_ESM3_KEY_MAP = {
     ESM3_S_NAME: 'si_esm3s',
     ESM3_M_NAME: 'si_esm3m',
     ESM3_L_NAME: 'si_esm3l',
+    ESMC_ZS_NAME: 'si_esmc_zs',
+    ESMC_MSR_NAME: 'si_esmc_msr',
+    ESMC_MSR_S05_NAME: 'si_esmc_msr_s05',
 }
 
 
 def _inject_si_esm3_models(fr: Frame, ds: str, apply_tobit_to_s0: bool = False) -> None:
-    """Attach literal ESM-MSR (sigma=0), independent true-ZS ESM3-small-open, and ESM3-s/m/l onto `fr.preds`."""
+    """Attach literal ESM-MSR (sigma=0), ESM3 family, and ESMC-600M/ESMC-MSR onto `fr.preds`."""
     dg = fr.spine['dG_wt'].to_numpy(float) if (apply_tobit_to_s0 and 'dG_wt' in fr.spine.columns) else None
     for mname, kbase in _SI_ESM3_KEY_MAP.items():
         loaded = load_model_on_frame(fr, ds, mname)
@@ -75,7 +84,7 @@ def _inject_si_esm3_models(fr: Frame, ds: str, apply_tobit_to_s0: bool = False) 
             if subk not in loaded:
                 continue
             arr = loaded[subk]
-            if apply_tobit_to_s0 and mname == MSR_S0_NAME and dg is not None:
+            if apply_tobit_to_s0 and mname in TOBIT_LINKED_SI_MODELS and dg is not None:
                 arr = H_TOBIT(dg[None, :] + arr) - dg[None, :]
             fr.preds[f'{kbase}:{subk}'] = arr
 
@@ -281,8 +290,8 @@ def _ext_dataset_worker(args: tuple[str, bool, list[tuple[str, str]]]) -> list[d
 
 def compute_thermostability_extras() -> list[dict]:
     print('[1/5] Computing extra models for all 13 external thermostability benchmarks...')
-    main8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'm1261']
-    extra4 = ['s571', 's669', 'k3822', 'ptmul', 'ptmuld']
+    main8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'ptmul']
+    extra4 = ['s571', 's669', 'k3822', 'm1261', 'ptmuld']
 
     def model_list(is_multi: bool, include_main: bool) -> list[tuple[str, str]]:
         hd = 'comb' if is_multi else 'wt'
@@ -290,6 +299,8 @@ def compute_thermostability_extras() -> list[dict]:
         extras += [
             ('ESM-MSR σ=0.5', 'msrp0@0.5:comb' if is_multi else 'msrp0@0.5:wt'),
             (MSR_S0_NAME, f'si_msr_s0:{hd}'),
+            (ESMC_MSR_NAME, f'si_esmc_msr:{hd}'),
+            (ESMC_MSR_S05_NAME, f'si_esmc_msr_s05:{hd}'),
             ('DDGemb', 'ddgemb'),
             ('DDMut', 'ddmut'),
             ('ESMtherm', 'esmtherm'),
@@ -299,6 +310,7 @@ def compute_thermostability_extras() -> list[dict]:
             (ESM3_S_NAME, f'si_esm3s:{hd}'),
             (ESM3_M_NAME, f'si_esm3m:{hd}'),
             (ESM3_L_NAME, f'si_esm3l:{hd}'),
+            (ESMC_ZS_NAME, f'si_esmc_zs:{hd}'),
         ]
         if not include_main:
             return extras
@@ -668,6 +680,8 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
     extra_dom = [
         ('ESM-MSR Dual-View (incl. singles)', 'msrp0:comb'),
         (MSR_S0_NAME, 'si_msr_s0:wt'),
+        (ESMC_MSR_NAME, 'si_esmc_msr:wt'),
+        (ESMC_MSR_S05_NAME, 'si_esmc_msr_s05:wt'),
         ('DDGemb', 'ddgemb'),
         ('ESMtherm', 'esmtherm'),
         ('IFUM (WT backbone)', 'ifum_wt'),
@@ -676,6 +690,7 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
         (ESM3_S_NAME, 'si_esm3s:wt'),
         (ESM3_M_NAME, 'si_esm3m:wt'),
         (ESM3_L_NAME, 'si_esm3l:wt'),
+        (ESMC_ZS_NAME, 'si_esmc_zs:wt'),
     ]
     rows.extend(_domain_mean_boot(
         fr_d, 'msrp0:wt', extra_dom, m_d, 'group',
@@ -775,16 +790,16 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             M_wt_rho, index=assays_pg, columns=['s1', 's2', 's3']
         )
 
-    # Load all 5 SI ESM3 models (ESM-MSR σ=0, ESM3-small-open [indep], ESM3-small/medium/large)
+    # Load all SI ESM3 + ESMC models (ESM-MSR σ=0, ESM3-small-open [indep], ESM3-s/m/l, ESMC-600M, ESMC-MSR [σ=1.0, 0.5])
     # PLUS unmasked ESM3-small-open (per_res_plddt=1, no calibration) matching Figure 3c & Table S5b
     esm3_pg_prs: dict[str, pd.Series] = {}
     esm3_pg_info: dict[str, dict] = {}
-    for mname in ALL_ESM3_SI_MODELS:
-        rho_s, pr_s, info = load_pgym_per_assay(mname, assays_pg)
-        boot_models[mname] = pd.DataFrame({'s1': rho_s}, index=assays_pg)
-        esm3_pg_prs[mname] = pr_s
+    for mname in ALL_ESM_FAMILY_SI_MODELS:
+        rho_df, pr_df, info = load_pgym_per_assay_seeds(mname, assays_pg)
+        boot_models[mname] = rho_df
+        esm3_pg_prs[mname] = pr_df.mean(axis=1)
         esm3_pg_info[mname] = info
-        print(f"    PGym {mname}: {info['n_scored']}/{info['n_total']} assays (direct multi={info['n_multi_direct']}/{info['n_multi_total']})", flush=True)
+        print(f"    PGym {mname} ({rho_df.shape[1]}s): {info['n_scored']}/{info['n_total']} assays (direct multi={info['n_multi_direct']}/{info['n_multi_total']})", flush=True)
 
     # Unmasked ESM3-small-open (pLDDT=1, no cal) for Table S5b matching Figure 3c
     ESM3_SO_UNMASKED_NAME = 'ESM3-small-open (unmasked)'
@@ -908,12 +923,12 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             'B': B_FAST,
         })
 
-    # Emit OOD S5a rows + per-category S5b CSV for all 5 SI ESM3 models + unmasked ESM3-small-open
+    # Emit OOD S5a rows + per-category S5b CSV for all SI ESM3 + ESMC models + unmasked ESM3-small-open
     cat_rows = []
-    for mname in list(ALL_ESM3_SI_MODELS) + [ESM3_SO_UNMASKED_NAME]:
+    for mname in list(ALL_ESM_FAMILY_SI_MODELS) + [ESM3_SO_UNMASKED_NAME]:
         reps_c = reps_pg[mname]['PG avg']
         pr_means = pgym_category_means(esm3_pg_prs[mname], cats_ser, ups_ser)
-        if mname in ALL_ESM3_SI_MODELS:
+        if mname in ALL_ESM_FAMILY_SI_MODELS:
             rows.append({
                 'section': 'ood_s5a',
                 'benchmark': 'ProteinGym_heldout_176_assays',
@@ -1038,10 +1053,10 @@ def compute_pgym_all_models_categories(B: int | None = None) -> pd.DataFrame:
             M_wt_rho, index=assays_pg, columns=['s1', 's2', 's3']
         )
 
-    # All 5 SI ESM3 models (ESM-MSR σ=0, independent true-ZS ESM3-small-open, ESM3-small/medium/large)
-    for mname in ALL_ESM3_SI_MODELS:
-        rho_s, _, _ = load_pgym_per_assay(mname, assays_pg)
-        boot_models[mname] = pd.DataFrame({'s1': rho_s}, index=assays_pg)
+    # All SI ESM3 + ESMC models (ESM-MSR σ=0, ESM3-small-open [indep], ESM3-s/m/l, ESMC-600M, ESMC-MSR [σ=1.0, 0.5])
+    for mname in ALL_ESM_FAMILY_SI_MODELS:
+        rho_df, _, _ = load_pgym_per_assay_seeds(mname, assays_pg)
+        boot_models[mname] = rho_df
 
     # Three explicit ProSST scoring modes
     _pg_pub_dir = _PG_PUBLIC / 'proteingym_published'
@@ -1280,11 +1295,15 @@ def compute_thermo_rmse_dualview_extras() -> list[dict]:
     ssym_cands = [
         (MSR_S0_NAME, 'si_msr_s0:comb'),
         (f'{MSR_S0_NAME} WT-view', 'si_msr_s0:wt'),
+        (ESMC_MSR_NAME, 'si_esmc_msr:comb'),
+        (f'{ESMC_MSR_NAME} (WT-view)', 'si_esmc_msr:wt'),
+        (ESMC_MSR_S05_NAME, 'si_esmc_msr_s05:comb'),
         (ESM3_SO_NAME, 'si_esm3_so:comb'),
         (f'{ESM3_SO_NAME} WT-view', 'si_esm3_so:wt'),
         (ESM3_S_NAME, 'si_esm3s:wt'),
         (ESM3_M_NAME, 'si_esm3m:wt'),
         (ESM3_L_NAME, 'si_esm3l:wt'),
+        (ESMC_ZS_NAME, 'si_esmc_zs:wt'),
     ]
     for cname, k in ssym_cands:
         if k not in fr_ss.preds:
@@ -1573,7 +1592,7 @@ def main() -> None:
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (use 10000 for final publication)')
-    ap.add_argument('--only', type=str, default='', choices=('', 'pgym_cats', 'ood_pgym', 'ptmul'),
+    ap.add_argument('--only', type=str, default='', choices=('', 'pgym_cats', 'ood_pgym', 'ptmul', 'm1261'),
                     help='Run only a single helper target without regenerating all CSVs')
     args = ap.parse_args()
     B_FAST = int(args.B)
@@ -1581,7 +1600,8 @@ def main() -> None:
     if args.only == 'pgym_cats':
         compute_pgym_all_models_categories(B=B_FAST)
         return
-    if args.only == 'ptmul':
+    if args.only in ('ptmul', 'm1261'):
+        ds_tgt = args.only
         mlist = [
             ('SPURS', 'spursm'), ('MutateEverything', 'me2'), ('ThermoMPNN', 'tmpnnd'),
             ('GeoDDG-3D', 'geoddg'), ('ESM3ΔG', 'esm3dg'), ('Rosetta', 'rosetta'),
@@ -1591,13 +1611,15 @@ def main() -> None:
             ('ESMtherm', 'esmtherm'), ('IFUM (WT backbone)', 'ifum_wt'), ('IFUM (ESMFold)', 'ifum_esmfold'),
             (ESM3_SO_NAME, 'si_esm3_so:comb'), (ESM3_S_NAME, 'si_esm3s:comb'),
             (ESM3_M_NAME, 'si_esm3m:comb'), (ESM3_L_NAME, 'si_esm3l:comb'),
+            (ESMC_ZS_NAME, 'si_esmc_zs:comb'), (ESMC_MSR_NAME, 'si_esmc_msr:comb'),
+            (ESMC_MSR_S05_NAME, 'si_esmc_msr_s05:comb'),
         ]
-        new_rows = _ext_dataset_worker(('ptmul', True, mlist))
+        new_rows = _ext_dataset_worker((ds_tgt, True, mlist))
         df_old = pd.read_csv(OUT_CSV)
-        keep_mask = ~((df_old['section'] == 'thermostability') & (df_old['dataset_key'] == 'ptmul'))
+        keep_mask = ~((df_old['section'] == 'thermostability') & (df_old['dataset_key'] == ds_tgt))
         df_new = pd.concat([df_old[keep_mask], pd.DataFrame(new_rows)], ignore_index=True)
         df_new.to_csv(OUT_CSV, index=False)
-        print(f'\nUpdated {len(new_rows)} ptmul rows in {OUT_CSV} (total={len(df_new)})', flush=True)
+        print(f'\nUpdated {len(new_rows)} {ds_tgt} rows in {OUT_CSV} (total={len(df_new)})', flush=True)
         return
     if args.only == 'ood_pgym':
         new_rows = compute_domainome_and_pgym_extras()

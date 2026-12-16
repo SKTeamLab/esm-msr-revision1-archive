@@ -2,8 +2,11 @@ section,benchmark,subset,model,value,pearson_r,rmse,p_one_sided,B,is_unlinked
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESM-MSR,0.8315725611212855,0.8376289225267033,0.548327165263388,,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESM-MSR (unlinked),0.8318659319354282,0.8324284679846632,0.6417383406004685,0.988011988011988,1000,True
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESM-MSR Dual-View (incl. singles),0.8449135922418028,0.8498981650423872,0.5449126617009696,1.0,1000,False
+megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESM-MSR (WT-view only),0.8267994997294721,0.8317121380167213,0.5577011583772771,0.1878121878121878,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESM-MSR σ=0.5,0.771989942121726,0.778059836792188,0.658037685044178,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESM-MSR σ=0,0.5654530779983554,0.5699567550482343,0.9302629013691288,0.0009990009990009,1000,False
+megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESMC-MSR,0.7962955956894265,0.8117631627292266,0.5723162639550221,0.0119880119880119,1000,False
+megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESMC-MSR σ=0.5,0.6687227334008602,0.6956272688119148,0.6945302815325745,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,SPURS,0.8008216989853097,0.811328637860913,0.6103278244097835,0.0079920079920079,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,MutateEverything,0.7699000500316687,0.7837337694076386,0.6266749520971029,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ThermoMPNN,0.7840385004411763,0.7879417339668147,0.6270641963554714,0.0009990009990009,1000,False
@@ -17,13 +20,17 @@ megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESM3-small-
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESM3-small,0.5970791146558266,0.6055474953561291,7.1857955635295285,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESM3-medium,0.6166267361070461,0.6246782745503614,8.087954146547062,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESM3-large,0.5829632581081062,0.5875873165896498,9.410104240595787,0.0009990009990009,1000,False
+megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESMC-600M,0.382884469762422,0.4028214491367911,4.100261862160156,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ProteinMPNN,0.5415715170068034,0.5272353953431078,3.082368204426768,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ProSST,0.5964857619638142,0.623287837578471,6.692605104945963,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESM-MSR,0.2929417948323931,0.2741826177757694,0.48161257127272,,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESM-MSR (unlinked),0.2929230259167623,0.2716895832062806,0.4883799566383278,0.0419580419580419,1000,True
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESM-MSR Dual-View (incl. singles),0.3462372719295351,0.3354059388302408,0.4463899817066198,1.0,1000,False
+megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESM-MSR (WT-view only),0.2766310847558236,0.2554712852562479,0.5059792537770404,0.1448551448551448,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESM-MSR σ=0.5,0.1456133234202103,0.140526027189463,0.7409603397289222,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESM-MSR σ=0,0.0168291010045649,0.0244427400559013,1.1865397214117552,0.0009990009990009,1000,False
+megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESMC-MSR,0.2341154047381539,0.2217540445658141,0.5286959994981597,0.0229770229770229,1000,False
+megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESMC-MSR σ=0.5,0.0855038204291792,0.0932340666112726,0.7794497312479335,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,SPURS,0.2570934622634173,0.249464812591456,0.5543010510852661,0.0909090909090909,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,MutateEverything,0.1584419101850725,0.1304730750798701,0.5383197519191396,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ThermoMPNN,0.2189109904736518,0.1992782987366164,0.5540854864801122,0.0009990009990009,1000,False
@@ -37,13 +44,17 @@ megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESM3-sm
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESM3-small,0.025056845832603,0.016225926478662,4.405477523088385,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESM3-medium,0.0135081853066142,0.0025496316200654,5.003414334697903,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESM3-large,-0.0273621758127146,-0.0411590061890708,6.236278559231399,0.0009990009990009,1000,False
+megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESMC-600M,0.0266419042881393,0.0384860671099528,3.2681154074965466,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ProteinMPNN,0.0625098265142097,0.0656672300517968,2.570988495418067,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ProSST,0.0487185503950994,0.0592894430425477,4.6097464337907,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESM-MSR,0.8101938933995715,0.8135755136342171,0.5478705842002423,,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESM-MSR (unlinked),0.8109000361522161,0.8168504715339714,0.6657832051498235,0.996003996003996,1000,True
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESM-MSR Dual-View (incl. singles),0.8203449712905935,0.8211710990142854,0.5515355065278393,1.0,1000,False
+megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESM-MSR (WT-view only),0.8048088320649283,0.806168708654282,0.5549318725841607,0.1168831168831168,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESM-MSR σ=0.5,0.7586423164185797,0.759257355296334,0.6246756811973343,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESM-MSR σ=0,0.5552185583946222,0.5561164665753013,0.851191628351496,0.0009990009990009,1000,False
+megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESMC-MSR,0.7729724084621253,0.7882660919332375,0.5661778038997486,0.0049950049950049,1000,False
+megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESMC-MSR σ=0.5,0.6548195896558674,0.6821380708360854,0.6501673317975187,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,SPURS,0.7789990516059161,0.7919918026001441,0.6108682184473175,0.0069930069930069,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,MutateEverything,0.7545849661030065,0.771228865499749,0.6313484274079083,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ThermoMPNN,0.760180551815513,0.7665869099956608,0.6303241069202956,0.0009990009990009,1000,False
@@ -57,6 +68,7 @@ megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESM3-
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESM3-small,0.5889137875890429,0.5920183832037843,7.594552656808664,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESM3-medium,0.607327231118381,0.6096055223774731,8.533514469340718,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESM3-large,0.5817962595409459,0.5798664309709329,9.856696882513036,0.0009990009990009,1000,False
+megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESMC-600M,0.3650675895186105,0.3821842942818191,4.204097293289302,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ProteinMPNN,0.5021537481208646,0.4811558943673782,3.148864180654627,0.0009990009990009,1000,False
 megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ProSST,0.5930274928542972,0.6157010105181453,7.00605552220865,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,ESM-MSR,0.7772061190211473,0.7845714357331782,0.707972025654111,,1000,False
@@ -64,6 +76,8 @@ megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,E
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,ESM-MSR σ=0.5,0.7064844640512582,0.7073191597415348,0.7974027153904666,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,ESM-MSR ctx ctrl,0.7363345853874168,0.7480923441467149,0.7430048632114954,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,ESM-MSR σ=0,0.4136617861608852,0.4406634070379261,0.9431066324884796,0.0009990009990009,1000,False
+megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,ESMC-MSR,0.7045215959888741,0.7196915273872879,0.7045991402367705,0.0009990009990009,1000,False
+megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,ESMC-MSR σ=0.5,0.5478120883198082,0.5636587810896184,0.8733136414005062,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,SPURS,0.703066139924702,0.713930737371337,0.7528275159429918,0.0069930069930069,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,MutateEverything,0.6521084814772856,0.6719206380972387,0.7617227978979249,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,ThermoMPNN,0.6678220763658095,0.6881767190133452,0.8076191359090276,0.0009990009990009,1000,False
@@ -77,11 +91,14 @@ megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,E
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,ESM3-small,0.385694278756112,0.4307781144154898,11.998350554279416,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,ESM3-medium,0.4232641882679258,0.4688994725133649,14.315168403500632,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,ESM3-large,0.3540169163190854,0.390481720335444,16.473620517825,0.0009990009990009,1000,False
+megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,ESMC-600M,0.2710916649581966,0.2966453468061291,7.864103106480556,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_epistatic,ProteinMPNN,0.3287309973781906,0.3756207254025954,5.112143854367568,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ESM-MSR,0.7230915546411201,0.709896256851449,0.7731175745876246,,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ESM-MSR (unlinked),0.7231082149596217,0.7329031594207139,1.2022188327685248,0.5834165834165834,1000,True
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ESM-MSR σ=0.5,0.6436476030831815,0.6095701858433417,0.9815796416331536,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ESM-MSR σ=0,0.4319396790123576,0.4134016679139,1.1701630060386448,0.0009990009990009,1000,False
+megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ESMC-MSR,0.6808832584106455,0.7004271142124174,0.7048070583213032,0.0049950049950049,1000,False
+megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ESMC-MSR σ=0.5,0.5071671746429929,0.5168271879762588,0.9369211803345237,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,SPURS,0.6936617375823093,0.7145556243056622,0.9920210801695556,0.0799200799200799,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,MutateEverything,0.6171477229589126,0.6346467982596156,1.0075946323022869,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ThermoMPNN,0.6726255599471982,0.6965053586116118,0.8369963468043553,0.0829170829170829,1000,False
@@ -95,12 +112,16 @@ megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ES
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ESM3-small,0.3671606041642968,0.4123613391266233,13.286755082870892,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ESM3-medium,0.4007138495178314,0.4465771752303206,16.119048415508004,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ESM3-large,0.3459556270436467,0.3801967124867922,18.264396840323137,0.0009990009990009,1000,False
+megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ESMC-600M,0.2911398941567772,0.3220275495862343,9.029808244247192,0.0009990009990009,1000,False
 megascale_s2b,MegaScale_capped_test_doubles,per_domain_mean_spearman_additive,ProteinMPNN,0.3467721876365117,0.3899450702712506,5.647283305549072,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESM-MSR,0.8266256888228117,0.8347334648475808,0.5663581571171932,,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESM-MSR (unlinked),0.8266257145787962,0.8318368130980772,0.6398631472443891,0.5404595404595405,1000,True
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESM-MSR Dual-View (incl. singles),0.8394606160564478,0.8458111467484914,0.564927319119943,1.0,1000,False
+megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESM-MSR (WT-view only),0.821375321291817,0.8282250018866006,0.5766695495424711,0.1698301698301698,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESM-MSR σ=0.5,0.7676322240852004,0.7759824705492591,0.6721221553495482,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESM-MSR σ=0,0.5635982538436235,0.5691167944335549,0.9447508180085256,0.0009990009990009,1000,False
+megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESMC-MSR,0.7882403661656756,0.8054287935562161,0.5941812757400708,0.0069930069930069,1000,False
+megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESMC-MSR σ=0.5,0.6593233939416809,0.6884509605531052,0.7121434958062883,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,SPURS,0.7963293591898467,0.809412006986011,0.6128175757647082,0.0059940059940059,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,MutateEverything,0.7612711583174693,0.7816087426714938,0.6289499345764,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ThermoMPNN,0.7808065713458674,0.7878096743541936,0.6345872845553043,0.0009990009990009,1000,False
@@ -114,13 +135,17 @@ megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESM3-
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESM3-small,0.5905143910396756,0.6018369956800487,7.082243440492923,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESM3-medium,0.6147386778160507,0.625189736316498,8.011011641665057,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESM3-large,0.584896788015327,0.5933899130063954,9.447184557319655,0.0009990009990009,1000,False
+megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESMC-600M,0.3651048099982883,0.3857087840504662,4.0249310291639695,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ProteinMPNN,0.5372270743665646,0.5189643957991504,3.113588825037368,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ProSST,0.5918355664147782,0.6257991532879043,6.678975735428574,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESM-MSR,0.8786329485494925,0.8727834137901441,0.4708309322779597,,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESM-MSR (unlinked),0.8786323684358848,0.8548244261771608,0.6750961278278087,0.3056943056943056,1000,True
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESM-MSR Dual-View (incl. singles),0.8897363260154302,0.8871123363042844,0.4569314346920574,0.99000999000999,1000,False
+megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESM-MSR (WT-view only),0.8786329485494923,0.8727834137901441,0.4708309322779597,,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESM-MSR σ=0.5,0.8346780462565624,0.822959335564947,0.6071733353014477,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESM-MSR σ=0,0.6451780786734963,0.6310803325003889,0.8697753819535871,0.0009990009990009,1000,False
+megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESMC-MSR,0.8785571264844168,0.8776561216226347,0.461093856067034,0.5094905094905094,1000,False
+megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESMC-MSR σ=0.5,0.8029622157316141,0.8076794846294829,0.5724694638669983,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,SPURS,0.8446532943927145,0.834017766638797,0.6317953727109151,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,MutateEverything,0.8493496317073628,0.8298995376932868,0.6241716669895058,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ThermoMPNN,0.8194889068046798,0.8019761614872232,0.6327161148926005,0.0009990009990009,1000,False
@@ -134,13 +159,17 @@ megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESM3-small,0.7021304560758141,0.6959964570653668,7.9435589471937,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESM3-medium,0.6823383765051477,0.677864087941351,8.505774029779912,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESM3-large,0.6237590479445211,0.6077825175836618,8.443012065628313,0.0009990009990009,1000,False
+megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESMC-600M,0.6386612331969997,0.6581260458900956,4.576938921729432,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ProteinMPNN,0.6357575307900395,0.6313722974546045,2.665724415342612,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ProSST,0.703264495408437,0.679373152296365,6.643443893336488,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESM-MSR,0.8448101027174092,0.8500657784310054,0.5713543827357241,,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESM-MSR (unlinked),0.8452939230922982,0.8392812447535422,0.6753987470623475,0.986013986013986,1000,True
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESM-MSR Dual-View (incl. singles),0.8544181913212134,0.8581410164074494,0.5703328710596807,1.0,1000,False
+megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESM-MSR (WT-view only),0.8443612357544209,0.848226117541709,0.5730397354317722,0.4505494505494505,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESM-MSR σ=0.5,0.8029043349069761,0.8041004514469678,0.675357076241286,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESM-MSR σ=0,0.6204356013962337,0.6221893860464696,0.943460762756452,0.0009990009990009,1000,False
+megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESMC-MSR,0.8095598140985769,0.8226083837263973,0.6049226603734471,0.0339660339660339,1000,False
+megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESMC-MSR σ=0.5,0.7127832460870275,0.7314527973949834,0.7534879898710146,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,SPURS,0.8208264401615178,0.8227620489229895,0.6480425173840968,0.0509490509490509,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,MutateEverything,0.8020775634709028,0.8054981050197391,0.6655248175760458,0.0029970029970029,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ThermoMPNN,0.7966480988893749,0.7942750817413944,0.6599698293414534,0.0009990009990009,1000,False
@@ -154,13 +183,17 @@ megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESM3-
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESM3-small,0.6581794369731568,0.6561659165460998,8.100472798348473,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESM3-medium,0.6714837443681232,0.6746626542795615,9.392144197466608,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESM3-large,0.6363691226090715,0.6373637398374663,11.081653533802024,0.0009990009990009,1000,False
+megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESMC-600M,0.5147393486327247,0.526695623499741,5.266550424567892,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ProteinMPNN,0.6278882610831648,0.6174972679509437,3.159453055385073,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ProSST,0.6626029733933744,0.6734484999447211,7.329526466100897,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESM-MSR,0.8112071125118645,0.8184952980585465,0.5129006768444097,,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESM-MSR (unlinked),0.811207484001782,0.8218857344940805,0.5899530998898855,0.7072927072927073,1000,True
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESM-MSR Dual-View (incl. singles),0.8302911321196325,0.8372168552499838,0.5058046473029525,1.0,1000,False
+megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESM-MSR (WT-view only),0.7997814443064742,0.8063060156705865,0.5341033475242077,0.2477522477522477,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESM-MSR σ=0.5,0.7244293378367258,0.7379973527079117,0.6313924678178581,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESM-MSR σ=0,0.4808645804631583,0.4895988612047953,0.909958499234786,0.0009990009990009,1000,False
+megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESMC-MSR,0.7758891058291955,0.7950782073489637,0.5221525771574447,0.0309690309690309,1000,False
+megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESMC-MSR σ=0.5,0.6009373292682952,0.6405110709918092,0.6038261148580515,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,SPURS,0.7700451740988358,0.7937387746884876,0.5523052198339168,0.0019980019980019,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,MutateEverything,0.7203961832020779,0.7502501761582535,0.5669059282833447,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ThermoMPNN,0.7646391182131781,0.7781981220059229,0.576440145607807,0.0009990009990009,1000,False
@@ -174,11 +207,13 @@ megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESM
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESM3-small,0.5030786187830107,0.5276730012177127,5.77859981765423,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESM3-medium,0.5322313387823124,0.5477792288131306,6.081507914363152,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESM3-large,0.5008003896450828,0.5110082039007013,6.838489943355418,0.0009990009990009,1000,False
+megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESMC-600M,0.1800308099619562,0.2122457962707145,2.305971766148257,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ProteinMPNN,0.4087765261200937,0.3883709759464372,2.963776126029375,0.0009990009990009,1000,False
 megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ProSST,0.4947669751491066,0.5461175877842398,5.712726087784527,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ESM-MSR,0.8199774337140517,0.8344164150042327,0.6976611028756172,,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ESM-MSR (unlinked),0.8200807206805572,0.8351201529395744,0.9280196817098434,0.91008991008991,1000,True
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ESM-MSR Dual-View (incl. singles),0.8272175094730481,0.8395457498329757,0.6964977458726463,1.0,1000,False
+megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ESM-MSR (WT-view only),0.8118511014690013,0.8263076723930942,0.7413489533810141,0.0629370629370629,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ESM-MSR σ=0,0.5925123739698558,0.586210088249878,1.158322848819241,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,SPURS,0.8008762496238526,0.823075195672146,0.7543600191733281,0.0289710289710289,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,SPURS published,0.8032019622026664,0.8229454126762148,0.7610673005478195,0.0789210789210789,1000,False
@@ -189,12 +224,14 @@ megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ESM3-s
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ESM3-small,0.6276375271457847,0.644127308752101,8.913861531956533,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ESM3-medium,0.6358356340060378,0.6510792552032013,10.20997519250788,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ESM3-large,0.593850119280454,0.6046736335516991,12.862679718926914,0.0009990009990009,1000,False
+megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ESMC-600M,0.5305916623935858,0.5559662275805388,6.4375882695423225,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,Rosetta,0.672958210413894,0.6409243841658888,2.1995457546946944,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ProteinMPNN,0.5950389348335412,0.5820286615526662,3.5622918992784767,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ProSST,0.642198754965799,0.6735763535612233,7.834794691316074,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ESM-MSR,0.2890248419216034,0.2755867902328083,0.5960774258124554,,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ESM-MSR (unlinked),0.2890141651713538,0.2679542509732928,0.6253426599085712,0.1988011988011988,1000,True
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ESM-MSR Dual-View (incl. singles),0.3344134706614636,0.3229945860426902,0.5703458324959269,1.0,1000,False
+megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ESM-MSR (WT-view only),0.2853241616537115,0.2704997546583874,0.6214020194857987,0.2407592407592407,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ESM-MSR σ=0,0.0001890538895322,-0.0248104196773312,1.409700951514732,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,SPURS,0.2988281644661291,0.287674793499086,0.6070841374464625,0.6923076923076923,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,SPURS published,0.2742084354883635,0.2712477856922498,0.621078492101371,0.2017982017982018,1000,False
@@ -205,12 +242,14 @@ megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ES
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ESM3-small,0.0131283832780196,-0.0211059168894501,5.270260697767852,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ESM3-medium,0.0094653826721856,-0.0317556255941787,6.169499897899105,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ESM3-large,-0.0036754277105421,-0.0373551947960333,8.371575500206294,0.0009990009990009,1000,False
+megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ESMC-600M,-0.0029919863777291,-0.0119175715786123,4.444365624604612,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,Rosetta,0.0962006870789408,0.061485831151893,1.2347220348315204,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ProteinMPNN,0.0759782687820086,0.061627497281296,2.7865134347755105,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ProSST,0.0407621203306068,0.0308919301839151,5.070319562488059,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ESM-MSR,0.8032875173004906,0.8053684585012185,0.7003563478136928,,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ESM-MSR (unlinked),0.8035429740093688,0.8103922906707767,0.981876907391932,0.958041958041958,1000,True
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ESM-MSR Dual-View (incl. singles),0.8067629052285268,0.8084602867224836,0.7053826592234639,0.98001998001998,1000,False
+megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ESM-MSR (WT-view only),0.7894723497931635,0.7920630414226596,0.7462447762039665,0.0249750249750249,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ESM-MSR σ=0,0.5843071109919621,0.569452973816684,1.064252519472414,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,SPURS,0.7774541040521049,0.789737283490087,0.77230877973475,0.0139860139860139,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,SPURS published,0.7800934097270058,0.7906347025337206,0.7819680586157572,0.0489510489510489,1000,False
@@ -221,6 +260,7 @@ megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ESM3-small,0.625640371575004,0.6252206937773416,9.607689249032344,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ESM3-medium,0.631036817824613,0.6296640977485597,10.937656261208993,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ESM3-large,0.5877106179702437,0.5823253614507246,13.647359413287528,0.0009990009990009,1000,False
+megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ESMC-600M,0.5378540769966506,0.5466025521187227,6.756314061460166,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,Rosetta,0.655167237881656,0.6071931095936468,2.403520743464054,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ProteinMPNN,0.5663258115750379,0.5442798701510344,3.691449405494823,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ProSST,0.6445760624798887,0.6578496403582699,8.374798356658758,0.0009990009990009,1000,False
@@ -239,6 +279,7 @@ megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_epista
 megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_epistatic,ESM3-small,0.3454846273189892,0.3702817326349323,13.800270484780167,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_epistatic,ESM3-medium,0.3057690245477356,0.3362606667742008,16.477671090754505,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_epistatic,ESM3-large,0.2257853013495009,0.24642874511795,20.514737536374703,0.0009990009990009,1000,False
+megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_epistatic,ESMC-600M,0.2856112479743994,0.3097777060807397,10.724133704812466,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_additive,ESM-MSR,0.5587594313026842,0.5369782124661187,0.9612161019751534,,1000,False
 megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_additive,ESM-MSR (unlinked),0.5689811121015259,0.5854677101261926,2.08234636572469,0.8311688311688312,1000,True
 megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_additive,ESM-MSR σ=0,0.3420805446895465,0.3440162057833906,1.1360632887741424,0.0009990009990009,1000,False
@@ -254,6 +295,7 @@ megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_additi
 megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_additive,ESM3-small,0.3209672652863988,0.344857189052724,15.182399359330626,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_additive,ESM3-medium,0.2959094836565877,0.3206893920376737,18.19917034355476,0.0009990009990009,1000,False
 megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_additive,ESM3-large,0.1994429801020164,0.2153111572255745,23.17155482831217,0.0009990009990009,1000,False
+megascale_s2c,MegaScale_mega_splits_test_doubles,per_domain_mean_spearman_additive,ESMC-600M,0.2701736193402539,0.2958778534754255,12.014262073692317,0.0009990009990009,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM-MSR,0.4815178710718507,0.4441034842485518,0.7888002003658694,,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM-MSR,0.4867015881356482,0.4441034842485518,0.7888002003658694,,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM-MSR,0.6156246853921273,0.4441034842485518,0.7888002003658694,,1000,False
@@ -264,98 +306,128 @@ epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ESM-MSR,0.78
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,dG_add_gt0,ESM-MSR,0.5523233109827594,0.4331369247176162,0.5523233109827594,,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_raw_dddG_gt0,ESM-MSR,0.1923280006981347,,,,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_corrected_r_gt0,ESM-MSR,0.3780920721262925,,,,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM-MSR (unlinked),0.4790893827591998,0.4437074300949253,0.785880659996077,0.2437562437562437,1000,True
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM-MSR (unlinked),0.4790893827591998,0.4437074300949253,0.785880659996077,0.2557442557442557,1000,True
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM-MSR (unlinked),0.4873058075672292,0.4437074300949253,0.785880659996077,0.4755244755244755,1000,True
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM-MSR (unlinked),0.6160273834692439,0.4437074300949253,0.785880659996077,0.3666333666333666,1000,True
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESM-MSR (unlinked),0.3998850405435645,0.4437074300949253,0.785880659996077,0.4495504495504495,1000,True
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM-MSR (unlinked),0.1965138032497008,0.4437074300949253,0.785880659996077,0.949050949050949,1000,True
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM-MSR (unlinked),0.2908834233669766,0.4437074300949253,0.785880659996077,0.7152847152847153,1000,True
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESM-MSR (unlinked),0.3998850405435645,0.4437074300949253,0.785880659996077,0.4365634365634365,1000,True
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM-MSR (unlinked),0.1965138032497008,0.4437074300949253,0.785880659996077,0.9590409590409592,1000,True
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM-MSR (unlinked),0.2908834233669766,0.4437074300949253,0.785880659996077,0.7052947052947053,1000,True
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ESM-MSR (unlinked),0.785880659996077,0.4437074300949253,0.785880659996077,0.5554445554445554,1000,True
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,dG_add_gt0,ESM-MSR (unlinked),0.5539244364806436,0.4334031173836123,0.5539244364806436,0.2537462537462537,1000,True
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_raw_dddG_gt0,ESM-MSR (unlinked),0.1978583688778271,,,0.7572427572427572,1000,True
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_corrected_r_gt0,ESM-MSR (unlinked),0.3775460699232532,,,0.4385614385614386,1000,True
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM-MSR σ=0.5,0.4669819815715383,0.4631664171359017,0.7948140454627052,0.3426573426573426,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM-MSR σ=0.5,0.4560885376205519,0.4631664171359017,0.7948140454627052,0.2347652347652347,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM-MSR σ=0.5,0.5495822007449913,0.4631664171359017,0.7948140454627052,0.1828171828171828,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESM-MSR σ=0.5,0.3786562387058944,0.4631664171359017,0.7948140454627052,0.0549450549450549,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM-MSR σ=0.5,0.1655492110318819,0.4631664171359017,0.7948140454627052,0.3306693306693307,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM-MSR σ=0.5,0.2521796830921569,0.4631664171359017,0.7948140454627052,0.0859140859140859,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM-MSR σ=0.5,0.4669819815715383,0.4631664171359017,0.7948140454627052,0.2927072927072927,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM-MSR σ=0.5,0.4560885376205519,0.4631664171359017,0.7948140454627052,0.2217782217782218,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM-MSR σ=0.5,0.5495822007449913,0.4631664171359017,0.7948140454627052,0.1908091908091908,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESM-MSR σ=0.5,0.3786562387058944,0.4631664171359017,0.7948140454627052,0.0469530469530469,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM-MSR σ=0.5,0.1655492110318819,0.4631664171359017,0.7948140454627052,0.3616383616383616,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM-MSR σ=0.5,0.2521796830921569,0.4631664171359017,0.7948140454627052,0.0929070929070929,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ESM-MSR σ=0.5,0.7948140454627052,0.4631664171359017,0.7948140454627052,0.4135864135864135,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,dG_add_gt0,ESM-MSR σ=0.5,0.6758791473344369,0.4165204795626295,0.6758791473344369,0.0009990009990009,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_raw_dddG_gt0,ESM-MSR σ=0.5,0.0691519659262527,,,0.0039960039960039,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_corrected_r_gt0,ESM-MSR σ=0.5,0.3525489105985953,,,0.1148851148851148,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM-MSR σ=0,0.291784892346755,0.3288659412803011,0.925835765007162,0.0059940059940059,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM-MSR σ=0,0.3693237869509027,0.3288659412803011,0.925835765007162,0.0459540459540459,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM-MSR σ=0,0.5015101177891875,0.3288659412803011,0.925835765007162,0.1068931068931069,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM-MSR σ=0,0.291784892346755,0.3288659412803011,0.925835765007162,0.0049950049950049,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM-MSR σ=0,0.3693237869509027,0.3288659412803011,0.925835765007162,0.0589410589410589,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM-MSR σ=0,0.5015101177891875,0.3288659412803011,0.925835765007162,0.1128871128871128,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESM-MSR σ=0,0.2064892252258046,0.3288659412803011,0.925835765007162,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM-MSR σ=0,0.0776349311768973,0.3288659412803011,0.925835765007162,0.0139860139860139,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM-MSR σ=0,0.1343060506167561,0.3288659412803011,0.925835765007162,0.0019980019980019,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM-MSR σ=0,0.0776349311768973,0.3288659412803011,0.925835765007162,0.0109890109890109,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM-MSR σ=0,0.1343060506167561,0.3288659412803011,0.925835765007162,0.0009990009990009,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ESM-MSR σ=0,0.925835765007162,0.3288659412803011,0.925835765007162,0.0809190809190809,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,dG_add_gt0,ESM-MSR σ=0,0.9119822202372124,0.2736015558044206,0.9119822202372124,0.0009990009990009,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_raw_dddG_gt0,ESM-MSR σ=0,0.0650935003795639,,,0.0329670329670329,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_corrected_r_gt0,ESM-MSR σ=0,0.2595655729623034,,,0.0069930069930069,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM-MSR ctx ctrl,0.4799902164958882,0.4535557959351699,0.7691642039451168,0.4675324675324675,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM-MSR ctx ctrl,0.4845400667568605,0.4535557959351699,0.7691642039451168,0.3956043956043956,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM-MSR ctx ctrl,0.6378234168931843,0.4535557959351699,0.7691642039451168,0.5344655344655345,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESM-MSR ctx ctrl,0.3820724856775532,0.4535557959351699,0.7691642039451168,0.1518481518481518,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM-MSR ctx ctrl,0.154188411235405,0.4535557959351699,0.7691642039451168,0.0599400599400599,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM-MSR ctx ctrl,0.2752624631039558,0.4535557959351699,0.7691642039451168,0.2327672327672327,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESMC-MSR,0.4251582617187119,0.4378505266115333,0.8180456609161313,0.1938061938061938,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESMC-MSR,0.360493816313653,0.4378505266115333,0.8180456609161313,0.0009990009990009,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESMC-MSR,0.4256518675123326,0.4378505266115333,0.8180456609161313,0.0449550449550449,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESMC-MSR,0.3394392806791768,0.4378505266115333,0.8180456609161313,0.0799200799200799,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESMC-MSR,0.156933173693458,0.4378505266115333,0.8180456609161313,0.1528471528471528,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESMC-MSR,0.2267751660898583,0.4378505266115333,0.8180456609161313,0.1128871128871128,1000,False
+epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ESMC-MSR,0.8180456609161313,0.4378505266115333,0.8180456609161313,0.3156843156843157,1000,False
+epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,dG_add_gt0,ESMC-MSR,0.5995654008994199,0.3012854329460261,0.5995654008994199,0.1178821178821178,1000,False
+epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_raw_dddG_gt0,ESMC-MSR,0.1719204175736617,,,0.3216783216783216,1000,False
+epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_corrected_r_gt0,ESMC-MSR,0.2786218262561479,,,0.0059940059940059,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESMC-MSR σ=0.5,0.4004623409917218,0.4304885270485037,0.7881958555720031,0.2597402597402597,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESMC-MSR σ=0.5,0.380640260322738,0.4304885270485037,0.7881958555720031,0.0089910089910089,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESMC-MSR σ=0.5,0.5453538709352663,0.4304885270485037,0.7881958555720031,0.2577422577422577,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESMC-MSR σ=0.5,0.3094081529759,0.4304885270485037,0.7881958555720031,0.0159840159840159,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESMC-MSR σ=0.5,0.1344193065699651,0.4304885270485037,0.7881958555720031,0.0809190809190809,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESMC-MSR σ=0.5,0.1812888148471961,0.4304885270485037,0.7881958555720031,0.0139860139860139,1000,False
+epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ESMC-MSR σ=0.5,0.7881958555720031,0.4304885270485037,0.7881958555720031,0.4585414585414585,1000,False
+epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,dG_add_gt0,ESMC-MSR σ=0.5,0.6743461131501459,0.3004737886978295,0.6743461131501459,0.0089910089910089,1000,False
+epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_raw_dddG_gt0,ESMC-MSR σ=0.5,0.1540600005239231,,,0.3026973026973027,1000,False
+epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_corrected_r_gt0,ESMC-MSR σ=0.5,0.2533907922731938,,,0.0009990009990009,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM-MSR ctx ctrl,0.4799902164958882,0.4535557959351699,0.7691642039451168,0.4555444555444555,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM-MSR ctx ctrl,0.4845400667568605,0.4535557959351699,0.7691642039451168,0.3916083916083916,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM-MSR ctx ctrl,0.6378234168931843,0.4535557959351699,0.7691642039451168,0.5334665334665335,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESM-MSR ctx ctrl,0.3820724856775532,0.4535557959351699,0.7691642039451168,0.1758241758241758,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM-MSR ctx ctrl,0.154188411235405,0.4535557959351699,0.7691642039451168,0.0699300699300699,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM-MSR ctx ctrl,0.2752624631039558,0.4535557959351699,0.7691642039451168,0.2237762237762237,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ESM-MSR ctx ctrl,0.7691642039451168,0.4535557959351699,0.7691642039451168,0.7222777222777222,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,dG_add_gt0,ESM-MSR ctx ctrl,0.588838736300158,0.4405197598013922,0.588838736300158,0.0369630369630369,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_raw_dddG_gt0,ESM-MSR ctx ctrl,0.1649328474860173,,,0.3786213786213786,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_corrected_r_gt0,ESM-MSR ctx ctrl,0.3775981507804253,,,0.4745254745254745,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM3-small-open,0.3452426600295234,0.3452521855051629,1.3928978173606728,0.0039960039960039,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM3-small-open,0.3278337727357611,0.3452521855051629,1.3928978173606728,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM3-small-open,0.456055572334642,0.3452521855051629,1.3928978173606728,0.0559440559440559,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM3-small-open,0.456055572334642,0.3452521855051629,1.3928978173606728,0.0479520479520479,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESM3-small-open,0.1868428233485012,0.3452521855051629,1.3928978173606728,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM3-small-open,0.1467464344820537,0.3452521855051629,1.3928978173606728,0.0929070929070929,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM3-small-open,0.2160920735110415,0.3452521855051629,1.3928978173606728,0.0389610389610389,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM3-small-open,0.1467464344820537,0.3452521855051629,1.3928978173606728,0.1088911088911089,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM3-small-open,0.2160920735110415,0.3452521855051629,1.3928978173606728,0.0499500499500499,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ESM3-small-open,1.3928978173606728,0.3452521855051629,1.3928978173606728,0.0009990009990009,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,dG_add_gt0,ESM3-small-open,1.255557589324426,0.3825178403125446,1.255557589324426,0.0009990009990009,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_raw_dddG_gt0,ESM3-small-open,0.1522238062037711,,,0.2477522477522477,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_corrected_r_gt0,ESM3-small-open,0.2798121401652519,,,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM3-small,0.3592477442743029,0.3595872545032459,1.4395153964450451,0.0319680319680319,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM3-small,0.3592477442743029,0.3595872545032459,1.4395153964450451,0.0289710289710289,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM3-small,0.3409192265687922,0.3595872545032459,1.4395153964450451,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM3-small,0.4707037148897613,0.3595872545032459,1.4395153964450451,0.0129870129870129,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM3-small,0.4707037148897613,0.3595872545032459,1.4395153964450451,0.0179820179820179,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESM3-small,0.244087725240479,0.3595872545032459,1.4395153964450451,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM3-small,0.1523017897911542,0.3595872545032459,1.4395153964450451,0.1488511488511488,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM3-small,0.244595725488544,0.3595872545032459,1.4395153964450451,0.1028971028971029,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM3-small,0.1523017897911542,0.3595872545032459,1.4395153964450451,0.1668331668331668,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM3-small,0.244595725488544,0.3595872545032459,1.4395153964450451,0.0999000999000999,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ESM3-small,1.4395153964450451,0.3595872545032459,1.4395153964450451,0.0009990009990009,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,dG_add_gt0,ESM3-small,1.2854335295115682,0.4211937879895176,1.2854335295115682,0.0009990009990009,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_raw_dddG_gt0,ESM3-small,0.1691811295973858,,,0.3826173826173826,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_corrected_r_gt0,ESM3-small,0.280548264136464,,,0.0019980019980019,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM3-medium,0.4379357887671819,0.4414487053731657,1.664981035449386,0.2757242757242757,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM3-medium,0.319760795534405,0.4414487053731657,1.664981035449386,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM3-medium,0.4172455451525219,0.4414487053731657,1.664981035449386,0.0579420579420579,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM3-medium,0.4379357887671819,0.4414487053731657,1.664981035449386,0.2767232767232767,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM3-medium,0.319760795534405,0.4414487053731657,1.664981035449386,0.0019980019980019,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM3-medium,0.4172455451525219,0.4414487053731657,1.664981035449386,0.0519480519480519,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESM3-medium,0.2400333502725172,0.4414487053731657,1.664981035449386,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM3-medium,0.140338771629976,0.4414487053731657,1.664981035449386,0.1598401598401598,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM3-medium,0.2074764470450558,0.4414487053731657,1.664981035449386,0.0379620379620379,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM3-medium,0.140338771629976,0.4414487053731657,1.664981035449386,0.1688311688311688,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM3-medium,0.2074764470450558,0.4414487053731657,1.664981035449386,0.0399600399600399,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ESM3-medium,1.664981035449386,0.4414487053731657,1.664981035449386,0.0009990009990009,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,dG_add_gt0,ESM3-medium,1.5158605535704206,0.4033579810660235,1.5158605535704206,0.0009990009990009,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_raw_dddG_gt0,ESM3-medium,0.2040457371693098,,,0.5524475524475524,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_corrected_r_gt0,ESM3-medium,0.2684186257321475,,,0.0149850149850149,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM3-large,0.4171842539376119,0.4206469404027719,2.4507894886895274,0.2947052947052947,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESM3-large,0.4171842539376119,0.4206469404027719,2.4507894886895274,0.2827172827172827,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESM3-large,0.182720373170899,0.4206469404027719,2.4507894886895274,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM3-large,0.1801570522500754,0.4206469404027719,2.4507894886895274,0.0249750249750249,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESM3-large,0.1801570522500754,0.4206469404027719,2.4507894886895274,0.0189810189810189,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESM3-large,0.1126854859563181,0.4206469404027719,2.4507894886895274,0.0009990009990009,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESM3-large,0.0873181593097433,0.4206469404027719,2.4507894886895274,0.0029970029970029,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM3-large,0.129202841395124,0.4206469404027719,2.4507894886895274,0.0019980019980019,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESM3-large,0.129202841395124,0.4206469404027719,2.4507894886895274,0.0049950049950049,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ESM3-large,2.4507894886895274,0.4206469404027719,2.4507894886895274,0.0009990009990009,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,dG_add_gt0,ESM3-large,2.043950542034781,0.3442831262348099,2.043950542034781,0.0009990009990009,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_raw_dddG_gt0,ESM3-large,0.1921906493040291,,,0.4595404595404595,1000,False
 epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_corrected_r_gt0,ESM3-large,0.1695786805288885,,,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),SPURS-multi,,,,0.0669330669330669,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),SPURS-multi,,,,0.0089910089910089,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),SPURS-multi,,,,0.0439560439560439,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),SPURS-multi,,,,0.1808191808191808,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ESMC-600M,0.2775501900855026,0.3370209883336086,1.1667928369065004,0.0199800199800199,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ESMC-600M,0.2138582706300771,0.3370209883336086,1.1667928369065004,0.0009990009990009,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ESMC-600M,0.3372093023255814,0.3370209883336086,1.1667928369065004,0.0059940059940059,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ESMC-600M,0.1786550015930128,0.3370209883336086,1.1667928369065004,0.0009990009990009,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ESMC-600M,0.10849946150276,0.3370209883336086,1.1667928369065004,0.0629370629370629,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ESMC-600M,0.1100313726034676,0.3370209883336086,1.1667928369065004,0.0039960039960039,1000,False
+epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ESMC-600M,1.1667928369065004,0.3370209883336086,1.1667928369065004,0.0009990009990009,1000,False
+epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,dG_add_gt0,ESMC-600M,1.0536624130286671,0.2462287816398632,1.0536624130286671,0.0009990009990009,1000,False
+epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_raw_dddG_gt0,ESMC-600M,0.097407284989267,,,0.0679320679320679,1000,False
+epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_corrected_r_gt0,ESMC-600M,0.1643232993083528,,,0.0009990009990009,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),SPURS-multi,,,,0.0469530469530469,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),SPURS-multi,,,,0.0109890109890109,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),SPURS-multi,,,,0.0359640359640359,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),SPURS-multi,,,,0.1608391608391608,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),SPURS-multi,,,,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),SPURS-multi,,,,0.0019980019980019,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),MutateEverything Stage 2,,,,0.1708291708291708,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),MutateEverything Stage 2,,,,0.0019980019980019,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),MutateEverything Stage 2,,,,0.0159840159840159,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),MutateEverything Stage 2,,,,0.0039960039960039,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),MutateEverything Stage 2,,,,0.0619380619380619,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),MutateEverything Stage 2,,,,0.0539460539460539,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),SPURS-multi,,,,0.0009990009990009,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),MutateEverything Stage 2,,,,0.1558441558441558,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),MutateEverything Stage 2,,,,0.0009990009990009,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),MutateEverything Stage 2,,,,0.0309690309690309,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),MutateEverything Stage 2,,,,0.0049950049950049,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),MutateEverything Stage 2,,,,0.0829170829170829,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),MutateEverything Stage 2,,,,0.0629370629370629,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ThermoMPNN-D,,,,0.0009990009990009,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ThermoMPNN-D,,,,0.0009990009990009,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ThermoMPNN-D,,,,0.0029970029970029,1000,False
@@ -367,19 +439,19 @@ epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),GeoD
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),GeoDDG-3D,,,,0.0009990009990009,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),GeoDDG-3D,,,,0.0009990009990009,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),GeoDDG-3D,,,,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),GeoDDG-3D,,,,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),Rosetta,,,,0.1208791208791208,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),GeoDDG-3D,,,,0.0029970029970029,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),Rosetta,,,,0.1038961038961039,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),Rosetta,,,,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),Rosetta,,,,0.0239760239760239,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),Rosetta,,,,0.0249750249750249,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),Rosetta,,,,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),Rosetta,,,,0.0029970029970029,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),Rosetta,,,,0.0009990009990009,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),Rosetta,,,,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ProteinMPNN,,,,0.0249750249750249,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,naive_rho (all_doubles),ProteinMPNN,,,,0.0209790209790209,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,beyond_rho (all_doubles),ProteinMPNN,,,,0.0009990009990009,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,pair_rho (all_doubles),ProteinMPNN,,,,0.0249750249750249,1000,False
 epistasis_s3a,MegaScale_epistasis_5level_hierarchy,line_rho (all_doubles),ProteinMPNN,,,,0.0009990009990009,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ProteinMPNN,,,,0.0239760239760239,1000,False
-epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ProteinMPNN,,,,0.0069930069930069,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),ProteinMPNN,,,,0.0179820179820179,1000,False
+epistasis_s3a,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),ProteinMPNN,,,,0.0049950049950049,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,SPURS-multi,,,,0.0069930069930069,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,MutateEverything Stage 2,,,,0.0019980019980019,1000,False
 epistasis_s3b_rmse,MegaScale_capped_test_epistasis_RMSE,all_doubles,ThermoMPNN-D,,,,0.0009990009990009,1000,False
@@ -407,7 +479,10 @@ epistasis_s3b_mcc,MegaScale_capped_test_epistasis,epistasis_sign_MCC_saturation_
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM-MSR,0.7300748782637315,,0.7300748782637315,,1000,False
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM-MSR (unlinked),0.7984990238798123,,0.7984990238798123,0.0009990009990009,1000,True
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM-MSR Dual-View (incl. singles),0.7308777158477681,,0.7308777158477681,0.4415584415584415,1000,False
+thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM-MSR (WT-view only),0.6977677300219792,,0.6977677300219792,0.6563436563436563,1000,False
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM-MSR σ=0,1.0003462218814232,,1.0003462218814232,0.0009990009990009,1000,False
+thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESMC-MSR,0.6769282076120682,,0.6769282076120682,0.6043956043956044,1000,False
+thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESMC-MSR σ=0.5,0.8030295649673228,,0.8030295649673228,0.3226773226773227,1000,False
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,SPURS,0.7168051352238992,,0.7168051352238992,0.5364635364635365,1000,False
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,MutateEverything,0.7443365593853756,,0.7443365593853756,0.3926073926073926,1000,False
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ThermoMPNN,0.7550630554810044,,0.7550630554810044,0.3136863136863136,1000,False
@@ -417,37 +492,38 @@ thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM3-small-open,7.830175559003044
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM3-small,7.842044480697072,,7.842044480697072,0.0009990009990009,1000,False
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM3-medium,9.325650182474908,,9.325650182474908,0.0009990009990009,1000,False
 thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM3-large,11.703197899356711,,11.703197899356711,0.0009990009990009,1000,False
-ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESM-MSR σ=0,0.3801807103316931,0.4407873031425518,1.9050694834868864,0.0009990009990009,1000,False
+thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESMC-600M,5.5713931462729045,,5.5713931462729045,0.0009990009990009,1000,False
+thermostability_ctx,PTMUL,pooled_spearman_rho,ESM-MSR ctx ctrl,0.589738192207825,0.6031927829210302,1.8791342820484296,0.3886113886113886,1000,False
+thermo_rmse_s4c,ptmul,rmse_raw,ESM-MSR ctx ctrl,1.8791342820484296,0.6031927829210302,1.8791342820484296,0.7552447552447552,1000,False
+thermostability_ctx,PTMUL-D,pooled_spearman_rho,ESM-MSR ctx ctrl,0.5897393537873142,0.5546829825051959,1.8917159021244128,0.1528471528471528,1000,False
+thermostability_ctx,M1261,pooled_spearman_rho,ESM-MSR ctx ctrl,0.6130350121198233,0.4756133990271796,2.519178890012524,0.6753246753246753,1000,False
+thermo_rmse_s4c,m1261,rmse_raw,ESM-MSR ctx ctrl,2.519178890012524,0.4756133990271796,2.519178890012524,0.0749250749250749,1000,False
+ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESM-MSR,0.6769847617042201,0.6999205338488621,0.7162615652192073,,1000,False
+ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESM-MSR (unlinked),0.6769847617042201,0.6812883648225804,0.8132087991720772,,1000,True
+ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESM-MSR σ=0.5,0.5885298187621703,0.6335621886617365,0.8235056063528079,0.0009990009990009,1000,False
+ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESM-MSR σ=0,0.3801762744592059,0.4368193338889536,1.269411929068705,0.0009990009990009,1000,False
 ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESM3-small-open,0.3969845193099867,0.4707187748418509,8.065378271530571,0.0009990009990009,1000,False
 ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESM3-small,0.3980971903847036,0.4660407205737579,8.611638045585831,0.0009990009990009,1000,False
 ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESM3-medium,0.4031121311551245,0.4733750983472731,9.475075104962729,0.0009990009990009,1000,False
 ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESM3-large,0.3697291282873232,0.427644052479585,11.376197534855311,0.0009990009990009,1000,False
-ood_s5a_per_wt,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,ESM-MSR σ=0,0.0902371531328024,0.1044032013052831,3.0178068897645782,0.0009990009990009,1000,False
+ood_s5a_per_wt,MGnify_heldout_per_wt,per_wt_mean_spearman_rho,ESMC-600M,0.2851425879313841,0.3210978992554347,6.395121431254098,0.0009990009990009,1000,False
+ood_s5a_per_wt,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,ESM-MSR,0.2731732633428321,0.4357884106060033,0.7474386341432872,,1000,False
+ood_s5a_per_wt,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,ESM-MSR (unlinked),0.2731732633428321,0.2594526117939369,1.2478819693869925,,1000,True
+ood_s5a_per_wt,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,ESM-MSR σ=0.5,0.2057882886806112,0.4173140980008396,0.810990556199865,0.0009990009990009,1000,False
+ood_s5a_per_wt,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,ESM-MSR σ=0,0.0899697517279167,0.3835268477529212,0.9547560321279792,0.0009990009990009,1000,False
 ood_s5a_per_wt,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,ESM3-small-open,0.0928200009545726,0.1056769205403252,10.12064025925548,0.0009990009990009,1000,False
 ood_s5a_per_wt,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,ESM3-small,0.1036785659059345,0.1156591948482454,11.151162767364662,0.0009990009990009,1000,False
 ood_s5a_per_wt,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,ESM3-medium,0.0997787470070375,0.1131547003849519,10.520937533902812,0.0009990009990009,1000,False
 ood_s5a_per_wt,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,ESM3-large,0.0868766369533141,0.0757369131972987,12.684307262778422,0.0009990009990009,1000,False
+ood_s5a_per_wt,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,ESMC-600M,0.0707081429139226,0.0965918440376023,5.75885570897901,0.0009990009990009,1000,False
+ood_s5a_per_wt,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,ESMC-MSR,0.2532435513860807,0.4552621225094778,0.8027782700546799,0.0039960039960039,1000,False
+ood_s5a_per_wt,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,ESMC-MSR σ=0.5,0.1622306609990761,0.4198828410327573,0.8523184147506795,0.0009990009990009,1000,False
 screening_s6b,Figure4b_MegaScale_singles_nocys,pool,ESM-MSR,,0.8369296090429948,0.5370480219695978,,1000,False
 screening_s6b,Figure4b_MegaScale_singles_nocys,pool,ESM-MSR (unlinked),,0.8123208167456341,0.6318304010763334,,1000,True
 screening_s6b,Figure4b_MegaScale_singles_nocys,pool,ESM-MSR Dual-View (incl. singles),,0.8340817642245618,0.5393619096624754,,1000,False
+screening_s6b,Figure4b_MegaScale_singles_nocys,pool,ESM-MSR σ=0.5,,0.7913802481235722,0.6696004758311241,,1000,False
 screening_s6b_rates,Figure4b_MegaScale_singles_nocys,hit_rate_gt_0.5@K=1,ESM-MSR (unlinked),0.5858585858585859,0.8123208167456341,0.6318304010763334,1.0,1000,True
 screening_s6b_rates,Figure4b_MegaScale_singles_nocys,hit_rate_gt_0.5@K=10,ESM-MSR (unlinked),0.4464646464646464,0.8123208167456341,0.6318304010763334,1.0,1000,True
 screening_s6b_rates,Figure4b_MegaScale_singles_nocys,P_at_least_one_hit@K=10,ESM-MSR (unlinked),0.8787878787878788,0.8123208167456341,0.6318304010763334,1.0,1000,True
 screening_s6b_rates,Figure4b_MegaScale_singles_nocys,hit_rate_gt_0.5@K=50,ESM-MSR (unlinked),0.2701010101010101,0.8123208167456341,0.6318304010763334,1.0,1000,True
-screening_s6b_rates,Figure4b_MegaScale_singles_nocys,P_at_least_one_hit@K=50,ESM-MSR (unlinked),0.9090909090909092,0.8123208167456341,0.6318304010763334,1.0,1000,True
-megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_overall,ESM-MSR (WT-view only),0.8267994997294721,0.8317121380167213,0.5577011583772771,0.1386138613861386,1000,False
-megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_stabilizing,ESM-MSR (WT-view only),0.2766310847558236,0.2554712852562479,0.5059792537770404,0.099009900990099,1000,False
-megascale_s2a,MegaScale_capped_test,per_domain_mean_spearman_destabilizing,ESM-MSR (WT-view only),0.8048088320649283,0.806168708654282,0.5549318725841607,0.1089108910891089,1000,False
-megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_native,ESM-MSR (WT-view only),0.821375321291817,0.8282250018866006,0.5766695495424711,0.2178217821782178,1000,False
-megascale_s2d,MegaScale_capped_test_backbone,per_code_mean_spearman_destabilized,ESM-MSR (WT-view only),0.8786329485494923,0.8727834137901441,0.4708309322779597,,1000,False
-megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_natural,ESM-MSR (WT-view only),0.8443612357544209,0.848226117541709,0.5730397354317722,0.3762376237623762,1000,False
-megascale_s2d,MegaScale_capped_test_origin,per_group_mean_spearman_synthetic,ESM-MSR (WT-view only),0.7997814443064742,0.8063060156705865,0.5341033475242077,0.2673267326732673,1000,False
-megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_overall,ESM-MSR (WT-view only),0.8118511014690013,0.8263076723930942,0.7413489533810141,0.0495049504950495,1000,False
-megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_stabilizing,ESM-MSR (WT-view only),0.2853241616537115,0.2704997546583874,0.6214020194857987,0.3069306930693069,1000,False
-megascale_s2c,MegaScale_mega_splits_test,per_domain_mean_spearman_destabilizing,ESM-MSR (WT-view only),0.7894723497931635,0.7920630414226596,0.7462447762039665,0.0099009900990099,1000,False
-thermo_rmse_s4c,tsuboyama_capped_test,rmse_raw,ESM-MSR (WT-view only),0.6977677300219792,,0.6977677300219792,0.5841584158415841,1000,False
-thermostability_ctx,PTMUL,pooled_spearman_rho,ESM-MSR ctx ctrl,0.589738192207825,0.6031927829210302,1.8791342820484296,0.3886113886113886,1000,False
-thermo_rmse_s4c,ptmul,rmse_raw,ESM-MSR ctx ctrl,1.8791342820484296,0.6031927829210302,1.8791342820484296,0.7552447552447552,1000,False
-thermostability_ctx,PTMUL-D,pooled_spearman_rho,ESM-MSR ctx ctrl,0.5897393537873142,0.5546829825051959,1.8917159021244132,0.15284715284715283,1000,False
-thermostability_ctx,M1261,pooled_spearman_rho,ESM-MSR ctx ctrl,0.6130350121198233,0.4756133990271796,2.519178890012524,0.6753246753246753,1000,False
-thermo_rmse_s4c,ptmul,rmse_raw,ESM-MSR ctx ctrl,2.519178890012524,0.4756133990271796,2.519178890012524,0.07492507492507493,1000,False
+screening_s6b_rates,Figure4b_MegaScale_singles_nocys,P_at_least_one_hit@K=50,ESM-MSR (unlinked),0.9090909090909091,0.8123208167456341,0.6318304010763334,1.0,1000,True

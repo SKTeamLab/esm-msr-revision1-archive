@@ -37,13 +37,20 @@ from msr_analysis.heldout import excluded as heldout_excluded  # noqa: E402
 from msr_analysis.tobit import TOBIT  # noqa: E402
 from scripts._si_esm3_loaders import (  # noqa: E402
     ALL_ESM3_SI_MODELS,
+    ALL_ESM_FAMILY_SI_MODELS,
     ESM3_L_NAME,
     ESM3_M_NAME,
     ESM3_S_NAME,
     ESM3_SO_NAME,
+    ESMC_MSR_NAME,
+    ESMC_MSR_S05_NAME,
+    ESMC_ZS_NAME,
     MSR_S0_NAME,
+    TOBIT_LINKED_SI_MODELS,
     ZERO_SHOT_ESM3_MODELS,
+    ZERO_SHOT_ESM_FAMILY_MODELS,
     load_mgnify_rocklin_pred,
+    load_mgnify_rocklin_pred_2d,
     load_model_on_frame,
 )
 
@@ -285,13 +292,15 @@ def compute_s2_megascale() -> list[dict]:
     msr_cb_all_lk = apply_link(fr.preds['msrp0:comb'], dg)
     msr_wt_all_lk = apply_link(fr.preds['msrp0:wt'], dg)
     msr05_dep_lk = apply_link(deployed_arr(fr, 'msrp0@0.5:wt', 'msrp0@0.5:comb'), dg)
-    esm3_cap = {m: load_model_on_frame(fr, 'tsuboyama_capped_test', m) for m in ALL_ESM3_SI_MODELS}
+    esm3_cap = {m: load_model_on_frame(fr, 'tsuboyama_capped_test', m) for m in ALL_ESM_FAMILY_SI_MODELS}
 
     comps_dep = [
         ('ESM-MSR Dual-View (incl. singles)', msr_cb_all_lk),
         ('ESM-MSR (WT-view only)', msr_wt_all_lk),
         ('ESM-MSR σ=0.5', msr05_dep_lk),
         (MSR_S0_NAME, apply_link(esm3_cap[MSR_S0_NAME]['dep'], dg)),
+        (ESMC_MSR_NAME, apply_link(esm3_cap[ESMC_MSR_NAME]['dep'], dg)),
+        (ESMC_MSR_S05_NAME, apply_link(esm3_cap[ESMC_MSR_S05_NAME]['dep'], dg)),
         ('SPURS', deployed_arr(fr, 'spurs', 'spursm')),
         ('MutateEverything', deployed_arr(fr, 'me1', 'me2')),
         ('ThermoMPNN', deployed_arr(fr, 'tmpnn', 'tmpnnd')),
@@ -305,6 +314,7 @@ def compute_s2_megascale() -> list[dict]:
         (ESM3_S_NAME, esm3_cap[ESM3_S_NAME]['dep']),
         (ESM3_M_NAME, esm3_cap[ESM3_M_NAME]['dep']),
         (ESM3_L_NAME, esm3_cap[ESM3_L_NAME]['dep']),
+        (ESMC_ZS_NAME, esm3_cap[ESMC_ZS_NAME]['dep']),
         ('ProteinMPNN', fr.preds['pmpnn']),
         ('ProSST', fr.preds['prosst']),
     ]
@@ -329,6 +339,8 @@ def compute_s2_megascale() -> list[dict]:
     comps_epi = [
         ('ESM-MSR σ=0.5', apply_link(fr.preds['msrp0@0.5:comb'], dg)),
         (MSR_S0_NAME, apply_link(esm3_cap[MSR_S0_NAME]['comb'], dg)),
+        (ESMC_MSR_NAME, apply_link(esm3_cap[ESMC_MSR_NAME]['comb'], dg)),
+        (ESMC_MSR_S05_NAME, apply_link(esm3_cap[ESMC_MSR_S05_NAME]['comb'], dg)),
         ('SPURS', fr.preds['spursm']),
         ('MutateEverything', fr.preds['me2']),
         ('ThermoMPNN', fr.preds['tmpnnd']),
@@ -342,6 +354,7 @@ def compute_s2_megascale() -> list[dict]:
         (ESM3_S_NAME, esm3_cap[ESM3_S_NAME]['comb']),
         (ESM3_M_NAME, esm3_cap[ESM3_M_NAME]['comb']),
         (ESM3_L_NAME, esm3_cap[ESM3_L_NAME]['comb']),
+        (ESMC_ZS_NAME, esm3_cap[ESMC_ZS_NAME]['comb']),
         ('ProteinMPNN', fr.preds['pmpnn']),
     ]
     ctx_capped = load_ctx_preds(fr, 'splits_oct06_capped-test', 'FINAL_p0')
@@ -350,6 +363,8 @@ def compute_s2_megascale() -> list[dict]:
     comps_add = [
         ('ESM-MSR σ=0.5', apply_link(fr.preds['msrp0@0.5:wt+'], dg)),
         (MSR_S0_NAME, apply_link(esm3_cap[MSR_S0_NAME]['wt+'], dg)),
+        (ESMC_MSR_NAME, apply_link(esm3_cap[ESMC_MSR_NAME]['wt+'], dg)),
+        (ESMC_MSR_S05_NAME, apply_link(esm3_cap[ESMC_MSR_S05_NAME]['wt+'], dg)),
         ('SPURS', fr.preds['spurs']),
         ('MutateEverything', fr.preds['me1']),
         ('ThermoMPNN', fr.preds['tmpnn']),
@@ -363,6 +378,7 @@ def compute_s2_megascale() -> list[dict]:
         (ESM3_S_NAME, esm3_cap[ESM3_S_NAME]['wt+']),
         (ESM3_M_NAME, esm3_cap[ESM3_M_NAME]['wt+']),
         (ESM3_L_NAME, esm3_cap[ESM3_L_NAME]['wt+']),
+        (ESMC_ZS_NAME, esm3_cap[ESMC_ZS_NAME]['wt+']),
         ('ProteinMPNN', fr.preds['pmpnn+']),
     ]
     rows.extend(eval_per_group_panel(
@@ -406,7 +422,7 @@ def compute_s2_megascale() -> list[dict]:
     m_dep_lk = apply_link(m_dep_un, dg_m)
     m_cb_all_lk = apply_link(fr_m.preds['msrp0:comb'], dg_m)
     m_wt_all_lk = apply_link(fr_m.preds['msrp0:wt'], dg_m)
-    esm3_mega = {m: load_model_on_frame(fr_m, 'tsuboyama_mega_test', m) for m in ALL_ESM3_SI_MODELS}
+    esm3_mega = {m: load_model_on_frame(fr_m, 'tsuboyama_mega_test', m) for m in ALL_ESM_FAMILY_SI_MODELS}
     comps_m_dep = [
         ('ESM-MSR Dual-View (incl. singles)', m_cb_all_lk),
         ('ESM-MSR (WT-view only)', m_wt_all_lk),
@@ -421,7 +437,7 @@ def compute_s2_megascale() -> list[dict]:
     ):
         if ks in fr_m.preds and km in fr_m.preds:
             comps_m_dep.append((cname, deployed_arr(fr_m, ks, km)))
-    for m_zs in ZERO_SHOT_ESM3_MODELS:
+    for m_zs in ZERO_SHOT_ESM_FAMILY_MODELS:
         if esm3_mega[m_zs]:
             comps_m_dep.append((m_zs, esm3_mega[m_zs]['dep']))
     for cname, k in (('Rosetta', 'rosetta'), ('ProteinMPNN', 'pmpnn'), ('ProSST', 'prosst')):
@@ -454,7 +470,7 @@ def compute_s2_megascale() -> list[dict]:
             ('ProteinMPNN', 'pmpnn'),
         )
         if k in fr_m.preds
-    ] + [(m_zs, esm3_mega[m_zs]['comb']) for m_zs in ZERO_SHOT_ESM3_MODELS if esm3_mega[m_zs]]
+    ] + [(m_zs, esm3_mega[m_zs]['comb']) for m_zs in ZERO_SHOT_ESM_FAMILY_MODELS if esm3_mega[m_zs]]
     ctx_mega = load_ctx_preds(fr_m, 'mega_splits-test', 'FINAL_p0_mega')
     if ctx_mega is not None:
         comps_m_epi.insert(0, ('ESM-MSR ctx ctrl', apply_link(ctx_mega, dg_m)))
@@ -471,7 +487,7 @@ def compute_s2_megascale() -> list[dict]:
             ('ProSST', 'prosst'),
         )
         if k in fr_m.preds
-    ] + [(m_zs, esm3_mega[m_zs]['wt+']) for m_zs in ZERO_SHOT_ESM3_MODELS if esm3_mega[m_zs]]
+    ] + [(m_zs, esm3_mega[m_zs]['wt+']) for m_zs in ZERO_SHOT_ESM_FAMILY_MODELS if esm3_mega[m_zs]]
     rows.extend(eval_per_group_panel(
         fr_m, m_cb_lk, m_cb_un, comps_m_epi, dbl_m, 'group',
         section='megascale_s2c', benchmark='MegaScale_mega_splits_test_doubles', subset='per_domain_mean_spearman_epistatic',
@@ -510,13 +526,15 @@ def compute_s3_epistasis() -> list[dict]:
     wt05_lk = apply_link(np.atleast_2d(fr.preds['msrp0@0.5:wt'])[:, idx], dg)
     cb05_lk = apply_link(np.atleast_2d(fr.preds['msrp0@0.5:comb'])[:, idx], dg)
     ctx_full = load_ctx_preds(fr, 'splits_oct06_capped-test', 'FINAL_p0')
-    esm3_cap = {m: load_model_on_frame(fr, 'tsuboyama_capped_test', m) for m in ALL_ESM3_SI_MODELS}
+    esm3_cap = {m: load_model_on_frame(fr, 'tsuboyama_capped_test', m) for m in ALL_ESM_FAMILY_SI_MODELS}
 
     model_defs = [
         ('ESM-MSR', wt_lk, cb_lk),
         ('ESM-MSR (unlinked)', wt_un, cb_un),
         ('ESM-MSR σ=0.5', wt05_lk, cb05_lk),
         (MSR_S0_NAME, apply_link(esm3_cap[MSR_S0_NAME]['wt'][:, idx], dg), apply_link(esm3_cap[MSR_S0_NAME]['comb'][:, idx], dg)),
+        (ESMC_MSR_NAME, apply_link(esm3_cap[ESMC_MSR_NAME]['wt'][:, idx], dg), apply_link(esm3_cap[ESMC_MSR_NAME]['comb'][:, idx], dg)),
+        (ESMC_MSR_S05_NAME, apply_link(esm3_cap[ESMC_MSR_S05_NAME]['wt'][:, idx], dg), apply_link(esm3_cap[ESMC_MSR_S05_NAME]['comb'][:, idx], dg)),
     ]
     if ctx_full is not None:
         ctx_cb_lk = apply_link(ctx_full[:, idx], dg)
@@ -531,6 +549,7 @@ def compute_s3_epistasis() -> list[dict]:
         (ESM3_S_NAME, esm3_cap[ESM3_S_NAME]['wt'][:, idx], esm3_cap[ESM3_S_NAME]['comb'][:, idx]),
         (ESM3_M_NAME, esm3_cap[ESM3_M_NAME]['wt'][:, idx], esm3_cap[ESM3_M_NAME]['comb'][:, idx]),
         (ESM3_L_NAME, esm3_cap[ESM3_L_NAME]['wt'][:, idx], esm3_cap[ESM3_L_NAME]['comb'][:, idx]),
+        (ESMC_ZS_NAME, esm3_cap[ESMC_ZS_NAME]['wt'][:, idx], esm3_cap[ESMC_ZS_NAME]['comb'][:, idx]),
         ('ProteinMPNN', np.atleast_2d(fr.preds['pmpnn+'])[:, idx], np.atleast_2d(fr.preds['pmpnn'])[:, idx]),
     ])
 
@@ -545,6 +564,7 @@ def compute_s3_epistasis() -> list[dict]:
     emit_full_set = {
         'ESM-MSR', 'ESM-MSR (unlinked)', 'ESM-MSR σ=0.5', 'ESM-MSR ctx ctrl',
         MSR_S0_NAME, ESM3_SO_NAME, ESM3_S_NAME, ESM3_M_NAME, ESM3_L_NAME,
+        ESMC_ZS_NAME, ESMC_MSR_NAME, ESMC_MSR_S05_NAME,
     }
     s3a_metric_map = [
         ('naive', 'naive_rho', 'naive_rho (all_doubles)'),
@@ -722,12 +742,14 @@ def compute_s4c_megascale_rmse() -> list[dict]:
     msr_lk = apply_link(msr_un, dg)
     msr_cb_lk = apply_link(np.atleast_2d(fr.preds['msrp0:comb'])[:, ok], dg)
     msr_wt_lk = apply_link(np.atleast_2d(fr.preds['msrp0:wt'])[:, ok], dg)
-    esm3_cap = {m: load_model_on_frame(fr, 'tsuboyama_capped_test', m) for m in ALL_ESM3_SI_MODELS}
+    esm3_cap = {m: load_model_on_frame(fr, 'tsuboyama_capped_test', m) for m in ALL_ESM_FAMILY_SI_MODELS}
 
     comps = [
         ('ESM-MSR Dual-View (incl. singles)', msr_cb_lk),
         ('ESM-MSR (WT-view only)', msr_wt_lk),
         (MSR_S0_NAME, apply_link(esm3_cap[MSR_S0_NAME]['dep'][:, ok], dg)),
+        (ESMC_MSR_NAME, apply_link(esm3_cap[ESMC_MSR_NAME]['dep'][:, ok], dg)),
+        (ESMC_MSR_S05_NAME, apply_link(esm3_cap[ESMC_MSR_S05_NAME]['dep'][:, ok], dg)),
         ('SPURS', deployed_arr(fr, 'spurs', 'spursm')[:, ok]),
         ('MutateEverything', deployed_arr(fr, 'me1', 'me2')[:, ok]),
         ('ThermoMPNN', deployed_arr(fr, 'tmpnn', 'tmpnnd')[:, ok]),
@@ -737,6 +759,7 @@ def compute_s4c_megascale_rmse() -> list[dict]:
         (ESM3_S_NAME, esm3_cap[ESM3_S_NAME]['dep'][:, ok]),
         (ESM3_M_NAME, esm3_cap[ESM3_M_NAME]['dep'][:, ok]),
         (ESM3_L_NAME, esm3_cap[ESM3_L_NAME]['dep'][:, ok]),
+        (ESMC_ZS_NAME, esm3_cap[ESMC_ZS_NAME]['dep'][:, ok]),
     ]
 
     rng = np.random.default_rng(101)
@@ -810,7 +833,7 @@ def compute_s4_ctx_ptmul() -> list[dict]:
         ))
         if ds_key in ('ptmul', 'm1261'):
             rows.append(_row(
-                'thermo_rmse_s4c', 'ptmul', 'rmse_raw', 'ESM-MSR ctx ctrl',
+                'thermo_rmse_s4c', ds_key, 'rmse_raw', 'ESM-MSR ctx ctrl',
                 val=rm_c, r=r_c, rmse=rm_c, p=p_rmse, B=B_p,
             ))
     return rows
@@ -844,12 +867,25 @@ def compute_s5a_unlinked_mgnify_rocklin() -> list[dict]:
         big_mask = np.isin(code, np.flatnonzero(big))
 
         P_un = np.atleast_2d(fr.preds['comb'])[:, m]
-        model_preds: dict[str, np.ndarray] = {'ESM-MSR': P_un}
-        for mname in ALL_ESM3_SI_MODELS:
-            arr = load_mgnify_rocklin_pred(mname, src, uids)
-            if arr is None or not np.isfinite(arr).all():
+        dg_m = sp.loc[m, 'dG_wt'].to_numpy(float) if 'dG_wt' in sp.columns else None
+        P_lk = apply_link(P_un, dg_m) if dg_m is not None else P_un
+        model_preds: dict[str, np.ndarray] = {'ESM-MSR': P_lk}
+        # Also load ESM-MSR sigma=0.5 from cached frame if available so all Tobit-trained models get linked r & RMSE
+        pkl_s05 = WT_SI / 'analysis/cache' / f'frame_mgnify_FINAL_p0_{run}_s123_sigma0.5.pkl'
+        if not pkl_s05.exists():
+            pkl_s05 = ROOT / 'repo/analysis/cache' / f'frame_mgnify_FINAL_p0_{run}_s123_sigma0.5.pkl'
+        if pkl_s05.exists():
+            with open(pkl_s05, 'rb') as fh05:
+                fr05 = pickle.load(fh05)
+            P05_un = np.atleast_2d(fr05.preds['comb'])[:, m]
+            model_preds['ESM-MSR σ=0.5'] = apply_link(P05_un, dg_m) if dg_m is not None else P05_un
+        for mname in ALL_ESM_FAMILY_SI_MODELS:
+            arr2d = load_mgnify_rocklin_pred_2d(mname, src, uids)
+            if arr2d is None or not np.isfinite(arr2d).all():
                 continue
-            model_preds[mname] = arr[None, :]
+            if mname in TOBIT_LINKED_SI_MODELS and dg_m is not None:
+                arr2d = apply_link(arr2d, dg_m)
+            model_preds[mname] = arr2d
 
         scaf_counts = np.random.default_rng(3).multinomial(n_big, np.full(n_big, 1.0 / n_big), size=B_BOOT).astype(float)
         seed_w = np.random.default_rng(17).multinomial(3, np.full(3, 1.0 / 3.0), size=B_BOOT).astype(float) / 3.0
@@ -866,6 +902,19 @@ def compute_s5a_unlinked_mgnify_rocklin() -> list[dict]:
         if 'ESM-MSR' not in rep_wt:
             continue
         msr_reps = rep_wt['ESM-MSR']
+        # Emit Tobit-linked ESM-MSR & unlinked ESM-MSR rows for consistent r and RMSE
+        r_lk = float(np.mean([safe_pearson(P_lk[s, big_mask], y[big_mask]) for s in range(P_lk.shape[0])]))
+        rm_lk = float(np.mean([safe_rmse(P_lk[s, big_mask], y[big_mask]) for s in range(P_lk.shape[0])]))
+        rows.append(_row(
+            'ood_s5a_per_wt', bm, 'per_wt_mean_spearman_rho', 'ESM-MSR',
+            val=pt_wt['ESM-MSR'], r=r_lk, rmse=rm_lk, p=np.nan, B=B_BOOT, is_unlinked=False,
+        ))
+        r_un = float(np.mean([safe_pearson(P_un[s, big_mask], y[big_mask]) for s in range(P_un.shape[0])]))
+        rm_un = float(np.mean([safe_rmse(P_un[s, big_mask], y[big_mask]) for s in range(P_un.shape[0])]))
+        rows.append(_row(
+            'ood_s5a_per_wt', bm, 'per_wt_mean_spearman_rho', 'ESM-MSR (unlinked)',
+            val=pt_wt['ESM-MSR'], r=r_un, rmse=rm_un, p=np.nan, B=B_BOOT, is_unlinked=True,
+        ))
         for mn, P in model_preds.items():
             if mn == 'ESM-MSR' or mn not in pt_wt:
                 continue
@@ -908,6 +957,12 @@ def compute_s6b_megascale_singles() -> list[dict]:
         _row('screening_s6b', 'Figure4b_MegaScale_singles_nocys', 'pool', 'ESM-MSR (unlinked)', r=r_un, rmse=rm_un, is_unlinked=True),
         _row('screening_s6b', 'Figure4b_MegaScale_singles_nocys', 'pool', 'ESM-MSR Dual-View (incl. singles)', r=r_cb_lk, rmse=rm_cb_lk),
     ]
+    if 'msrp0@0.5:wt' in fr.preds:
+        s05_un = np.atleast_2d(fr.preds['msrp0@0.5:wt'])[:, m]
+        s05_lk = apply_link(s05_un, dg)
+        r_s05_lk = float(np.mean([safe_pearson(s05_lk[s], y) for s in range(s05_lk.shape[0])]))
+        rm_s05_lk = float(np.mean([safe_rmse(s05_lk[s], y) for s in range(s05_lk.shape[0])]))
+        out.append(_row('screening_s6b', 'Figure4b_MegaScale_singles_nocys', 'pool', 'ESM-MSR σ=0.5', r=r_s05_lk, rmse=rm_s05_lk))
     # Also compute full hit/recovery rates + paired p-values for ESM-MSR (unlinked) on MegaScale Singles no-Cys
     for K in (1, 10, 50):
         tabs_lk = [scr_core.per_protein_table(g_ok, wt_lk[s], y, K, 0.5).set_index('group') for s in range(wt_lk.shape[0])]
@@ -936,9 +991,24 @@ def main() -> None:
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (use 10000 for final publication)')
+    ap.add_argument('--only', type=str, default='', choices=('', 's5a', 's6b'), help='Recompute only one section and patch _tobit_linked_si_overrides.csv')
     args = ap.parse_args()
     B_BOOT = int(args.B)
     B_EPI_HIER = int(args.B)
+    if args.only == 's5a':
+        new_rows = compute_s5a_unlinked_mgnify_rocklin()
+        df_old = pd.read_csv(OUT_CSV)
+        df_new = pd.concat([df_old[df_old['section'] != 'ood_s5a_per_wt'], pd.DataFrame(new_rows)], ignore_index=True)
+        df_new.to_csv(OUT_CSV, index=False)
+        print(f'\nUpdated {len(new_rows)} ood_s5a_per_wt rows in {OUT_CSV} (total={len(df_new)})')
+        return
+    if args.only == 's6b':
+        new_rows = compute_s6b_megascale_singles()
+        df_old = pd.read_csv(OUT_CSV)
+        df_new = pd.concat([df_old[~df_old['section'].isin(['screening_s6b', 'screening_s6b_rates'])], pd.DataFrame(new_rows)], ignore_index=True)
+        df_new.to_csv(OUT_CSV, index=False)
+        print(f'\nUpdated {len(new_rows)} screening_s6b rows in {OUT_CSV} (total={len(df_new)})')
+        return
     rows: list[dict] = []
     rows.extend(compute_s2_megascale())
     rows.extend(compute_s3_epistasis())

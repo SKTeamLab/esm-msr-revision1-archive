@@ -69,7 +69,7 @@ DMS3_COLS = DMS3_SET | {f'{d}|multi' for d in DMS3} | {f'{d}|singles' for d in D
 PG_CATS = list(PG.PG_CATEGORIES_ALPHA)
 ABL_ARMS = [f for f in FAMILIES if f != REF and '@' not in f]  # all 10 trained ablation arms
 MAIN_11_FAMS = [REF] + ABL_ARMS
-MT_ONLY = {'FINAL_p0_pw0', 'FINAL_p0_r2a4', 'FINAL_p1_marg'}
+MT_ONLY = {'FINAL_p0_pw0', 'FINAL_p0_r2a4', 'FINAL_p1_marg', 'FINAL_p0_res_mt_r2a4'}
 MULTI_COLS = set(EXT_MULTI) | set(DMS_MULTI) | {'tsuboyama_capped_val', 'tsuboyama_capped_test'}
 EPI_METRICS = ('naive_rho', 'beyond_rho', 'cell_mag', 'cell_rank')
 
@@ -316,13 +316,19 @@ def load_pg_ablation_data(refresh: bool = False, procs: int = 8) -> tuple[pd.Ser
     ref = PG.pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)
     cat = ref['category']
     dms_ids = list(ref.index)
+    min_complete = len(dms_ids) - 3
     if cache_pkl.exists() and not refresh:
         with open(cache_pkl, 'rb') as fh:
             cached = pickle.load(fh)
-        if isinstance(cached, dict) and cached.get('dms_ids') == dms_ids and cached.get('families') == sorted(FAMILIES):
+        if (
+            isinstance(cached, dict)
+            and cached.get('dms_ids') == dms_ids
+            and cached.get('families') == sorted(FAMILIES)
+            and cached.get('min_complete') == min_complete
+            and cached.get('always_comb') == sorted(ALWAYS_COMB_FAMS)
+        ):
             return cat, cached['matrices']
 
-    min_complete = len(dms_ids)
     has_mm_mask = np.array([PG.assay_has_multi(d)[0] for d in dms_ids], dtype=bool)
     tasks = [(fam, 'wt') for fam in FAMILIES] + [(fam, 'comb') for fam in FAMILIES if '@' not in fam]
 
@@ -346,15 +352,27 @@ def load_pg_ablation_data(refresh: bool = False, procs: int = 8) -> tuple[pd.Ser
         comb_good = [s for s in comb_df.columns if int(comb_df[s].notna().sum()) >= min_complete]
         if comb_good:
             matrices[(fam, 'comb')] = comb_df[comb_good].rename(columns={s: int(s) for s in comb_good})
-            # True deployed readout on seeds that have BOTH wt and comb complete (assembled without duplicate disk reads)
-            dep_seeds = [s for s in comb_good if s in wt_good]
-            if dep_seeds:
-                dep_df = wt_df[dep_seeds].copy()
-                c_sub = comb_df[dep_seeds]
-                use_comb = has_mm_mask & c_sub.notna().any(axis=1).to_numpy()
-                dep_df.loc[use_comb, dep_seeds] = c_sub.loc[use_comb, dep_seeds]
-                matrices[(fam, 'deployed')] = dep_df.rename(columns={s: int(s) for s in dep_seeds})
-    atomic_pickle_dump({'dms_ids': dms_ids, 'families': sorted(FAMILIES), 'matrices': matrices}, cache_pkl)
+            if fam in ALWAYS_COMB_FAMS:
+                matrices[(fam, 'deployed')] = comb_df[comb_good].rename(columns={s: int(s) for s in comb_good})
+            else:
+                # True deployed readout on seeds that have BOTH wt and comb complete (assembled without duplicate disk reads)
+                dep_seeds = [s for s in comb_good if s in wt_good]
+                if dep_seeds:
+                    dep_df = wt_df[dep_seeds].copy()
+                    c_sub = comb_df[dep_seeds]
+                    use_comb = has_mm_mask & c_sub.notna().any(axis=1).to_numpy()
+                    dep_df.loc[use_comb, dep_seeds] = c_sub.loc[use_comb, dep_seeds]
+                    matrices[(fam, 'deployed')] = dep_df.rename(columns={s: int(s) for s in dep_seeds})
+    atomic_pickle_dump(
+        {
+            'dms_ids': dms_ids,
+            'families': sorted(FAMILIES),
+            'min_complete': min_complete,
+            'always_comb': sorted(ALWAYS_COMB_FAMS),
+            'matrices': matrices,
+        },
+        cache_pkl,
+    )
     return cat, matrices
 
 
@@ -1234,7 +1252,7 @@ def render_delta_tables(
 
         def _esc_tex(s: str) -> str:
             s = s.replace('FINAL_p0', 'ESM-MSR').replace('FINAL_p1', 'ESM-MSR (p1 masked)')
-            s = s.replace('&', '\\&').replace('_', '\\_').replace('ρ', '$\\rho$')
+            s = s.replace('&', '\\&').replace('%', '\\%').replace('_', '\\_').replace('ρ', '$\\rho$')
             return s.replace('->', '\x00').replace('<', '$<$').replace('>', '$>$').replace('\x00', '$\\to$')
 
         hdr = ['Ablation', 'Change from ESM-MSR', 'Seeds'] + [COL_LABEL[c] for c in cols]
@@ -1576,9 +1594,9 @@ def draw_ablation_architecture_suite(
         f for f in ABL_ARMS
         if any((f, h, c) in lookup for h in ('wt', 'comb', 'epi', 'primary') for c in ('tsuboyama_capped_test|singles', 'tsuboyama_capped_test|multi', 'ext_singles_mean'))
     ]
-    fig_h = max(13.4, 0.34 * len(plot_arms) + 6.2)
+    fig_h = max(13.4, 0.58 * len(plot_arms) + 6.5)
     fig = plt.figure(figsize=(16.6, fig_h))
-    gs = fig.add_gridspec(3, 2, height_ratios=[1.08, 1.08, 0.95], width_ratios=[1.0, 0.018], hspace=0.52, wspace=0.025)
+    gs = fig.add_gridspec(3, 2, height_ratios=[1.08, 1.08, 1.0], width_ratios=[1.0, 0.018], hspace=0.40, wspace=0.025)
 
     for panel_idx, (head, title_str) in enumerate([
         ('wt', 'a   WT-view readout (wt_lora_pred): paired Δρ × 1000 vs ESM-MSR'),
@@ -1687,7 +1705,7 @@ def draw_ablation_architecture_suite(
         f'bold black frame = 95% joint [protein/site/assay × triplicate-seed] CI excludes 0, B = {B:,}; hatched = not applicable / not run). '
         'Panel c: 95% paired bootstrap intervals on headline benchmarks (filled marker = 95% CI excludes 0).'
     )
-    fig.subplots_adjust(left=0.175, right=0.955, top=0.915, bottom=0.095)
+    fig.subplots_adjust(left=0.175, right=0.955, top=0.945, bottom=0.065)
     wrapped = style.wrap_to_px(fig, note_txt, 0.955 * fig.bbox.width, fontsize=7.5, color='#333333')
     fig.text(0.012, 0.012, wrapped, ha='left', va='bottom', fontsize=7.5, color='#333333')
     style.save(fig, out_abl / 'ablation_architecture_suite', close=True)
@@ -1703,7 +1721,9 @@ def draw_dual_view_summary(
     pv_df: pd.DataFrame,
     B: int,
 ) -> None:
-    fig, (axa, axb, axd) = plt.subplots(1, 3, figsize=(18.4, 5.6))
+    c_fams = [f for f in MAIN_11_FAMS if f not in ALWAYS_COMB_FAMS]
+    fig_h = max(6.8, 0.22 * len(c_fams) + 1.8)
+    fig, (axa, axb, axd) = plt.subplots(1, 3, figsize=(18.8, fig_h))
 
     # Panel a: Paired comb - wt forest across stability singles, doubles, and functional DMSs (FINAL_p0 vs FINAL_p1)
     bench_rows = [
@@ -1776,7 +1796,7 @@ def draw_dual_view_summary(
     axb.set_ylabel('Δρ = ρ(Dual-view) − ρ(WT-view)')
     axb.set_title(f'b   ProteinGym Dual-view gain by property ({len(pg_held)} held-out assays)', loc='left', fontsize=10.0, fontweight='bold')
 
-    # Panel c: Dual-view minus WT-view across all 11 FINAL_* families
+    # Panel c: Dual-view minus WT-view across all training recipes with a valid WT-view readout
     d_cols = [
         ('tsuboyama_capped_test|multi', 'MegaScale doubles', '#1f5f8b'),
         ('ptmuld', 'PTMUL-D', '#1b8a4b'),
@@ -1785,23 +1805,23 @@ def draw_dual_view_summary(
     ]
     axd.axvline(0, color='#666666', lw=0.9, ls='--', zorder=1)
     axd.grid(axis='x', color=style.GRID, lw=0.6, zorder=0)
-    y_fams = np.arange(len(MAIN_11_FAMS))
+    y_fams = np.arange(len(c_fams))
     bar_h = 0.19
     for ci_idx, (col_id, col_lbl, col_hex) in enumerate(d_cols):
         offs = (ci_idx - 1.5) * bar_h
         vals = []
-        for fam in MAIN_11_FAMS:
+        for fam in c_fams:
             hit = cvw_df[(cvw_df['family'] == fam) & (cvw_df['column'] == col_id)]
             vals.append(float(hit['delta'].iloc[0]) if len(hit) else np.nan)
         axd.barh(y_fams + offs, vals, bar_h * 0.92, color=col_hex, alpha=0.88, label=col_lbl, zorder=3)
     axd.set_yticks(y_fams)
-    axd.set_yticklabels([_abl_style(f).label for f in MAIN_11_FAMS], fontsize=8.0)
-    for tl, fam in zip(axd.get_yticklabels(), MAIN_11_FAMS):
+    axd.set_yticklabels([_abl_style(f).label for f in c_fams], fontsize=7.4)
+    for tl, fam in zip(axd.get_yticklabels(), c_fams):
         if fam == REF:
             tl.set_fontweight('bold')
-    axd.set_ylim(len(MAIN_11_FAMS) - 0.4, -0.6)
+    axd.set_ylim(len(c_fams) - 0.4, -0.6)
     axd.set_xlabel('Δρ = ρ(Dual-view) − ρ(WT-view)')
-    axd.set_title('c   Dual-view gain across all 11 FINAL_* training recipes', loc='left', fontsize=10.0, fontweight='bold')
+    axd.set_title(f'c   Dual-view gain across {len(c_fams)} training recipes', loc='left', fontsize=10.0, fontweight='bold')
     axd.legend(loc='lower right', fontsize=7.8, frameon=True, facecolor='white', edgecolor='#dddddd')
 
     style.finish_figure(

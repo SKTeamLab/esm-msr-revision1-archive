@@ -62,6 +62,9 @@ from scripts._si_esm3_loaders import (  # noqa: E402
     ESM3_M_NAME,
     ESM3_S_NAME,
     ESM3_SO_NAME,
+    ESMC_MSR_NAME,
+    ESMC_MSR_S05_NAME,
+    ESMC_ZS_NAME,
     MSR_S0_NAME,
     load_mgnify_rocklin_pred,
     load_model_on_frame,
@@ -265,6 +268,7 @@ class HomologyLookup:
             'ESM-MSR (σ=1)', 'ESM-MSR WT-view',
             'ESM-MSR (WT-view)', 'ESM-MSR σ=0.5', 'ESM-MSR σ=0', 'ESM-MSR σ=0 WT-view', 'ESM-MSR ctx ctrl',
             'ESM-MSR (unlinked)',
+            'ESMC-MSR', 'ESMC-MSR (WT-view)', 'ESMC-MSR σ=0.5',
             'SPURS', 'SPURS-multi', 'MutateEverything', 'MutateEverything Stage 2',
             'MutateEverything Stage 1', 'ThermoMPNN', 'ThermoMPNN-D',
         ):
@@ -292,6 +296,7 @@ class HomologyLookup:
             'ProSST (additive, published)', 'ProSST (additive, reproduced)', 'ProSST (dual-view, unmasked)',
             'ProteinMPNN', 'ESM3-small-open',
             'ESM3-small-open WT-view', 'ESM3-small', 'ESM3-medium', 'ESM3-large',
+            'ESMC-600M',
         ):
             return 'corpus'
         return 'other'
@@ -390,6 +395,9 @@ CANONICAL_MODEL_ORDER = [
     'ESM-MSR σ=0',
     'ESM-MSR σ=0 WT-view',
     'ESM-MSR ctx ctrl',
+    'ESMC-MSR',
+    'ESMC-MSR (WT-view)',
+    'ESMC-MSR σ=0.5',
     'SPURS',
     'SPURS-multi',
     'SPURS published',
@@ -413,6 +421,7 @@ CANONICAL_MODEL_ORDER = [
     'ESM3-small',
     'ESM3-medium',
     'ESM3-large',
+    'ESMC-600M',
     'ProteinMPNN',
     'ProSST',
     'ProSST (additive, published)',
@@ -441,8 +450,12 @@ def clean_model_display(name: str, overlap: bool = False) -> str:
         'ESM-MSR σ=0': r'ESM-MSR ($\sigma$=0)',
         'ESM-MSR σ=0 WT-view': r'ESM-MSR ($\sigma$=0, WT-view)',
         'ESM-MSR WT-view': 'ESM-MSR (WT-view)',
-        'ESM-MSR Dual-View (incl. singles)': 'ESM-MSR (Dual View always)',
+        'ESM-MSR Dual-View (incl. singles)': 'ESM-MSR (Dual-view always)',
         'ESM-MSR ctx ctrl': 'ESM-MSR (context control)',
+        'ESMC-MSR': 'ESMC-MSR',
+        'ESMC-MSR (WT-view)': 'ESMC-MSR (WT-view)',
+        'ESMC-MSR σ=0.5': r'ESMC-MSR ($\sigma$=0.5)',
+        'ESMC-600M': 'ESMC-600M',
         'ESM3ΔG': r'ESM3$\Delta G$',
         'MutateEverything': 'Mutate Everything',
         'MutateEverything Stage 2': 'Mutate Everything (Stage 2)',
@@ -466,7 +479,7 @@ def _is_internal_model(name: str) -> bool:
         return True
     return name in (
         'ESM-MSR (unlinked)', 'ESM-MSR σ=0.5', 'ESM-MSR σ=0', 'ESM-MSR σ=0 WT-view',
-        'ESM-MSR ctx ctrl', 'Top 96 per Domain', '−dG_add (floor ceiling)',
+        'ESM-MSR ctx ctrl', 'ESMC-MSR σ=0.5', 'Top 96 per Domain', '−dG_add (floor ceiling)',
     )
 
 
@@ -582,11 +595,11 @@ def _score_mgnify_task(args: tuple[str, str, str, str, tuple[str, ...], str, boo
         if len(vals) >= 1:
             out[f'{h}_unlinked'] = (float(np.mean(vals)), float(np.std(vals, ddof=1)) if len(vals) > 1 else np.nan, len(vals))
     if 'sigma0.25' in base_dir_s:
-        tag = 'FINAL_p0_s025'
+        tag = 'FINAL_p0_s025' if fam == 'FINAL_p0' else f'{fam}_s025'
     elif 'sigma0.5' in base_dir_s:
-        tag = 'FINAL_p0_s05'
+        tag = 'FINAL_p0_s05' if fam == 'FINAL_p0' else f'{fam}_s05'
     elif 'sigma0.75' in base_dir_s:
-        tag = 'FINAL_p0_s075'
+        tag = 'FINAL_p0_s075' if fam == 'FINAL_p0' else f'{fam}_s075'
     elif fam == 'FINAL_p1_unmasked':
         tag = 'FINAL_p1@unmasked'
     elif fam == 'FINAL_p0_independent':
@@ -598,13 +611,14 @@ def _score_mgnify_task(args: tuple[str, str, str, str, tuple[str, ...], str, boo
 
 def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float, int]]]:
     fams = [
-        'FINAL_p0', 'FINAL_p0_independent', 'FINAL_p1', 'FINAL_p1_unmasked', 'FINAL_p1_marg',
+        'FINAL_p0', 'FINAL_p0_independent', 'FINAL_p1', 'FINAL_p1_unmasked', 'FINAL_p1_marg', 'FINAL_p1_naive_marg',
         'FINAL_p0_pw0', 'FINAL_p0_norank', 'FINAL_p0_noreg', 'FINAL_p0_rcthr0',
-        'FINAL_p0_norange', 'FINAL_p0_sigmoid_mse', 'FINAL_p0_noposttf', 'FINAL_p0_notf',
-        'FINAL_p0_deepfloor', 'FINAL_p0_floor0',
-        'FINAL_p0_noseqhwm', 'FINAL_p0_nocal', 'FINAL_p0_wtr16', 'FINAL_p0_r2a4', 'FINAL_p0_r1a2', 'FINAL_p0_shared',
-        'FINAL_p0_last4', 'FINAL_p0_qkv_outproj', 'FINAL_p0_mlp_probe', 'FINAL_p0_frozen_nn', 'FINAL_p0_frozen_antisym',
-        'FINAL_p0_seqonly', 'FINAL_p0_plddt1', 'FINAL_p0_plddt_infer', 'FINAL_p0_halfdata', 'FINAL_p0_mega',
+        'FINAL_p0_norange', 'FINAL_p0_naive_norank', 'FINAL_p0_sigmoid_mse', 'FINAL_p0_noposttf', 'FINAL_p0_notf',
+        'FINAL_p0_deepfloor', 'FINAL_p0_floor0', 'FINAL_p0_tobit05',
+        'FINAL_p0_noseqhwm', 'FINAL_p0_nocal', 'FINAL_p0_wtr1', 'FINAL_p0_wtr16', 'FINAL_p0_r2a4', 'FINAL_p0_r1a2', 'FINAL_p0_r32a32',
+        'FINAL_p0_shared', 'FINAL_p0_res_mt_r2a4', 'FINAL_p0_last4', 'FINAL_p0_qkv_outproj', 'FINAL_p0_mlp_probe',
+        'FINAL_p0_frozen_nn', 'FINAL_p0_frozen_antisym', 'FINAL_p0_esmc600m',
+        'FINAL_p0_seqonly', 'FINAL_p0_struct_span30', 'FINAL_p0_plddt1', 'FINAL_p0_plddt_infer', 'FINAL_p0_halfdata', 'FINAL_p0_mega',
     ]
     tasks = []
     for run, src_name, colkey in (('all', 'mgnify', 'mgnify'), ('rdenovo', 'rocklin_denovo', 'rocklin')):
@@ -615,6 +629,8 @@ def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float, 
             sig_dir = ROOT / f'final_mgnify_sigma{sig}'
             if (sig_dir / 'FINAL_p0').is_dir():
                 tasks.append((str(sig_dir), 'FINAL_p0', run, colkey, ('wt_lora_pred', 'combined_pred'), src_name, False))
+        if (ROOT / 'final_mgnify_sigma0.5' / 'FINAL_p0_esmc600m').is_dir():
+            tasks.append((str(ROOT / 'final_mgnify_sigma0.5'), 'FINAL_p0_esmc600m', run, colkey, ('wt_lora_pred', 'combined_pred'), src_name, False))
 
     res: dict[str, dict[str, tuple[float, float, int]]] = {}
     with ProcessPoolExecutor(max_workers=8) as ex:
@@ -645,7 +661,11 @@ def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float, 
         dg_ok = spine['dG_wt'].to_numpy(float)
         y_ok = spine['y'].to_numpy(float)
         uids = spine.index
-        for tag, mname, use_t in (('FINAL_p0_s0', MSR_S0_NAME, True), ('ESM3_small_open', ESM3_SO_NAME, False)):
+        for tag, mname, use_t in (
+            ('FINAL_p0_s0', MSR_S0_NAME, True),
+            ('ESM3_small_open', ESM3_SO_NAME, False),
+            ('ESMC_600M', ESMC_ZS_NAME, False),
+        ):
             arr = load_mgnify_rocklin_pred(mname, src_name, uids)
             if arr is not None:
                 ok = np.isfinite(arr) & np.isfinite(y_ok) & np.isfinite(dg_ok)
@@ -776,13 +796,13 @@ def _compute_epi_beyond_cellmag(
     return agg(beys), agg(cmags)
 
 
-def _compute_extra_ablation_row_stats(sigma_str: str) -> dict[str, tuple[float, float]]:
+def _compute_extra_ablation_row_stats(sigma_str: str, fam: str = 'FINAL_p0') -> dict[str, tuple[float, float]]:
     fb = ROOT / 'final_bench/stats'
     dom_excl = heldout_excluded('domainome')
     f3c = pd.read_csv(MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv')
     pg_held = f3c[~f3c['leaked']][['assay', 'category']].copy()
 
-    fam, tag, seeds = 'FINAL_p0', f'sigma{sigma_str}_unmasked', (1, 2, 3)
+    tag, seeds = f'sigma{sigma_str}_unmasked', (1, 2, 3)
     if _pred_path_for_s1('splits_oct06_capped-test', fam, tag, 1) is None:
         return {}
     ov_agg, sng_agg, dbl_agg = _compute_megascale_deployed_overall('splits_oct06_capped-test', fam, tag, seeds, use_tobit=True)
@@ -853,7 +873,7 @@ def _compute_extra_ablation_row_stats(sigma_str: str) -> dict[str, tuple[float, 
                         dom_rs.append(float(spearmanr(pv[ok], yv[ok]).statistic))
                 if dom_rs:
                     dom_l.append(float(np.mean(dom_rs)))
-        pg_dir = ROOT / f'final_pgym_wt_sigma{sigma_str}/FINAL_p0' / f's{s}'
+        pg_dir = ROOT / f'final_pgym_wt_sigma{sigma_str}' / fam / f's{s}'
         if pg_dir.exists():
             cat_vals: dict[str, list[float]] = {}
             for _, row in pg_held.iterrows():
@@ -971,6 +991,8 @@ def _family_split_and_tag(key: str) -> tuple[str, str, str]:
         return 'splits_oct06_capped-test', 'FINAL_p1', 'sigma1.0_independent'
     if key == 'FINAL_p1_marg':
         return 'splits_oct06_capped-test', 'FINAL_p1_marg', 'sigma1.0_wt-independent_mt-marginal'
+    if key == 'FINAL_p1_naive_marg':
+        return 'splits_oct06_capped-test', 'FINAL_p1_naive_marg', 'sigma1.0_wt-independent_mt-marginal'
     return 'splits_oct06_capped-test', key, 'sigma1.0_unmasked'
 
 
@@ -1084,8 +1106,10 @@ def build_table_s1_ablations() -> list[Path]:
     extra_s025 = _compute_extra_ablation_row_stats('0.25')
     extra_s05 = _compute_extra_ablation_row_stats('0.5')
     extra_s075 = _compute_extra_ablation_row_stats('0.75')
+    extra_esmc_s05 = _compute_extra_ablation_row_stats('0.5', fam='FINAL_p0_esmc600m')
     s0_stats = _compute_si_esm3_s1_row(MSR_S0_NAME, use_tobit=True)
     so_stats = _compute_si_esm3_s1_row(ESM3_SO_NAME, use_tobit=False)
+    esmc_zs_stats = _compute_si_esm3_s1_row(ESMC_ZS_NAME, use_tobit=False)
     ctx_stats = _compute_ctx_s1_stats()
     pgym_mt_p0 = _compute_pgym_mt_p0()
 
@@ -1142,7 +1166,7 @@ def build_table_s1_ablations() -> list[Path]:
     row_specs = [
         ('FINAL_p0', r'\textbf{ESM-MSR (Dual-view multis, WT singles)}', 'cl_primary'),
         ('FINAL_p0_unlinked', 'ESM-MSR (unlinked)', 'unlinked'),
-        ('FINAL_p0_comb', 'ESM-MSR (Dual View always)', 'cl_comb'),
+        ('FINAL_p0_comb', 'ESM-MSR (Dual-view always)', 'cl_comb'),
         ('FINAL_p0_WT', 'ESM-MSR (WT-view only)', 'cl_wt'),
         ('FINAL_p0_MT', 'ESM-MSR (MT-view only)', 'cl_mt'),
         ('FINAL_p0_ctx', 'ESM-MSR (context control)', 'ctx'),
@@ -1155,32 +1179,42 @@ def build_table_s1_ablations() -> list[Path]:
         row_specs.append(('FINAL_p0_s075', r'ESM-MSR ($\sigma=0.75$)', 'extra_s075'))
     row_specs.append(('FINAL_p0_s0', r'ESM-MSR ($\sigma=0$)', 's0_literal'))
     row_specs.append(('ESM3_small_open', 'ESM3-small-open', 'esm3_so'))
+    row_specs.append(('ESMC_600M', 'ESMC-600M', 'esmc_zs'))
     row_specs.extend([
         ('FINAL_p1', 'Indep. mask.', 'cl_primary'),
         ('FINAL_p1@unmasked', 'Indep. mask., eval unmask.', 'cl_primary'),
         ('FINAL_p1_marg', 'Masked marg. MT', 'cl_primary'),
+        ('FINAL_p1_naive_marg', 'Shared masked marg., no cal./TF', 'cl_primary'),
         ('FINAL_p0_pw0', 'No pair loss', 'cl_primary'),
         ('FINAL_p0_norank', 'No rank loss', 'cl_primary'),
         ('FINAL_p0_noreg', 'No reg. loss / rank only', 'cl_primary'),
         ('FINAL_p0_rcthr0', r'Rank censor $\tau=0$', 'cl_primary'),
         ('FINAL_p0_norange', 'No range cells', 'cl_primary'),
+        ('FINAL_p0_naive_norank', 'Naive MSE (no rank)', 'cl_primary'),
         ('FINAL_p0_sigmoid_mse', 'Sigmoid range head + MSE', 'cl_primary'),
         ('FINAL_p0_noposttf', 'Measured TF labels', 'cl_primary'),
         ('FINAL_p0_notf', 'No teacher forcing', 'cl_primary'),
         ('FINAL_p0_deepfloor', r'Tobit floor ($-1, 1$)', 'cl_primary'),
         ('FINAL_p0_floor0', r'Tobit floor ($0, 0.5$)', 'cl_primary'),
+        ('FINAL_p0_tobit05', r'Tobit floor ($0.5, 1$)', 'cl_primary'),
         ('FINAL_p0_noseqhwm', 'No seq. head', 'cl_primary'),
         ('FINAL_p0_nocal', 'No calibration heads', 'cl_primary'),
+        ('FINAL_p0_wtr1', 'WT LoRA rank 1', 'cl_primary'),
         ('FINAL_p0_wtr16', 'WT LoRA rank 16', 'cl_primary'),
         ('FINAL_p0_r2a4', 'MT LoRA rank 2', 'cl_primary'),
         ('FINAL_p0_r1a2', 'WT+MT LoRA rank 1', 'cl_primary'),
+        ('FINAL_p0_r32a32', 'WT+MT LoRA rank 32', 'cl_primary'),
         ('FINAL_p0_shared', 'Shared WT/MT LoRA', 'cl_primary'),
+        ('FINAL_p0_res_mt_r2a4', 'Residual MT LoRA (r2, frozen WT)', 'cl_primary'),
         ('FINAL_p0_last4', 'Last 4 layers LoRA', 'cl_primary'),
         ('FINAL_p0_qkv_outproj', r'QKV + out\_proj LoRA', 'cl_primary'),
         ('FINAL_p0_mlp_probe', 'MLP readout head', 'cl_primary'),
         ('FINAL_p0_frozen_nn', 'Frozen ESM3 + MLP', 'cl_primary'),
         ('FINAL_p0_frozen_antisym', 'Frozen ESM3 + antisym. MLP', 'cl_primary'),
+        ('FINAL_p0_esmc600m', 'ESMC-MSR (ESMC-600M backbone)', 'cl_primary'),
+        ('FINAL_p0_esmc600m_s05', r'ESMC-MSR ($\sigma=0.5$)', 'extra_esmc_s05'),
         ('FINAL_p0_seqonly', 'Sequence only', 'cl_primary'),
+        ('FINAL_p0_struct_span30', r'Structure span mask (30\%)', 'cl_primary'),
         ('FINAL_p0_plddt1', r'pLDDT $= 1.0$', 'cl_primary'),
         ('FINAL_p0_plddt_infer', 'Predicted AF2 pLDDT', 'cl_primary'),
         ('FINAL_p0_halfdata', r'Half training domains (50\%)', 'cl_primary'),
@@ -1197,8 +1231,9 @@ def build_table_s1_ablations() -> list[Path]:
         ('FINAL_p0_MT', 'tsu_beyond'), ('FINAL_p0_MT', 'tsu_cellmag'),
         ('FINAL_p0_ctx', 'tsu_singles'), ('FINAL_p0_ctx', 'mgnify'), ('FINAL_p0_ctx', 'rocklin'),
         ('FINAL_p0_ctx', 'ext_singles'), ('FINAL_p0_ctx', 'domainome'), ('FINAL_p0_ctx', 'pgym'),
+        ('FINAL_p0_esmc600m', 'mgnify'), ('FINAL_p0_esmc600m_s05', 'mgnify'),
     }
-    single_run_keys = {'FINAL_p0_s0', 'ESM3_small_open'}
+    single_run_keys = {'FINAL_p0_s0', 'ESM3_small_open', 'ESMC_600M'}
 
     records = []
     for key, label, mode in row_specs:
@@ -1270,12 +1305,17 @@ def build_table_s1_ablations() -> list[Path]:
         elif mode == 'ctx':
             for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'ext_m1261', 'domainome', 'pgym']:
                 rec[ck] = _to3(ctx_stats.get(ck, (np.nan, np.nan)))
-        elif mode in ('extra_s025', 'extra_s05', 'extra_s075'):
-            src_ex = {'extra_s025': extra_s025, 'extra_s05': extra_s05, 'extra_s075': extra_s075}[mode]
+        elif mode in ('extra_s025', 'extra_s05', 'extra_s075', 'extra_esmc_s05'):
+            src_ex = {
+                'extra_s025': extra_s025,
+                'extra_s05': extra_s05,
+                'extra_s075': extra_s075,
+                'extra_esmc_s05': extra_esmc_s05,
+            }[mode]
             for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'ext_m1261', 'domainome', 'pgym']:
                 rec[ck] = _to3(src_ex.get(ck, (np.nan, np.nan)))
-        elif mode in ('s0_literal', 'esm3_so'):
-            src_ex = s0_stats if mode == 's0_literal' else so_stats
+        elif mode in ('s0_literal', 'esm3_so', 'esmc_zs'):
+            src_ex = s0_stats if mode == 's0_literal' else (so_stats if mode == 'esm3_so' else esmc_zs_stats)
             for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'ext_m1261', 'domainome', 'pgym']:
                 v = src_ex.get(ck, (np.nan, np.nan))
                 rec[ck] = (v[0], np.nan, 0)
@@ -1297,7 +1337,7 @@ def build_table_s1_ablations() -> list[Path]:
         rec['rocklin'] = mg_map.get(key, {}).get('rocklin', (np.nan, np.nan, 0))
         records.append(rec)
 
-    excl_bold = {'FINAL_p0_mega', 'FINAL_p0_unlinked', 'FINAL_p0_ctx', 'FINAL_p0_s0', 'ESM3_small_open'}
+    excl_bold = {'FINAL_p0_mega', 'FINAL_p0_unlinked', 'FINAL_p0_ctx', 'FINAL_p0_s0', 'ESM3_small_open', 'ESMC_600M', 'FINAL_p0_esmc600m_s05'}
     best_by_col: dict[str, tuple[float, set[str]]] = {}
     for ck in all_cols:
         cands = []
@@ -1343,18 +1383,19 @@ def build_table_s1_ablations() -> list[Path]:
         caption_body=(
             r"Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on proteolysis stability benchmarks "
             r"under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_ood} "
-            r"(WT-View on single mutants and single-mutant benchmarks [MegaScale Singles, MGnify, Rocklin]; Dual-View on double mutants [MegaScale Doubles, Beyond $\rho$, Cell mag.]; "
-            r"WT-View on singles + Dual-View on doubles for MegaScale Overall). "
+            r"(WT-view on single mutants and single-mutant benchmarks [MegaScale Singles, MGnify, Rocklin]; Dual-view on double mutants [MegaScale Doubles, Beyond $\rho$, Cell mag.]; "
+            r"WT-view on singles + Dual-view on doubles for MegaScale Overall). "
             r"Top rows prefixed with ESM-MSR use the exact same weights as the deployed reference (\textbf{ESM-MSR (Dual-view multis, WT singles)}), "
-            r"followed by zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and retrained ablations on the Homology-Restricted MegaScale split. "
+            r"followed by zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and sequence-only zero-shot ESMC-600M (independent masking, unlinked), "
+            r"and the complete canonical set of 3-seed retrained ablations on the Homology-Restricted MegaScale split (including sequence-only ESMC-MSR at $\sigma=1.0$ and $\sigma=0.5$; MGnify 180k-scaffold evaluation omitted for ESMC-MSR, marked ---). "
             r"Tobit-trained arms apply the Clark observation link using each arm's trained floor parameters "
-            r"(default $\mu_f=-0.14, \sigma_f=0.50$; $(-1.0, 1.0)$ for Tobit floor $(-1, 1)$; $(0.0, 0.5)$ for Tobit floor $(0, 0.5)$), "
+            r"(default $\mu_f=-0.14, \sigma_f=0.50$; $(-1.0, 1.0)$ for Tobit floor $(-1, 1)$; $(0.0, 0.5)$ for Tobit floor $(0, 0.5)$; $(0.5, 1.0)$ for Tobit floor $(0.5, 1)$), "
             r"Sigmoid range head + MSE applies its learned sigmoid observation link, "
-            r"and ESM-MSR (unlinked) remains unlinked. "
+            r"and Naive MSE (no rank) and ESM-MSR (unlinked) remain unlinked. "
             r"ESM-MSR (unlinked) reports all statistics without the observation link (per-domain MegaScale $\rho$ is identical to the reference up to monotonicity, "
             r"whereas epistasis metrics and pooled cross-scaffold MGnify/Rocklin $\rho$ differ markedly). "
             r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked, Tobit-linked); "
-            r"ESM-MSR (Dual View always) applies the Dual-View readout to every mutation including singles; "
+            r"ESM-MSR (Dual-view always) applies the Dual-view readout to every mutation including singles; "
             r"Frozen ESM3 + antisym.\ MLP inherently uses its antisymmetric dual-pass readout on every variant; "
             r"ESM-MSR (WT-view only) and ESM-MSR (MT-view only) evaluate each adapter alone; "
             r"ESM-MSR (context control) replaces the MT adapter with the WT adapter on reverse multi-mutant passes; ESM-MSR (indep.\ mask., eval only) evaluates the reference checkpoint with independent masking. "
@@ -1393,15 +1434,15 @@ def build_table_s1_ablations() -> list[Path]:
         caption_body=(
             r"Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on out-of-distribution benchmarks "
             r"under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_in_distribution} "
-            r"(WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL and M1261; except ESM-MSR [Dual View always], Frozen ESM3 + antisym.\ MLP, ESM-MSR [WT-view only], ESM-MSR [MT-view only], and ESM-MSR [context control]). "
+            r"(WT-view on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-view on PTMUL and M1261; except ESM-MSR [Dual-view always], Frozen ESM3 + antisym.\ MLP, ESM-MSR [WT-view only], ESM-MSR [MT-view only], and ESM-MSR [context control]). "
             r"Rows match Supplementary Table~\ref{tab:si_ablations_in_distribution} (omitting ESM-MSR [unlinked], as the proteolysis observation link does not apply to OOD benchmarks without $\Delta G_{\mathrm{wt}}$): "
             r"top rows prefixed with ESM-MSR share the exact weights of \textbf{ESM-MSR (Dual-view multis, WT singles)}, "
-            r"followed by zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and retrained ablations on the Homology-Restricted MegaScale split. "
+            r"followed by zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), sequence-only zero-shot ESMC-600M (independent masking), and the complete canonical set of 3-seed retrained ablations on the Homology-Restricted MegaScale split (including sequence-only ESMC-MSR at $\sigma=1.0$ and $\sigma=0.5$). "
             r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked), distinct from zero-shot ESM3-small-open. "
             r"Thermostability columns match the 9 main-text benchmarks: Singles (7) averages pooled $\rho$ across Ssym, S461, K2369, S783, S2648, Q3421, and S8754; "
             r"PTMUL ($n=914$) and M1261 ($n=1{,}261$) report pooled $\rho$ on the multi-mutant thermostability sets. "
             r"Held-out DMS columns strictly use the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train: Domainome reports mean per-domain $\rho$ across 436 held-out domains ($n=451{,}569$) "
-            r"and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-View except ESM-MSR [Dual View always], ESM-MSR [MT-view only], ESM-MSR [$\sigma=0$], and ESM3-small-open). "
+            r"and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-view except ESM-MSR [Dual-view always], Frozen ESM3 + antisym.\ MLP, ESM-MSR [MT-view only], ESM-MSR [$\sigma=0$], and ESM3-small-open). "
             r"Highest performing 3-seed Homology-Restricted models in each column are indicated in bold; the reference is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
             r"Missing/pending evaluations are highlighted as \textcolor{red!70!black}{\textit{[pending]}}; partial seed averages are flagged with orange superscripts and excluded from bolding; --- indicates structurally not applicable. "
             r"$^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}) and evaluated on the identical OOD sets; excluded from bolding in all columns."
@@ -1446,6 +1487,10 @@ _SI_OVERRIDE_MODELS = {
     'ESM3-small',
     'ESM3-medium',
     'ESM3-large',
+    'ESMC-600M',
+    'ESMC-MSR',
+    'ESMC-MSR (WT-view)',
+    'ESMC-MSR σ=0.5',
 }
 
 
@@ -1585,6 +1630,7 @@ def _extract_model_panel(
         'ProteinMPNN One-shot': 'ProteinMPNN',
         'ESM3-small-open Masked singles': 'ESM3-small-open',
         'ProSST WT-view': 'ProSST',
+        'ESM-MSR σ = 0.5 WT-view': 'ESM-MSR σ=0.5',
     }
     for _, row in sub.iterrows():
         comp = _COMP_CANON.get(str(row['comparator']), str(row['comparator']))
@@ -1709,10 +1755,10 @@ def build_table_s2a_megascale_overall(extra_df: pd.DataFrame, tobit_df: pd.DataF
         caption_body=(
             r"Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 33 held-out MegaScale test domains "
             r"for all models with available predictions (3-seed mean for retrained models). "
-            r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link $h(\Delta G_{\mathrm{wt}} + \widehat{\Delta\Delta G}) - \Delta G_{\mathrm{wt}}$; "
+            r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) and ESMC-MSR ($\sigma \in \{0.5, 1.0\}$) use the Tobit observation link $h(\Delta G_{\mathrm{wt}} + \widehat{\Delta\Delta G}) - \Delta G_{\mathrm{wt}}$; "
             r"ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) directly on raw latent predictions without the observation link (excluded from bolding). "
             r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked, Tobit-linked), "
-            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M (independent masking, unlinked). "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
         ),
@@ -1767,9 +1813,9 @@ def build_table_s2b_megascale_doubles(extra_df: pd.DataFrame, tobit_df: pd.DataF
         caption_body=(
             r"Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 13 held-out MegaScale double-mutant domains "
             r"($n=13{,}319$ double mutants; 3-seed mean for retrained models). "
-            r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. "
+            r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) and ESMC-MSR ($\sigma \in \{0.5, 1.0\}$) use the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. "
             r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
-            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M (unlinked). "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ within each readout via paired domain-cluster $\times$ seed bootstrap "
             r"($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
@@ -1826,7 +1872,7 @@ def build_table_s2c_megasplits(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             r"16/28 test domains have sequence/structural homology to train/val). "
             r"ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. "
             r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
-            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M (unlinked). "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             r"All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts."
         ),
@@ -1874,7 +1920,7 @@ def build_table_s2c_megasplits(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             r"Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 20 double-mutant test domains of \texttt{mega\_splits} ($n=18{,}574$ doubles). "
             r"ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. "
             r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
-            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M (unlinked). "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             r"All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts."
         ),
@@ -1930,9 +1976,9 @@ def build_table_s2d_backbone_origin(extra_df: pd.DataFrame, tobit_df: pd.DataFra
         caption_body=(
             r"Mean per-library Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) stratified by wild-type backbone type "
             r"(native vs.\ pre-destabilized) and protein origin (natural vs.\ de novo synthetic domains). "
-            r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. "
+            r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) and ESMC-MSR ($\sigma \in \{0.5, 1.0\}$) use the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. "
             r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
-            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M (unlinked). "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
         ),
@@ -2011,7 +2057,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
             r"Levels follow Fig.~2d--e: raw non-additivity $\rho$, floor-corrected epistasis $\rho$, site-pair $\rho$, partner $\rho$, and mutant interaction $\rho$ (all doubles and unsaturated $\Delta G_{\mathrm{add}}>0$). "
             r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. "
             r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
-            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M (unlinked). "
             f"One-sided $p$-values test $H_1\\colon \\text{{ESM-MSR}} > \\text{{model}}$ via paired domain-cluster $\\times$ seed bootstrap ($B={B_s3a:,}$; uncorrected; "
             r"\textcolor{orange!80!black}{\textit{n.b.}} denotes supplementary external comparators with point metrics only, not included in paired bootstrap). "
             + HOMOLOGY_LEGEND
@@ -2090,7 +2136,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
             r"alongside Matthews Correlation Coefficient (MCC) for classifying epistasis sign on raw non-additivity $\delta\Delta\Delta G>0$ and floor-corrected epistasis residuals $r>0$. "
             r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. "
             r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
-            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M (unlinked). "
             f"One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\\times$ seed bootstrap ($B={B_rm:,}$; uncorrected; "
             r"\textcolor{orange!80!black}{\textit{n.b.}} denotes point-only external models without paired bootstrap; \textcolor{red!70!black}{\textit{[n.r.]}} denotes sign MCC not evaluated for supplementary external comparators). "
             + HOMOLOGY_LEGEND
@@ -2117,8 +2163,8 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
     dataset_specs = [
         ('K2369', 'k2369', False, True, r'$\subset$ K3822; 91\% in S8754'),
         ('K3822', 'k3822', False, False, r'$\supset$ K2369; 89\% in S8754'),
-        ('M1261', 'm1261', True, True, r'950/1,261 rows shared w/\ PTMUL'),
-        ('PTMUL', 'ptmul', True, False, r'$\supset$ PTMUL-D'),
+        ('M1261', 'm1261', True, False, r'950/1,261 rows shared w/\ PTMUL'),
+        ('PTMUL', 'ptmul', True, True, r'$\supset$ PTMUL-D'),
         ('PTMUL-D', 'ptmuld', True, False, r'doubles $\subset$ PTMUL'),
         ('Q3421', 'q3421', False, True, r'98\% in S8754'),
         ('S461', 's461', False, True, r'$\subset$ S669'),
@@ -2234,8 +2280,8 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             r"(strict curated pairs: K2369 $\subset$ K3822, PTMUL-D $\subset$ PTMUL, S461 $\subset$ S669, S2648 $\subset$ S8754, and Ssym direct $\subset$ S8754). "
             r"Every model with available predictions is shown "
             r"(singles-only heads on single-mutant datasets; multi-mutant heads on M1261, PTMUL, and PTMUL-D; 3-seed mean for retrained models), "
-            r"including literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), "
-            r"and zero-shot ESM3-small/medium/large. "
+            r"including literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), sequence-only ESMC-MSR ($\sigma \in \{0.5, 1.0\}$), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), "
+            r"zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M. "
             r"Columns report pooled Spearman's $\rho$, Pearson's $r$, raw (unrecalibrated) RMSE (kcal/mol, except S571 which measures $\Delta T_m$ in $^\circ$C), one-sided paired bootstrap $p$-values testing "
             r"$H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ under mutation $\times$ seed resampling "
             r"($B=10{,}000$; uncorrected), and per-(dataset, model) homology / training-set overlap notes. "
@@ -2300,9 +2346,9 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
         caption_title='Raw Calibration RMSE Comparison Across MegaScale and 9 External Thermostability Benchmarks',
         caption_body=(
             r"Raw (unrecalibrated) RMSE (kcal/mol, lower is better) across Homology-Restricted MegaScale test (33 domains) and 9 external thermostability sets. "
-            r"On MegaScale, ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE and paired $p$-value on MegaScale "
+            r"On MegaScale, ESM-MSR (including $\sigma=0$) and ESMC-MSR ($\sigma \in \{0.5, 1.0\}$) use the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE and paired $p$-value on MegaScale "
             r"(external thermostability sets have no cDNA proteolysis $\Delta G_{\mathrm{wt}}$). "
-            r"Zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and ESM3-small/medium/large report raw log-likelihood-ratio RMSE without calibration. "
+            r"Zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), ESM3-small/medium/large, and ESMC-600M report raw log-likelihood-ratio RMSE without calibration. "
             r"One-sided $p$-values test $H_1\colon \text{RMSE}_{\text{ESM-MSR}} < \text{RMSE}_{\text{model}}$ via paired bootstrap "
             r"(domain-cluster $\times$ seed on MegaScale; mutation $\times$ seed on external sets; $B=10{,}000$; uncorrected). "
             r"Lowest clean (non-overlapping) RMSE per column is bolded. $^*$Documented training overlap (see Table~\ref{tab:si_thermostability_all} for full overlap codes)."
@@ -2343,8 +2389,9 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
         d1 = pan_r_dr.get(m, {})
         d2 = pan_bias.get(m, {})
         note, ov = HOM.note_and_overlap(m, 'ssym')
+        disp_as = 'ESMC-MSR (Dual-view)' + (r'$^*$' if ov else '') if m == 'ESMC-MSR' else clean_model_display(m, overlap=ov)
         cells = [
-            clean_model_display(m, overlap=ov),
+            disp_as,
             fmt_num(d1.get('val'), 3, bold=(m in b_rdr)),
             '---' if m == msr_as else fmt_p(d1.get('p'), d1.get('B', B_as)),
             fmt_num(d2.get('val'), 3, bold=(m in b_bias)),
@@ -2359,8 +2406,8 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
         caption_body=(
             r"Direct--reverse Pearson correlation $r_{\mathrm{dir,rev}}$ (ideal $-1.000$), absolute mean antisymmetry bias $|\langle\delta\rangle|$ (kcal/mol, ideal $0.000$), "
             r"pooled Ssym Pearson's $r$, and raw RMSE (kcal/mol) across 342 direct/reverse mutation pairs ($n=684$). "
-            r"Includes literal ESM-MSR ($\sigma=0$; Dual-view and WT-view), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), "
-            r"and zero-shot ESM3-small/medium/large (WT-view; structure-conditioned forward pass per crystal structure). "
+            r"Includes literal ESM-MSR ($\sigma=0$; Dual-view and WT-view), sequence-only ESMC-MSR (Dual-view, WT-view, and $\sigma=0.5$), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), "
+            r"zero-shot ESM3-small/medium/large (WT-view; structure-conditioned forward pass per crystal structure), and sequence-only zero-shot ESMC-600M (independent-masked sequence-only log-odds, which are exactly antisymmetric by construction since direct and reverse sequences share identical masked context). "
             r"One-sided $p$-values test ESM-MSR (Dual-view) superiority via paired mutation-pair $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
         ),
@@ -2466,13 +2513,16 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             r"Comparison of all models with available predictions across the four 4-part homology-held-out benchmarks "
             r"(ProteinGym 176 assays, Domainome 436 domains, MGnify per-WT avg. across 5,505 WTs with $\ge 10$ variants, and Rocklin de novo designs per-WT avg. across 618 WTs with $\ge 10$ variants). "
             r"RMSE is omitted on ProteinGym because assays span heterogeneous fitness scales. "
-            r"Because MGnify and Rocklin report mean per-WT Spearman's $\rho$, within-WT rankings are invariant to any monotonic observation link and no Tobit link is required. "
+            r"Because MGnify and Rocklin report mean per-WT Spearman's $\rho$, within-WT rankings are invariant to any monotonic observation link; "
+            r"for cross-scaffold pooled Pearson's $r$ and raw RMSE on MGnify and Rocklin, all Tobit-trained models (ESM-MSR, ESMC-MSR, and $\sigma \in \{0, 0.5\}$) apply the Tobit observation link, "
+            r"while ESM-MSR (unlinked) reports raw latent $r$ and RMSE without the link. "
             r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), "
-            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and zero-shot ESM3-small/medium/large. "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M; "
+            r"sequence-only ESMC-MSR ($\sigma \in \{0.5, 1.0\}$, 3-seed) is reported on ProteinGym (WT-view), Domainome, and Rocklin de novo (Tobit-linked $r$/RMSE; MGnify 180k-scaffold evaluation omitted). "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired per-protein / per-WT bootstrap "
             r"(category-stratified (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate on ProteinGym, domain $\times$ replicate on Domainome, "
             r"and WT scaffold $\times$ replicate on MGnify and Rocklin; $B=10{,}000$; uncorrected). "
-            r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) are excluded from bolding of external comparators. "
+            r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) and ESMC-MSR ($\sigma=0.5$) are excluded from bolding of external comparators. "
             r"Missing/partial coverage is explicitly flagged: ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} held-out ProteinGym assays "
             r"(missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, \texttt{SCN5A\_HUMAN\_Glazer\_2019}; "
             r"direct independent-masked multi-mutant scoring covers all 47/47 held-out multi-mutant assays for all three models); "
@@ -2602,12 +2652,13 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         body_rows=rows_5b_lora,
     )
 
-    # Subtable 2: Distinct Zero-Shot ESM3 Family Breakdown across 5 ProteinGym categories
+    # Subtable 2: Distinct Zero-Shot ESM3 & ESMC-600M Family Breakdown across 5 ProteinGym categories
     zs_models = [
         (ESM3_SO_NAME, 'ESM3-small-open'),
         (ESM3_S_NAME, 'ESM3-small'),
         (ESM3_M_NAME, 'ESM3-medium'),
         (ESM3_L_NAME, 'ESM3-large'),
+        (ESMC_ZS_NAME, 'ESMC-600M'),
     ]
     rows_5b_zs = []
     for cat_key, cat_disp, n_tot in cats + [('PG avg', 'Macro average', 176)]:
@@ -2634,20 +2685,21 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         rows_5b_zs.append(' & '.join(cells) + r' \\')
 
     tex_5b_zs = render_table(
-        caption_title='Zero-Shot ESM3 Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories',
+        caption_title='Zero-Shot ESM3 and ESMC-600M Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories',
         caption_body=(
             r"Per-category mean Spearman's $\rho$, Pearson's $r$, and one-sided paired bootstrap $p$-values testing "
-            r"$H_1\colon \rho_{\text{ESM-MSR}(\sigma=1.0)} > \rho_{\text{model}}$ ($B=10{,}000$; uncorrected) for the zero-shot ESM3 family: "
-            r"ESM3-small-open (pLDDT$=1$, no calibration, independent masking; 176/176 assays) and ESM3-small, ESM3-medium, and ESM3-large "
+            r"$H_1\colon \rho_{\text{ESM-MSR}(\sigma=1.0)} > \rho_{\text{model}}$ ($B=10{,}000$; uncorrected) for the zero-shot ESM3 and sequence-only ESMC-600M family: "
+            r"ESM3-small-open (pLDDT$=1$, no calibration, independent masking; 176/176 assays), ESM3-small, ESM3-medium, and ESM3-large "
             r"(\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} assays; missing 3 $>1{,}800$-aa OrganismalFitness assays: "
             r"\texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, and \texttt{SCN5A\_HUMAN\_Glazer\_2019}, flagged as "
-            r"\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} in Org.\ Fitness). Best $\rho$ and $r$ among zero-shot ESM3 models per row are bolded."
+            r"\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} in Org.\ Fitness), and sequence-only ESMC-600M (independent masking, no calibration; 176/176 assays). "
+            r"Best $\rho$ and $r$ among zero-shot ESM models per row are bolded."
         ),
         label='tab:si_proteingym_esm3_family',
         col_spec='l' + 'ccc' * len(zs_models),
         header_lines=[
             '{} & ' + ' & '.join(f'\\multicolumn{{3}}{{c}}{{{lbl}}}' for _, lbl in zs_models) + r' \\',
-            r'\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}',
+            ' '.join(f'\\cmidrule(lr){{{2 + 3 * i}-{4 + 3 * i}}}' for i in range(len(zs_models))),
             'Category & ' + ' & '.join([r'$\rho$ & $r$ & $p_{\text{vs MSR}}$'] * len(zs_models)) + r' \\',
         ],
         body_rows=rows_5b_zs,
@@ -2744,9 +2796,9 @@ def build_table_s5c_proteingym_all_models_categories() -> Path | None:
             r"Within each functional category, assays sharing the same \texttt{UniProt\_ID} are averaged prior to taking the category mean, matching the official ProteinGym protocol. "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired category-stratified (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap "
             f"($B={b_tex}$; uncorrected). "
-            r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$) are excluded from clean bolding; "
+            r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$) and ESMC-MSR ($\sigma=0.5$) are excluded from clean bolding; "
             r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), "
-            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and zero-shot ESM3-small/medium/large. "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), zero-shot ESM3-small/medium/large, and sequence-only ESMC-600M / ESMC-MSR (WT-view across all 176 assays). "
             r"ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} Organismal Fitness assays "
             r"(\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} overall; missing 3 $>1{,}800$-aa assays: "
             r"\texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, and \texttt{SCN5A\_HUMAN\_Glazer\_2019}). "
@@ -2795,8 +2847,8 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
         caption_body=(
             r"Mean per-domain rectified NDCG@96 (relevance $\max(\Delta\Delta G, 0)$) across the 33 Homology-Restricted MegaScale test domains "
             r"(8 domains with $\ge 1$ stabilizing double for doubles). "
-            r"Includes ESM-MSR (unlinked; all stats and paired $p$), literal ESM-MSR ($\sigma=0$; Tobit-linked), "
-            r"distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. "
+            r"Includes ESM-MSR (unlinked; all stats and paired $p$), literal ESM-MSR ($\sigma=0$; Tobit-linked), sequence-only ESMC-MSR ($\sigma \in \{0.5, 1.0\}$, Tobit-linked), "
+            r"distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M. "
             r"One-sided $p$-values test $H_1\colon \text{NDCG@96}_{\text{ESM-MSR}} > \text{NDCG@96}_{\text{model}}$ via paired domain-cluster $\times$ replicate bootstrap ($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
         ),
@@ -2842,8 +2894,8 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
         caption_title=r'Rectified Stabilizing Gain Across Hydrophobicity $\times$ Solvent-Accessibility Quadrants ($k=96$ Picks per Domain)',
         caption_body=(
             r"Mean per-domain total rectified stabilizing gain ($\sum \max(0, \Delta\Delta G)$, kcal/mol) among the top $k=96$ predicted single mutants across 33 MegaScale test domains. "
-            r"Includes ESM-MSR (unlinked; all stats and paired $p$), literal ESM-MSR ($\sigma=0$; Tobit-linked), "
-            r"distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. "
+            r"Includes ESM-MSR (unlinked; all stats and paired $p$), literal ESM-MSR ($\sigma=0$; Tobit-linked), sequence-only ESMC-MSR ($\sigma \in \{0.5, 1.0\}$, Tobit-linked), "
+            r"distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M. "
             r"One-sided $p$-values test $H_1\colon \text{Gain}_{\text{ESM-MSR}} > \text{Gain}_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             r"Oracle (top 96 per domain) is an upper-bound reference and is excluded from bolding. "
             + HOMOLOGY_LEGEND
@@ -2925,7 +2977,7 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
         ncols_total = 10 + (2 if has_rmse else 1)
         cmids = ' '.join(f'\\cmidrule(lr){{{2 + 2*i}-{3 + 2*i}}}' for i in range(5)) + extra_cmid
         tobit_note = (
-            r" ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all screening rates, paired $p$-values, and full-pool $r$ and RMSE without the observation link."
+            r" ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) and ESMC-MSR ($\sigma \in \{0.5, 1.0\}$) use the Tobit observation link; ESM-MSR (unlinked) reports all screening rates, paired $p$-values, and full-pool $r$ and RMSE without the observation link."
             if bm_key == 'Figure4b_MegaScale_singles_nocys' else ""
         )
         subtables_6b.append(
@@ -2935,7 +2987,7 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
                     f"{metric_desc} across library budgets $K$, alongside full-pool Pearson's $r$"
                     + (r" and raw RMSE (kcal/mol)" if has_rmse else "")
                     + "." + tobit_note
-                    + r" Includes literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large."
+                    + r" Includes literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), sequence-only ESMC-MSR ($\sigma \in \{0.5, 1.0\}$), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M."
                     + (
                         r" One-sided $p$-values test ESM-MSR (WT-view) superiority via paired \texttt{UniProt\_ID} $\times$ seed bootstrap (collapsing assays sharing a \texttt{UniProt\_ID} for consistency with Fig.~3b/3c; $B=10{,}000$; uncorrected). "
                         if bm_key.startswith('Figure4d_PGym')
@@ -3213,7 +3265,9 @@ def build_table_s0b_model_parameter_counts() -> Path:
     rows = [
         r'\multicolumn{7}{@{}l}{\textit{MegaScale-Retrained Transfer Models (Homology-Restricted Split)}} \\\midrule',
         r'\textbf{ESM-MSR (WT-view; singles default)} & ESM3-small-open + Struct.\ Enc. & WT rsLoRA ($r{=}2, \alpha{=}4$) + affine cal. & 2,073,730 & 1,432,904,644 & 1,434,978,374 & 0.14\% \\',
-        r'\textbf{ESM-MSR (Dual-View; multis default)} & ESM3-small-open + Struct.\ Enc. & WT ($r{=}2$) + MT ($r{=}16$) rsLoRA + 2 cal. & 18,663,556 & 1,432,904,644 & 1,451,568,200 & 1.29\% \\',
+        r'\textbf{ESM-MSR (Dual-view; multis default)} & ESM3-small-open + Struct.\ Enc. & WT ($r{=}2$) + MT ($r{=}16$) rsLoRA + 2 cal. & 18,663,556 & 1,432,904,644 & 1,451,568,200 & 1.29\% \\',
+        r'ESMC-MSR (WT-view; singles default) & ESMC-600M (sequence-only) & WT rsLoRA ($r{=}2, \alpha{=}4$) + affine cal. & 1,168,258 & 575,036,992 & 576,205,250 & 0.20\% \\',
+        r'ESMC-MSR (Dual-view; multis default) & ESMC-600M (sequence-only) & WT ($r{=}2$) + MT ($r{=}16$) rsLoRA + 2 cal. & 10,514,308 & 575,036,992 & 585,551,300 & 1.80\% \\',
         r'Mutate Everything (Stage 1 / Stage 2)$^\dagger$ & AlphaFold2 (\texttt{finetuning\_ptm\_2}) & End-to-end AF2 trunk + mut.\ heads & 94,351,264 & 261,948 & 94,613,212 & 99.72\% \\',
         r'ThermoMPNN (singles) & ProteinMPNN (\texttt{v\_48\_020}) & Light attention + MLP readout & 323,093 & 1,660,485 & 1,983,578 & 16.29\% \\',
         r'ThermoMPNN-D (epistatic head)$^\ddagger$ & ProteinMPNN (\texttt{v\_48\_020}) & Epistatic attention + MLP readout & 116,225 & 1,660,485 & 1,776,710 & 6.54\% \\',
@@ -3434,8 +3488,8 @@ def build_table_s7_leakage_audit_summary() -> Path:
         r'Each cell lists every detected overlap class and its fraction of audited benchmark rows, most severe first '
         r'(e.g.\ M.50 = 50\%, M1 = 100\%, M$<$.001 = $<0.1\%$ but $\ge 1$ row); see Table~\ref{tab:si_leakage_code_definitions} '
         r'for definitions of every code and Table~\ref{tab:si_leakage_inventories} for training inventories and evidence tiers. '
-        r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open [pLDDT$=1$, no cal., indep.], and ESM3-small/medium/large) use unsupervised pretraining only and have no supervised overlap (--- across all rows; omitted). '
-        r'Capped Retrains covers ESM-MSR (all heads and $\sigma \in \{0, 0.5, 1.0\}$, including literal ESM-MSR [$\sigma=0$] whose calibration heads are trained on MegaScale), SPURS/SPURS-multi, Mutate Everything Stage~1/2, and ThermoMPNN/ThermoMPNN-D, '
+        r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open [pLDDT$=1$, no cal., indep.], ESM3-small/medium/large, and ESMC-600M) use unsupervised pretraining only and have no supervised overlap (--- across all rows; omitted). '
+        r'Capped Retrains covers ESM-MSR (all heads and $\sigma \in \{0, 0.5, 1.0\}$, including literal ESM-MSR [$\sigma=0$] whose calibration heads are trained on MegaScale), ESMC-MSR ($\sigma \in \{0.5, 1.0\}$), SPURS/SPURS-multi, Mutate Everything Stage~1/2, and ThermoMPNN/ThermoMPNN-D, '
         r'all trained on subsets of the same 172 Homology-Restricted MegaScale train domains (zero M/m/P/H overlap across all 12 external thermostability sets and MegaScale val/test). '
         r'Rosetta values report global calibration overlap (\texttt{beta\_nov16\_cart} 20 reference energies and 1/2.94 scale factor tuned with Kellogg-2011 ProTherm and Rocklin-2017 design stability). '
         r'$^\dagger$Canonical four-part sequence+structure holdout rows (Domainome 436 domains, ProteinGym 176 assays, MGnify 140,694 scored scaffolds, Rocklin \textit{de novo} 623 scored designs) '
@@ -3528,7 +3582,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
 
     # Table S7d: Audited Model Training Inventories and Evidence Tiers (split into Main-Text & Supplementary-Only blocks)
     inv_main_rows = [
-        ('Capped Retrains', 'ESM-MSR, SPURS, Mutate Everything, ThermoMPNN (all heads/stages)',
+        ('Capped Retrains', 'ESM-MSR, ESMC-MSR, SPURS, Mutate Everything, ThermoMPNN (all heads/stages)',
          r'172 Homology-Restricted MegaScale train domains (221,338 unique variants); validated on 23 capped-val domains.',
          'Row-level verified'),
         ('Rosetta', r'Rosetta \texttt{cartesian\_ddg} (\texttt{beta\_nov16\_cart})',
@@ -3560,7 +3614,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         r'\textbf{Audited Model Training Inventories and Evidence Tiers}. '
         r'Training data sources, dataset sizes, and verification tiers underlying Tables~\ref{tab:si_leakage_audit_main}--\ref{tab:si_leakage_audit_supp}, '
         r'grouped into main-text models (top) and supplementary-only models (bottom). '
-        r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open [pLDDT$=1$, no cal., indep.], and ESM3-small/medium/large) use unsupervised pretraining corpora only and carry no supervised overlap; calibrated ESM-MSR ($\sigma=0$) falls under Capped Retrains.'
+        r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open [pLDDT$=1$, no cal., indep.], ESM3-small/medium/large, and ESMC-600M) use unsupervised pretraining corpora only and carry no supervised overlap; calibrated ESM-MSR ($\sigma=0$) and ESMC-MSR fall under Capped Retrains.'
     )
 
     lines_inv = [
