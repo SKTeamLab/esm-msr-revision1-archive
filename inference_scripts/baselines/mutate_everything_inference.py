@@ -38,10 +38,30 @@ if not os.path.isdir(ME_DIR):
     sys.exit(f'MutateEverything checkout not found at {ME_DIR} (inference_scripts/baselines/setup_third_party.sh, or MUTATE_EVERYTHING_DIR)')
 os.chdir(ME_DIR)                              # upstream resolves models/, data/ and its own imports relative to its checkout
 sys.path.insert(0, ME_DIR)
+if os.path.isdir(os.path.join(ME_DIR, 'openfold', 'openfold')):
+    sys.path.insert(0, os.path.join(ME_DIR, 'openfold'))
 
 import numpy as np  # noqa: E402
+for _alias, _builtin in (('object', object), ('int', int), ('float', float), ('bool', bool), ('str', str)):
+    if not hasattr(np, _alias):
+        setattr(np, _alias, _builtin)
+try:
+    import types as _types
+    import Bio.Data as _BioData
+    if not hasattr(_BioData, 'SCOPData'):
+        from Bio.Data import PDBData as _PDBData
+        _scop = _types.ModuleType('Bio.Data.SCOPData')
+        _scop.protein_letters_3to1 = dict(getattr(_PDBData, 'protein_letters_3to1_extended', _PDBData.protein_letters_3to1))
+        _BioData.SCOPData = _scop
+        sys.modules['Bio.Data.SCOPData'] = _scop
+except Exception:
+    pass
 import pandas as pd  # noqa: E402
 import torch  # noqa: E402
+
+_vram_frac = os.environ.get('ESM_MSR_VRAM_FRACTION')
+if _vram_frac and torch.cuda.is_available():
+    torch.cuda.set_per_process_memory_fraction(float(_vram_frac))
 
 import misc  # noqa: E402  (upstream)
 from data import SeqDetDatatset, protein_collate_fn, get_dense_mut_infos  # noqa: E402
@@ -228,11 +248,44 @@ def main(args):
             alphabet = model.backbone.get_alphabet()
             model.to(args.device)
             misc.load_model(args, model, None, None)
+        fast_runner = None
+        if getattr(args, 'fast_batched', False):
+            import fast_me_batched
+            trunk_dt = fast_me_batched.resolve_trunk_dtype(args.trunk_dtype)
+            print(
+                f"[FAST-ME] Enabled fast batched mode: batch_size={args.fast_batch_size}, "
+                f"num_workers={args.fast_num_workers}, trunk_dtype={trunk_dt}, compile={args.compile}",
+                flush=True,
+            )
+            fast_runner = fast_me_batched.FastMERunner(
+                model, trunk_dtype=trunk_dt, use_compile=args.compile
+            )
         for path in resolve_sets(args.sets, args.split_name):
             name = os.path.basename(str(path)).replace('.csv', '')
             dest = os.path.join(args.output_dir, f'results_{name}.csv')
             if args.skip_existing and os.path.exists(dest):
                 print(f'{name}: SKIP (results exist)', flush=True)
+                continue
+            if fast_runner is not None:
+                try:
+                    fast_me_batched.run_fast_set(
+                        fast_runner,
+                        path,
+                        dest,
+                        device,
+                        args,
+                        mutants=args.mutants,
+                        batch_size=args.fast_batch_size,
+                        num_workers=args.fast_num_workers,
+                        max_proteins=args.max_proteins,
+                        trim_msa=not args.no_trim_msa,
+                    )
+                except Exception as e:
+                    if not args.continue_on_error:
+                        raise
+                    print(f'{name}: FAIL {type(e).__name__}: {str(e)[:300]}', flush=True)
+                    failed.append(name)
+                    torch.cuda.empty_cache()
                 continue
             with tracker.scope('dataset', name) as ds_scope:
                 ds = SeqDetDatatset(filter_mutants(path, args.mutants, args.output_dir, args.max_proteins), args, train=False)
@@ -278,6 +331,12 @@ if __name__ == '__main__':
     p.add_argument('--max_proteins', type=int, default=0, help='smoke test: only the first N proteins of every set (0 = all)')
     p.add_argument('--skip_existing', action='store_true', help='skip a set whose results_<set>.csv exists (resumable ProteinGym)')
     p.add_argument('--continue_on_error', action='store_true', help='log a failing set (e.g. too long for the GPU) and go on')
+    p.add_argument('--fast_batched', action='store_true', help='enable fast cross-scaffold batched AlphaFold + sparse multi-decoder + multi-worker DataLoader')
+    p.add_argument('--fast_batch_size', type=int, default=32, help='cross-scaffold batch size under --fast_batched')
+    p.add_argument('--fast_num_workers', type=int, default=6, help='CPU DataLoader workers under --fast_batched')
+    p.add_argument('--trunk_dtype', choices=['auto', 'bf16', 'fp32'], default='auto', help='Evoformer+ExtraMSA dtype under --fast_batched')
+    p.add_argument('--compile', action='store_true', help='enable shared torch.compile on EvoformerBlock & ExtraMSABlock (PyTorch 2.x)')
+    p.add_argument('--no_trim_msa', action='store_true', help='disable dynamic MSA zero-row trimming under --fast_batched')
     resource_tracker.add_tracking_args(p)
     a = p.parse_args()
     if not a.split_name and {x.strip() for x in a.sets.split(',')} & {'all', 'tsuboyama', 'val', 'valfull', 'test', 'testcomp'}:
