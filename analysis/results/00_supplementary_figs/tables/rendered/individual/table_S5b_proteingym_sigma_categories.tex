@@ -17,7 +17,7 @@
 \begin{document}
 \begin{table}[H]
 \centering
-\caption{\textbf{ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category UniProt-grouped mean Spearman's $\rho$ across all 176 held-out ProteinGym DMS assays under the deployed readout for canonical independent-masked zero-shot ESM3-small-open (pLDDT$=1$, no calibration; matching Figure~3c, alongside Pearson's $r$) and ESM-MSR at $\sigma \in \{0.25, 0.5, 0.75, 1.0\}$. Two-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=10{,}000$; uncorrected) test $H_0\colon \Delta\rho = 0$ vs.\ $H_1\colon \Delta\rho \ne 0$ against ESM3-small-open (and between $\sigma=1.0$ and $\sigma=0.5$); Figure~3c applies step-down Holm--Bonferroni correction across the $m=5$ functional categories per fixed $\sigma$. All five $\sigma$ values cover all 176/176 held-out assays (at $\sigma=0.25$ and $\sigma=0.75$, 10 and 5 of the 47 multi-mutant assays respectively fall back to WT-view additive predictions pending Dual-view combined scoring). Best $\rho$ per row is indicated in bold. See Table~\ref{tab:si_proteingym_esm3_family} for the full zero-shot ESM3 model family.}
+\caption{\textbf{ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category UniProt-grouped mean Spearman's $\rho$ across all 176 held-out ProteinGym DMS assays under the deployed readout for canonical independent-masked zero-shot ESM3-small-open (pLDDT$=1$, no calibration; matching Figure~3c, alongside Pearson's $r$) and ESM-MSR at $\sigma \in \{0.25, 0.5, 0.75, 1.0\}$. Two-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=1{,}000$; uncorrected) test $H_0\colon \Delta\rho = 0$ vs.\ $H_1\colon \Delta\rho \ne 0$ against ESM3-small-open (and between $\sigma=1.0$ and $\sigma=0.5$); Figure~3c applies step-down Holm--Bonferroni correction across the $m=5$ functional categories per fixed $\sigma$. All five $\sigma$ values cover all 176/176 held-out assays (at $\sigma=0.25$ and $\sigma=0.75$, 10 and 5 of the 47 multi-mutant assays respectively fall back to WT-view additive predictions pending Dual-view combined scoring). Best $\rho$ per row is indicated in bold. See Table~\ref{tab:si_proteingym_esm3_family} for the full zero-shot ESM3 model family.}
 \label{tab:si_proteingym_sigma}
 \adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
 \begin{tabular}{lccccccccccc}
@@ -26,13 +26,13 @@
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
 Category & $\rho$ & $r$ & $\rho$ & $p_{0.25\text{ vs }0}$ & $\rho$ & $p_{0.5\text{ vs }0}$ & $\rho$ & $p_{0.75\text{ vs }0}$ & $\rho$ & $p_{1\text{ vs }0}$ & $p_{1.0\text{ vs }0.5}$ \\
 \midrule
-Stability ($n$=37) & 0.649 & 0.652 & 0.726 & $<10^{-4}$ & 0.791 & $<10^{-4}$ & 0.820 & $<10^{-4}$ & \textbf{0.827} & $<10^{-4}$ & $<10^{-4}$ \\
+Stability ($n$=37) & 0.649 & 0.652 & 0.726 & $<10^{-3}$ & 0.791 & $<10^{-3}$ & 0.820 & $<10^{-3}$ & \textbf{0.827} & $<10^{-3}$ & $<10^{-3}$ \\
 Expression ($n$=18) & 0.472 & 0.473 & 0.462 & 0.032 & 0.492 & 0.014 & 0.514 & 0.002 & \textbf{0.519} & 0.005 & 0.009 \\
-Activity ($n$=38) & 0.429 & 0.425 & 0.432 & 0.539 & 0.450 & $<10^{-4}$ & \textbf{0.454} & 0.003 & 0.442 & 0.234 & 0.248 \\
+Activity ($n$=38) & 0.429 & 0.425 & 0.432 & 0.539 & 0.450 & $<10^{-3}$ & \textbf{0.454} & 0.003 & 0.442 & 0.234 & 0.248 \\
 Binding ($n$=13) & \textbf{0.399} & 0.376 & 0.388 & 0.339 & 0.390 & 0.741 & 0.373 & 0.493 & 0.350 & 0.211 & 0.015 \\
-Org. Fitness ($n$=70) & 0.387 & 0.391 & 0.395 & 0.026 & 0.412 & $<10^{-4}$ & \textbf{0.413} & 0.003 & 0.397 & 0.450 & 0.076 \\
+Org. Fitness ($n$=70) & 0.387 & 0.391 & 0.395 & 0.026 & 0.412 & $<10^{-3}$ & \textbf{0.413} & 0.003 & 0.397 & 0.450 & 0.076 \\
 \midrule
-Macro average (176 assays) & 0.467 & 0.463 & 0.481 & $<10^{-4}$ & 0.507 & $<10^{-4}$ & \textbf{0.515} & $<10^{-4}$ & 0.507 & 0.0002 & 0.981 \\
+Macro average (176 assays) & 0.467 & 0.463 & 0.481 & $<10^{-3}$ & 0.507 & $<10^{-3}$ & \textbf{0.515} & $<10^{-3}$ & 0.507 & $<10^{-3}$ & 0.981 \\
 \bottomrule
 \end{tabular}
 }
@@ -40,7 +40,7 @@ Macro average (176 assays) & 0.467 & 0.463 & 0.481 & $<10^{-4}$ & 0.507 & $<10^{
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Zero-Shot ESM3 Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category mean Spearman's $\rho$, Pearson's $r$, and one-sided paired bootstrap $p$-values testing $H_1\colon \rho_{\text{ESM-MSR}(\sigma=1.0)} > \rho_{\text{model}}$ ($B=10{,}000$; uncorrected) for the zero-shot ESM3 family: ESM3-small-open (pLDDT$=1$, no calibration, independent masking; 176/176 assays) and ESM3-small, ESM3-medium, and ESM3-large (\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} assays; missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, and \texttt{SCN5A\_HUMAN\_Glazer\_2019}, flagged as \textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} in Org.\ Fitness). Best $\rho$ and $r$ among zero-shot ESM3 models per row are bolded.}
+\caption{\textbf{Zero-Shot ESM3 Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category mean Spearman's $\rho$, Pearson's $r$, and one-sided paired bootstrap $p$-values testing $H_1\colon \rho_{\text{ESM-MSR}(\sigma=1.0)} > \rho_{\text{model}}$ ($B=1{,}000$; uncorrected) for the zero-shot ESM3 family: ESM3-small-open (pLDDT$=1$, no calibration, independent masking; 176/176 assays) and ESM3-small, ESM3-medium, and ESM3-large (\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} assays; missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, and \texttt{SCN5A\_HUMAN\_Glazer\_2019}, flagged as \textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} in Org.\ Fitness). Best $\rho$ and $r$ among zero-shot ESM3 models per row are bolded.}
 \label{tab:si_proteingym_esm3_family}
 \adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
 \begin{tabular}{lcccccccccccc}
