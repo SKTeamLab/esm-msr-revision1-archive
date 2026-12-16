@@ -32,6 +32,8 @@ from esm_msr.plddt import resolve_plddt_mode, resolve_plddt_tensors
 def _resolve_esmc_6b_snapshot_dir() -> Path:
     """Locate a complete local snapshot of ``biohub/esmc-6b-2024-12`` (or download via HF Hub)."""
     def _is_complete(d: Path) -> bool:
+        if (d / "esmc_6b_bf16_remapped.safetensors").is_file():
+            return True
         idx_p = d / "model.safetensors.index.json"
         if not idx_p.is_file():
             return False
