@@ -59,7 +59,7 @@ LEVEL_SPECS: list[tuple[str, str, str, str]] = [
     ('b', 'beyond_rho', 'beyond_rho_sub0', 'Floor-corrected ρ'),
     ('c', 'pair_rho', 'pair_rho_sub0', 'Site-pair ρ'),
     ('d', 'line_rho', 'line_rho_sub0', 'Partner ρ'),
-    ('e', 'cell_mag_pooled', 'cell_mag_gt0', 'Mutant interaction ρ'),
+    ('e', 'cell_mag_pooled', 'cell_mag_pooled_sub0', 'Mutant interaction ρ'),
 ]
 
 

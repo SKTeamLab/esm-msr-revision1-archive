@@ -127,7 +127,7 @@ def test_figure2e_audit_checks() -> None:
         'beyond_rho (all_doubles)', 'beyond_rho_sub0 (dG_add_gt0)',
         'pair_rho (all_doubles)', 'pair_rho_sub0 (dG_add_gt0)',
         'line_rho (all_doubles)', 'line_rho_sub0 (dG_add_gt0)',
-        'cell_mag_pooled (all_doubles)', 'cell_mag_gt0 (dG_add_gt0)',
+        'cell_mag_pooled (all_doubles)', 'cell_mag_pooled_sub0 (dG_add_gt0)',
     }
     assert expected_subsets.issubset(set(df2e['subset_or_metric']))
     assert not (df2e['comparator'] == 'MutateEverything Stage 2').any()

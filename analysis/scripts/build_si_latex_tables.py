@@ -1956,7 +1956,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         ('pair_rho (all_doubles)', r'Site-pair $\rho$'),
         ('line_rho (all_doubles)', r'Partner $\rho$'),
         ('cell_mag_pooled (all_doubles)', r'Mut. inter. (all)'),
-        ('cell_mag_gt0 (dG_add_gt0)', r'Mut. inter. ($\Delta G_{\mathrm{add}}>0$)'),
+        ('cell_mag_pooled_sub0 (dG_add_gt0)', r'Mut. inter. ($\Delta G_{\mathrm{add}}>0$)'),
     ]
     panels, all_models, msr_name = [], set(), None
     for met, title in specs:
@@ -2008,7 +2008,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         caption_body=(
             r"Evaluation of predicted epistasis ($\widehat{\delta\Delta\Delta G} = \hat{y}_{AB} - \hat{y}_A - \hat{y}_B$) on the 12,455 "
             r"MegaScale test doubles with both constituent singles measured across 13 domains (7,405 doubles with $\Delta G_{\mathrm{add}}>0$). "
-            r"Levels follow Fig.~2d--e: raw non-additivity $\rho$, floor-corrected epistasis $\rho$, site-pair $\rho$, partner $\rho$, and mutant interaction $\rho$ (all doubles and unsaturated $\Delta G_{\mathrm{add}}>0$). "
+            r"Levels follow Fig.~2d--h: raw non-additivity $\rho$, floor-corrected epistasis $\rho$, site-pair $\rho$, partner $\rho$, and mutant interaction $\rho$ (all doubles and unsaturated $\Delta G_{\mathrm{add}}>0$). "
             r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. "
             r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
             r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
