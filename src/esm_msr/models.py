@@ -1,4 +1,7 @@
+import json
 import logging
+import os
+from pathlib import Path
 import time
 import copy
 from collections import defaultdict
@@ -9,32 +12,443 @@ import re
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint as _torch_checkpoint
 
 from esm.pretrained import ESM3_sm_open_v0
 from esm.utils.constants import esm3 as C
 from peft import LoraConfig, get_peft_model
 
+from esm_msr.config import (
+    BACKBONE_CHOICES,
+    BACKBONE_NUM_BLOCKS,
+    BACKBONE_WEIGHT_RELPATH,
+    DEFAULT_BACKBONE,
+    is_esmc_backbone,
+    resolve_backbone,
+)
 from esm_msr.plddt import resolve_plddt_mode, resolve_plddt_tensors
+
+
+def _resolve_esmc_6b_snapshot_dir() -> Path:
+    """Locate a complete local snapshot of ``biohub/esmc-6b-2024-12`` (or download via HF Hub)."""
+    def _is_complete(d: Path) -> bool:
+        if (d / "esmc_6b_bf16_remapped.safetensors").is_file():
+            return True
+        idx_p = d / "model.safetensors.index.json"
+        if not idx_p.is_file():
+            return False
+        try:
+            shards = set(json.loads(idx_p.read_text())["weight_map"].values())
+        except Exception:
+            return False
+        return bool(shards) and all((d / s).is_file() for s in shards)
+
+    env_dir = os.environ.get("ESMC6B_DIR", "").strip()
+    if env_dir:
+        p = Path(env_dir)
+        if _is_complete(p):
+            return p
+        raise FileNotFoundError(f"ESMC6B_DIR={env_dir!r} does not contain a complete biohub/esmc-6b-2024-12 snapshot.")
+
+    for direct_cand in (
+        Path("/home/sareeves/playground/esm-msr-devel/esmc_6b_local"),
+        Path("/mnt/e/hf_cache/esmc-6b-2024-12"),
+        Path("/mnt/g/hf_cache/esmc-6b-2024-12"),
+    ):
+        if direct_cand.is_dir() and _is_complete(direct_cand):
+            return direct_cand
+
+    hub_roots = []
+    for env_k in ("HF_HUB_CACHE",):
+        v = os.environ.get(env_k, "").strip()
+        if v:
+            hub_roots.append(Path(v))
+    for env_k in ("HF_HOME",):
+        v = os.environ.get(env_k, "").strip()
+        if v:
+            hub_roots.append(Path(v) / "hub")
+    hub_roots.extend([
+        Path("/mnt/e/hf_cache/hub"),
+        Path("/mnt/g/hf_cache/hub"),
+        Path.home() / ".cache" / "huggingface" / "hub",
+    ])
+    for root in hub_roots:
+        snaps = root / "models--biohub--esmc-6b-2024-12" / "snapshots"
+        if snaps.is_dir():
+            for cand in sorted(snaps.iterdir(), key=lambda x: x.stat().st_mtime, reverse=True):
+                if cand.is_dir() and _is_complete(cand):
+                    return cand
+
+    from huggingface_hub import snapshot_download
+    return Path(snapshot_download("biohub/esmc-6b-2024-12"))
+
+
+def _load_esmc_6b_model(*, use_flash_attn: bool = True, bf16_transformer_linears: bool = True) -> nn.Module:
+    """Stream-load ``biohub/esmc-6b-2024-12`` (6.35B, 80 layers, d=2560, 40 heads) directly into ``esm.models.esmc.ESMC``.
+
+    Uses sequential file reads (avoiding slow WSL2/9p mmap page faults) and prefers a pre-remapped compact
+    ``esmc_6b_bf16_remapped.safetensors`` file (~11.8 GiB) when present so CPU RAM stays ~12.5 GiB and GPU
+    allocation stays ~11.9 GiB.
+    """
+    import gc
+    from safetensors.torch import load as st_load
+    from esm.layers.rotary import RotaryEmbedding
+    from esm.models.esmc import ESMC
+    from esm.tokenization import get_esmc_model_tokenizers
+
+    snap_dir = _resolve_esmc_6b_snapshot_dir()
+
+    with torch.device("meta"):
+        model = ESMC(
+            d_model=2560,
+            n_heads=40,
+            n_layers=80,
+            tokenizer=get_esmc_model_tokenizers(),
+            use_flash_attn=use_flash_attn,
+        )
+
+    t0 = time.perf_counter()
+    fast_bf16 = snap_dir / "esmc_6b_bf16_remapped.safetensors"
+    if bf16_transformer_linears and fast_bf16.is_file():
+        if str(fast_bf16.resolve()).startswith("/mnt/"):
+            raw = fast_bf16.read_bytes()
+            sd = st_load(raw)
+            del raw
+            gc.collect()
+        else:
+            from safetensors.torch import load_file as st_load_file
+            sd = st_load_file(str(fast_bf16), device="cpu")
+    else:
+        idx_data = json.loads((snap_dir / "model.safetensors.index.json").read_text())
+        weight_map: Dict[str, str] = idx_data["weight_map"]
+        by_shard: Dict[str, list[str]] = defaultdict(list)
+        for k, shard in weight_map.items():
+            by_shard[shard].append(k)
+
+        def _remap(raw_key: str) -> str:
+            if raw_key.startswith("esmc."):
+                return raw_key[len("esmc."):]
+            if raw_key.startswith("lm_head."):
+                return "sequence_head." + raw_key[len("lm_head."):]
+            return raw_key
+
+        sd = {}
+        for shard_name in sorted(by_shard.keys()):
+            raw = (snap_dir / shard_name).read_bytes()
+            shard_d = st_load(raw)
+            del raw
+            for raw_key in by_shard[shard_name]:
+                k = _remap(raw_key)
+                t = shard_d.pop(raw_key)
+                if (
+                    bf16_transformer_linears
+                    and k.startswith("transformer.blocks.")
+                    and k.endswith(".weight")
+                    and t.ndim == 2
+                ):
+                    sd[k] = t.to(torch.bfloat16)
+                else:
+                    sd[k] = t.to(torch.float32)
+            del shard_d
+            gc.collect()
+
+    model.load_state_dict(sd, strict=True, assign=True)
+    del sd
+    gc.collect()
+
+    # Materialize non-persistent RotaryEmbedding.inv_freq buffers on CPU in fp32 (meta init left them on meta).
+    for mod in model.modules():
+        if isinstance(mod, RotaryEmbedding):
+            mod.device = None
+            mod.reset_parameters()
+
+    meta_left = [n for n, p in model.named_parameters() if p.is_meta] + [n for n, b in model.named_buffers() if b.is_meta]
+    if meta_left:
+        raise RuntimeError(f"ESMC-6B meta tensors left unmaterialized: {meta_left[:5]}")
+
+    logging.info(
+        f"[esmc_6b] Loaded biohub/esmc-6b-2024-12 from {snap_dir} in {time.perf_counter() - t0:.1f}s "
+        f"(bf16_transformer_linears={bf16_transformer_linears}, fast_bf16={fast_bf16.is_file()}, use_flash_attn={use_flash_attn})"
+    )
+    return model
+
+
+def load_backbone_model(
+    backbone: str = DEFAULT_BACKBONE,
+    *,
+    use_flash_attn: Optional[bool] = None,
+    bf16_transformer_linears: bool = True,
+) -> nn.Module:
+    """Load the requested pretrained ESM3 or ESMC backbone on CPU."""
+    name = resolve_backbone(backbone)
+    if name == 'esm3_sm_open_v0':
+        return ESM3_sm_open_v0()
+    flash = bool(torch.cuda.is_available()) if use_flash_attn is None else bool(use_flash_attn)
+    if name == 'esmc_6b':
+        return _load_esmc_6b_model(use_flash_attn=flash, bf16_transformer_linears=bf16_transformer_linears)
+    from esm.pretrained import ESMC_300M_202412, ESMC_600M_202412
+    if name == 'esmc_600m':
+        return ESMC_600M_202412(device='cpu', use_flash_attn=flash)
+    if name == 'esmc_300m':
+        return ESMC_300M_202412(device='cpu', use_flash_attn=flash)
+    raise ValueError(f"Unsupported backbone {backbone!r}.")
 
 if TYPE_CHECKING:  # the annotation on score_screening_batch is a string, but it should still resolve
     from esm_msr.auto_batch import AutoBatchSizer
 
 
+_COMPILED_ESMC_CACHE: Dict[tuple, Any] = {}
+_ESMC_COMPILE_FAILED: bool = False
+
+
+def _get_compiled_esmc_block(kind: str, rank: int):
+    impl = _esmc_expanded_block_impl if kind == "expanded" else _esmc_base_block_impl
+    if _ESMC_COMPILE_FAILED or os.environ.get("ESM_MSR_ESMC_COMPILE", "1") == "0":
+        return impl
+    key = (kind, int(rank))
+    fn = _COMPILED_ESMC_CACHE.get(key)
+    if fn is None:
+        try:
+            import torch._dynamo as _dynamo
+            if int(_dynamo.config.cache_size_limit) < 32:
+                _dynamo.config.cache_size_limit = 32
+        except Exception:
+            pass
+        fn = torch.compile(impl, dynamic=True)
+        _COMPILED_ESMC_CACHE[key] = fn
+    return fn
+
+
+def _esmc_expanded_block_impl(
+    x: torch.Tensor,
+    ln1_w: torch.Tensor,
+    ln1_b: Optional[torch.Tensor],
+    qkv_w: torch.Tensor,
+    qkv_A: torch.Tensor,
+    qkv_B: torch.Tensor,
+    qkv_scale: float,
+    qln_w: torch.Tensor,
+    qln_b: Optional[torch.Tensor],
+    kln_w: torch.Tensor,
+    kln_b: Optional[torch.Tensor],
+    cos: torch.Tensor,
+    sin: torch.Tensor,
+    out_w: torch.Tensor,
+    ln2_w: torch.Tensor,
+    ln2_b: Optional[torch.Tensor],
+    ffn1_w: torch.Tensor,
+    ffn1_A: torch.Tensor,
+    ffn1_B: torch.Tensor,
+    ffn1_scale: float,
+    ffn3_w: torch.Tensor,
+    ffn3_A: torch.Tensor,
+    ffn3_B: torch.Tensor,
+    ffn3_scale: float,
+    n_heads: int,
+    inv_sf: float,
+    drop_p: float,
+    training: bool,
+) -> torch.Tensor:
+    """Exact fused ESMC UnifiedTransformerBlock with expanded LoRA (QKV + FFN1 + FFN3), fp32 residual & bf16 GEMMs."""
+    h = F.layer_norm(x, (x.shape[-1],), ln1_w, ln1_b).to(torch.bfloat16)
+    qkv = F.linear(h, qkv_w)
+    h_d = F.dropout(h, p=drop_p, training=training) if (training and drop_p > 0.0) else h
+    qkv = qkv + F.linear(F.linear(h_d, qkv_A.to(torch.bfloat16)), qkv_B.to(torch.bfloat16)) * qkv_scale
+    q, k, v = qkv.chunk(3, dim=-1)
+    q = F.layer_norm(q, (q.shape[-1],), qln_w, qln_b).to(torch.bfloat16)
+    k = F.layer_norm(k, (k.shape[-1],), kln_w, kln_b).to(torch.bfloat16)
+    B, S, D = q.shape
+    Hd = D // n_heads
+    q = q.view(B, S, n_heads, Hd)
+    k = k.view(B, S, n_heads, Hd)
+    v = v.view(B, S, n_heads, Hd)
+    d2 = cos.shape[-1]
+    c = cos.view(1, S, 1, d2)
+    s = sin.view(1, S, 1, d2)
+    q1, q2 = q[..., :d2], q[..., d2:2 * d2]
+    k1, k2 = k[..., :d2], k[..., d2:2 * d2]
+    q = torch.cat([q1 * c - q2 * s, q1 * s + q2 * c], dim=-1)
+    k = torch.cat([k1 * c - k2 * s, k1 * s + k2 * c], dim=-1)
+    ctx = F.scaled_dot_product_attention(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2))
+    ctx = ctx.transpose(1, 2).reshape(B, S, D)
+    x = x + F.linear(ctx, out_w) * inv_sf
+    h2 = F.layer_norm(x, (x.shape[-1],), ln2_w, ln2_b).to(torch.bfloat16)
+    h2_d = F.dropout(h2, p=drop_p, training=training) if (training and drop_p > 0.0) else h2
+    up = F.linear(h2, ffn1_w) + F.linear(F.linear(h2_d, ffn1_A.to(torch.bfloat16)), ffn1_B.to(torch.bfloat16)) * ffn1_scale
+    u1, u2 = up.chunk(2, dim=-1)
+    act = F.silu(u1) * u2
+    act_d = F.dropout(act, p=drop_p, training=training) if (training and drop_p > 0.0) else act
+    down = F.linear(act, ffn3_w) + F.linear(F.linear(act_d, ffn3_A.to(torch.bfloat16)), ffn3_B.to(torch.bfloat16)) * ffn3_scale
+    return x + down * inv_sf
+
+
+def _esmc_base_block_impl(
+    x: torch.Tensor,
+    ln1_w: torch.Tensor,
+    ln1_b: Optional[torch.Tensor],
+    qkv_w: torch.Tensor,
+    qln_w: torch.Tensor,
+    qln_b: Optional[torch.Tensor],
+    kln_w: torch.Tensor,
+    kln_b: Optional[torch.Tensor],
+    cos: torch.Tensor,
+    sin: torch.Tensor,
+    out_w: torch.Tensor,
+    ln2_w: torch.Tensor,
+    ln2_b: Optional[torch.Tensor],
+    ffn1_w: torch.Tensor,
+    ffn3_w: torch.Tensor,
+    n_heads: int,
+    inv_sf: float,
+) -> torch.Tensor:
+    """Exact fused ESMC UnifiedTransformerBlock without LoRA (for frozen layers / disabled adapters)."""
+    h = F.layer_norm(x, (x.shape[-1],), ln1_w, ln1_b).to(torch.bfloat16)
+    qkv = F.linear(h, qkv_w)
+    q, k, v = qkv.chunk(3, dim=-1)
+    q = F.layer_norm(q, (q.shape[-1],), qln_w, qln_b).to(torch.bfloat16)
+    k = F.layer_norm(k, (k.shape[-1],), kln_w, kln_b).to(torch.bfloat16)
+    B, S, D = q.shape
+    Hd = D // n_heads
+    q = q.view(B, S, n_heads, Hd)
+    k = k.view(B, S, n_heads, Hd)
+    v = v.view(B, S, n_heads, Hd)
+    d2 = cos.shape[-1]
+    c = cos.view(1, S, 1, d2)
+    s = sin.view(1, S, 1, d2)
+    q1, q2 = q[..., :d2], q[..., d2:2 * d2]
+    k1, k2 = k[..., :d2], k[..., d2:2 * d2]
+    q = torch.cat([q1 * c - q2 * s, q1 * s + q2 * c], dim=-1)
+    k = torch.cat([k1 * c - k2 * s, k1 * s + k2 * c], dim=-1)
+    ctx = F.scaled_dot_product_attention(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2))
+    ctx = ctx.transpose(1, 2).reshape(B, S, D)
+    x = x + F.linear(ctx, out_w) * inv_sf
+    h2 = F.layer_norm(x, (x.shape[-1],), ln2_w, ln2_b).to(torch.bfloat16)
+    up = F.linear(h2, ffn1_w)
+    u1, u2 = up.chunk(2, dim=-1)
+    act = F.silu(u1) * u2
+    down = F.linear(act, ffn3_w)
+    return x + down * inv_sf
+
+
+def _extract_esmc_fast_block(blk: nn.Module):
+    """Return ``(kind, tuple_of_tensors_and_scalars)`` if ``blk`` matches our exact compiled ESMC block, else None."""
+    if not getattr(blk, "use_plain_attn", False) or getattr(blk, "use_geom_attn", False):
+        return None
+    attn = getattr(blk, "attn", None)
+    ffn = getattr(blk, "ffn", None)
+    if attn is None or ffn is None or getattr(attn.rotary, "interleaved", True) or getattr(attn.rotary, "scale", None) is not None:
+        return None
+    if not isinstance(attn.q_ln, nn.LayerNorm) or not isinstance(attn.k_ln, nn.LayerNorm):
+        return None
+    ln1, qkv_m = attn.layernorm_qkv[0], attn.layernorm_qkv[1]
+    out_m = attn.out_proj
+    ln2, ffn1_m, ffn3_m = ffn[0], ffn[1], ffn[3]
+    if not isinstance(out_m, nn.Linear) or out_m.bias is not None or out_m.weight.dtype != torch.bfloat16:
+        return None
+    if getattr(ln1, "eps", 1e-5) != 1e-5 or getattr(ln2, "eps", 1e-5) != 1e-5 or getattr(attn.q_ln, "eps", 1e-5) != 1e-5 or getattr(attn.k_ln, "eps", 1e-5) != 1e-5:
+        return None
+
+    def _unpack_lora(mod):
+        if isinstance(mod, nn.Linear):
+            if mod.bias is not None or mod.weight.dtype != torch.bfloat16:
+                return None
+            return ("base", mod.weight)
+        base = getattr(mod, "base_layer", None)
+        if not isinstance(base, nn.Linear) or base.bias is not None or base.weight.dtype != torch.bfloat16:
+            return None
+        if getattr(mod, "disable_adapters", False) or getattr(mod, "merged", False):
+            return ("base", base.weight)
+        active = getattr(mod, "active_adapters", None)
+        if not active or len(active) != 1:
+            return None
+        a = active[0]
+        if a not in getattr(mod, "lora_A", {}):
+            return ("base", base.weight)
+        if getattr(mod, "use_dora", {}).get(a, False):
+            return None
+        dp = mod.lora_dropout[a]
+        drop_p = float(dp.p) if hasattr(dp, "p") else 0.0
+        return ("lora", base.weight, mod.lora_A[a].weight, mod.lora_B[a].weight, float(mod.scaling[a]), drop_p)
+
+    u_qkv = _unpack_lora(qkv_m)
+    u_f1 = _unpack_lora(ffn1_m)
+    u_f3 = _unpack_lora(ffn3_m)
+    if u_qkv is None or u_f1 is None or u_f3 is None:
+        return None
+    inv_sf = 1.0 / float(blk.scaling_factor)
+    nh = int(attn.n_heads)
+    if u_qkv[0] == "base" and u_f1[0] == "base" and u_f3[0] == "base":
+        return ("base", (
+            ln1.weight, ln1.bias, u_qkv[1],
+            attn.q_ln.weight, attn.q_ln.bias, attn.k_ln.weight, attn.k_ln.bias,
+            out_m.weight, ln2.weight, ln2.bias, u_f1[1], u_f3[1], nh, inv_sf,
+        ))
+    if u_qkv[0] == "lora" and u_f1[0] == "lora" and u_f3[0] == "lora" and u_qkv[5] == u_f1[5] == u_f3[5]:
+        return ("expanded", (
+            ln1.weight, ln1.bias, u_qkv[1], u_qkv[2], u_qkv[3], u_qkv[4],
+            attn.q_ln.weight, attn.q_ln.bias, attn.k_ln.weight, attn.k_ln.bias,
+            out_m.weight, ln2.weight, ln2.bias,
+            u_f1[1], u_f1[2], u_f1[3], u_f1[4],
+            u_f3[1], u_f3[2], u_f3[3], u_f3[4],
+            nh, inv_sf, u_qkv[5], bool(blk.training),
+        ))
+    return None
+
+
+def _resolve_esmc_ckpt_layers(n_layers: int, B: int, L: int, device: torch.device, grad_checkpointing: bool, ckpt_group: int = 4) -> int:
+    """Return number of leading transformer blocks to checkpoint (0..n_layers) while keeping VRAM safely below card cap."""
+    if not grad_checkpointing or not torch.is_grad_enabled() or n_layers <= 0:
+        return 0
+    if device.type != "cuda":
+        return n_layers
+    env_budget = os.environ.get("ESM_MSR_ESMC_UNCKPT_BUDGET_GB", "").strip()
+    if env_budget:
+        budget_gb = float(env_budget)
+    else:
+        total_gb = torch.cuda.get_device_properties(device).total_memory / (1024 ** 3)
+        if total_gb >= 70.0:
+            budget_gb = 45.0
+        elif total_gb >= 28.0:
+            budget_gb = 9.0
+        elif total_gb >= 18.0:
+            budget_gb = 2.5
+        else:
+            budget_gb = 0.0
+    if budget_gb <= 0.0:
+        return n_layers
+    tokens = max(1, int(B) * int(L))
+    # Empirical ESMC-6B un-checkpointed activation cost: ~0.088 MiB/tok/layer; use conservative 0.105 MiB/tok/layer.
+    gib_per_layer = (0.105 / 1024.0) * tokens
+    n_unckpt = max(0, min(n_layers, int(budget_gb // max(gib_per_layer, 1e-6))))
+    n_ckpt = n_layers - n_unckpt
+    step = max(1, int(ckpt_group))
+    if 0 < n_ckpt < n_layers:
+        n_ckpt = min(n_layers, ((n_ckpt + step - 1) // step) * step)
+    return n_ckpt
+
+
 class ESM3PredictorBase(nn.Module):
-    """Base class for stability prediction models using ESM3."""
-    def __init__(self, esm_model: nn.Module):
+    """Base class for stability prediction models using ESM3 or ESMC."""
+    def __init__(self, esm_model: nn.Module, backbone: str = DEFAULT_BACKBONE):
         super().__init__()
-        self.model = esm_model 
+        self.model = esm_model
+        self.backbone = resolve_backbone(backbone)
+        self._is_esmc = is_esmc_backbone(self.backbone)
 
         if hasattr(esm_model, 'tokenizers') and hasattr(esm_model.tokenizers, 'sequence'):
              self.sequence_tokenizer = self.model.tokenizers.sequence
+        elif hasattr(esm_model, 'tokenizer') and esm_model.tokenizer is not None:
+             self.sequence_tokenizer = self.model.tokenizer
         else:
              raise AttributeError("Could not find sequence tokenizer in the provided ESM model.")
-        
-        try:
-             self.structure_encoder = self.model.get_structure_encoder()
-        except AttributeError:
-             raise AttributeError("Could not find structure encoder for the provided ESM model.")
+
+        if self._is_esmc:
+             self.structure_encoder = None
+        else:
+             try:
+                  self.structure_encoder = self.model.get_structure_encoder()
+             except AttributeError:
+                  raise AttributeError("Could not find structure encoder for the provided ESM model.")
 
         self.vocab = self.sequence_tokenizer.get_vocab()
         self.valid_canonical_aas = ['A', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'V', 'W', 'Y']
@@ -46,7 +460,7 @@ class ESM3PredictorBase(nn.Module):
         self.register_buffer('canonical_idx_tensor', torch.tensor(self.canonical_aa_token_ids, dtype=torch.long))
         self.plddt_mode = 'zero'
         self.default_plddt_one = False
-        self.sequence_only = False
+        self.sequence_only = bool(self._is_esmc)
 
     def _effective_plddt_mode(self) -> str:
         explicit = getattr(self, 'plddt_mode', None)
@@ -58,6 +472,145 @@ class ESM3PredictorBase(nn.Module):
             use_plddt=bool(getattr(self, 'use_plddt', False)),
             default='zero',
         )
+
+    @staticmethod
+    def _forward_esmc_fast(
+        esmc_mod: nn.Module,
+        sequence_tokens: torch.Tensor,
+        *,
+        grad_checkpointing: bool = False,
+        ckpt_group: int = 4,
+        read_positions: Optional[torch.Tensor] = None,
+    ):
+        """Exact ESMC forward skipping unused per-layer ``hidden_states`` stacking and supporting block checkpointing.
+
+        Vanilla ``ESMC.forward`` unpads/pads and calls ``torch.stack(hiddens)`` across every layer (80 layers on
+        ESMC-6B -> >1.2 GB wasted per forward and breaks activation checkpointing). ESM-MSR only consumes
+        ``sequence_logits``.
+
+        Additional exact-equivalence accelerations:
+        - Passes ``seq_id=None`` whenever no padding token is present so PyTorch selects native FlashAttention-2 SDPA.
+        - Uses a ``torch.compile(dynamic=True)`` fused ESMC block (no ``einops``/PEFT fp32 input copy overhead) on CUDA
+          under bf16 autocast when blocks match the standard ``expanded`` / base layout (disable via ``ESM_MSR_ESMC_COMPILE=0``).
+        - Supports adaptive partial activation checkpointing (checkpoints only the leading prefix needed for VRAM headroom).
+        - When ``read_positions`` (``[B, K]``) is supplied, gathers hidden states at those positions BEFORE the position-wise
+          final LayerNorm and ``sequence_head`` MLP, avoiding ``L``-fold wasted output-head compute and memory.
+        """
+        from esm.models.esmc import ESMCOutput, pad_input, unpad_input
+
+        pad_id = esmc_mod.tokenizer.pad_token_id
+        has_pad = bool((sequence_tokens == pad_id).any().item())
+        sequence_id = (sequence_tokens != pad_id) if has_pad else None
+        x = esmc_mod.embed(sequence_tokens)
+        B, L = x.shape[:2]
+
+        use_flash = bool(getattr(esmc_mod, "_use_flash_attn", False))
+        if use_flash:
+            flash_seq_id = sequence_id if sequence_id is not None else torch.ones((B, L), dtype=torch.bool, device=x.device)
+            x, indices, *_ = unpad_input(x, flash_seq_id)
+        else:
+            flash_seq_id = sequence_id
+            indices = None
+
+        tr = esmc_mod.transformer
+        blocks = tr.blocks
+        n_layers = len(blocks)
+        n_ckpt = _resolve_esmc_ckpt_layers(n_layers, B, L, x.device, grad_checkpointing, ckpt_group=ckpt_group)
+
+        use_fast_specs = (
+            not use_flash
+            and sequence_id is None
+            and x.is_cuda
+            and torch.is_autocast_enabled("cuda")
+            and n_layers > 0
+        )
+        specs = [_extract_esmc_fast_block(blk) for blk in blocks] if use_fast_specs else None
+        if specs is not None and any(s is None for s in specs):
+            specs = None
+
+        if specs is not None:
+            # Ensure block 0 has the same x.requires_grad as blocks 1..N-1 under grad mode to avoid an extra Dynamo recompile.
+            if torch.is_grad_enabled() and not x.requires_grad:
+                x = x.detach().requires_grad_(True)
+            rot0 = blocks[0].attn.rotary
+            rot0._update_cos_sin_cache(L, device=x.device, dtype=torch.bfloat16)
+            cos, sin = rot0._cos_cached[:L], rot0._sin_cached[:L]
+
+            def _apply_spec(h, spec):
+                global _ESMC_COMPILE_FAILED
+                kind, t = spec
+                if kind == "expanded":
+                    impl = _esmc_expanded_block_impl
+                    rank = int(t[3].shape[0])
+                    call_args = (
+                        h, t[0], t[1], t[2], t[3], t[4], t[5],
+                        t[6], t[7], t[8], t[9], cos, sin, t[10],
+                        t[11], t[12], t[13], t[14], t[15], t[16],
+                        t[17], t[18], t[19], t[20], t[21], t[22], t[23], t[24],
+                    )
+                else:
+                    impl = _esmc_base_block_impl
+                    rank = 0
+                    call_args = (
+                        h, t[0], t[1], t[2],
+                        t[3], t[4], t[5], t[6], cos, sin, t[7],
+                        t[8], t[9], t[10], t[11], t[12], t[13],
+                    )
+                fn = _get_compiled_esmc_block(kind, rank)
+                if fn is impl:
+                    return impl(*call_args)
+                try:
+                    return fn(*call_args)
+                except Exception as exc:
+                    if type(exc).__name__ not in ("BackendCompilerFailed", "CalledProcessError"):
+                        raise
+                    if not _ESMC_COMPILE_FAILED:
+                        _ESMC_COMPILE_FAILED = True
+                        logging.warning(
+                            f"[esmc] torch.compile failed ({type(exc).__name__}: {exc}); falling back to eager fused "
+                            f"ESMC blocks. Load gcc >= 9 (e.g. `module load compilers/gcc9.4.0` + CC/CXX) to enable "
+                            f"compiled blocks, or set ESM_MSR_ESMC_COMPILE=0 to skip compilation."
+                        )
+                    return impl(*call_args)
+
+            step = max(1, int(ckpt_group))
+            for i in range(0, n_ckpt, step):
+                sl = specs[i : min(i + step, n_ckpt)]
+
+                def _run_cgrp(h, _sl=sl):
+                    for sp in _sl:
+                        h = _apply_spec(h, sp)
+                    return h
+
+                x = _torch_checkpoint(_run_cgrp, x, use_reentrant=False)
+            for sp in specs[n_ckpt:]:
+                x = _apply_spec(x, sp)
+        else:
+            *batch_dims, _ = x.shape
+            chain_id = torch.ones(size=batch_dims, dtype=torch.int64, device=x.device) if use_flash else None
+            step = max(1, int(ckpt_group))
+            for i in range(0, n_ckpt, step):
+                group = blocks[i : min(i + step, n_ckpt)]
+
+                def _run_group(h, _seq_id, _cid, _grp=group):
+                    for blk in _grp:
+                        h = blk(h, _seq_id, None, None, _cid)
+                    return h
+
+                x = _torch_checkpoint(_run_group, x, flash_seq_id, chain_id, use_reentrant=False)
+            for blk in blocks[n_ckpt:]:
+                x = blk(x, flash_seq_id, None, None, chain_id)
+
+        if use_flash:
+            x = pad_input(x, indices, B, L)
+
+        if read_positions is not None:
+            b_idx = torch.arange(B, device=x.device).unsqueeze(1)
+            x = x[b_idx, read_positions]
+
+        x = tr.norm(x)
+        sequence_logits = esmc_mod.sequence_head(x)
+        return ESMCOutput(sequence_logits=sequence_logits, embeddings=x, hidden_states=None)
 
     def _get_esm3_outputs(self, sequence_tokens: torch.Tensor, structure_coords: Optional[torch.Tensor] = None, structure_tokens: Optional[torch.Tensor] = None, per_res_plddt: Optional[torch.Tensor] = None, active_model: Optional[nn.Module] = None):
         """Internal helper to run the underlying ESM model's forward pass."""
@@ -73,6 +626,12 @@ class ESM3PredictorBase(nn.Module):
 
         target_model = active_model if active_model is not None else self.model
         seq = _prepare_input(sequence_tokens, 2)
+        if getattr(self, '_is_esmc', False) or is_esmc_backbone(getattr(self, 'backbone', None)):
+            return self._forward_esmc_fast(
+                target_model.model,
+                seq,
+                grad_checkpointing=bool(getattr(self, '_grad_checkpointing', False)),
+            )
         if getattr(self, 'sequence_only', False):
             # Sequence-only ablation: omit structure tokens, coords, and pLDDT; let ESM3 apply its built-in defaults.
             return target_model.model(
@@ -296,7 +855,9 @@ class MSRModel(ESM3PredictorBase):
             combined_mode: str = 'mean', per_mutation_bias: bool = True, tie_mt_scale: bool = False,
             native_cond_mt_input: bool = False, mask_native_cond_struct: bool = False,
             fused_antisymmetric: bool = False, epistasis_weight: float = 0.5,
-            disable_calibration: bool = False
+            disable_calibration: bool = False,
+            backbone: str = DEFAULT_BACKBONE,
+            base_model: Optional[nn.Module] = None,
         ):
         if (combined_mode or 'mean') != 'mean':
             raise AssertionError(f"combined_mode {combined_mode!r} was removed: the reported prediction is the mean of the two heads.")
@@ -310,16 +871,33 @@ class MSRModel(ESM3PredictorBase):
         self.fused_antisymmetric = bool(fused_antisymmetric)
         self.epistasis_weight = float(epistasis_weight)
         self.disable_calibration = bool(disable_calibration)
-        logging.info("Initializing ESM3 Base Model...")
-        base_esm3 = ESM3_sm_open_v0()
-        base_esm3.to(model_dtype)
-        super().__init__(esm_model=base_esm3)
+        resolved_backbone = resolve_backbone(backbone)
+        self._grad_checkpointing = (resolved_backbone == 'esmc_6b') and (not inference_mode)
+        self._preserve_bf16_frozen_base = (
+            resolved_backbone == 'esmc_6b'
+            and model_dtype == torch.float32
+            and not inference_mode
+        )
+        if base_model is None:
+            logging.info(f"Initializing Base Model ({resolved_backbone})...")
+            use_flash = bool(torch.cuda.is_available() and not (inference_mode and model_dtype == torch.float32))
+            base_esm = load_backbone_model(
+                resolved_backbone,
+                use_flash_attn=use_flash,
+                bf16_transformer_linears=(self._preserve_bf16_frozen_base or model_dtype == torch.bfloat16),
+            )
+        else:
+            logging.info(f"Using injected Base Model ({resolved_backbone})...")
+            base_esm = base_model
+        if not self._preserve_bf16_frozen_base:
+            base_esm.to(model_dtype)
+        super().__init__(esm_model=base_esm, backbone=resolved_backbone)
         
         self.plddt_mode = resolve_plddt_mode(plddt_mode=plddt_mode, default_plddt_one=default_plddt_one, use_plddt=use_plddt, default='zero')
         self.quaternary_mode, self.log_likelihood, self.dtype = quaternary_mode, log_likelihood, model_dtype
         self.use_plddt = (self.plddt_mode == 'infer')
         self.default_plddt_one = (self.plddt_mode == 'one')
-        self.sequence_only = bool(sequence_only)
+        self.sequence_only = bool(sequence_only) or bool(self._is_esmc)
         self.adapter_mode, self.lora_mode = adapter_mode, lora_mode
         self.strict_loading = strict_loading
         
@@ -369,6 +947,18 @@ class MSRModel(ESM3PredictorBase):
         # 5. Log final model statistics
         self._log_trainable_parameters()
 
+    def _num_transformer_blocks(self) -> int:
+        """Number of transformer blocks in the active backbone (48 for ESM3, 36 for ESMC-600M, 30 for ESMC-300M)."""
+        cur = getattr(self, 'model', None)
+        for _ in range(3):
+            if cur is None:
+                break
+            tr = getattr(cur, 'transformer', None)
+            if tr is not None and hasattr(tr, 'blocks'):
+                return len(tr.blocks)
+            cur = getattr(cur, 'base_model', None) or getattr(cur, 'model', None)
+        return BACKBONE_NUM_BLOCKS.get(resolve_backbone(getattr(self, 'backbone', DEFAULT_BACKBONE)), 48)
+
     def _create_lora_config(self, kwargs_dict: dict) -> LoraConfig:
         """Helper to dynamically construct a LoraConfig dictionary and object."""
         lora_rank = kwargs_dict.get('lora_rank', 6)
@@ -379,7 +969,7 @@ class MSRModel(ESM3PredictorBase):
         incl_structure_encoder = kwargs_dict.get('incl_structure_encoder', False)
         incl_sequence_head = kwargs_dict.get('incl_sequence_head', False)
 
-        TOTAL_BLOCKS = 48
+        TOTAL_BLOCKS = self._num_transformer_blocks()
         targets = []
         if target_mode == "baseline": targets.append(r"(?:attn|geom_attn)\.layernorm_qkv\.1")
         elif target_mode == "qkv_outproj": targets.extend([r"(?:attn|geom_attn)\.layernorm_qkv\.1", r"(?:attn|geom_attn)\.out_proj"])
@@ -392,7 +982,9 @@ class MSRModel(ESM3PredictorBase):
         target_pattern = "|".join(targets)
         block_pattern = r"\d+" if last_n_layers <= 0 or last_n_layers >= TOTAL_BLOCKS else f"({'|'.join([str(i) for i in range(TOTAL_BLOCKS - last_n_layers, TOTAL_BLOCKS)])})"
         base_regex = f".*(?:transformer|structure_encoder)\\.(?:blocks|layers)\\.{block_pattern}\\.({target_pattern})$" if incl_structure_encoder else f"^(?!.*structure_encoder).*transformer\\.blocks\\.{block_pattern}\\.({target_pattern})$"
-        target_modules_regex = f"(?:{base_regex})|(?:.*output_heads\\.sequence_head\\.(?:0|3))$" if incl_sequence_head else base_regex
+        # Matches both ESM3's `output_heads.sequence_head.(0|3)` and ESMC's top-level `sequence_head.(0|3)`.
+        seq_head_regex = r"(?:(?:^|.*\.)(?:output_heads\.)?sequence_head\.(?:0|3))$"
+        target_modules_regex = f"(?:{base_regex})|{seq_head_regex}" if incl_sequence_head else base_regex
 
         config_dict = {
             "target_modules": target_modules_regex, 
@@ -429,12 +1021,24 @@ class MSRModel(ESM3PredictorBase):
             logging.info(f" MT Adapter | Rank: {mt_config.r:2} | Alpha: {mt_config.lora_alpha:2} | Dropout: {mt_config.lora_dropout}")
             logging.debug(f" Target Regex (WT): {wt_config.target_modules}")
             
-            base_mt = copy.deepcopy(self.model)
-            
-            self.peft_wt = get_peft_model(self.model, wt_config, adapter_name="wt_adapter").to(dtype)
-            self.peft_mt = get_peft_model(base_mt, mt_config, adapter_name="mt_adapter").to(dtype)
-            
-            # Re-share the exact underlying memory footprint AFTER .to(dtype) casting!
+            # Share every frozen nn.Parameter object by identity during deepcopy so dual-adapter wrapping
+            # allocates zero extra base-weight RAM and nn.Module.to(device) moves the frozen backbone ONCE.
+            memo = {id(p): p for p in self.model.parameters()}
+            base_mt = copy.deepcopy(self.model, memo)
+
+            self.peft_wt = get_peft_model(self.model, wt_config, adapter_name="wt_adapter")
+            self.peft_mt = get_peft_model(base_mt, mt_config, adapter_name="mt_adapter")
+            if getattr(self, "_preserve_bf16_frozen_base", False):
+                # Keep frozen bf16 transformer Linears in bf16; cast only trainable LoRA params to dtype (fp32).
+                for pm in (self.peft_wt, self.peft_mt):
+                    for n, p in pm.named_parameters():
+                        if "lora_" in n or "dora_" in n:
+                            p.data = p.data.to(dtype)
+            else:
+                self.peft_wt = self.peft_wt.to(dtype)
+                self.peft_mt = self.peft_mt.to(dtype)
+
+            # Ensure frozen parameter storage sharing remains intact after any dtype conversion.
             def _clean_peft_name(n: str) -> str:
                 return n.replace("base_model.model.", "").replace(".base_layer.", ".").replace(".original_module.", ".")
 
@@ -442,7 +1046,7 @@ class MSRModel(ESM3PredictorBase):
             for name_mt, p_mt in self.peft_mt.named_parameters():
                 if "lora_" not in name_mt and "dora_" not in name_mt:
                     clean_name = _clean_peft_name(name_mt)
-                    if clean_name in wt_base_params:
+                    if clean_name in wt_base_params and p_mt is not wt_base_params[clean_name]:
                         p_mt.data = wt_base_params[clean_name].data
             
             self.wt_adapter_name = "wt_adapter"
@@ -462,7 +1066,13 @@ class MSRModel(ESM3PredictorBase):
             logging.info(f" Fused Adapter | Rank: {config.r:2} | Alpha: {config.lora_alpha:2} | Dropout: {config.lora_dropout}")
             logging.debug(f" Target Regex: {config.target_modules}")
             
-            self.peft_fused = get_peft_model(self.model, config).to(dtype)
+            self.peft_fused = get_peft_model(self.model, config)
+            if getattr(self, "_preserve_bf16_frozen_base", False):
+                for n, p in self.peft_fused.named_parameters():
+                    if "lora_" in n or "dora_" in n:
+                        p.data = p.data.to(dtype)
+            else:
+                self.peft_fused = self.peft_fused.to(dtype)
             self.wt_adapter_name = self.mt_adapter_name = list(self.peft_fused.peft_config.keys())[0]
             
             peft_models = [self.peft_fused]
@@ -493,7 +1103,7 @@ class MSRModel(ESM3PredictorBase):
             elif "default" in name and ("lora" in name or "dora" in name): group = "Fused Adapter"
             elif "calibration" in name: group = "Calibration Heads"
             elif "layernorm" in name.lower() or "norm" in name.lower(): group = "LayerNorms"
-            else: group = "Base Model (ESM3)"
+            else: group = f"Base Model ({getattr(self, 'backbone', DEFAULT_BACKBONE)})"
 
             group_counts[group]["all"] += num_params
             
@@ -755,6 +1365,35 @@ class MSRModel(ESM3PredictorBase):
         """The MT pass's input: native_cond rows get the WT pass's sequence only in a --native_cond_for_mt model."""
         return native_cond_mt_batch(batch) if self.native_cond_mt_input else batch
 
+    def forward_site_llr_direct(
+        self,
+        seqs: torch.Tensor,
+        read_pos: torch.Tensor,
+        wt_at_read: torch.Tensor,
+        pass_type: str,
+    ) -> torch.Tensor:
+        """Fast exact LLR readout for already-unique ESMC sequences at 1 (``[R]``) or K (``[R, K]``) read positions.
+
+        Avoids ``torch.unique`` GPU-CPU syncs and gathers hidden states at ``read_pos`` before ``transformer.norm``
+        and ``sequence_head``.
+        """
+        if getattr(self, 'adapter_mode', 'dual') == 'dual':
+            active_model = self.peft_wt if pass_type == 'wt' else self.peft_mt
+        else:
+            active_model = self.peft_fused
+        squeeze_k = (read_pos.ndim == 1)
+        rp = read_pos.unsqueeze(1) if squeeze_k else read_pos      # [R, K]
+        wt = wt_at_read.unsqueeze(1) if squeeze_k else wt_at_read  # [R, K]
+        out = self._forward_esmc_fast(
+            active_model.model,
+            seqs,
+            grad_checkpointing=bool(getattr(self, '_grad_checkpointing', False)),
+            read_positions=rp,
+        )
+        logits = self._process_logits(out.sequence_logits.float())  # [R, K, V]
+        llr = logits[:, :, self.canonical_idx_tensor] - logits.gather(2, wt.unsqueeze(-1))
+        return llr.squeeze(1) if squeeze_k else llr
+
     def forward_site_llr(self, seqs: torch.Tensor, read_pos: torch.Tensor, wt_at_read: torch.Tensor, pass_type: str,
                          coords: Optional[torch.Tensor] = None, struct_tokens: Optional[torch.Tensor] = None,
                          plddt: Optional[torch.Tensor] = None) -> torch.Tensor:
@@ -943,7 +1582,7 @@ class MSRModel(ESM3PredictorBase):
                 else:
                     active_model = self.peft_fused
 
-                if pass_type == 'wt' and B > 1 and same_struct and not getattr(active_model, 'training', False) and bool((seq == seq[0:1]).all()):
+                if pass_type == 'wt' and B >= 1 and same_struct and not getattr(active_model, 'training', False) and bool((seq == seq[0:1]).all()):
                     lib_cache = getattr(self, '_masked_logit_cache', None)
                     has_pdb_id = isinstance(pdb_list, (list, tuple)) and len(pdb_list) == B and len(set(pdb_list)) == 1
                     cache_key = (pdb_list[0], 'wt_unmasked', seq[0].detach().cpu().numpy().tobytes()) if (has_pdb_id and lib_cache is not None and not torch.is_grad_enabled()) else None

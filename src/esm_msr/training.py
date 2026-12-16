@@ -172,6 +172,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             plddt_mode=plddt_mode_from_hparams(hp),
             sequence_only=bool(hp.get('sequence_only', False)),
             disable_calibration=disable_cal,
+            backbone=hp.get('backbone', config.DEFAULT_BACKBONE),
             model_dtype=torch.float32,
         )
         if disable_cal:
@@ -181,6 +182,38 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         # checkpoint is missing every frozen base weight. Lightning's default strict load would then refuse
         # to resume from our own checkpoints; the base comes from the pretrained weights either way.
         self.strict_loading = False
+        self.wt_only = (
+            float(hp.get('lambda_reg_mt', 1.0)) == 0.0
+            and float(hp.get('lambda_rank_mt', 1.0)) == 0.0
+            and float(hp.get('lambda_cond_mt', 0.0) or 0.0) == 0.0
+        )
+        if self.wt_only:
+            # Freeze MT adapter & MT calibration head cleanly so optimizer, validation, and auto-stop ignore them
+            for name, p in self.model.named_parameters():
+                ln = name.lower()
+                if 'mt_adapter' in ln or 'calibration_head_mt' in ln or 'peft_mt' in ln:
+                    p.requires_grad = False
+            if float(hp.get('block_mask_wt', 1.0)) == 0.0 and getattr(self.model, '_grad_checkpointing', False):
+                # Unmasked WT-only runs B=1 sequence per domain (<0.5 GB activations even on ESMC-6B).
+                self.model._grad_checkpointing = False
+            logging.info("WT-only mode active (all MT loss weights == 0): MT adapter/calibration frozen and skipped in validation.")
+        self.mt_only = (
+            float(hp.get('lambda_reg_wt', 1.0)) == 0.0
+            and float(hp.get('lambda_rank_wt', 1.0)) == 0.0
+            and not self.wt_only
+        )
+        if self.mt_only:
+            # Freeze WT adapter & WT calibration head cleanly so Stage-2 MT training reuses converged WT weights without drift or optimizer RAM
+            for name, p in self.model.named_parameters():
+                ln = name.lower()
+                if 'wt_adapter' in ln or 'calibration_head_wt' in ln or 'peft_wt' in ln:
+                    p.requires_grad = False
+            logging.info("MT-only mode active (WT loss weights == 0): WT adapter/calibration frozen and reused in eval mode.")
+        init_ckpt = hp.get('init_from_checkpoint')
+        if init_ckpt and not hp.get('resume_from_checkpoint'):
+            load_wt = bool(self.wt_only or self.mt_only)
+            self.model.load_lora_weights(str(init_ckpt), load_wt_only=load_wt)
+            logging.info(f"Warm-started LoRA/calibration weights from {init_ckpt} (load_wt_only={load_wt}); fresh optimizer & LR schedule.")
         # Which parameters arrived trainable (the pretrained base is frozen before this point); validation re-applies it, and configure_optimizers builds its groups from it.
         self._baseline_requires_grad = {name: p.requires_grad for name, p in self.model.named_parameters()}
         self._initially_trainable = {name for name, p in self.model.named_parameters() if p.requires_grad}
@@ -443,9 +476,9 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             # inside backward, with the dropout draw restored), so a 40-row pair block fits a 20 GB card; the gradient is exact.
             from torch.utils.checkpoint import checkpoint
             return torch.cat([checkpoint(self.model.forward_site_llr, seqs[k:k + chunk], read_pos[k:k + chunk], wt_at[k:k + chunk], side,
-                                         b['coords'], b['structure_tokens'], b.get('plddt'), use_reentrant=False) for k in range(0, R, chunk)])
+                                         b.get('coords'), b.get('structure_tokens'), b.get('plddt'), use_reentrant=False) for k in range(0, R, chunk)])
         with torch.set_grad_enabled(grad):
-            llr = self.model.forward_site_llr(seqs, read_pos, wt_at, side, b['coords'], b['structure_tokens'], b.get('plddt'))
+            llr = self.model.forward_site_llr(seqs, read_pos, wt_at, side, b.get('coords'), b.get('structure_tokens'), b.get('plddt'))
         if not grad:
             llr = llr.detach()
             if torch.cuda.is_available():
@@ -582,6 +615,16 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             self._block_backward(self._block_reg_rank(c, wt_cal, wt_rank, hp.lambda_reg_wt, hp.lambda_rank_wt, self.crit_rank_wt, 'wt'), 'WT')      # freed before the MT pass builds its graph
         if not mt_on:
             return
+        if (
+            getattr(self.model, '_is_esmc', False)
+            and hasattr(self.model, 'forward_site_llr_direct')
+            and float(hp.get('block_mask_mt', 1.0)) == 0.0
+            and rows_per_list > 0
+            and rows_per_list <= 8
+            and os.environ.get('ESM_MSR_FACTORIZED_MT', '1') != '0'
+        ):
+            self._block_singles_mt_factorized(b, pos, wt_ids, n, c, wt_cal, llr_wt, lat=None, has=None, lab=lab, s_wt=s_wt)
+            return
         llr_mt = self._block_singles_llr(b, seqs, pos, wt_ids, 'mt', grad=True)       # with --block_mask_* 1 a masked single is the same input for both adapters
         mt_cal = self._block_cal('mt')(llr_mt, n)
         if hp.get('tf_label', 'measured') == 'measured':
@@ -599,6 +642,93 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         comb_cal = combine_predictions(self._block_forced(wt_cal, lat, has), mt_cal)
         comb_rank = combine_predictions(self._block_forced(self._block_cal_sg('wt', llr_wt, n), lat, has), self._block_cal_sg('mt', llr_mt, n)) / s_wt
         self._block_backward(self._block_reg_rank(c, comb_cal, comb_rank, hp.lambda_reg_mt, hp.lambda_rank_mt, self.crit_rank_mt, 'combined'), 'MT')
+
+    def _block_singles_mt_factorized(self, b, pos, wt_ids, n, c, wt_cal, llr_wt, lat, has, lab, s_wt):
+        """Exact list-group factorized MT pass for unmasked ESMC singles blocks.
+
+        Because ``block_list_rows > 0`` partitions ``[P, 20]`` into disjoint groups of positions whose ListMLE lists
+        are independent and whose Tobit regression sums over the known total denominator ``c.obs_reg.sum()``, running
+        each list group directly and calling ``manual_backward`` produces mathematically identical gradients and logged
+        losses while eliminating outer chunk double-checkpointing, ``torch.unique`` syncs, and unobserved-cell passes.
+        """
+        hp = self.hparams
+        dev = pos.device
+        if hp.get('tf_label', 'measured') == 'measured':
+            lat = c.y.detach()
+            has = torch.isfinite(lat) & c.dg_ok & c.obs_rank
+            t_single, tf_cut = hp.get('rank_censor_threshold'), hp.get('tf_cut')
+            if tf_cut is not None:
+                has = has & ~((c.dG_wt + c.y) <= float(tf_cut))
+            elif t_single is not None:
+                has = has & (c.cens == 0)
+        else:
+            lat = tf_single_label(c.y, c.cens, lab['cens_src'], wt_cal.detach(), c.dG_wt, post=self.tf_post)
+            lat = torch.where(n == 0, torch.zeros_like(lat), lat)
+            has = torch.isfinite(lat) & c.dg_ok & c.obs_rank
+
+        wt_forced_cal = self._block_forced(wt_cal, lat, has)
+        wt_forced_rank = self._block_forced(self._block_cal_sg('wt', llr_wt, n), lat, has)
+        lam_reg, lam_rank = float(hp.lambda_reg_mt), float(hp.lambda_rank_mt)
+        has_reg = lam_reg > 0 and bool(c.obs_reg.any())
+        total_denom = float(max(1, int(c.obs_reg.sum()))) if has_reg else 1.0
+        has_rank = lam_rank > 0 and self.crit_rank_mt is not None
+        n_groups = len(c.groups)
+        norm_to = int(hp.rank_list_size)
+        canon = torch.tensor(blocks.CANON_IDS, dtype=torch.long, device=dev)
+        rank_vals = []
+
+        for g in c.groups:
+            row_ids = g.view(-1, 20)[:, 0] // 20
+            P_g = int(row_ids.numel())
+            n_g = n[row_ids]
+            obs_rank_g = c.obs_rank[row_ids]
+            obs_reg_g = c.obs_reg[row_ids]
+            active_mask = obs_rank_g & (n_g > 0)
+            r_loc, a_loc = active_mask.nonzero(as_tuple=True)
+            llr_g = torch.zeros((P_g, 20), dtype=torch.float32, device=dev)
+            M = int(r_loc.numel())
+            if M > 0:
+                p_abs = pos[row_ids[r_loc]]
+                w_abs = wt_ids[row_ids[r_loc]]
+                vseqs = b['seq'].unsqueeze(0).expand(M, -1).clone()
+                ar_m = torch.arange(M, device=dev)
+                vseqs[ar_m, p_abs] = canon[a_loc]
+                out_g = self.model.forward_site_llr_direct(vseqs, p_abs, w_abs, 'mt')
+                llr_g = llr_g.index_put((r_loc, a_loc), out_g[ar_m, a_loc])
+
+            mt_cal_g = self._block_cal('mt')(llr_g, n_g)
+            comb_cal_g = combine_predictions(wt_forced_cal[row_ids], mt_cal_g)
+            comb_rank_g = combine_predictions(wt_forced_rank[row_ids], self._block_cal_sg('mt', llr_g, n_g)) / s_wt
+
+            terms_g = []
+            if has_reg and bool(obs_reg_g.any()):
+                term, val, w_cnt = self._reg_loss(
+                    comb_cal_g.reshape(-1), c.y_safe[row_ids].reshape(-1),
+                    c.bound[row_ids].reshape(-1), c.cens_reg[row_ids].reshape(-1),
+                    obs_reg_g.reshape(-1), total_denom, c.dG_wt[row_ids].reshape(-1),
+                )
+                terms_g.append(lam_reg * term)
+                self._block_sums['reg_combined'] += val
+                self._block_cnts['reg_combined'] += w_cnt
+            if has_rank:
+                L_r, val_r, _ = self._compute_rank_loss(
+                    comb_rank_g.reshape(-1), c.y_safe[row_ids].reshape(-1),
+                    obs_rank_g.reshape(-1), c.cens[row_ids].reshape(-1),
+                    int(g.numel()), self.crit_rank_mt, norm_to=norm_to,
+                )
+                if L_r is not None:
+                    terms_g.append((lam_rank / float(n_groups)) * L_r)
+                    rank_vals.append(val_r)
+            if terms_g:
+                total_g = sum(terms_g)
+                if not torch.isfinite(total_g):
+                    raise AssertionError("MT loss evaluated to NaN/Inf.")
+                if total_g.requires_grad:
+                    self.manual_backward(total_g)
+
+        if rank_vals:
+            self._block_sums['rank_combined'] += float(np.mean(rank_vals))
+            self._block_cnts['rank_combined'] += 1
 
 
     def _block_cond_legs(self, b, llr_m, Xa, Ya, wi, wj, full, ident):
@@ -680,13 +810,47 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         llr_w = self._block_llr(b, wt_rows, wt_pos, b['wt_ids'], 'wt', grad=False)           # 2 wild-type passes (one forward when both are visible); the MT loss never trains the WT head
         llr_m = None
         if p_mt < 1.0 and bool(torch.rand(()) >= p_mt):
+            wt_raw = llr_w[0][xi].unsqueeze(1) + llr_w[1][yj].unsqueeze(0)
+            if (
+                getattr(self.model, '_is_esmc', False)
+                and hasattr(self.model, 'forward_site_llr_direct')
+                and lam_cond == 0.0
+                and len(c.groups) >= 1
+                and max(int(g.numel()) for g in c.groups) <= 160
+                and os.environ.get('ESM_MSR_FACTORIZED_MT', '1') != '0'
+            ):
+                wt_cal = self._block_cal('wt')(wt_raw, n)
+                t_single, tf_cut = hp.get('rank_censor_threshold'), hp.get('tf_cut')
+                dG0 = c.dG_wt.reshape(-1)[0]
+                cut = float(tf_cut) if tf_cut is not None else float(t_single) if t_single is not None else config.ASSAY_FLOOR
+                cal_w = self._block_cal('wt')
+
+                def _one_f(aa, wt_aa, llr, tag):
+                    w_v = cal_w(llr[aa], (aa != wt_aa).long()).detach()
+                    y_v, cens_v, src_v = b[tag + 'y'][aa].float(), b[tag + 'cens'][aa], b[tag + 'cens_src'][aa]
+                    if hp.get('tf_label', 'measured') == 'measured':
+                        z_v = y_v.detach()
+                        ok_v = torch.isfinite(z_v) & ((dG0 + y_v) > cut) & ~((cens_v != 0) & (src_v == censoring.SRC_RANGE))
+                    else:
+                        z_v = tf_single_label(y_v, cens_v, src_v, w_v, dG0, post=self.tf_post)
+                        ok_v = torch.isfinite(z_v)
+                    wild_v = aa == wt_aa
+                    return torch.where(wild_v, torch.zeros_like(z_v), torch.where(ok_v, z_v, w_v)), ok_v & ~wild_v
+
+                zA, measA = _one_f(xi, wi, llr_w[0], 'si_')
+                zB, measB = _one_f(yj, wj, llr_w[1], 'sj_')
+                lat = zA.unsqueeze(1) + zB.unsqueeze(0)
+                has = (measA.unsqueeze(1) | measB.unsqueeze(0) | (n == 0)) & c.dg_ok
+                s_wt = self._block_s_wt()
+                pair_w = (float(hp.block_pair_weight) / int(b['n_lib_pairs'])) if 'n_lib_pairs' in b else 1.0
+                self._block_pair_mt_factorized(b, i, j, wt_i, wt_j, xi, yj, n, c, wt_raw, wt_cal, lat, has, s_wt, pair_w)
+                return
             # --block_mask_mt: this block's mutant passes read every site VISIBLE. One sequence per cell (x at i, y at j), read at both sites: the
             # per-item unmasked double. 20 x 20 sequences instead of 40, so it needs --block_row_chunk, and it has no row / column passes to condition on.
             useqs, uread = blocks.pair_unmasked_sequences(b['seq'], i, j, Xa, Ya)
             out = self._block_llr(b, useqs, uread, torch.as_tensor([wt_i, wt_j], device=dev).repeat(nx * ny), 'mt', grad=True)
             cell = torch.arange(nx * ny, device=dev)
             mt_raw = (out[0::2][cell, xi.repeat_interleave(ny)] + out[1::2][cell, yj.repeat(nx)]).view(nx, ny)
-            wt_raw = llr_w[0][xi].unsqueeze(1) + llr_w[1][yj].unsqueeze(0)
         elif bool(hp.get('block_marginal_mt', False)):
             # --block_marginal_mt: mask all mutated residues simultaneously on the MT pass (both i and j masked on doubles; single site masked on the identity row / column).
             mseqs = blocks.pair_marginal_sequences(b['seq'], i, j, wt_rows)
@@ -736,6 +900,85 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             terms = [w * t for t in terms]
         self._block_backward(terms, 'MT')
 
+    def _block_pair_mt_factorized(self, b, i, j, wt_i, wt_j, xi, yj, n, c, wt_raw, wt_cal, lat, has, s_wt, pair_w: float):
+        """Exact list-group factorized MT pass for unmasked ESMC pair blocks.
+
+        Partitions the ``20 x 20`` matrix along ``c.groups`` (e.g., 5 disjoint lists of 4 rows/cols = <= 80 unique
+        sequences each), reads both sites ``(i, j)`` in one forward pass per observed non-WT cell without duplicating
+        rows or calling ``torch.unique``, and backprops each group directly with exact scaling.
+        """
+        hp = self.hparams
+        dev = n.device
+        ny = int(yj.numel())
+        wt_forced_cal = self._block_forced(wt_cal, lat, has).reshape(-1)
+        wt_forced_rank = self._block_forced(self._block_cal_sg('wt', wt_raw, n), lat, has).reshape(-1)
+        n_flat = n.reshape(-1)
+        obs_rank_flat, obs_reg_flat = c.obs_rank.reshape(-1), c.obs_reg.reshape(-1)
+        y_safe_flat, bound_flat = c.y_safe.reshape(-1), c.bound.reshape(-1)
+        cens_reg_flat, cens_flat, dg_wt_flat = c.cens_reg.reshape(-1), c.cens.reshape(-1), c.dG_wt.reshape(-1)
+
+        lam_reg, lam_rank = float(hp.lambda_reg_mt), float(hp.lambda_rank_mt)
+        has_reg = lam_reg > 0 and bool(obs_reg_flat.any())
+        total_denom = float(max(1, int(obs_reg_flat.sum()))) if has_reg else 1.0
+        has_rank = lam_rank > 0 and self.crit_rank_mt is not None
+        n_groups = len(c.groups)
+        norm_to = int(hp.rank_list_size)
+        canon = torch.tensor(blocks.CANON_IDS, dtype=torch.long, device=dev)
+        rpos_base = torch.tensor([i, j], dtype=torch.long, device=dev).unsqueeze(0)
+        wt_base = torch.tensor([wt_i, wt_j], dtype=torch.long, device=dev).unsqueeze(0)
+        rank_vals = []
+
+        for g in c.groups:
+            n_g = n_flat[g]
+            obs_rank_g = obs_rank_flat[g]
+            obs_reg_g = obs_reg_flat[g]
+            active_loc = (obs_rank_g & (n_g > 0)).nonzero(as_tuple=True)[0]
+            mt_raw_g = torch.zeros(int(g.numel()), dtype=torch.float32, device=dev)
+            M = int(active_loc.numel())
+            if M > 0:
+                flat_cells = g[active_loc]
+                cx = xi[flat_cells // ny]
+                cy = yj[flat_cells % ny]
+                pseqs = b['seq'].unsqueeze(0).expand(M, -1).clone()
+                pseqs[:, i] = canon[cx]
+                pseqs[:, j] = canon[cy]
+                out_g = self.model.forward_site_llr_direct(pseqs, rpos_base.expand(M, 2), wt_base.expand(M, 2), 'mt')
+                ar_m = torch.arange(M, device=dev)
+                vals_g = out_g[ar_m, 0, cx] + out_g[ar_m, 1, cy]
+                mt_raw_g = mt_raw_g.index_put((active_loc,), vals_g)
+
+            mt_cal_g = self._block_cal('mt')(mt_raw_g, n_g)
+            comb_cal_g = combine_predictions(wt_forced_cal[g], mt_cal_g)
+            comb_rank_g = combine_predictions(wt_forced_rank[g], self._block_cal_sg('mt', mt_raw_g, n_g)) / s_wt
+
+            terms_g = []
+            if has_reg and bool(obs_reg_g.any()):
+                term, val, w_cnt = self._reg_loss(
+                    comb_cal_g, y_safe_flat[g], bound_flat[g], cens_reg_flat[g],
+                    obs_reg_g, total_denom, dg_wt_flat[g],
+                )
+                terms_g.append(lam_reg * term)
+                self._block_sums['reg_combined'] += val
+                self._block_cnts['reg_combined'] += w_cnt
+            if has_rank:
+                L_r, val_r, _ = self._compute_rank_loss(
+                    comb_rank_g, y_safe_flat[g], obs_rank_g, cens_flat[g],
+                    int(g.numel()), self.crit_rank_mt, norm_to=norm_to,
+                )
+                if L_r is not None:
+                    terms_g.append((lam_rank / float(n_groups)) * L_r)
+                    rank_vals.append(val_r)
+            if terms_g:
+                total_g = pair_w * sum(terms_g)
+                if not torch.isfinite(total_g):
+                    raise AssertionError("MT loss evaluated to NaN/Inf.")
+                if total_g.requires_grad:
+                    self.manual_backward(total_g)
+
+        if rank_vals:
+            self._block_sums['rank_combined'] += float(np.mean(rank_vals))
+            self._block_cnts['rank_combined'] += 1
+
     def _log_lrs(self):
         opts = self.trainer.optimizers
         for opt in opts:
@@ -778,6 +1021,8 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
 
     def training_step(self, batch: dict, batch_idx: int):
         self.model.train()
+        if getattr(self, 'mt_only', False) and getattr(self.model, 'peft_wt', None) is not None:
+            self.model.peft_wt.eval()
         batch = utils._normalize_batch(batch)                  # Lightning hands a single loader's batch over as a one-element list
         logs = self._block_step(batch)
 
@@ -869,8 +1114,13 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         elif getattr(self.model, '_masked_logit_cache', None) is None:
             self.model._masked_logit_cache = {}
 
+        wt_only = bool(getattr(self, 'wt_only', False))
+        fwd_kw = {'skip_reverse': True} if wt_only else {}
         with torch.inference_mode():
-            out_dict = self.model.forward_batch(batch, mask_strategy=self.val_mask_strategy)
+            out_dict = self.model.forward_batch(batch, mask_strategy=self.val_mask_strategy, **fwd_kw)
+            if wt_only:
+                out_dict['mt_lora_pred'] = out_dict['wt_lora_pred']
+                out_dict['combined_pred'] = out_dict['wt_lora_pred']
 
         B = int(out_dict['wt_lora_pred'].shape[0])
         ddG = utils._get_label(batch, 'ddG', device=batch['ddG'].device)
@@ -916,7 +1166,10 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             rec['regimes'] = {}
             for prefix, strategy in self.val_regimes[1:]:
                 with torch.inference_mode():
-                    r = self.model.forward_batch(batch, mask_strategy=strategy)
+                    r = self.model.forward_batch(batch, mask_strategy=strategy, **fwd_kw)
+                    if wt_only:
+                        r['mt_lora_pred'] = r['wt_lora_pred']
+                        r['combined_pred'] = r['wt_lora_pred']
                 e = {'wt_scores': r['wt_lora_pred'].detach().cpu().float().numpy(), 'mt_scores': r['mt_lora_pred'].detach().cpu().float().numpy(),
                      'comb_scores': r['combined_pred'].detach().cpu().float().numpy()}
                 ex_obs = observed_scale(r)
@@ -957,8 +1210,10 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             self._score_regime(prefix, avg_metrics)
 
         if not self.trainer.sanity_checking and self.global_step > 0:
-            self._convergence_step('wt', avg_metrics)
-            self._convergence_step('mt', avg_metrics)
+            if not getattr(self, 'mt_only', False):
+                self._convergence_step('wt', avg_metrics)
+            if not getattr(self, 'wt_only', False):
+                self._convergence_step('mt', avg_metrics)
             self._stop_if_nothing_is_training()
 
         self.validation_step_outputs.clear()
@@ -1478,8 +1733,10 @@ def main():
         callbacks.append(EarlyStopping(monitor=monitor, patience=args.early_stopping_patience, mode='max', verbose=True))
 
     try:
+        val_every_n = max(1, int(os.environ.get('ESM_MSR_CHECK_VAL_EVERY_N_EPOCH', '1')))
         trainer = Trainer(max_epochs=args.num_epochs, accelerator=accelerator, devices=1, logger=loggers, callbacks=callbacks,
                           enable_checkpointing=True, num_sanity_val_steps=0, log_every_n_steps=25,
+                          check_val_every_n_epoch=val_every_n,
                           precision=os.environ.get('ESM_MSR_PRECISION', 'bf16-mixed'))   # bf16-mixed always; fp32 only for the CPU smoke test
     except Exception as e:
         logging.error(f"Trainer init failed: {e}", exc_info=True)
@@ -1488,6 +1745,8 @@ def main():
     ckpt = args.resume_from_checkpoint
     if ckpt:
         logging.info(f"Resuming from {ckpt}")
+    elif os.environ.get('ESM_MSR_SKIP_ZS_VAL', '0') == '1':
+        logging.info("Skipping initial zero-shot validation (ESM_MSR_SKIP_ZS_VAL=1)")
     else:
         # verbose=False: Lightning's own table repeats every epoch-level metric under every dataloader (one per protein), so the
         # zero-shot validation is printed once here instead

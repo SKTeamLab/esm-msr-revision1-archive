@@ -13,6 +13,49 @@ import os
 
 DEFAULT_CACHE_VERSION = 'c6'            # data.MutationStabilityDataset.CACHE_VERSION (a test pins them together)
 SUBSETS = ('single', 'double')          # what training reads. Mutant-background libraries are singles to both heads (--exclude_mutbg leaves them out)
+DEFAULT_BACKBONE = 'esm3_sm_open_v0'
+BACKBONE_CHOICES = ('esm3_sm_open_v0', 'esmc_600m', 'esmc_300m', 'esmc_6b')
+BACKBONE_NUM_BLOCKS = {
+    'esm3_sm_open_v0': 48,
+    'esmc_600m': 36,
+    'esmc_300m': 30,
+    'esmc_6b': 80,
+}
+BACKBONE_WEIGHT_RELPATH = {
+    'esm3_sm_open_v0': 'data/weights/esm3_sm_open_v1.pth',
+    'esmc_600m': 'data/weights/esmc_600m_2024_12_v0.pth',
+    'esmc_300m': 'data/weights/esmc_300m_2024_12_v0.pth',
+    'esmc_6b': 'biohub/esmc-6b-2024-12',
+}
+_BACKBONE_ALIASES = {
+    'esm3': 'esm3_sm_open_v0',
+    'esm3_sm_open_v1': 'esm3_sm_open_v0',
+    'esmc-600m': 'esmc_600m',
+    'esmc_600m_202412': 'esmc_600m',
+    'esmc-300m': 'esmc_300m',
+    'esmc_300m_202412': 'esmc_300m',
+    'esmc-6b': 'esmc_6b',
+    'esmc_6b_202412': 'esmc_6b',
+    'esmc-6b-2024-12': 'esmc_6b',
+    'biohub/esmc-6b-2024-12': 'esmc_6b',
+    'biohub/esmc-6b': 'esmc_6b',
+}
+
+
+def resolve_backbone(backbone=None) -> str:
+    """Resolve a backbone identifier (or None/empty) to its canonical name in BACKBONE_CHOICES."""
+    if backbone is None or str(backbone).strip() == '':
+        return DEFAULT_BACKBONE
+    name = str(backbone).strip().lower()
+    name = _BACKBONE_ALIASES.get(name, name)
+    if name not in BACKBONE_CHOICES:
+        raise ValueError(f"Unsupported backbone {backbone!r}. Expected one of {BACKBONE_CHOICES}.")
+    return name
+
+
+def is_esmc_backbone(backbone) -> bool:
+    """True when ``backbone`` is an ESMC sequence-only backbone ('esmc_600m', 'esmc_300m')."""
+    return resolve_backbone(backbone).startswith('esmc')
 
 # What every run used. Not flags.
 ASSAY_FLOOR = 0.0                       # kcal/mol of absolute dG: the unfolded state; the teacher-forcing cut when neither --tf_cut nor --rank_censor_threshold names one
@@ -35,7 +78,15 @@ def _hp_get(hp, key, default=None):
 
 def monitor_metric(hp) -> str:
     """The validation statistic that picks checkpoints and drives early stopping: rho_combined of the regime the MT head trained on (unmasked when it read its site visible more often than
-    masked, the main masked regime otherwise)."""
+    masked, the main masked regime otherwise). For WT-only runs (all MT loss weights 0), monitors rho_singles_wt of the WT head's regime."""
+    wt_only = (
+        float(_hp_get(hp, 'lambda_reg_mt', 1.0)) == 0.0
+        and float(_hp_get(hp, 'lambda_rank_mt', 1.0)) == 0.0
+        and float(_hp_get(hp, 'lambda_cond_mt', 0.0) or 0.0) == 0.0
+    )
+    if wt_only:
+        p_wt = float(_hp_get(hp, 'block_mask_wt', 1.0))
+        return 'val_unmasked_rho_singles_wt_avg' if p_wt <= 0.5 else 'val_rho_singles_wt_avg'
     p_mt = float(_hp_get(hp, 'block_mask_mt', 1.0))
     return 'val_unmasked_rho_combined_avg' if p_mt <= 0.5 else 'val_rho_combined_avg'
 
@@ -84,6 +135,8 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     run.add_argument('--log_dir', type=str, default='./logs')
     run.add_argument('--resume_from_checkpoint', type=str, default=None,
                      help="A last.ckpt to resume from: picks up the epoch, optimizer state and schedule counters. The run must be relaunched with the SAME flags - the checkpoint does not carry them.")
+    run.add_argument('--init_from_checkpoint', type=str, default=None,
+                     help="Warm-start LoRA and calibration weights from a .ckpt/.safetensors file while starting a fresh optimizer, epoch counter, and LR schedule (ignored when --resume_from_checkpoint is set).")
     run.add_argument('--comet', action=argparse.BooleanOptionalAction, default=True,
                      help="Log to Comet. The key is read from the environment (COMET_API_KEY) or ~/.comet.config, never from the command line, "
                           "so it cannot land in hparams.yaml or a process listing. No key available: a warning, and no Comet.")
@@ -116,6 +169,10 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     data.add_argument('--num_workers', type=int, default=4)
 
     arch = parser.add_argument_group("Architecture")
+    arch.add_argument('--backbone', type=str, default=DEFAULT_BACKBONE, choices=list(BACKBONE_CHOICES),
+                      help="Pretrained ESM backbone: 'esm3_sm_open_v0' (default: ESM3-small-open 1.4B, structure+sequence), "
+                           "'esmc_600m' (ESMC-600M, sequence-only), 'esmc_300m' (ESMC-300M, sequence-only), "
+                           "or 'esmc_6b' (ESMC-6B, sequence-only, Biohub open weights).")
     arch.add_argument('--lora_rank_mt', type=int, default=16)
     arch.add_argument('--lora_alpha_mt', type=int, default=16)
     arch.add_argument('--lora_dropout_mt', type=float, default=0.1)
@@ -129,7 +186,7 @@ def parse_arguments(argv=None) -> argparse.Namespace:
                       choices=['expanded', 'qkv_outproj', 'baseline', 'all', 'ffn', 'ffn_outproj'],
                       help="LoRA target modules for WT adapter: expanded (QKV+FFN, default), qkv_outproj (attention only: QKV+out_proj, skipping FFN), baseline (QKV only), all (QKV+out_proj+FFN), ffn, or ffn_outproj.")
     arch.add_argument('--last_n_layers_wt', type=int, default=0,
-                      help="LoRA only in the last N of ESM3's 48 transformer blocks for the WT adapter (0, the default: every block). The sequence head's LoRA (--incl_sequence_head_wt) is separate and unchanged.")
+                      help="LoRA only in the last N transformer blocks for the WT adapter (0, the default: every block; 48 for ESM3, 36 for ESMC-600M, 30 for ESMC-300M). The sequence head's LoRA (--incl_sequence_head_wt) is separate and unchanged.")
     arch.add_argument('--last_n_layers_mt', type=int, default=0,
                       help="The same for the MT adapter.")
     arch.add_argument('--incl_sequence_head_wt', action=argparse.BooleanOptionalAction, default=True,
