@@ -620,9 +620,11 @@ def plot_figure5(
     rosetta_bin: pd.DataFrame | None = None,
 ) -> tuple[Path, list[dict]]:
     """Generate Main Figure 5 (2-row stacked layout: full-width Panel a on top, 1x3 Panels b-d below):
-      a: ChimeraX-ESM-MSR post-screening 3D visualization of Ubiquitin (1UBQ, WT-only screen,
-         top 5 stabilizing single mutants + 4.0 A nearby interacting residues) paired with the
-         ChimeraX-ESM-MSR Visualization GUI panel
+      a: ChimeraX-ESM-MSR post-screening 3D visualization of E. coli FecA signaling domain
+         (2D1U, 72 aa; AlphaFold structure from the homology-restricted MegaScale test set;
+         WT-only screen, PRGn backbone coloring by per-position best additive ddG, top 6
+         stabilizing non-Cys/Pro single mutants >= +0.75 kcal/mol + 3.5 A nearby contacting
+         WT residues) paired with the ChimeraX-ESM-MSR Visualization GUI panel
       b: Minimum peak allocated GPU VRAM / CPU RAM at B=1 vs protein length L
       c: Full single-mutant screen (19L variants) time vs protein length L
       d: Full double-mutant screen time (left axis) + ESM-MSR Dual-view per-variant cost in ms (right axis)
@@ -645,12 +647,12 @@ def plot_figure5(
     _draw_doubles_panel(ax_2m, df, rosetta_bin=rosetta_bin, show_per_var=True, nature_spec=True)
     fig.canvas.draw()
 
-    # ---- Panel a: Full-width top level — 3D Ubiquitin (left) + Visualization GUI panel (right) ----
+    # ---- Panel a: Full-width top level — 3D FecA domain 2D1U (left) + Visualization GUI panel (right) ----
     if not panel_a_img.exists():
         raise FileNotFoundError(f'Missing Panel a screenshot: {panel_a_img}')
     img_raw = mpimg.imread(str(panel_a_img))
-    # Trim unused white strip at top of 2000x2200 render so Ubiquitin fills the vertical canvas generously
-    crop_top = int(round(img_raw.shape[0] * 0.175))
+    # Trim unused white strip at top of 2000x2200 render so 2D1U fills the vertical canvas generously
+    crop_top = int(round(img_raw.shape[0] * 0.145))
     img_3d = img_raw[crop_top:, :, :]
     H3, W3 = img_3d.shape[:2]
 
@@ -710,11 +712,12 @@ def plot_figure5(
     mut_lbl_bg = dict(boxstyle='round,pad=0.18', facecolor='white', edgecolor='#1b7837', alpha=0.94, lw=0.75)
     mut_callouts = [
         # (label, (tip_x_frac, tip_y_frac), (txt_x_frac, txt_y_frac), ha, rad)
-        ('H68Y (+0.42)', (0.355, 0.195), (0.020, 0.135), 'left', 0.0),
-        ('Q31F (+0.58)', (0.805, 0.650), (0.985, 0.440), 'right', 0.0),
-        ('P38I (+0.66)', (0.618, 0.735), (0.985, 0.782), 'right', -0.14),
-        ('N25S (+0.52)', (0.576, 0.772), (0.985, 0.868), 'right', 0.0),
-        ('E24A (+0.81)', (0.495, 0.775), (0.020, 0.745), 'left', 0.0),
+        ('S20F (+1.23)', (0.408, 0.195), (0.015, 0.115), 'left', 0.0),
+        ('H19L (+0.76)', (0.370, 0.258), (0.015, 0.255), 'left', 0.0),
+        ('E46W (+1.22)', (0.438, 0.495), (0.015, 0.710), 'left', 0.12),
+        ('S25I (+0.95)', (0.788, 0.285), (0.988, 0.165), 'right', 0.0),
+        ('P62Y (+0.79)', (0.728, 0.352), (0.988, 0.445), 'right', 0.0),
+        ('D10W (+0.94)', (0.618, 0.440), (0.988, 0.755), 'right', -0.18),
     ]
     for txt, (tx, ty), (lx, ly), ha_s, rad in mut_callouts:
         ap_kw = dict(arrowstyle='->', color='#1b7837', lw=1.1, shrinkA=1, shrinkB=3)
@@ -776,18 +779,23 @@ def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[
         'Figure 5, Panel a: ChimeraX-ESM-MSR interactive post-screening 3D visualization and Visualization GUI\n'
         '\n'
         'Description:\n'
-        '  Left: UCSF ChimeraX 1.11.1 rendering of human ubiquitin (1UBQ, 76 aa) produced via the ChimeraX-ESM-MSR\n'
-        '  plugin GUI (v0.5.0) after running a WT-only single-mutant site-saturation screen (1,444 variants;\n'
-        '  LoRA_models/esm-msr-small/lora_seed1.safetensors, --skip_reverse, float32 on CPU) directly through the\n'
-        '  plugin Execution/IO tab. A clean neutral backbone cartoon highlights the top 5 non-Cys/Pro stabilizing\n'
-        '  single-mutant candidates (predicted ddG >= +0.415 kcal/mol): E24A (+0.81), P38I (+0.66), Q31F (+0.58),\n'
-        '  N25S (+0.52), and H68Y (+0.42 kcal/mol), with mutant sidechains colored on the colorblind-safe\n'
-        '  Purple-White-Green (PRGn) palette (range [-0.9, +0.9] kcal/mol; heteroatoms by element). Enabling the GUI\n'
-        '  "Nearby atoms within: 4.00 A (Exclude backbone)" option highlights contacting wild-type sidechains as\n'
+        '  Left: UCSF ChimeraX 1.11.1 rendering of the AlphaFold structure of E. coli FecA N-terminal signaling domain\n'
+        '  (2D1U, 72 aa; homology-restricted MegaScale test set, single-mutant Spearman rho = 0.897) produced via the\n'
+        '  ChimeraX-ESM-MSR plugin GUI (v0.5.0) after running a WT-only single-mutant site-saturation screen (1,368\n'
+        '  variants; 1,227 non-Cys/Pro; LoRA_models/esm-msr-small/lora_seed1.safetensors, --skip_reverse, float32 on\n'
+        '  CPU). Enabling "Color Backbone by Highest Additive ddG" maps each residue\'s best non-Cys/Pro single-mutant\n'
+        '  prediction onto the colorblind-safe Purple-White-Green (PRGn) palette (range [-1.20, +1.20] kcal/mol),\n'
+        '  revealing mutation-sensitive purple regions and stabilizable green sites. At the +0.75 kcal/mol stabilizing\n'
+        '  threshold (and -10.00 kcal/mol destabilizing threshold, hiding destabilizing sticks), the top 6 stabilizing\n'
+        '  non-Cys/Pro positions are displayed as green score-colored sidechains (heteroatoms by element): S20F (+1.23,\n'
+        '  exp +2.00), E46W (+1.22, exp +0.70), S25I (+0.95, exp +1.42), D10W (+0.94, exp +0.86), P62Y (+0.79, exp\n'
+        '  +1.59), and H19L (+0.76, exp +0.91 kcal/mol)—all 6/6 experimentally confirmed stabilizing in MegaScale.\n'
+        '  Enabling "Nearby atoms within: 3.50 A (Exclude backbone)" highlights contacting wild-type sidechains as\n'
         '  translucent grey sticks (50% transparency) with purple contacting-atom spheres.\n'
-        '  Right: Live capture of the ChimeraX-ESM-MSR Visualization tab showcasing the loaded CSV summary, display\n'
-        '  modes, colorblind-safe palette & 2D heatmap export, interactive Ranked Results table, global Cys/Pro filters,\n'
-        '  auto-detected WT LoRA score mode, thresholds, nearby-contact controls, and rendering style controls.\n'
+        '  Right: Live capture of the ChimeraX-ESM-MSR Visualization tab showing the exact active settings, loaded CSV\n'
+        '  summary, colorblind-safe palette & 2D heatmap export, interactive Ranked Results table, global Cys/Pro\n'
+        '  filters, auto-detected WT LoRA score mode, thresholds, backbone coloring, nearby-contact controls, and\n'
+        '  rendering style controls.\n'
     )
 
     (ann_dir / 'figure5_panel_b.txt').write_text(
@@ -796,12 +804,13 @@ def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[
         'Description:\n'
         '  GPU VRAM measured on a fixed-slot NVIDIA RTX A4500 (20 GB) across shared ProteinGym / truncated structures\n'
         '  (L = 32..16,384) plus single next-step / half-step B = 1 probes at 95% card allowance on RTX 5090 (32 GB).\n'
-        '  CPU RAM (dotted grey curve with hollow circles) reports peak process RSS (`ram_rss_peak_gb`) for\n'
+        '  CPU RAM (dotted grey curve with hollow squares) reports peak process RSS (`ram_rss_peak_gb`) for\n'
         '  ESM-MSR (WT-view, 6-core CPU, float32) from L = 32 (7.73 GB) through L = 2,048 (27.76 GB; OOM at L = 4,096\n'
         '  on 60 GB RAM). Dashed continuations show non-negative quadratic fits V(L) = a + b*L + c*L^2 to the final\n'
         '  three empirical points up to 40 GB. Horizontal reference lines mark common memory tiers (16, 24, 32, 40 GB);\n'
-        '  shaded region (L > 2,048) indicates tiled extensions. Inset table reports estimated maximum protein length\n'
-        '  L_max at each memory tier (including ESM-MSR CPU RAM: 1.35k / 1.86k / 2.25k / 2.58k at 16/24/32/40 GB).\n'
+        '  shaded region (L > 2,048) indicates tiled extensions. Estimated maximum protein lengths L_max at 16/24/32/40\n'
+        '  GB are archived in source_data/figure5_panel_b_vram_ram_sourcedata.csv (e.g., ESM-MSR GPU: 1.56k / 2.07k /\n'
+        '  2.48k / 2.83k; ESM-MSR CPU RAM: 1.35k / 1.86k / 2.25k / 2.59k).\n'
     )
 
     (ann_dir / 'figure5_panel_c.txt').write_text(
@@ -835,8 +844,9 @@ def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[
         'Main Figure 5: Interactive screening visualization and computational resource scaling of ESM-MSR\n'
         '\n'
         'Panels:\n'
-        '  a: Post-screening 3D visualization of human ubiquitin (1UBQ, 76 aa) with 4.0 A nearby interacting wild-type\n'
-        '     residues paired with the ChimeraX-ESM-MSR Visualization GUI after a WT-only single-mutant screen.\n'
+        '  a: Post-screening 3D visualization of the E. coli FecA signaling domain (AlphaFold structure 2D1U, 72 aa;\n'
+        '     MegaScale test set) with PRGn backbone coloring, top 6 stabilizing non-Cys/Pro hits (>= +0.75 kcal/mol),\n'
+        '     and 3.5 A nearby contacting wild-type residues, paired with the ChimeraX-ESM-MSR Visualization GUI.\n'
         '  b: Minimum peak allocated GPU VRAM and CPU RAM (WT-view) at B = 1 vs protein length L with final-3-point quadratic fits to 40 GB.\n'
         '  c: Full single-mutant screen (19L variants) wall-clock time vs protein length L (RTX A4500 20 GB + 6-CPU baselines).\n'
         '  d: Full double-mutant screen (361*L*(L-1)/2 variants) time vs L (left axis, 24 h cap) overlaid with\n'
@@ -858,7 +868,7 @@ def write_figure5_sourcedata(
     src_dir = main_text_dir / 'source_data'
     src_dir.mkdir(parents=True, exist_ok=True)
 
-    # Panel a: per-position best non-Cys/Pro single-mutant ddG for Ubiquitin (1UBQ, 76 aa) + top-5 displayed flag
+    # Panel a: per-position best non-Cys/Pro single-mutant ddG for FecA domain (2D1U, 72 aa) + top-6 displayed flag
     if ubq_csv is not None and ubq_csv.exists():
         u = pd.read_csv(ubq_csv)
         u['wt_aa'] = u['mut_type_pdb'].str[0]
@@ -872,8 +882,8 @@ def write_figure5_sourcedata(
             [['pos', 'wt_aa', 'mut_aa', 'mut_type_pdb', 'wt_lora_pred']]
             .rename(columns={'wt_lora_pred': 'pred_ddg_wt_lora'})
         )
-        best['displayed_in_fig5a'] = best['pred_ddg_wt_lora'] >= 0.415
-        best.to_csv(src_dir / 'figure5_panel_a_1ubq_top_mutants_sourcedata.csv', index=False, float_format='%.6f')
+        best['displayed_in_fig5a'] = best['pred_ddg_wt_lora'] >= 0.75
+        best.to_csv(src_dir / 'figure5_panel_a_2d1u_top_mutants_sourcedata.csv', index=False, float_format='%.6f')
 
     # Panel b: empirical B=1 VRAM / CPU RAM points + quadratic fit L_max table
     b_rows = []
@@ -1035,7 +1045,7 @@ def main() -> None:
     ap.add_argument('--main_text_dir', default=str(MAIN_TEXT_FIGS_DIR))
     ap.add_argument(
         '--panel_a_img',
-        default=str(INFERENCE_RESOURCES_DIR / 'fig5a_1ubq_wt_screen.png'),
+        default=str(INFERENCE_RESOURCES_DIR / 'fig5a_2d1u_wt_screen.png'),
         help='Post-screening 3D screenshot for Main Figure 5 Panel a',
     )
     ap.add_argument(
@@ -1077,7 +1087,7 @@ def main() -> None:
         write_figure5_sourcedata(
             main_text_dir, df, fits,
             rosetta_pdb=ros_pdb, rosetta_bin=ros_bin,
-            ubq_csv=out_dir / 'fig5a_1ubq_wt_singles.csv',
+            ubq_csv=out_dir / 'fig5a_2d1u_wt_singles.csv',
         )
         print(f'Wrote: {fig5_stem}.png')
     write_summary_md(df, fits, out_dir)
