@@ -977,16 +977,30 @@ def has_missing_atoms(model, chain_id='A'):
 
 def is_missing_atoms(residue):
     expected_atoms = {
-        'ALA': 5, 'ARG': 11, 'ASN': 8, 'ASP': 8, 'CYS': 6, 'GLN': 9, 
+        'ALA': 5, 'ARG': 11, 'ASN': 8, 'ASP': 8, 'CYS': 6, 'GLN': 9,
         'GLU': 9, 'GLY': 4, 'HIS': 10, 'ILE': 8, 'LEU': 8, 'LYS': 9,
         'MET': 8, 'PHE': 11, 'PRO': 7, 'SER': 6, 'THR': 7, 'TRP': 14,
-        'TYR': 12, 'VAL': 7
+        'TYR': 12, 'VAL': 7,
     }
-    
-    if residue.code in expected_atoms:
-        heavy_atom_count = sum(1 for a in residue.atoms if a.element != 'H')
-        return heavy_atom_count < expected_atoms[residue.code]
-    
+    one_to_three = {
+        'A': 'ALA', 'R': 'ARG', 'N': 'ASN', 'D': 'ASP', 'C': 'CYS', 'Q': 'GLN',
+        'E': 'GLU', 'G': 'GLY', 'H': 'HIS', 'I': 'ILE', 'L': 'LEU', 'K': 'LYS',
+        'M': 'MET', 'F': 'PHE', 'P': 'PRO', 'S': 'SER', 'T': 'THR', 'W': 'TRP',
+        'Y': 'TYR', 'V': 'VAL',
+    }
+    # In MODELLER, residue.code is 1-letter ('A') while residue.name / pdb_name is 3-letter ('ALA').
+    raw = getattr(residue, 'pdb_name', None) or getattr(residue, 'name', None) or getattr(residue, 'code', '')
+    resname = str(raw).strip().upper()
+    if len(resname) == 1:
+        resname = one_to_three.get(resname, resname)
+    if resname in expected_atoms:
+        heavy_atom_count = sum(
+            1 for a in residue.atoms
+            if (getattr(a, 'element', None) or '').strip().upper() != 'H'
+            and not str(getattr(a, 'name', '')).strip().upper().startswith('H')
+        )
+        return heavy_atom_count < expected_atoms[resname]
+
     return False
 
 d = {'CYS': 'C', 'ASP': 'D', 'SER': 'S', 'GLN': 'Q', 'LYS': 'K', 'ILE': 'I', 
