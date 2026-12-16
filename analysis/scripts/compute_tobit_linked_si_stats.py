@@ -552,7 +552,7 @@ def compute_s3_epistasis() -> list[dict]:
         ('pair', 'pair_rho', 'pair_rho (all_doubles)'),
         ('line', 'line_rho', 'line_rho (all_doubles)'),
         ('cmag_all', 'cell_mag_pooled', 'cell_mag_pooled (all_doubles)'),
-        ('cmag_gt0', 'cell_mag_gt0', 'cell_mag_gt0 (dG_add_gt0)'),
+        ('cmag_gt0', 'cell_mag_pooled_sub0', 'cell_mag_pooled_sub0 (dG_add_gt0)'),
     ]
 
     for mname, W, C in model_defs:
@@ -581,7 +581,7 @@ def compute_s3_epistasis() -> list[dict]:
             acc['pair'].append(res['pair_rho'])
             acc['line'].append(res['line_rho'])
             acc['cmag_all'].append(res['cell_mag_pooled'])
-            acc['cmag_gt0'].append(res['cell_mag_gt0'])
+            acc['cmag_gt0'].append(res['cell_mag_pooled_sub0'])
             acc['r_all'].append(safe_pearson(dp, dt))
             acc['rm_all'].append(safe_rmse(dp, dt))
             acc['r_gt0'].append(safe_pearson(dp[gt0], dt[gt0]))
@@ -616,11 +616,12 @@ def compute_s3_epistasis() -> list[dict]:
     dg_id = np.asarray(tbl_ref.lib, dtype=int)
     n_dg = int(dg_id.max()) + 1
 
-    # Domain-cloning paired bootstrap for S3a using EPI_LIB.boot_epistasis_models
+    # Domain-cloning paired bootstrap for S3a using exact (<1e-13) fast precomputed bootstrapper
+    from pipelines import p06_epistasis_hierarchy as p06
     tbl_by_ms = {(mname, s_i): t for mname, _, _ in model_defs for s_i, t in enumerate(tbls_by_model[mname])}
     boot_m_specs = [(mname, mname, 'comb') for mname, _, _ in model_defs]
-    _, s3a_reps_arr, s3a_mnames = EPI_LIB.boot_epistasis_models(
-        tbl_by_ms, boot_m_specs, B=B_EPI_HIER, seed=77, jobs=8, extended=True,
+    _, s3a_reps_arr, s3a_mnames = p06._fast_boot_epistasis_models(
+        tbl_by_ms, boot_m_specs, B=B_EPI_HIER, seed=77, jobs=6,
     )
     m_to_idx = {mname: i for i, (mname, _, _) in enumerate(model_defs)}
     k_to_idx = {k: i for i, k in enumerate(s3a_mnames)}

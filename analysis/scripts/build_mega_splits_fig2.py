@@ -158,7 +158,7 @@ def _compute_iut_pvalues(
         ('line_rho', 'line_rho (all_doubles)'),
         ('line_rho_sub0', 'line_rho_sub0 (dG_add_gt0)'),
         ('cell_mag_pooled', 'cell_mag_pooled (all_doubles)'),
-        ('cell_mag_gt0', 'cell_mag_gt0 (dG_add_gt0)'),
+        ('cell_mag_pooled_sub0', 'cell_mag_pooled_sub0 (dG_add_gt0)'),
     ]
     rows = []
     iut_by_metric: dict[str, float] = {}
@@ -371,7 +371,7 @@ def build_mega_splits_fig2(B: int = 100, procs: int = 4) -> Path:
         (f"Floor-corrected epistasis ({vp['pct_beyond']:.1f}% var.)", 'beyond_rho_sub0', '#1d4ed8'),
         (f"Site-pair level (coarsest; {vp['pct_pair']:.1f}% var.)", 'pair_rho_sub0', '#c2410c'),
         (f"Partner level ({vp['pct_partner']:.1f}% var.)", 'line_rho_sub0', '#047857'),
-        (f"Mutant interaction level ({vp['pct_inter']:.1f}% var. + noise)", 'cell_mag_gt0', '#6d28d9'),
+        (f"Mutant interaction level ({vp['pct_inter']:.1f}% var. + noise)", 'cell_mag_pooled_sub0', '#6d28d9'),
     ]
     for idx, (ax, (hdr, mkey_gt0, col)) in enumerate(zip(axes_cg, level_specs)):
         p_gt0 = iut_by_metric.get(mkey_gt0, np.nan)
@@ -408,7 +408,7 @@ def build_mega_splits_fig2(B: int = 100, procs: int = 4) -> Path:
             ('floor-corrected', 'beyond_rho_sub0'),
             ('site-pair', 'pair_rho_sub0'),
             ('partner', 'line_rho_sub0'),
-            ('mutant-interaction', 'cell_mag_gt0'),
+            ('mutant-interaction', 'cell_mag_pooled_sub0'),
         ]
         if mk in iut_by_metric
     )

@@ -781,7 +781,7 @@ def export_figure2() -> None:
         ('beyond_rho', 'all_doubles'), ('beyond_rho_sub0', 'dG_add_gt0'),
         ('pair_rho', 'all_doubles'), ('pair_rho_sub0', 'dG_add_gt0'),
         ('line_rho', 'all_doubles'), ('line_rho_sub0', 'dG_add_gt0'),
-        ('cell_mag_pooled', 'all_doubles'), ('cell_mag_gt0', 'dG_add_gt0'),
+        ('cell_mag_pooled', 'all_doubles'), ('cell_mag_pooled_sub0', 'dG_add_gt0'),
     ]
     p_rows = []
     for met, regime in levels:
@@ -861,7 +861,7 @@ Metrics Tested:
     2. beyond_rho / beyond_rho_sub0: saturation-subtracted residual rho (after removing global smooth E[δΔΔG | dG_add]).
     3. pair_rho / pair_rho_sub0: Spearman's rho of mean epistasis across position-pair matrices (>= 20 doubles).
     4. line_rho / line_rho_sub0: Spearman's rho of row/column main effects within pair-centered matrices (>= 3 cells).
-    5. cell_mag_pooled / cell_mag_gt0: Spearman's rho pooled over double-centered cell interaction residuals.
+    5. cell_mag_pooled / cell_mag_pooled_sub0: Spearman's rho pooled over double-centered cell interaction residuals.
 
 Statistical Test & Resampling Procedure:
   Exact paired domain-cloning x training-seed bootstrap replicates saved by pipeline p06
@@ -3355,7 +3355,7 @@ Statistical Test:
         ('beyond_rho', 'all_doubles'), ('beyond_rho_sub0', 'dG_add_gt0'),
         ('pair_rho', 'all_doubles'), ('pair_rho_sub0', 'dG_add_gt0'),
         ('line_rho', 'all_doubles'), ('line_rho_sub0', 'dG_add_gt0'),
-        ('cell_mag_pooled', 'all_doubles'), ('cell_mag_gt0', 'dG_add_gt0'),
+        ('cell_mag_pooled', 'all_doubles'), ('cell_mag_pooled_sub0', 'dG_add_gt0'),
     ):
         if met not in metrics_mk:
             continue
