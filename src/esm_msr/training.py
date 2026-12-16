@@ -197,10 +197,23 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
                 # Unmasked WT-only runs B=1 sequence per domain (<0.5 GB activations even on ESMC-6B).
                 self.model._grad_checkpointing = False
             logging.info("WT-only mode active (all MT loss weights == 0): MT adapter/calibration frozen and skipped in validation.")
+        self.mt_only = (
+            float(hp.get('lambda_reg_wt', 1.0)) == 0.0
+            and float(hp.get('lambda_rank_wt', 1.0)) == 0.0
+            and not self.wt_only
+        )
+        if self.mt_only:
+            # Freeze WT adapter & WT calibration head cleanly so Stage-2 MT training reuses converged WT weights without drift or optimizer RAM
+            for name, p in self.model.named_parameters():
+                ln = name.lower()
+                if 'wt_adapter' in ln or 'calibration_head_wt' in ln or 'peft_wt' in ln:
+                    p.requires_grad = False
+            logging.info("MT-only mode active (WT loss weights == 0): WT adapter/calibration frozen and reused in eval mode.")
         init_ckpt = hp.get('init_from_checkpoint')
         if init_ckpt and not hp.get('resume_from_checkpoint'):
-            self.model.load_lora_weights(str(init_ckpt), load_wt_only=self.wt_only)
-            logging.info(f"Warm-started LoRA/calibration weights from {init_ckpt} (load_wt_only={self.wt_only}); fresh optimizer & LR schedule.")
+            load_wt = bool(self.wt_only or self.mt_only)
+            self.model.load_lora_weights(str(init_ckpt), load_wt_only=load_wt)
+            logging.info(f"Warm-started LoRA/calibration weights from {init_ckpt} (load_wt_only={load_wt}); fresh optimizer & LR schedule.")
         # Which parameters arrived trainable (the pretrained base is frozen before this point); validation re-applies it, and configure_optimizers builds its groups from it.
         self._baseline_requires_grad = {name: p.requires_grad for name, p in self.model.named_parameters()}
         self._initially_trainable = {name for name, p in self.model.named_parameters() if p.requires_grad}
@@ -798,6 +811,8 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
 
     def training_step(self, batch: dict, batch_idx: int):
         self.model.train()
+        if getattr(self, 'mt_only', False) and getattr(self.model, 'peft_wt', None) is not None:
+            self.model.peft_wt.eval()
         batch = utils._normalize_batch(batch)                  # Lightning hands a single loader's batch over as a one-element list
         logs = self._block_step(batch)
 
@@ -984,7 +999,8 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             self._score_regime(prefix, avg_metrics)
 
         if not self.trainer.sanity_checking and self.global_step > 0:
-            self._convergence_step('wt', avg_metrics)
+            if not getattr(self, 'mt_only', False):
+                self._convergence_step('wt', avg_metrics)
             if not getattr(self, 'wt_only', False):
                 self._convergence_step('mt', avg_metrics)
             self._stop_if_nothing_is_training()

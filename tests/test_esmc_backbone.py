@@ -416,3 +416,79 @@ def test_init_from_checkpoint_cli_flag():
     assert args.init_from_checkpoint == '/tmp/best.ckpt'
     assert args.resume_from_checkpoint is None
 
+
+def test_mt_only_freezes_wt_and_reuses_wt_weights_from_init_ckpt(tmp_path):
+    from esm_msr.training import ESM3EpistasisLightningModule
+
+    # Build a synthetic Stage-1 WT-only checkpoint with distinct WT LoRA + calibration weights
+    m_src = MSRModel(
+        lora_config=_dual_lora_cfg(seed=7, incl_seq_head=True),
+        shared_scale_init=0.3,
+        shared_bias_init=0.0,
+        inference_mode=False,
+        model_dtype=torch.float32,
+        backbone='esmc_600m',
+        base_model=_tiny_esmc(n_layers=2, d_model=64, n_heads=2),
+    )
+    with torch.no_grad():
+        for n, p in m_src.named_parameters():
+            if 'wt_adapter' in n and 'lora_B' in n:
+                p.fill_(0.123)
+            elif 'mt_adapter' in n and 'lora_B' in n:
+                p.fill_(0.999)  # should NOT be loaded in Stage-2 mt_only mode
+        m_src.calibration_head_wt.bias.fill_(0.45)
+        m_src.calibration_head_mt.bias.fill_(-0.88)
+
+    ckpt_path = tmp_path / 'stage1_wt.ckpt'
+    sd = {f'model.{k}': v.detach().cpu() for k, v in m_src.state_dict().items() if 'lora' in k.lower() or 'calibration' in k.lower()}
+    torch.save({'state_dict': sd}, ckpt_path)
+
+    # Instantiate Lightning module in mt_only mode using a tiny mock base_model via monkeypatch
+    hp = vars(config.parse_arguments([
+        '--experiment_name', 'stage2_mt',
+        '--backbone', 'esmc_600m',
+        '--lambda_reg_wt', '0.0',
+        '--lambda_rank_wt', '0.0',
+        '--lambda_reg_mt', '15.0',
+        '--lambda_rank_mt', '0.5',
+        '--init_from_checkpoint', str(ckpt_path),
+    ]))
+    orig_init = MSRModel.__init__
+
+    def _patched_init(self, *a, **kw):
+        kw['base_model'] = _tiny_esmc(n_layers=2, d_model=64, n_heads=2)
+        return orig_init(self, *a, **kw)
+
+    try:
+        MSRModel.__init__ = _patched_init
+        lm = ESM3EpistasisLightningModule(val_dataloader_names=['val'], **hp)
+    finally:
+        MSRModel.__init__ = orig_init
+
+    assert lm.wt_only is False
+    assert lm.mt_only is True
+    # WT adapter & WT calib frozen and loaded from Stage-1 checkpoint
+    wt_lora_b = [p for n, p in lm.model.named_parameters() if 'wt_adapter' in n and 'lora_B' in n]
+    assert wt_lora_b and all(not p.requires_grad for p in wt_lora_b)
+    assert all(torch.allclose(p, torch.full_like(p, 0.123)) for p in wt_lora_b)
+    assert not lm.model.calibration_head_wt.bias.requires_grad
+    assert torch.allclose(lm.model.calibration_head_wt.bias, torch.tensor(0.45))
+
+    # MT adapter & MT calib trainable and freshly initialized (NOT overwritten by Stage-1 MT stub!)
+    mt_lora_b = [p for n, p in lm.model.named_parameters() if 'mt_adapter' in n and 'lora_B' in n]
+    assert mt_lora_b and all(p.requires_grad for p in mt_lora_b)
+    assert all(torch.allclose(p, torch.zeros_like(p)) for p in mt_lora_b)
+    assert lm.model.calibration_head_mt.bias.requires_grad
+    assert torch.allclose(lm.model.calibration_head_mt.bias, torch.tensor(0.0))
+
+    # Saved checkpoint retains BOTH frozen WT and trained MT weights
+    import types
+    lm._trainer = types.SimpleNamespace(current_epoch=0, global_step=0)
+    out_ckpt = {'state_dict': {f'model.{k}': v for k, v in lm.model.state_dict().items()}}
+    lm.on_save_checkpoint(out_ckpt)
+    saved_keys = set(out_ckpt['state_dict'].keys())
+    assert any('wt_adapter' in k for k in saved_keys)
+    assert any('mt_adapter' in k for k in saved_keys)
+    assert any('calibration_head_wt' in k for k in saved_keys)
+    assert any('calibration_head_mt' in k for k in saved_keys)
+
