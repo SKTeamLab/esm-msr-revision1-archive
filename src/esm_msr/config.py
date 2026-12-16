@@ -166,6 +166,9 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     data.add_argument('--min_double_dg_add', type=_threshold, default=None,
                       help="Omit TRAINING double mutants whose additive stability expectation dG_add = dG_wt + ddG_A + ddG_B is at or below this threshold (kcal/mol; "
                            "e.g. 0.0 keeps only doubles with both singles measured and dG_add > 0). Singles are unaffected, and validation scores all doubles regardless.")
+    data.add_argument('--train_domain_frac', type=float, default=1.0,
+                      help="Fraction of training libraries (domains) to keep, sampled uniformly at random without replacement using --seed "
+                           "(1.0 = all training libraries; validation and test splits are untouched).")
     data.add_argument('--num_workers', type=int, default=4)
 
     arch = parser.add_argument_group("Architecture")
@@ -209,6 +212,19 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     arch.add_argument('--disable_calibration', action=argparse.BooleanOptionalAction, default=False,
                       help="Opt-in no-calibration ablation: omit the affine calibration heads (scale & bias) during training and validation so raw logit "
                            "differences enter the regression and ranking losses directly, forcing the LoRA adapters alone to rescale logits (default False).")
+    arch.add_argument('--shared_adapter', action=argparse.BooleanOptionalAction, default=False,
+                      help="Opt-in shared single-adapter ablation: use one fused LoRA adapter (configured by --lora_*_mt / --target_mode_mt / --last_n_layers_mt) "
+                           "and one calibration head for BOTH WT forward passes and MT reverse passes instead of separate WT and MT adapters (default False).")
+    arch.add_argument('--mlp_head', action=argparse.BooleanOptionalAction, default=False,
+                      help="Opt-in MLP regression probe ablation: replace ESM3's pretrained sequence_head log-odds readout with a randomly initialized "
+                           "2-layer MLP head (LayerNorm -> Linear -> GELU -> LayerNorm -> Linear -> 64) on ESM3's final transformer embeddings (default False).")
+    arch.add_argument('--mlp_hidden_dim', type=int, default=512,
+                      help="Hidden layer width of the 2-layer MLP regression probe when --mlp_head is enabled (default 512).")
+    arch.add_argument('--mlp_raw_output', action=argparse.BooleanOptionalAction, default=False,
+                      help="When --mlp_head is enabled, bypass log_softmax and read raw MLP score differences (out[mut] - out[wt]) directly as ddG (default False).")
+    arch.add_argument('--freeze_backbone', action=argparse.BooleanOptionalAction, default=False,
+                      help="Opt-in frozen-backbone ablation: do not inject LoRA adapters and freeze the entire ESM3 transformer, training only a single "
+                           "shared MLP probe head over frozen per-residue WT embeddings (requires --mlp_head; additive sum on multi-mutants; default False).")
 
     obj = parser.add_argument_group("Objective")
     obj.add_argument('--lambda_rank_wt', type=float, default=1.0)
@@ -325,6 +341,10 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     args.default_plddt_one = (args.plddt_mode == 'one')
 
     # ---- validation
+    if not 0.0 < args.train_domain_frac <= 1.0:
+        parser.error(f"--train_domain_frac must be in (0, 1]; got {args.train_domain_frac}")
+    if args.mlp_hidden_dim < 16:
+        parser.error(f"--mlp_hidden_dim must be >= 16; got {args.mlp_hidden_dim}")
     if not 0.0 <= args.tf_mix <= 1.0:
         parser.error(f"--tf_mix must be in [0, 1] (0 = never teacher-force, 1 = always use the measured additive label where one is usable); got {args.tf_mix}")
     if args.rank_list_size < 1:
