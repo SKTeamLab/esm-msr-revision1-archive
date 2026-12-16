@@ -198,9 +198,13 @@ if TYPE_CHECKING:  # the annotation on score_screening_batch is a string, but it
 
 
 _COMPILED_ESMC_CACHE: Dict[tuple, Any] = {}
+_ESMC_COMPILE_FAILED: bool = False
 
 
 def _get_compiled_esmc_block(kind: str, rank: int):
+    impl = _esmc_expanded_block_impl if kind == "expanded" else _esmc_base_block_impl
+    if _ESMC_COMPILE_FAILED or os.environ.get("ESM_MSR_ESMC_COMPILE", "1") == "0":
+        return impl
     key = (kind, int(rank))
     fn = _COMPILED_ESMC_CACHE.get(key)
     if fn is None:
@@ -210,7 +214,6 @@ def _get_compiled_esmc_block(kind: str, rank: int):
                 _dynamo.config.cache_size_limit = 32
         except Exception:
             pass
-        impl = _esmc_expanded_block_impl if kind == "expanded" else _esmc_base_block_impl
         fn = torch.compile(impl, dynamic=True)
         _COMPILED_ESMC_CACHE[key] = fn
     return fn
@@ -407,6 +410,8 @@ def _resolve_esmc_ckpt_layers(n_layers: int, B: int, L: int, device: torch.devic
             budget_gb = 45.0
         elif total_gb >= 28.0:
             budget_gb = 9.0
+        elif total_gb >= 18.0:
+            budget_gb = 2.5
         else:
             budget_gb = 0.0
     if budget_gb <= 0.0:
@@ -512,15 +517,14 @@ class ESM3PredictorBase(nn.Module):
         n_layers = len(blocks)
         n_ckpt = _resolve_esmc_ckpt_layers(n_layers, B, L, x.device, grad_checkpointing, ckpt_group=ckpt_group)
 
-        use_compiled = (
+        use_fast_specs = (
             not use_flash
             and sequence_id is None
             and x.is_cuda
             and torch.is_autocast_enabled("cuda")
-            and os.environ.get("ESM_MSR_ESMC_COMPILE", "1") != "0"
             and n_layers > 0
         )
-        specs = [_extract_esmc_fast_block(blk) for blk in blocks] if use_compiled else None
+        specs = [_extract_esmc_fast_block(blk) for blk in blocks] if use_fast_specs else None
         if specs is not None and any(s is None for s in specs):
             specs = None
 
@@ -533,21 +537,41 @@ class ESM3PredictorBase(nn.Module):
             cos, sin = rot0._cos_cached[:L], rot0._sin_cached[:L]
 
             def _apply_spec(h, spec):
+                global _ESMC_COMPILE_FAILED
                 kind, t = spec
                 if kind == "expanded":
-                    fn = _get_compiled_esmc_block("expanded", int(t[3].shape[0]))
-                    return fn(
+                    impl = _esmc_expanded_block_impl
+                    rank = int(t[3].shape[0])
+                    call_args = (
                         h, t[0], t[1], t[2], t[3], t[4], t[5],
                         t[6], t[7], t[8], t[9], cos, sin, t[10],
                         t[11], t[12], t[13], t[14], t[15], t[16],
                         t[17], t[18], t[19], t[20], t[21], t[22], t[23], t[24],
                     )
-                fn = _get_compiled_esmc_block("base", 0)
-                return fn(
-                    h, t[0], t[1], t[2],
-                    t[3], t[4], t[5], t[6], cos, sin, t[7],
-                    t[8], t[9], t[10], t[11], t[12], t[13],
-                )
+                else:
+                    impl = _esmc_base_block_impl
+                    rank = 0
+                    call_args = (
+                        h, t[0], t[1], t[2],
+                        t[3], t[4], t[5], t[6], cos, sin, t[7],
+                        t[8], t[9], t[10], t[11], t[12], t[13],
+                    )
+                fn = _get_compiled_esmc_block(kind, rank)
+                if fn is impl:
+                    return impl(*call_args)
+                try:
+                    return fn(*call_args)
+                except Exception as exc:
+                    if type(exc).__name__ not in ("BackendCompilerFailed", "CalledProcessError"):
+                        raise
+                    if not _ESMC_COMPILE_FAILED:
+                        _ESMC_COMPILE_FAILED = True
+                        logging.warning(
+                            f"[esmc] torch.compile failed ({type(exc).__name__}: {exc}); falling back to eager fused "
+                            f"ESMC blocks. Load gcc >= 9 (e.g. `module load compilers/gcc9.4.0` + CC/CXX) to enable "
+                            f"compiled blocks, or set ESM_MSR_ESMC_COMPILE=0 to skip compilation."
+                        )
+                    return impl(*call_args)
 
             step = max(1, int(ckpt_group))
             for i in range(0, n_ckpt, step):

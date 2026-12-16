@@ -1115,8 +1115,9 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             self.model._masked_logit_cache = {}
 
         wt_only = bool(getattr(self, 'wt_only', False))
+        fwd_kw = {'skip_reverse': True} if wt_only else {}
         with torch.inference_mode():
-            out_dict = self.model.forward_batch(batch, mask_strategy=self.val_mask_strategy, skip_reverse=wt_only)
+            out_dict = self.model.forward_batch(batch, mask_strategy=self.val_mask_strategy, **fwd_kw)
             if wt_only:
                 out_dict['mt_lora_pred'] = out_dict['wt_lora_pred']
                 out_dict['combined_pred'] = out_dict['wt_lora_pred']
@@ -1165,7 +1166,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             rec['regimes'] = {}
             for prefix, strategy in self.val_regimes[1:]:
                 with torch.inference_mode():
-                    r = self.model.forward_batch(batch, mask_strategy=strategy, skip_reverse=wt_only)
+                    r = self.model.forward_batch(batch, mask_strategy=strategy, **fwd_kw)
                     if wt_only:
                         r['mt_lora_pred'] = r['wt_lora_pred']
                         r['combined_pred'] = r['wt_lora_pred']
