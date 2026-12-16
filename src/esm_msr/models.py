@@ -785,6 +785,63 @@ class MLPProbeHead(nn.Module):
 
     def forward(self, embeddings: torch.Tensor) -> torch.Tensor:
         return self.net(embeddings.float())
+
+
+class SigmoidRangeHead(nn.Module):
+    """Learnable monotonic sigmoid head mapping post-calibration, pre-Tobit absolute dG into ``(lo, hi)``.
+
+    Computes ``lo + (hi - lo) * sigmoid(slope * (z - center))`` with strictly positive
+    ``slope = softplus(raw_slope) + min_slope``. Initialized with an identity tangent at the midpoint
+    (``center = 0.5 * (lo + hi)``, ``slope = 4 / (hi - lo)`` so ``g(center) = center`` and ``g'(center) = 1``).
+    Routing predictions through this head before Tobit NLL lets the upstream model keep an unbounded
+    latent dynamic range when the sigmoid head is removed at inference.
+    """
+    def __init__(self, lo: float = -1.0, hi: float = 5.0, *, min_slope: float = 1e-3, requires_grad: bool = True):
+        super().__init__()
+        lo, hi = float(lo), float(hi)
+        if hi <= lo:
+            raise ValueError(f"SigmoidRangeHead requires hi > lo, got lo={lo}, hi={hi}")
+        self.lo = lo
+        self.hi = hi
+        self.min_slope = float(min_slope)
+        init_slope = 4.0 / (hi - lo)
+        init_center = 0.5 * (lo + hi)
+        target = max(init_slope - self.min_slope, 1e-12)
+        raw_init = CalibrationHead._inv_softplus(torch.tensor(target, dtype=torch.float32))
+        self.raw_slope = nn.Parameter(raw_init, requires_grad=requires_grad)
+        self.center = nn.Parameter(torch.tensor(init_center, dtype=torch.float32), requires_grad=requires_grad)
+
+    @property
+    def slope(self) -> torch.Tensor:
+        return F.softplus(self.raw_slope) + self.min_slope
+
+    def forward(self, z: torch.Tensor) -> torch.Tensor:
+        dtype = z.dtype if z.dtype in (torch.float32, torch.float64) else torch.float32
+        zf = z.to(dtype)
+        s = self.slope.to(device=zf.device, dtype=dtype)
+        c = self.center.to(device=zf.device, dtype=dtype)
+        return self.lo + (self.hi - self.lo) * torch.sigmoid(s * (zf - c))
+
+    def summary(self) -> dict:
+        return {
+            'kind': 'sigmoid_range',
+            'lo': float(self.lo),
+            'hi': float(self.hi),
+            'slope': float(self.slope.detach().item()),
+            'center': float(self.center.detach().item()),
+        }
+
+    def numpy_fn(self):
+        import numpy as np
+        lo, hi = float(self.lo), float(self.hi)
+        slope = float(self.slope.detach().item())
+        center = float(self.center.detach().item())
+
+        def g(z):
+            x = np.clip(slope * (np.asarray(z, dtype=np.float64) - center), -60.0, 60.0)
+            return lo + (hi - lo) / (1.0 + np.exp(-x))
+
+        return g
     
 
 def native_cond_mt_batch(batch: dict) -> dict:
@@ -884,7 +941,8 @@ class MSRModel(ESM3PredictorBase):
             backbone: str = DEFAULT_BACKBONE,
             base_model: Optional[nn.Module] = None,
             mlp_head: bool = False, mlp_hidden_dim: int = 512,
-            mlp_raw_output: bool = False, freeze_backbone: bool = False, mlp_antisym_diff: bool = False
+            mlp_raw_output: bool = False, freeze_backbone: bool = False, mlp_antisym_diff: bool = False,
+            sigmoid_range: Optional[tuple[float, float]] = None
         ):
         if (combined_mode or 'mean') != 'mean':
             raise AssertionError(f"combined_mode {combined_mode!r} was removed: the reported prediction is the mean of the two heads.")
@@ -954,6 +1012,15 @@ class MSRModel(ESM3PredictorBase):
                     # The MT head shares the WT's SCALE (its own is unused and frozen) but keeps its own bias.
                     self.calibration_head_mt.scale_ref = _ScaleSource(self.calibration_head_wt)
                     self.calibration_head_mt.raw_scale.requires_grad_(False)
+
+        if sigmoid_range is not None:
+            self.sigmoid_head: Optional[SigmoidRangeHead] = SigmoidRangeHead(
+                lo=float(sigmoid_range[0]),
+                hi=float(sigmoid_range[1]),
+                requires_grad=not inference_mode,
+            )
+        else:
+            self.sigmoid_head = None
         
         # 1b. Optional randomly-initialized MLP regression probe head (replaces pretrained sequence_head)
         if self.mlp_head:
@@ -1255,7 +1322,9 @@ class MSRModel(ESM3PredictorBase):
             
             for ckpt_key, tensor in state_dict.items():
                 # Allow auxiliary components and unfrozen LayerNorms through
-                if not any(x in ckpt_key.lower() for x in ['lora', 'dora', 'calibration_head', 'mlp_head', 'norm']): 
+                if not any(x in ckpt_key.lower() for x in ['lora', 'dora', 'calibration_head', 'mlp_head', 'sigmoid_head', 'norm']):
+                    continue
+                if 'sigmoid_head' in ckpt_key.lower() and getattr(self, 'sigmoid_head', None) is None:
                     continue
 
                 core, ckpt_adapter = extract_core(ckpt_key)

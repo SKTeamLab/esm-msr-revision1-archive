@@ -174,6 +174,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         lora_config = {'wt_config': lora('wt'), 'mt_config': lora('mt'), 'seed': hp.seed}
 
         disable_cal = bool(hp.get('disable_calibration', False))
+        sig_range = tuple(float(x) for x in hp.get('sigmoid_range', (-1.0, 5.0))) if bool(hp.get('sigmoid_head', False)) else None
         self.model = MSRModel(
             lora_config=lora_config,
             shared_scale_init=None if disable_cal else SHARED_SCALE_INIT,
@@ -188,6 +189,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             mlp_raw_output=mlp_raw_output,
             freeze_backbone=freeze_backbone,
             model_dtype=torch.float32,
+            sigmoid_range=sig_range,
         )
         if freeze_backbone:
             logging.info(f"Frozen-backbone NN probe ablation (--freeze_backbone, mlp_raw_output={mlp_raw_output}, hidden_dim={mlp_hidden_dim}): 100% frozen ESM3 + single MLP head.")
@@ -252,10 +254,10 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         self.reg_nll = str(hp.get('reg_nll', 'tobit'))
         self.reg_exclude_range = bool(hp.get('reg_exclude_range', False))
         assert self.reg_nll in ('tobit', 'none'), f"--reg_nll must be tobit or none, got {self.reg_nll!r}"
-        logging.info(f"Regression: {'plain MSE on ddG' if self.reg_nll == 'none' else 'noisy-floor Tobit NLL'} {self.tobit_params}{'; range-tagged cells excluded' if (self.reg_exclude_range or self.reg_nll == 'none') else ''}"
+        logging.info(f"Regression: {'plain MSE on ddG' if self.reg_nll == 'none' else 'noisy-floor Tobit NLL'} {self.tobit_params}"
+                     + (f" [pre-regression SigmoidRangeHead {sig_range}]" if sig_range is not None else "")
+                     + ('; range-tagged cells excluded' if (self.reg_exclude_range or (self.reg_nll == 'none' and sig_range is None)) else '')
                      + (f"; teacher-forcing prior width {self.tf_post['s']}" if hp.get('tf_label', 'measured') == 'posterior' else ''))
-        # The one link: the Tobit expected reading, applied when validation scores the observed scale (RMSE, naive_rho_comb). Reporting only.
-        self.obs_link = observed_scale_link(hp)
         logging.info('Validation observed scale: ' + ('Tobit expected-reading link on the in-distribution libraries (constants of the likelihood), none on the external sets'
                                                       if self.obs_link is not None else 'no link (the run regressed the observed ddG); latent predictions are read as they are'))
 
@@ -435,6 +437,31 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         return scaled_loss, per_list.detach().mean().item(), num_lists
 
 
+    @property
+    def obs_link(self):
+        """Observed-scale map from latent absolute dG to expected assay reading (sigmoid_head -> Tobit when both active)."""
+        sig_head = getattr(getattr(self, 'model', None), 'sigmoid_head', None)
+        sig_fn = sig_head.numpy_fn() if sig_head is not None else None
+        if getattr(self, 'reg_nll', 'tobit') != 'tobit':
+            return sig_fn
+        tp = self.tobit_params
+        tob_fn = val_stats.tobit_link(tp['sigma_y'], tp['mu_f'], tp['sigma_f'])
+        if sig_fn is None:
+            return tob_fn
+        return lambda z: tob_fn(sig_fn(z))
+
+    def obs_link_summary(self) -> dict:
+        """Serializable description of ``obs_link`` recorded in validation dumps for offline rescoring."""
+        sig_head = getattr(getattr(self, 'model', None), 'sigmoid_head', None)
+        if getattr(self, 'reg_nll', 'tobit') == 'tobit':
+            summary = val_stats.tobit_link_summary(**self.tobit_params)
+            if sig_head is not None:
+                summary['kind'] = 'sigmoid_tobit'
+                summary['sigmoid_head'] = sig_head.summary()
+            return summary
+        if sig_head is not None:
+            return sig_head.summary()
+        return {'kind': 'none'}
     def _reg_loss(self, pred, target, bound, cens, mask, denom, dgwt):
         """
         The Tobit regression over ``mask``: the noisy-floor mixture on the LATENT absolute dG (``pred`` is the latent ddG, so each item is shifted by its library's ``dgwt``), with the
@@ -446,15 +473,25 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             raise AssertionError(f"regression mask must be bool, got {mask.dtype}: an integer mask indexes rows "
                                  f"instead of selecting them, which fails silently.")
         off = dgwt[mask]
+        z_lat = off + pred[mask]
+        sig_head = getattr(getattr(self, 'model', None), 'sigmoid_head', None)
+        z_reg = sig_head(z_lat) if sig_head is not None else z_lat
         if getattr(self, 'reg_nll', 'tobit') == 'none':
-            # Plain squared error on ddG against the matched label: (off + z) - (off + y) = z - y exactly, so the library offset cancels and is not added. It is the same item set
-            # as the Tobit term; a range-tagged item has no reading to regress on and is taken out of the set upstream (_block_ctx), so none may arrive here.
-            assert not bool((cens[mask] != 0).any()), "--reg_nll none got a range-tagged item: _block_ctx must have excluded it"
-            y = target[mask]
-            ok = torch.isfinite(y)
-            L = torch.where(ok, (pred[mask].float() - torch.where(ok, y, torch.zeros_like(y)).float()) ** 2, torch.zeros_like(y, dtype=torch.float))
+            if sig_head is not None:
+                # Sigmoid head maps latent absolute dG into (lo, hi) = (-1, 5), so '<-1' / '>5' range-tagged cells
+                # naturally target their bound asymptotes (-1 / +5) without penalizing unbounded latent values.
+                y_abs = torch.where(cens[mask] != 0, off + bound[mask], off + target[mask])
+                ok = torch.isfinite(y_abs)
+                L = torch.where(ok, (z_reg.float() - torch.where(ok, y_abs, torch.zeros_like(y_abs)).float()) ** 2, torch.zeros_like(y_abs, dtype=torch.float))
+            else:
+                # Plain squared error on ddG against the matched label: (off + z) - (off + y) = z - y exactly when no sigmoid head is active.
+                # A range-tagged item has no reading to regress on and is taken out of the set upstream (_block_ctx), so none may arrive here.
+                assert not bool((cens[mask] != 0).any()), "--reg_nll none got a range-tagged item: _block_ctx must have excluded it"
+                y = target[mask]
+                ok = torch.isfinite(y)
+                L = torch.where(ok, (pred[mask].float() - torch.where(ok, y, torch.zeros_like(y)).float()) ** 2, torch.zeros_like(y, dtype=torch.float))
         else:
-            L = tobit_regression_loss(off + pred[mask], off + target[mask], off + bound[mask], cens[mask], **self.tobit_params)
+            L = tobit_regression_loss(z_reg, off + target[mask], off + bound[mask], cens[mask], **self.tobit_params)
         return L.sum() / denom, float(L.sum().item()), float(L.numel())
 
 
@@ -553,8 +590,10 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         obs_reg = obs_rank & dg_ok
         if reg_exclude is not None:
             obs_reg = obs_reg & ~reg_exclude
-        # --reg_exclude_range (and --reg_nll none, which has no survival term to score them with): the assay's '<-1' / '>5' range-tagged cells leave the regression and its denominator
-        if getattr(self, 'reg_exclude_range', False) or getattr(self, 'reg_nll', 'tobit') == 'none':
+        # --reg_exclude_range (and plain --reg_nll none without a bounded sigmoid head): the assay's '<-1' / '>5' range-tagged cells leave the regression and its denominator.
+        # With --sigmoid_head + --reg_nll none, range-tagged cells remain included and regress smoothly toward their (-1 / +5) asymptotes unless --reg_exclude_range is set.
+        has_sig = getattr(getattr(self, 'model', None), 'sigmoid_head', None) is not None
+        if getattr(self, 'reg_exclude_range', False) or (getattr(self, 'reg_nll', 'tobit') == 'none' and not has_sig):
             obs_reg = obs_reg & ~((lab['cens_src'] == censoring.SRC_RANGE) & (lab['cens'] != 0))
         # An unobserved cell has no dG_wt: its input is 0 so nothing is NaN, and dg_ok / obs_* say which cells count.
         dG_wt = torch.where(dg_ok, lab['dG_wt'], torch.zeros_like(lab['dG_wt']))
@@ -1053,6 +1092,13 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
                     except Exception:
                         # never break logging loop; skip malformed tensors
                         continue
+        sig_head = getattr(self.model, "sigmoid_head", None)
+        if sig_head is not None:
+            try:
+                self.log("sigmoid_head/slope", float(sig_head.slope.detach().item()), on_step=on_step, on_epoch=on_epoch, prog_bar=prog_bar, logger=logger)
+                self.log("sigmoid_head/center", float(sig_head.center.detach().item()), on_step=on_step, on_epoch=on_epoch, prog_bar=prog_bar, logger=logger)
+            except Exception:
+                pass
 
     def on_train_epoch_start(self) -> None:
         """Synchronize the block sampler with trainer's current_epoch for resumable dataloading."""
@@ -1477,7 +1523,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             if dump and log_dir:
                 tag = 'zs' if self.trainer.sanity_checking or self.global_step == 0 else f'e{self.current_epoch}'
                 os.makedirs(log_dir, exist_ok=True)
-                extra = {'link_summary': np.array(json.dumps(val_stats.tobit_link_summary(**self.tobit_params) if self.obs_link is not None else {'kind': 'none'}))}
+                extra = {'link_summary': np.array(json.dumps(self.obs_link_summary()))}
                 for p in [p for p, _ in self.val_regimes[1:]]:
                     if len(pooled.get(f'comb_scores@{p}', [])) == len(keys):
                         extra.update({f'{h}_{p.rstrip("_")}': f(f'{h}_scores@{p}') for h in ('wt', 'mt', 'comb')})
@@ -1526,7 +1572,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         base_lr = float(self.hparams.learning_rate)
         wd = 0.0                      # no weight decay, ever
 
-        lora_wt_params, lora_mt_params, mlp_wt_params, mlp_mt_params, other_params, calib_wt_params, calib_mt_params = [], [], [], [], [], [], []
+        lora_wt_params, lora_mt_params, mlp_wt_params, mlp_mt_params, other_params, calib_wt_params, calib_mt_params, sigmoid_params = [], [], [], [], [], [], [], []
         is_fused = getattr(self.model, 'adapter_mode', 'dual') == 'fused'
 
         # Grab the robust strings injected by PEFT
@@ -1549,12 +1595,15 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             elif "mlp_head" in lname:
                 if is_fused or "mt" in lname: mlp_mt_params.append(p)
                 else: mlp_wt_params.append(p)
+            elif "sigmoid_head" in lname:
+                sigmoid_params.append(p)
             elif mt_name in lname: lora_mt_params.append(p)
             elif wt_name in lname or "default" in lname:
                 (lora_mt_params if is_fused else lora_wt_params).append(p)
             else: other_params.append(p)
 
         calib_mult = config.CALIB_LR_MULT
+        sigmoid_mult = float(self.hparams.get('sigmoid_lr_mult', 5.0))
         main_groups = []
         if lora_wt_params: main_groups.append({"params": lora_wt_params, "lr": base_lr, "weight_decay": wd, "name": "lora_wt"})
         if lora_mt_params: main_groups.append({"params": lora_mt_params, "lr": base_lr, "weight_decay": wd, "name": "lora_mt"})
@@ -1562,6 +1611,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         if mlp_mt_params: main_groups.append({"params": mlp_mt_params, "lr": base_lr, "weight_decay": wd, "name": "mlp_mt"})
         if calib_wt_params: main_groups.append({"params": calib_wt_params, "lr": base_lr * calib_mult, "weight_decay": 0.0, "name": "calib_wt"})
         if calib_mt_params: main_groups.append({"params": calib_mt_params, "lr": base_lr * calib_mult, "weight_decay": 0.0, "name": "calib_mt"})
+        if sigmoid_params: main_groups.append({"params": sigmoid_params, "lr": base_lr * sigmoid_mult, "weight_decay": 0.0, "name": "sigmoid_head"})
         if other_params: main_groups.append({"params": other_params, "lr": base_lr, "weight_decay": wd, "name": "other"})
 
         if not main_groups:
@@ -1627,7 +1677,7 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
 
         filtered_state_dict = {
             k: v for k, v in state_dict.items()
-            if 'lora' in k.lower() or 'calibration' in k.lower() or 'mlp_head' in k.lower()
+            if 'lora' in k.lower() or 'calibration' in k.lower() or 'mlp_head' in k.lower() or 'sigmoid_head' in k.lower()
         }
 
         if not filtered_state_dict:
