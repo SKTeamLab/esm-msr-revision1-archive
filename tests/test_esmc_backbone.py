@@ -492,3 +492,130 @@ def test_mt_only_freezes_wt_and_reuses_wt_weights_from_init_ckpt(tmp_path):
     assert any('calibration_head_wt' in k for k in saved_keys)
     assert any('calibration_head_mt' in k for k in saved_keys)
 
+
+def test_esmc_forward_site_llr_direct_and_factorized_mt_blocks_match_exact():
+    import os
+    from esm_msr import blocks as blk_mod
+    from esm_msr.training import ESM3EpistasisLightningModule
+
+    base = _tiny_esmc(n_layers=2, d_model=64, n_heads=2)
+    cfg = _dual_lora_cfg(seed=11, incl_seq_head=True)
+    m = MSRModel(
+        lora_config=cfg,
+        shared_scale_init=0.3,
+        shared_bias_init=0.0,
+        inference_mode=False,
+        model_dtype=torch.float32,
+        backbone='esmc_600m',
+        base_model=base,
+    ).eval()
+    with torch.no_grad():
+        for n, p in m.named_parameters():
+            if 'lora_B' in n:
+                p.normal_(0.0, 0.05)
+
+    tok = m.sequence_tokenizer
+    wt_seq = torch.tensor(tok.encode('ACDEFGHIKL'), dtype=torch.long)
+    # 1. Verify forward_site_llr_direct (1-site and 2-site) == forward_site_llr
+    s1 = wt_seq.clone(); s1[2] = blk_mod.CANON_IDS[0]
+    s2 = wt_seq.clone(); s2[2] = blk_mod.CANON_IDS[3]; s2[6] = blk_mod.CANON_IDS[7]
+    seqs = torch.stack([s1, s2], dim=0)
+    with torch.no_grad():
+        ref1 = m.forward_site_llr(seqs, torch.tensor([2, 6]), torch.tensor([wt_seq[2], wt_seq[6]]), 'mt')
+        dir1 = m.forward_site_llr_direct(seqs, torch.tensor([2, 6]), torch.tensor([wt_seq[2], wt_seq[6]]), 'mt')
+        assert torch.allclose(dir1, ref1, atol=1e-6)
+
+        rp2 = torch.tensor([[2, 6], [2, 6]])
+        wt2 = torch.tensor([[wt_seq[2], wt_seq[6]], [wt_seq[2], wt_seq[6]]])
+        dir2 = m.forward_site_llr_direct(seqs, rp2, wt2, 'mt')
+        ref_i = m.forward_site_llr(seqs, torch.tensor([2, 2]), torch.tensor([wt_seq[2], wt_seq[2]]), 'mt')
+        ref_j = m.forward_site_llr(seqs, torch.tensor([6, 6]), torch.tensor([wt_seq[6], wt_seq[6]]), 'mt')
+        assert torch.allclose(dir2[:, 0, :], ref_i, atol=1e-6)
+        assert torch.allclose(dir2[:, 1, :], ref_j, atol=1e-6)
+
+    # 2. Verify factorized MT singles & pair blocks give identical losses and gradients to unfactorized path
+    hp = vars(config.parse_arguments([
+        '--experiment_name', 'fact_eq',
+        '--backbone', 'esmc_600m',
+        '--block_domain_steps',
+        '--block_list_rows', '2',
+        '--block_mask_wt', '0.0',
+        '--block_mask_mt', '0.0',
+        '--block_row_chunk', '10',
+        '--block_pair_weight', '0.38',
+        '--lora_dropout_wt', '0.0',
+        '--lora_dropout_mt', '0.0',
+        '--lambda_reg_wt', '15.0',
+        '--lambda_rank_wt', '0.5',
+        '--lambda_reg_mt', '15.0',
+        '--lambda_rank_mt', '0.5',
+    ]))
+    orig_init = MSRModel.__init__
+
+    def _patched_init(self, *a, **kw):
+        kw['base_model'] = _tiny_esmc(n_layers=2, d_model=64, n_heads=2)
+        return orig_init(self, *a, **kw)
+
+    try:
+        MSRModel.__init__ = _patched_init
+        lm = ESM3EpistasisLightningModule(val_dataloader_names=['val'], **hp)
+    finally:
+        MSRModel.__init__ = orig_init
+
+    with torch.no_grad():
+        for n, p in lm.model.named_parameters():
+            if 'lora_B' in n:
+                p.normal_(0.0, 0.05)
+    lm.manual_backward = lambda loss, retain_graph=False: loss.backward(retain_graph=retain_graph)
+
+    # Build a synthetic library with observed & unobserved singles + 1 pair block
+    import numpy as np
+    items = []
+    for p_idx in (1, 2, 4, 6):
+        wt_t = int(wt_seq[p_idx])
+        for a_i in (0, 2, 5, 9, 14):
+            mt_t = blk_mod.CANON_IDS[a_i]
+            if mt_t == wt_t:
+                continue
+            items.append({
+                'subset_type': 'single', 'mut_pos': np.array([p_idx]), 'wt_id': np.array([wt_t]),
+                'mt_id': np.array([mt_t]), 'ddG': float(-0.3 * a_i + 0.1 * p_idx), 'cens': 0,
+                'cens_bound': float('nan'), 'dG_meas': 1.5, 'dG_wt': 2.5, 'cens_src': 0,
+                'wt_sequence_tokens': wt_seq.numpy(), 'coords_orig': np.zeros((1, len(wt_seq), 37, 3), dtype=np.float32),
+                'structure_tokens_orig': np.zeros(len(wt_seq), dtype=np.int64),
+            })
+    for a_i in (0, 2, 5):
+        for a_j in (1, 4, 8):
+            if blk_mod.CANON_IDS[a_i] == int(wt_seq[2]) or blk_mod.CANON_IDS[a_j] == int(wt_seq[6]):
+                continue
+            items.append({
+                'subset_type': 'double', 'mut_pos': np.array([2, 6]),
+                'wt_id': np.array([int(wt_seq[2]), int(wt_seq[6])]),
+                'mt_id': np.array([blk_mod.CANON_IDS[a_i], blk_mod.CANON_IDS[a_j]]),
+                'ddG': float(-0.2 * (a_i + a_j)), 'cens': 0, 'cens_bound': float('nan'),
+                'dG_meas': 1.0, 'dG_wt': 2.5, 'cens_src': 0,
+                'wt_sequence_tokens': wt_seq.numpy(), 'coords_orig': np.zeros((1, len(wt_seq), 37, 3), dtype=np.float32),
+                'structure_tokens_orig': np.zeros(len(wt_seq), dtype=np.int64),
+            })
+    lib = blk_mod.build_library('SYN', items)
+    ds = blk_mod.BlockDataset([lib])
+
+    for desc in [('s', 0, (0, 1, 2, 3), False), ('p', 0, 0, True)]:
+        out_pair = {}
+        for flag in ('0', '1'):
+            os.environ['ESM_MSR_FACTORIZED_MT'] = flag
+            lm.model.zero_grad()
+            torch.manual_seed(99)
+            logs = lm._block_step(ds[desc])
+            grads = {n: p.grad.clone() for n, p in lm.model.named_parameters() if p.grad is not None}
+            out_pair[flag] = (logs, grads)
+        os.environ.pop('ESM_MSR_FACTORIZED_MT', None)
+        l0, g0 = out_pair['0']
+        l1, g1 = out_pair['1']
+        assert set(l0.keys()) == set(l1.keys())
+        for k in l0:
+            assert l1[k] == pytest.approx(l0[k], rel=1e-5, abs=1e-5), (desc, k, l0[k], l1[k])
+        assert set(g0.keys()) == set(g1.keys()) and len(g0) > 0
+        for k in g0:
+            assert torch.allclose(g1[k], g0[k], rtol=1e-4, atol=1e-5), (desc, k, (g1[k] - g0[k]).abs().max().item())
+

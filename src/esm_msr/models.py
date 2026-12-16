@@ -51,6 +51,7 @@ def _resolve_esmc_6b_snapshot_dir() -> Path:
         raise FileNotFoundError(f"ESMC6B_DIR={env_dir!r} does not contain a complete biohub/esmc-6b-2024-12 snapshot.")
 
     for direct_cand in (
+        Path("/home/sareeves/playground/esm-msr-devel/esmc_6b_local"),
         Path("/mnt/e/hf_cache/esmc-6b-2024-12"),
         Path("/mnt/g/hf_cache/esmc-6b-2024-12"),
     ):
@@ -109,10 +110,14 @@ def _load_esmc_6b_model(*, use_flash_attn: bool = True, bf16_transformer_linears
     t0 = time.perf_counter()
     fast_bf16 = snap_dir / "esmc_6b_bf16_remapped.safetensors"
     if bf16_transformer_linears and fast_bf16.is_file():
-        raw = fast_bf16.read_bytes()
-        sd = st_load(raw)
-        del raw
-        gc.collect()
+        if str(fast_bf16.resolve()).startswith("/mnt/"):
+            raw = fast_bf16.read_bytes()
+            sd = st_load(raw)
+            del raw
+            gc.collect()
+        else:
+            from safetensors.torch import load_file as st_load_file
+            sd = st_load_file(str(fast_bf16), device="cpu")
     else:
         idx_data = json.loads((snap_dir / "model.safetensors.index.json").read_text())
         weight_map: Dict[str, str] = idx_data["weight_map"]
@@ -192,6 +197,231 @@ if TYPE_CHECKING:  # the annotation on score_screening_batch is a string, but it
     from esm_msr.auto_batch import AutoBatchSizer
 
 
+_COMPILED_ESMC_CACHE: Dict[tuple, Any] = {}
+
+
+def _get_compiled_esmc_block(kind: str, rank: int):
+    key = (kind, int(rank))
+    fn = _COMPILED_ESMC_CACHE.get(key)
+    if fn is None:
+        try:
+            import torch._dynamo as _dynamo
+            if int(_dynamo.config.cache_size_limit) < 32:
+                _dynamo.config.cache_size_limit = 32
+        except Exception:
+            pass
+        impl = _esmc_expanded_block_impl if kind == "expanded" else _esmc_base_block_impl
+        fn = torch.compile(impl, dynamic=True)
+        _COMPILED_ESMC_CACHE[key] = fn
+    return fn
+
+
+def _esmc_expanded_block_impl(
+    x: torch.Tensor,
+    ln1_w: torch.Tensor,
+    ln1_b: Optional[torch.Tensor],
+    qkv_w: torch.Tensor,
+    qkv_A: torch.Tensor,
+    qkv_B: torch.Tensor,
+    qkv_scale: float,
+    qln_w: torch.Tensor,
+    qln_b: Optional[torch.Tensor],
+    kln_w: torch.Tensor,
+    kln_b: Optional[torch.Tensor],
+    cos: torch.Tensor,
+    sin: torch.Tensor,
+    out_w: torch.Tensor,
+    ln2_w: torch.Tensor,
+    ln2_b: Optional[torch.Tensor],
+    ffn1_w: torch.Tensor,
+    ffn1_A: torch.Tensor,
+    ffn1_B: torch.Tensor,
+    ffn1_scale: float,
+    ffn3_w: torch.Tensor,
+    ffn3_A: torch.Tensor,
+    ffn3_B: torch.Tensor,
+    ffn3_scale: float,
+    n_heads: int,
+    inv_sf: float,
+    drop_p: float,
+    training: bool,
+) -> torch.Tensor:
+    """Exact fused ESMC UnifiedTransformerBlock with expanded LoRA (QKV + FFN1 + FFN3), fp32 residual & bf16 GEMMs."""
+    h = F.layer_norm(x, (x.shape[-1],), ln1_w, ln1_b).to(torch.bfloat16)
+    qkv = F.linear(h, qkv_w)
+    h_d = F.dropout(h, p=drop_p, training=training) if (training and drop_p > 0.0) else h
+    qkv = qkv + F.linear(F.linear(h_d, qkv_A.to(torch.bfloat16)), qkv_B.to(torch.bfloat16)) * qkv_scale
+    q, k, v = qkv.chunk(3, dim=-1)
+    q = F.layer_norm(q, (q.shape[-1],), qln_w, qln_b).to(torch.bfloat16)
+    k = F.layer_norm(k, (k.shape[-1],), kln_w, kln_b).to(torch.bfloat16)
+    B, S, D = q.shape
+    Hd = D // n_heads
+    q = q.view(B, S, n_heads, Hd)
+    k = k.view(B, S, n_heads, Hd)
+    v = v.view(B, S, n_heads, Hd)
+    d2 = cos.shape[-1]
+    c = cos.view(1, S, 1, d2)
+    s = sin.view(1, S, 1, d2)
+    q1, q2 = q[..., :d2], q[..., d2:2 * d2]
+    k1, k2 = k[..., :d2], k[..., d2:2 * d2]
+    q = torch.cat([q1 * c - q2 * s, q1 * s + q2 * c], dim=-1)
+    k = torch.cat([k1 * c - k2 * s, k1 * s + k2 * c], dim=-1)
+    ctx = F.scaled_dot_product_attention(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2))
+    ctx = ctx.transpose(1, 2).reshape(B, S, D)
+    x = x + F.linear(ctx, out_w) * inv_sf
+    h2 = F.layer_norm(x, (x.shape[-1],), ln2_w, ln2_b).to(torch.bfloat16)
+    h2_d = F.dropout(h2, p=drop_p, training=training) if (training and drop_p > 0.0) else h2
+    up = F.linear(h2, ffn1_w) + F.linear(F.linear(h2_d, ffn1_A.to(torch.bfloat16)), ffn1_B.to(torch.bfloat16)) * ffn1_scale
+    u1, u2 = up.chunk(2, dim=-1)
+    act = F.silu(u1) * u2
+    act_d = F.dropout(act, p=drop_p, training=training) if (training and drop_p > 0.0) else act
+    down = F.linear(act, ffn3_w) + F.linear(F.linear(act_d, ffn3_A.to(torch.bfloat16)), ffn3_B.to(torch.bfloat16)) * ffn3_scale
+    return x + down * inv_sf
+
+
+def _esmc_base_block_impl(
+    x: torch.Tensor,
+    ln1_w: torch.Tensor,
+    ln1_b: Optional[torch.Tensor],
+    qkv_w: torch.Tensor,
+    qln_w: torch.Tensor,
+    qln_b: Optional[torch.Tensor],
+    kln_w: torch.Tensor,
+    kln_b: Optional[torch.Tensor],
+    cos: torch.Tensor,
+    sin: torch.Tensor,
+    out_w: torch.Tensor,
+    ln2_w: torch.Tensor,
+    ln2_b: Optional[torch.Tensor],
+    ffn1_w: torch.Tensor,
+    ffn3_w: torch.Tensor,
+    n_heads: int,
+    inv_sf: float,
+) -> torch.Tensor:
+    """Exact fused ESMC UnifiedTransformerBlock without LoRA (for frozen layers / disabled adapters)."""
+    h = F.layer_norm(x, (x.shape[-1],), ln1_w, ln1_b).to(torch.bfloat16)
+    qkv = F.linear(h, qkv_w)
+    q, k, v = qkv.chunk(3, dim=-1)
+    q = F.layer_norm(q, (q.shape[-1],), qln_w, qln_b).to(torch.bfloat16)
+    k = F.layer_norm(k, (k.shape[-1],), kln_w, kln_b).to(torch.bfloat16)
+    B, S, D = q.shape
+    Hd = D // n_heads
+    q = q.view(B, S, n_heads, Hd)
+    k = k.view(B, S, n_heads, Hd)
+    v = v.view(B, S, n_heads, Hd)
+    d2 = cos.shape[-1]
+    c = cos.view(1, S, 1, d2)
+    s = sin.view(1, S, 1, d2)
+    q1, q2 = q[..., :d2], q[..., d2:2 * d2]
+    k1, k2 = k[..., :d2], k[..., d2:2 * d2]
+    q = torch.cat([q1 * c - q2 * s, q1 * s + q2 * c], dim=-1)
+    k = torch.cat([k1 * c - k2 * s, k1 * s + k2 * c], dim=-1)
+    ctx = F.scaled_dot_product_attention(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2))
+    ctx = ctx.transpose(1, 2).reshape(B, S, D)
+    x = x + F.linear(ctx, out_w) * inv_sf
+    h2 = F.layer_norm(x, (x.shape[-1],), ln2_w, ln2_b).to(torch.bfloat16)
+    up = F.linear(h2, ffn1_w)
+    u1, u2 = up.chunk(2, dim=-1)
+    act = F.silu(u1) * u2
+    down = F.linear(act, ffn3_w)
+    return x + down * inv_sf
+
+
+def _extract_esmc_fast_block(blk: nn.Module):
+    """Return ``(kind, tuple_of_tensors_and_scalars)`` if ``blk`` matches our exact compiled ESMC block, else None."""
+    if not getattr(blk, "use_plain_attn", False) or getattr(blk, "use_geom_attn", False):
+        return None
+    attn = getattr(blk, "attn", None)
+    ffn = getattr(blk, "ffn", None)
+    if attn is None or ffn is None or getattr(attn.rotary, "interleaved", True) or getattr(attn.rotary, "scale", None) is not None:
+        return None
+    if not isinstance(attn.q_ln, nn.LayerNorm) or not isinstance(attn.k_ln, nn.LayerNorm):
+        return None
+    ln1, qkv_m = attn.layernorm_qkv[0], attn.layernorm_qkv[1]
+    out_m = attn.out_proj
+    ln2, ffn1_m, ffn3_m = ffn[0], ffn[1], ffn[3]
+    if not isinstance(out_m, nn.Linear) or out_m.bias is not None or out_m.weight.dtype != torch.bfloat16:
+        return None
+    if getattr(ln1, "eps", 1e-5) != 1e-5 or getattr(ln2, "eps", 1e-5) != 1e-5 or getattr(attn.q_ln, "eps", 1e-5) != 1e-5 or getattr(attn.k_ln, "eps", 1e-5) != 1e-5:
+        return None
+
+    def _unpack_lora(mod):
+        if isinstance(mod, nn.Linear):
+            if mod.bias is not None or mod.weight.dtype != torch.bfloat16:
+                return None
+            return ("base", mod.weight)
+        base = getattr(mod, "base_layer", None)
+        if not isinstance(base, nn.Linear) or base.bias is not None or base.weight.dtype != torch.bfloat16:
+            return None
+        if getattr(mod, "disable_adapters", False) or getattr(mod, "merged", False):
+            return ("base", base.weight)
+        active = getattr(mod, "active_adapters", None)
+        if not active or len(active) != 1:
+            return None
+        a = active[0]
+        if a not in getattr(mod, "lora_A", {}):
+            return ("base", base.weight)
+        if getattr(mod, "use_dora", {}).get(a, False):
+            return None
+        dp = mod.lora_dropout[a]
+        drop_p = float(dp.p) if hasattr(dp, "p") else 0.0
+        return ("lora", base.weight, mod.lora_A[a].weight, mod.lora_B[a].weight, float(mod.scaling[a]), drop_p)
+
+    u_qkv = _unpack_lora(qkv_m)
+    u_f1 = _unpack_lora(ffn1_m)
+    u_f3 = _unpack_lora(ffn3_m)
+    if u_qkv is None or u_f1 is None or u_f3 is None:
+        return None
+    inv_sf = 1.0 / float(blk.scaling_factor)
+    nh = int(attn.n_heads)
+    if u_qkv[0] == "base" and u_f1[0] == "base" and u_f3[0] == "base":
+        return ("base", (
+            ln1.weight, ln1.bias, u_qkv[1],
+            attn.q_ln.weight, attn.q_ln.bias, attn.k_ln.weight, attn.k_ln.bias,
+            out_m.weight, ln2.weight, ln2.bias, u_f1[1], u_f3[1], nh, inv_sf,
+        ))
+    if u_qkv[0] == "lora" and u_f1[0] == "lora" and u_f3[0] == "lora" and u_qkv[5] == u_f1[5] == u_f3[5]:
+        return ("expanded", (
+            ln1.weight, ln1.bias, u_qkv[1], u_qkv[2], u_qkv[3], u_qkv[4],
+            attn.q_ln.weight, attn.q_ln.bias, attn.k_ln.weight, attn.k_ln.bias,
+            out_m.weight, ln2.weight, ln2.bias,
+            u_f1[1], u_f1[2], u_f1[3], u_f1[4],
+            u_f3[1], u_f3[2], u_f3[3], u_f3[4],
+            nh, inv_sf, u_qkv[5], bool(blk.training),
+        ))
+    return None
+
+
+def _resolve_esmc_ckpt_layers(n_layers: int, B: int, L: int, device: torch.device, grad_checkpointing: bool, ckpt_group: int = 4) -> int:
+    """Return number of leading transformer blocks to checkpoint (0..n_layers) while keeping VRAM safely below card cap."""
+    if not grad_checkpointing or not torch.is_grad_enabled() or n_layers <= 0:
+        return 0
+    if device.type != "cuda":
+        return n_layers
+    env_budget = os.environ.get("ESM_MSR_ESMC_UNCKPT_BUDGET_GB", "").strip()
+    if env_budget:
+        budget_gb = float(env_budget)
+    else:
+        total_gb = torch.cuda.get_device_properties(device).total_memory / (1024 ** 3)
+        if total_gb >= 70.0:
+            budget_gb = 45.0
+        elif total_gb >= 28.0:
+            budget_gb = 9.0
+        else:
+            budget_gb = 0.0
+    if budget_gb <= 0.0:
+        return n_layers
+    tokens = max(1, int(B) * int(L))
+    # Empirical ESMC-6B un-checkpointed activation cost: ~0.088 MiB/tok/layer; use conservative 0.105 MiB/tok/layer.
+    gib_per_layer = (0.105 / 1024.0) * tokens
+    n_unckpt = max(0, min(n_layers, int(budget_gb // max(gib_per_layer, 1e-6))))
+    n_ckpt = n_layers - n_unckpt
+    step = max(1, int(ckpt_group))
+    if 0 < n_ckpt < n_layers:
+        n_ckpt = min(n_layers, ((n_ckpt + step - 1) // step) * step)
+    return n_ckpt
+
+
 class ESM3PredictorBase(nn.Module):
     """Base class for stability prediction models using ESM3 or ESMC."""
     def __init__(self, esm_model: nn.Module, backbone: str = DEFAULT_BACKBONE):
@@ -245,48 +475,116 @@ class ESM3PredictorBase(nn.Module):
         *,
         grad_checkpointing: bool = False,
         ckpt_group: int = 4,
+        read_positions: Optional[torch.Tensor] = None,
     ):
         """Exact ESMC forward skipping unused per-layer ``hidden_states`` stacking and supporting block checkpointing.
 
         Vanilla ``ESMC.forward`` unpads/pads and calls ``torch.stack(hiddens)`` across every layer (80 layers on
         ESMC-6B -> >1.2 GB wasted per forward and breaks activation checkpointing). ESM-MSR only consumes
         ``sequence_logits``.
+
+        Additional exact-equivalence accelerations:
+        - Passes ``seq_id=None`` whenever no padding token is present so PyTorch selects native FlashAttention-2 SDPA.
+        - Uses a ``torch.compile(dynamic=True)`` fused ESMC block (no ``einops``/PEFT fp32 input copy overhead) on CUDA
+          under bf16 autocast when blocks match the standard ``expanded`` / base layout (disable via ``ESM_MSR_ESMC_COMPILE=0``).
+        - Supports adaptive partial activation checkpointing (checkpoints only the leading prefix needed for VRAM headroom).
+        - When ``read_positions`` (``[B, K]``) is supplied, gathers hidden states at those positions BEFORE the position-wise
+          final LayerNorm and ``sequence_head`` MLP, avoiding ``L``-fold wasted output-head compute and memory.
         """
         from esm.models.esmc import ESMCOutput, pad_input, unpad_input
 
-        sequence_id = sequence_tokens != esmc_mod.tokenizer.pad_token_id
+        pad_id = esmc_mod.tokenizer.pad_token_id
+        has_pad = bool((sequence_tokens == pad_id).any().item())
+        sequence_id = (sequence_tokens != pad_id) if has_pad else None
         x = esmc_mod.embed(sequence_tokens)
         B, L = x.shape[:2]
 
         use_flash = bool(getattr(esmc_mod, "_use_flash_attn", False))
         if use_flash:
-            x, indices, *_ = unpad_input(x, sequence_id)
+            flash_seq_id = sequence_id if sequence_id is not None else torch.ones((B, L), dtype=torch.bool, device=x.device)
+            x, indices, *_ = unpad_input(x, flash_seq_id)
         else:
+            flash_seq_id = sequence_id
             indices = None
 
         tr = esmc_mod.transformer
-        *batch_dims, _ = x.shape
-        chain_id = torch.ones(size=batch_dims, dtype=torch.int64, device=x.device)
         blocks = tr.blocks
-        if grad_checkpointing and torch.is_grad_enabled():
+        n_layers = len(blocks)
+        n_ckpt = _resolve_esmc_ckpt_layers(n_layers, B, L, x.device, grad_checkpointing, ckpt_group=ckpt_group)
+
+        use_compiled = (
+            not use_flash
+            and sequence_id is None
+            and x.is_cuda
+            and torch.is_autocast_enabled("cuda")
+            and os.environ.get("ESM_MSR_ESMC_COMPILE", "1") != "0"
+            and n_layers > 0
+        )
+        specs = [_extract_esmc_fast_block(blk) for blk in blocks] if use_compiled else None
+        if specs is not None and any(s is None for s in specs):
+            specs = None
+
+        if specs is not None:
+            # Ensure block 0 has the same x.requires_grad as blocks 1..N-1 under grad mode to avoid an extra Dynamo recompile.
+            if torch.is_grad_enabled() and not x.requires_grad:
+                x = x.detach().requires_grad_(True)
+            rot0 = blocks[0].attn.rotary
+            rot0._update_cos_sin_cache(L, device=x.device, dtype=torch.bfloat16)
+            cos, sin = rot0._cos_cached[:L], rot0._sin_cached[:L]
+
+            def _apply_spec(h, spec):
+                kind, t = spec
+                if kind == "expanded":
+                    fn = _get_compiled_esmc_block("expanded", int(t[3].shape[0]))
+                    return fn(
+                        h, t[0], t[1], t[2], t[3], t[4], t[5],
+                        t[6], t[7], t[8], t[9], cos, sin, t[10],
+                        t[11], t[12], t[13], t[14], t[15], t[16],
+                        t[17], t[18], t[19], t[20], t[21], t[22], t[23], t[24],
+                    )
+                fn = _get_compiled_esmc_block("base", 0)
+                return fn(
+                    h, t[0], t[1], t[2],
+                    t[3], t[4], t[5], t[6], cos, sin, t[7],
+                    t[8], t[9], t[10], t[11], t[12], t[13],
+                )
+
             step = max(1, int(ckpt_group))
-            for i in range(0, len(blocks), step):
-                group = blocks[i : i + step]
+            for i in range(0, n_ckpt, step):
+                sl = specs[i : min(i + step, n_ckpt)]
+
+                def _run_cgrp(h, _sl=sl):
+                    for sp in _sl:
+                        h = _apply_spec(h, sp)
+                    return h
+
+                x = _torch_checkpoint(_run_cgrp, x, use_reentrant=False)
+            for sp in specs[n_ckpt:]:
+                x = _apply_spec(x, sp)
+        else:
+            *batch_dims, _ = x.shape
+            chain_id = torch.ones(size=batch_dims, dtype=torch.int64, device=x.device) if use_flash else None
+            step = max(1, int(ckpt_group))
+            for i in range(0, n_ckpt, step):
+                group = blocks[i : min(i + step, n_ckpt)]
 
                 def _run_group(h, _seq_id, _cid, _grp=group):
                     for blk in _grp:
                         h = blk(h, _seq_id, None, None, _cid)
                     return h
 
-                x = _torch_checkpoint(_run_group, x, sequence_id, chain_id, use_reentrant=False)
-        else:
-            for blk in blocks:
-                x = blk(x, sequence_id, None, None, chain_id)
-        x = tr.norm(x)
+                x = _torch_checkpoint(_run_group, x, flash_seq_id, chain_id, use_reentrant=False)
+            for blk in blocks[n_ckpt:]:
+                x = blk(x, flash_seq_id, None, None, chain_id)
 
         if use_flash:
             x = pad_input(x, indices, B, L)
 
+        if read_positions is not None:
+            b_idx = torch.arange(B, device=x.device).unsqueeze(1)
+            x = x[b_idx, read_positions]
+
+        x = tr.norm(x)
         sequence_logits = esmc_mod.sequence_head(x)
         return ESMCOutput(sequence_logits=sequence_logits, embeddings=x, hidden_states=None)
 
@@ -1042,6 +1340,35 @@ class MSRModel(ESM3PredictorBase):
     def _mt_pass_batch(self, batch: Dict[str, Any]) -> Dict[str, Any]:
         """The MT pass's input: native_cond rows get the WT pass's sequence only in a --native_cond_for_mt model."""
         return native_cond_mt_batch(batch) if self.native_cond_mt_input else batch
+
+    def forward_site_llr_direct(
+        self,
+        seqs: torch.Tensor,
+        read_pos: torch.Tensor,
+        wt_at_read: torch.Tensor,
+        pass_type: str,
+    ) -> torch.Tensor:
+        """Fast exact LLR readout for already-unique ESMC sequences at 1 (``[R]``) or K (``[R, K]``) read positions.
+
+        Avoids ``torch.unique`` GPU-CPU syncs and gathers hidden states at ``read_pos`` before ``transformer.norm``
+        and ``sequence_head``.
+        """
+        if getattr(self, 'adapter_mode', 'dual') == 'dual':
+            active_model = self.peft_wt if pass_type == 'wt' else self.peft_mt
+        else:
+            active_model = self.peft_fused
+        squeeze_k = (read_pos.ndim == 1)
+        rp = read_pos.unsqueeze(1) if squeeze_k else read_pos      # [R, K]
+        wt = wt_at_read.unsqueeze(1) if squeeze_k else wt_at_read  # [R, K]
+        out = self._forward_esmc_fast(
+            active_model.model,
+            seqs,
+            grad_checkpointing=bool(getattr(self, '_grad_checkpointing', False)),
+            read_positions=rp,
+        )
+        logits = self._process_logits(out.sequence_logits.float())  # [R, K, V]
+        llr = logits[:, :, self.canonical_idx_tensor] - logits.gather(2, wt.unsqueeze(-1))
+        return llr.squeeze(1) if squeeze_k else llr
 
     def forward_site_llr(self, seqs: torch.Tensor, read_pos: torch.Tensor, wt_at_read: torch.Tensor, pass_type: str,
                          coords: Optional[torch.Tensor] = None, struct_tokens: Optional[torch.Tensor] = None,
