@@ -276,6 +276,9 @@ def score_mgnify_shard_batched(
             reqs: Dict[Tuple[int, Tuple[Tuple[int, int], ...]], Set[int]],
             active_model,
             pass_type: str,
+            _coords=coords_all,
+            _struct_toks=struct_toks_all,
+            _plddt=plddt_all,
         ) -> Dict[Tuple[int, Tuple[Tuple[int, int], ...]], Dict[int, torch.Tensor]]:
             cache: Dict[Tuple[int, Tuple[Tuple[int, int], ...]], Dict[int, torch.Tensor]] = {}
             if not reqs:
@@ -297,9 +300,9 @@ def score_mgnify_shard_batched(
                         seqs_list.append(toks)
                     s_idx_t = torch.tensor(s_idx_list, dtype=torch.long, device=device)
                     seq_t = torch.tensor(seqs_list, dtype=torch.long, device=device)
-                    c_b = None if coords_all is None else coords_all[s_idx_t]
-                    st_b = None if struct_toks_all is None else struct_toks_all[s_idx_t]
-                    p_b = None if plddt_all is None else plddt_all[s_idx_t]
+                    c_b = None if _coords is None else _coords[s_idx_t]
+                    st_b = None if _struct_toks is None else _struct_toks[s_idx_t]
+                    p_b = None if _plddt is None else _plddt[s_idx_t]
                     with inference._dtype_autocast(model, device):
                         out_m = model._get_esm3_outputs(seq_t, c_b, st_b, p_b, active_model=active_model)
                     logits_m = model._logits_from_esm3_output(out_m, pass_type)  # [curr_b, L+2, V]

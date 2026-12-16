@@ -451,6 +451,8 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
     @property
     def obs_link(self):
         """Observed-scale map from latent absolute dG to expected assay reading (sigmoid_head -> Tobit when both active)."""
+        if '_obs_link_override' in self.__dict__:
+            return self.__dict__['_obs_link_override']
         sig_head = getattr(getattr(self, 'model', None), 'sigmoid_head', None)
         sig_fn = sig_head.numpy_fn() if sig_head is not None else None
         if getattr(self, 'reg_nll', 'tobit') != 'tobit':
@@ -460,6 +462,10 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         if sig_fn is None:
             return tob_fn
         return lambda z: tob_fn(sig_fn(z))
+
+    @obs_link.setter
+    def obs_link(self, value) -> None:
+        self.__dict__['_obs_link_override'] = value
 
     def obs_link_summary(self) -> dict:
         """Serializable description of ``obs_link`` recorded in validation dumps for offline rescoring."""

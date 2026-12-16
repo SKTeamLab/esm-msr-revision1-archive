@@ -1058,7 +1058,7 @@ class MSRModel(ESM3PredictorBase):
         
         # 1b. Optional randomly-initialized MLP regression probe head (replaces pretrained sequence_head)
         if self.mlp_head:
-            seq_head = base_esm3.output_heads.sequence_head
+            seq_head = base_esm.output_heads.sequence_head
             d_model = int(seq_head[0].in_features)
             out_dim = 1 if self.mlp_antisym_diff else int(seq_head[-1].out_features)
             seed = lora_config.get('seed', None)
