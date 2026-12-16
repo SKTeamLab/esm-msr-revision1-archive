@@ -176,8 +176,14 @@ def pgym_per_dms(family: str, seed: int, mode: str = 'wt', dms_ids=None) -> pd.S
     fam, _, cross = _split_family(family)
     if cross and mode != 'wt':
         return None
-    base = (FINAL_PGYM_XMASK if cross else FINAL_PGYM_WT if mode == 'wt' else FINAL_PGYM_COMB) / fam / f's{seed}'
-    col = 'wt_lora_pred' if mode == 'wt' else 'combined_pred'
+    if fam in ALWAYS_COMB_FAMS and not cross:
+        base = FINAL_PGYM_COMB / fam / f's{seed}'
+        if not base.is_dir():
+            base = FINAL_PGYM_WT / fam / f's{seed}'
+        col = 'combined_pred'
+    else:
+        base = (FINAL_PGYM_XMASK if cross else FINAL_PGYM_WT if mode == 'wt' else FINAL_PGYM_COMB) / fam / f's{seed}'
+        col = 'wt_lora_pred' if mode == 'wt' else 'combined_pred'
     if not base.is_dir():
         return None
     files = sorted(p for p in base.glob('*.csv') if p.name != 'summary.csv')

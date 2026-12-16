@@ -811,7 +811,7 @@ def compute_s4_ctx_ptmul() -> list[dict]:
         ))
         if ds_key in ('ptmul', 'm1261'):
             rows.append(_row(
-                'thermo_rmse_s4c', 'ptmul', 'rmse_raw', 'ESM-MSR ctx ctrl',
+                'thermo_rmse_s4c', ds_key, 'rmse_raw', 'ESM-MSR ctx ctrl',
                 val=rm_c, r=r_c, rmse=rm_c, p=p_rmse, B=B_p,
             ))
     return rows

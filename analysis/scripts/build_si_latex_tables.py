@@ -1401,7 +1401,7 @@ def build_table_s1_ablations() -> list[Path]:
             r"Thermostability columns match the 9 main-text benchmarks: Singles (7) averages pooled $\rho$ across Ssym, S461, K2369, S783, S2648, Q3421, and S8754; "
             r"PTMUL ($n=914$) and M1261 ($n=1{,}261$) report pooled $\rho$ on the multi-mutant thermostability sets. "
             r"Held-out DMS columns strictly use the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train: Domainome reports mean per-domain $\rho$ across 436 held-out domains ($n=451{,}569$) "
-            r"and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-View except ESM-MSR [Dual View always], ESM-MSR [MT-view only], ESM-MSR [$\sigma=0$], and ESM3-small-open). "
+            r"and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-view except ESM-MSR [Dual-view always], Frozen ESM3 + antisym.\ MLP, ESM-MSR [MT-view only], ESM-MSR [$\sigma=0$], and ESM3-small-open). "
             r"Highest performing 3-seed Homology-Restricted models in each column are indicated in bold; the reference is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
             r"Missing/pending evaluations are highlighted as \textcolor{red!70!black}{\textit{[pending]}}; partial seed averages are flagged with orange superscripts and excluded from bolding; --- indicates structurally not applicable. "
             r"$^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}) and evaluated on the identical OOD sets; excluded from bolding in all columns."
@@ -1583,8 +1583,12 @@ def _extract_model_panel(
         'Mutate Everything Stage 1': 'MutateEverything Stage 1',
         'Mutate Everything': 'MutateEverything',
         'ProteinMPNN One-shot': 'ProteinMPNN',
+        'ProteinMPNN Two-shot': 'ProteinMPNN',
         'ESM3-small-open Masked singles': 'ESM3-small-open',
+        'ESM3-small-open (Indep. masking)': 'ESM3-small-open',
         'ProSST WT-view': 'ProSST',
+        'ProSST Dual-view': 'ProSST',
+        'ESM-MSR σ = 0.5 WT-view': 'ESM-MSR σ=0.5',
     }
     for _, row in sub.iterrows():
         comp = _COMP_CANON.get(str(row['comparator']), str(row['comparator']))
@@ -3599,6 +3603,8 @@ def _apply_b_caption(tex: str, B: int) -> str:
     b_tex = f'{B:,}'.replace(',', '{,}')
     tex = tex.replace(r'$B=10{,}000$ on ProteinGym and Domainome; $B=1{,}000$ on MGnify and Rocklin', f'$B={b_tex}$')
     tex = tex.replace(r'$B=10{,}000$', f'$B={b_tex}$')
+    tex = tex.replace(r'$B=10,000$', f'$B={b_tex}$')
+    tex = tex.replace(r'$B=10,000;', f'$B={b_tex};')
     return tex
 
 

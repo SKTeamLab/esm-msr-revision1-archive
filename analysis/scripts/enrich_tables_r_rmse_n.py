@@ -559,6 +559,7 @@ def enrich_epistasis_hierarchy() -> None:
         ('ME stage 2', 'me2', 'me1'),
         ('ThermoMPNN-D', 'tmpnnd', 'tmpnn'),
         ('SPURS multi', 'spursm', 'spurs'),
+        ('ProSST', 'prosst:comb', 'prosst'),
         ('ESM3-small-open', 'msrrel@0:comb', 'msrrel@0:wt'),
         ('ProteinMPNN', 'pmpnn', 'pmpnn+'),
         ('GeoDDG-3D', 'geoddg', 'geoddg+'),
@@ -1234,9 +1235,13 @@ def enrich_epi_rmse_and_seqlen() -> None:
 
     epi_metrics = {}
     alias_to_main = {
-        'ProteinMPNN': 'ProteinMPNN', 'ESM3-small-open': 'ESM3-small-open',
-        'ESM-MSR': 'ESM-MSR', 'MutateEverything': 'MutateEverything Stage 2',
-        'MutateEverything Stage 2': 'MutateEverything Stage 2',
+        'ProteinMPNN': 'ProteinMPNN Two-shot', 'ProteinMPNN Two-shot': 'ProteinMPNN Two-shot',
+        'ESM3-small-open': 'ESM3-small-open (Indep. masking)', 'ESM3-small-open (Indep. masking)': 'ESM3-small-open (Indep. masking)',
+        'ProSST': 'ProSST Dual-view', 'ProSST Dual-view': 'ProSST Dual-view',
+        'ESM-MSR': 'ESM-MSR',
+        'MutateEverything': 'Mutate Everything Stage 2',
+        'MutateEverything Stage 2': 'Mutate Everything Stage 2',
+        'Mutate Everything Stage 2': 'Mutate Everything Stage 2',
         'ThermoMPNN': 'ThermoMPNN-D', 'ThermoMPNN-D': 'ThermoMPNN-D',
         'SPURS': 'SPURS-multi', 'SPURS-multi': 'SPURS-multi',
         'best other ddG': 'GeoDDG-3D', 'GeoDDG-3D': 'GeoDDG-3D', 'Rosetta': 'Rosetta',
