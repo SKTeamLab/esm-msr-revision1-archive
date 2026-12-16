@@ -1522,8 +1522,10 @@ def main():
         callbacks.append(EarlyStopping(monitor=monitor, patience=args.early_stopping_patience, mode='max', verbose=True))
 
     try:
+        val_every_n = max(1, int(os.environ.get('ESM_MSR_CHECK_VAL_EVERY_N_EPOCH', '1')))
         trainer = Trainer(max_epochs=args.num_epochs, accelerator=accelerator, devices=1, logger=loggers, callbacks=callbacks,
                           enable_checkpointing=True, num_sanity_val_steps=0, log_every_n_steps=25,
+                          check_val_every_n_epoch=val_every_n,
                           precision=os.environ.get('ESM_MSR_PRECISION', 'bf16-mixed'))   # bf16-mixed always; fp32 only for the CPU smoke test
     except Exception as e:
         logging.error(f"Trainer init failed: {e}", exc_info=True)
@@ -1532,6 +1534,8 @@ def main():
     ckpt = args.resume_from_checkpoint
     if ckpt:
         logging.info(f"Resuming from {ckpt}")
+    elif os.environ.get('ESM_MSR_SKIP_ZS_VAL', '0') == '1':
+        logging.info("Skipping initial zero-shot validation (ESM_MSR_SKIP_ZS_VAL=1)")
     else:
         # verbose=False: Lightning's own table repeats every epoch-level metric under every dataloader (one per protein), so the
         # zero-shot validation is printed once here instead
