@@ -158,6 +158,7 @@ def parse_hparams_to_lora_config(hparams_path: str, sigma: float = 1.0) -> dict:
         'mlp_raw_output': bool(hparams.get('mlp_raw_output', False)),
         'mlp_antisym_diff': bool(hparams.get('mlp_antisym_diff', False)),
         'freeze_backbone': bool(hparams.get('freeze_backbone', False)),
+        'residual_mt_lora': bool(hparams.get('residual_mt_lora', False)),
     }
 
 
@@ -746,6 +747,7 @@ if __name__ == "__main__":
     ckpt_sequence_only = False
     ckpt_disable_calibration = False
     ckpt_backbone = DEFAULT_BACKBONE
+    ckpt_residual_mt_lora = False
 
     if args.lora_config:
         try:
@@ -766,6 +768,7 @@ if __name__ == "__main__":
             ckpt_sequence_only = bool(lora_config.get('sequence_only', False))
             ckpt_disable_calibration = bool(lora_config.get('disable_calibration', False))
             ckpt_backbone = resolve_backbone(lora_config.get('backbone', DEFAULT_BACKBONE))
+            ckpt_residual_mt_lora = bool(lora_config.get('residual_mt_lora', False))
 
             # Apply sigma
             if args.sigma < 0:
@@ -794,6 +797,7 @@ if __name__ == "__main__":
         ckpt_sequence_only = bool(parsed_config.get('sequence_only', False))
         ckpt_disable_calibration = bool(parsed_config.get('disable_calibration', False))
         ckpt_backbone = resolve_backbone(parsed_config.get('backbone', DEFAULT_BACKBONE))
+        ckpt_residual_mt_lora = bool(parsed_config.get('residual_mt_lora', False))
         lora_config = {
             'wt_config': parsed_config['wt_config'],
             'mt_config': parsed_config['mt_config']
@@ -857,6 +861,7 @@ if __name__ == "__main__":
         epistasis_weight=args.epistasis_weight,
         disable_calibration=eff_disable_calibration,
         backbone=eff_backbone,
+        residual_mt_lora=ckpt_residual_mt_lora,
     )
 
     if args.base_model_loc:

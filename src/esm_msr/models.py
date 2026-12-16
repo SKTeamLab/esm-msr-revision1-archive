@@ -625,6 +625,11 @@ class ESM3PredictorBase(nn.Module):
             return tensor
 
         target_model = active_model if active_model is not None else self.model
+        if isinstance(target_model, _ComposedAdapterView):
+            _set_active_adapters(target_model.peft_model, target_model.adapters)
+            target_model = target_model.peft_model
+        elif getattr(self, 'residual_mt_lora', False) and hasattr(self, 'peft_composed'):
+            _set_active_adapters(self.peft_composed, [self.wt_adapter_name])
         runner = target_model.model if hasattr(target_model, 'model') else target_model
         seq = _prepare_input(sequence_tokens, 2)
         if getattr(self, '_is_esmc', False) or is_esmc_backbone(getattr(self, 'backbone', None)):
@@ -654,6 +659,31 @@ class ESM3PredictorBase(nn.Module):
         if avg_plddt is not None:
             fwd_kwargs['average_plddt'] = avg_plddt
         return runner(**fwd_kwargs)
+
+
+class _ComposedAdapterView:
+    """Lightweight non-Module handle directing _get_esm3_outputs to activate a specific set of PEFT adapters.
+
+    Stored as ``self.peft_mt`` under ``residual_mt_lora=True`` so every pass site (training, validation,
+    screening, activation checkpointing) automatically activates ``['wt_adapter', 'mt_adapter']`` on the
+    single shared ``PeftModel`` without duplicating base weights or mutating ``requires_grad``.
+    """
+    def __init__(self, peft_model, adapters):
+        self.peft_model = peft_model
+        self.adapters = tuple(adapters)
+
+    @property
+    def training(self) -> bool:
+        return getattr(self.peft_model, 'training', False)
+
+
+def _set_active_adapters(peft_model, adapters) -> None:
+    """Set active PEFT adapters on every BaseTunerLayer without calling PeftModel.set_adapter (which mutates requires_grad)."""
+    from peft.tuners.tuners_utils import BaseTunerLayer
+    active = [adapters] if isinstance(adapters, str) else list(adapters)
+    for mod in peft_model.modules():
+        if isinstance(mod, BaseTunerLayer):
+            mod._active_adapter = list(active)
 
 
 class _ScaleSource:
@@ -942,7 +972,8 @@ class MSRModel(ESM3PredictorBase):
             base_model: Optional[nn.Module] = None,
             mlp_head: bool = False, mlp_hidden_dim: int = 512,
             mlp_raw_output: bool = False, freeze_backbone: bool = False, mlp_antisym_diff: bool = False,
-            sigmoid_range: Optional[tuple[float, float]] = None
+            sigmoid_range: Optional[tuple[float, float]] = None,
+            residual_mt_lora: bool = False
         ):
         if (combined_mode or 'mean') != 'mean':
             raise AssertionError(f"combined_mode {combined_mode!r} was removed: the reported prediction is the mean of the two heads.")
@@ -955,6 +986,8 @@ class MSRModel(ESM3PredictorBase):
             if not mlp_head:
                 raise ValueError("freeze_backbone=True requires mlp_head=True so there are trainable readout parameters.")
             adapter_mode = 'fused'
+        if residual_mt_lora and adapter_mode != 'dual':
+            raise AssertionError(f"residual_mt_lora=True requires adapter_mode='dual', got {adapter_mode!r}")
         # --native_cond_for_mt: the MT pass reads the WT pass's sequence on native_cond rows (native_cond_mt_batch). A
         # property of the trained model, not of the label alone: a run that only excludes those items keeps the
         # ordinary MT input.
@@ -968,6 +1001,7 @@ class MSRModel(ESM3PredictorBase):
         self.mlp_raw_output = bool(mlp_raw_output)
         self.mlp_antisym_diff = bool(mlp_antisym_diff)
         self.freeze_backbone = bool(freeze_backbone)
+        self.residual_mt_lora = bool(residual_mt_lora)
         self._frozen_emb_cache: Dict[Any, torch.Tensor] = {}
         resolved_backbone = resolve_backbone(backbone)
         self._grad_checkpointing = (resolved_backbone == 'esmc_6b') and (not inference_mode)
@@ -1070,7 +1104,7 @@ class MSRModel(ESM3PredictorBase):
         # add_loras_to_esm3. Pointing the MT reference at the WT module
         # makes it a single shared copy. Verified numerically lossless
         # (max |Δ pred| == 0.0) in tmp/autocast_fix_test.py.
-        if self.adapter_mode == 'dual':
+        if self.adapter_mode == 'dual' and not self.residual_mt_lora:
             wt_se = getattr(getattr(self.model, 'base_model', None), '_structure_encoder', None)
             mt_base = getattr(self.peft_mt, 'base_model', None)
             if wt_se is not None and mt_base is not None:
@@ -1146,7 +1180,29 @@ class MSRModel(ESM3PredictorBase):
             torch.manual_seed(seed)
             if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
 
-        if self.adapter_mode == 'dual':
+        if self.adapter_mode == 'dual' and getattr(self, 'residual_mt_lora', False):
+            wt_kwargs = kwargs.get('wt_config', kwargs)
+            mt_kwargs = kwargs.get('mt_config', kwargs)
+            wt_config = self._create_lora_config(wt_kwargs)
+            mt_config = self._create_lora_config(mt_kwargs)
+
+            logging.info("--- Residual Composed Dual Adapter Configuration (WT + MT on single PeftModel) ---")
+            logging.info(f" WT Adapter  | Rank: {wt_config.r:2} | Alpha: {wt_config.lora_alpha:2} | Dropout: {wt_config.lora_dropout}")
+            logging.info(f" MT Residual | Rank: {mt_config.r:2} | Alpha: {mt_config.lora_alpha:2} | Dropout: {mt_config.lora_dropout}")
+
+            self.peft_composed = get_peft_model(self.model, wt_config, adapter_name="wt_adapter")
+            self.peft_composed.add_adapter("mt_adapter", mt_config)
+            self.peft_composed = self.peft_composed.to(dtype)
+            _set_active_adapters(self.peft_composed, ["wt_adapter"])
+
+            self.wt_adapter_name = "wt_adapter"
+            self.mt_adapter_name = "mt_adapter"
+            self.peft_wt = self.peft_composed
+            self.peft_mt = _ComposedAdapterView(self.peft_composed, ["wt_adapter", "mt_adapter"])
+            self.model = self.peft_composed
+            peft_models = [self.peft_composed]
+
+        elif self.adapter_mode == 'dual':
             wt_kwargs = kwargs.get('wt_config', kwargs)
             mt_kwargs = kwargs.get('mt_config', kwargs)
             
@@ -1219,6 +1275,20 @@ class MSRModel(ESM3PredictorBase):
         for pm in peft_models:
             for name, param in pm.named_parameters():
                 if "lora" in name.lower() or "dora" in name.lower(): param.requires_grad = True
+
+    def freeze_wt_adapter(self) -> None:
+        """Freeze wt_adapter and calibration_head_wt and remove stochastic WT LoRA dropout."""
+        from peft.tuners.tuners_utils import BaseTunerLayer
+        n_frozen = 0
+        for name, param in self.named_parameters():
+            if self.wt_adapter_name in name or 'calibration_head_wt' in name:
+                param.requires_grad = False
+                n_frozen += 1
+        peft_root = getattr(self, 'peft_composed', getattr(self, 'peft_wt', self.model))
+        for mod in peft_root.modules():
+            if isinstance(mod, BaseTunerLayer) and hasattr(mod, 'lora_dropout') and self.wt_adapter_name in mod.lora_dropout:
+                mod.lora_dropout[self.wt_adapter_name] = nn.Identity()
+        logging.info(f"Frozen WT adapter + calibration head ({n_frozen} parameter tensors frozen; WT LoRA dropout disabled).")
 
     def _log_trainable_parameters(self):
         """Helper to print total and trainable parameter counts grouped by module."""
@@ -1298,7 +1368,7 @@ class MSRModel(ESM3PredictorBase):
             k = k.replace('mlp_head_fused', 'mlp_head_<ADAPT>')
             
             # 3. Strip PEFT namespace injections
-            k = k.replace('peft_wt.', '').replace('peft_mt.', '').replace('peft_fused.', '')
+            k = k.replace('peft_wt.', '').replace('peft_mt.', '').replace('peft_fused.', '').replace('peft_composed.', '')
             
             # 4. Strip nested model/base_model wrappers (handles arbitrary Lightning/PEFT nesting)
             k = re.sub(r'^(model\.|base_model\.)+', '', k)

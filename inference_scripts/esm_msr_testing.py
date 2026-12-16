@@ -611,6 +611,7 @@ def main_(args):
         ckpt_mlp_raw_output = bool(parsed_config.get('mlp_raw_output', False))
         ckpt_mlp_antisym_diff = bool(parsed_config.get('mlp_antisym_diff', False))
         ckpt_freeze_backbone = bool(parsed_config.get('freeze_backbone', False))
+        ckpt_residual_mt_lora = bool(parsed_config.get('residual_mt_lora', False))
         if args.sigma != 1:
             parsed_config['wt_config']['lora_alpha'] *= args.sigma
             parsed_config['mt_config']['lora_alpha'] *= args.sigma
@@ -649,6 +650,7 @@ def main_(args):
         ckpt_mlp_raw_output = False
         ckpt_mlp_antisym_diff = False
         ckpt_freeze_backbone = False
+        ckpt_residual_mt_lora = False
         lora_config = {'wt_config': wt_lora_config, 'mt_config': mt_lora_config, 'seed': args.seed}        
 
     if args.plddt_mode is not None:
@@ -662,7 +664,7 @@ def main_(args):
     eff_disable_calibration = bool(args.disable_calibration) or ckpt_disable_calibration
     model_dtype = torch.bfloat16 if args.dtype == 'bf16' else torch.float32
     eff_sigma = 0.0 if CHECKPOINT_STR == 'zeroshot' else float(args.sigma)
-    print(f"[MODEL] backbone = {eff_backbone}, inference dtype = {args.dtype} ({model_dtype}), adapter_mode = {adapter_mode}, plddt_mode = {eff_plddt_mode}, sequence_only = {eff_sequence_only}, disable_calibration = {eff_disable_calibration}, mlp_head = {ckpt_mlp_head}, mlp_raw_output = {ckpt_mlp_raw_output}, freeze_backbone = {ckpt_freeze_backbone}")
+    print(f"[MODEL] backbone = {eff_backbone}, inference dtype = {args.dtype} ({model_dtype}), adapter_mode = {adapter_mode}, plddt_mode = {eff_plddt_mode}, sequence_only = {eff_sequence_only}, disable_calibration = {eff_disable_calibration}, mlp_head = {ckpt_mlp_head}, mlp_raw_output = {ckpt_mlp_raw_output}, freeze_backbone = {ckpt_freeze_backbone}, residual_mt_lora = {ckpt_residual_mt_lora}")
     for _wmsg in inference.warn_sigma_zero_settings(
         sigma=eff_sigma,
         disable_calibration=eff_disable_calibration,
@@ -713,6 +715,7 @@ def main_(args):
         mlp_raw_output=ckpt_mlp_raw_output,
         mlp_antisym_diff=ckpt_mlp_antisym_diff,
         freeze_backbone=ckpt_freeze_backbone,
+        residual_mt_lora=ckpt_residual_mt_lora,
     ).to(target_device)
 
     # ---------------------------------------------------------
