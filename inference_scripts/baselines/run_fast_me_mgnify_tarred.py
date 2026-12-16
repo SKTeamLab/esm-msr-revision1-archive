@@ -32,6 +32,17 @@ import numpy as np
 for _alias, _builtin in (("object", object), ("int", int), ("float", float), ("bool", bool), ("str", str)):
     if not hasattr(np, _alias):
         setattr(np, _alias, _builtin)
+try:
+    import types as _types
+    import Bio.Data as _BioData
+    if not hasattr(_BioData, "SCOPData"):
+        from Bio.Data import PDBData as _PDBData
+        _scop = _types.ModuleType("Bio.Data.SCOPData")
+        _scop.protein_letters_3to1 = dict(getattr(_PDBData, "protein_letters_3to1_extended", _PDBData.protein_letters_3to1))
+        _BioData.SCOPData = _scop
+        sys.modules["Bio.Data.SCOPData"] = _scop
+except Exception:
+    pass
 
 import torch
 
