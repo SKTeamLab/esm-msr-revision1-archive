@@ -3656,6 +3656,14 @@ def main() -> None:
     s4e_p = OUT_DIR / 'table_S4e_ptmul_excluded_proteins.tex'
     if s4e_p.exists():
         generated.append(s4e_p)
+    s4_curated_ps = [
+        OUT_DIR / 'table_S4f_ptmulc_m1261c_curation_summary.tex',
+        OUT_DIR / 'table_S4g_ptmulc_m1261c_all_models.tex',
+        OUT_DIR / 'table_S4h_ptmulc_m1261c_canonical_megascale.tex',
+    ]
+    for cp in s4_curated_ps:
+        if cp.exists():
+            generated.append(cp)
 
     print('[5/7] Building Tables S5a–S5d (Held-Out OOD All Models Longtable, ProteinGym Sigma, Category Breakdown & Split Comparison)...')
     generated.extend(build_table_s5_heldout_ood(extra_df, tobit_df))
@@ -3675,7 +3683,7 @@ def main() -> None:
         if old_p.exists():
             old_p.unlink()
 
-    standalone_tables = {s4d_p, s4e_p, s5d_p}
+    standalone_tables = {s4d_p, s4e_p, s5d_p, *s4_curated_ps}
     for gp in generated:
         if gp in standalone_tables:
             continue
