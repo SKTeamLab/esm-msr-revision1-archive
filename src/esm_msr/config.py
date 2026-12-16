@@ -78,7 +78,15 @@ def _hp_get(hp, key, default=None):
 
 def monitor_metric(hp) -> str:
     """The validation statistic that picks checkpoints and drives early stopping: rho_combined of the regime the MT head trained on (unmasked when it read its site visible more often than
-    masked, the main masked regime otherwise)."""
+    masked, the main masked regime otherwise). For WT-only runs (all MT loss weights 0), monitors rho_singles_wt of the WT head's regime."""
+    wt_only = (
+        float(_hp_get(hp, 'lambda_reg_mt', 1.0)) == 0.0
+        and float(_hp_get(hp, 'lambda_rank_mt', 1.0)) == 0.0
+        and float(_hp_get(hp, 'lambda_cond_mt', 0.0) or 0.0) == 0.0
+    )
+    if wt_only:
+        p_wt = float(_hp_get(hp, 'block_mask_wt', 1.0))
+        return 'val_unmasked_rho_singles_wt_avg' if p_wt <= 0.5 else 'val_rho_singles_wt_avg'
     p_mt = float(_hp_get(hp, 'block_mask_mt', 1.0))
     return 'val_unmasked_rho_combined_avg' if p_mt <= 0.5 else 'val_rho_combined_avg'
 

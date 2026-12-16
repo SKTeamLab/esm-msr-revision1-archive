@@ -356,3 +356,57 @@ def test_esmc_6b_fast_forward_checkpointing_and_param_identity_sharing():
         assert grads_ckpt[k] is not None and grads_ckpt[k].abs().sum().item() > 0, f"Zero/missing grad for {k}"
         assert torch.allclose(grads_ckpt[k], grads_ref[k], atol=1e-5), f"Grad mismatch for {k}"
 
+
+def test_wt_only_monitor_metric_and_single_item_wt_logit_cache():
+    assert config.monitor_metric({'lambda_reg_mt': 0.0, 'lambda_rank_mt': 0.0, 'block_mask_wt': 0.0}) == 'val_unmasked_rho_singles_wt_avg'
+    assert config.monitor_metric({'lambda_reg_mt': 0.0, 'lambda_rank_mt': 0.0, 'block_mask_wt': 1.0}) == 'val_rho_singles_wt_avg'
+    assert config.monitor_metric({'lambda_reg_mt': 15.0, 'lambda_rank_mt': 0.5, 'block_mask_mt': 0.0}) == 'val_unmasked_rho_combined_avg'
+
+    # Verify B=1 eval batches (external benchmarks) reuse _masked_logit_cache on unmasked WT passes
+    m = MSRModel(
+        lora_config=_dual_lora_cfg(seed=7, incl_seq_head=True),
+        shared_scale_init=0.3,
+        shared_bias_init=0.0,
+        inference_mode=True,
+        model_dtype=torch.float32,
+        backbone='esmc_600m',
+        base_model=_tiny_esmc(n_layers=2, d_model=64, n_heads=2),
+    ).eval()
+    tok = m.sequence_tokenizer
+    wt_seq = torch.tensor([tok.encode('ACDEFG')], dtype=torch.long)  # [1, 8]
+    b1 = {
+        'pdb': ['1TEST_A'],
+        'wt_sequence_tokens': wt_seq,
+        'mt_sequence_tokens': wt_seq,
+        'mut_pos': torch.tensor([[1]], dtype=torch.long),
+        'wt_id': torch.tensor([[wt_seq[0, 1].item()]], dtype=torch.long),
+        'mt_id': torch.tensor([[tok.encode('V')[1]]], dtype=torch.long),
+        'mut_mask': torch.tensor([[True]], dtype=torch.bool),
+    }
+    b2 = {
+        **b1,
+        'mut_pos': torch.tensor([[2]], dtype=torch.long),
+        'wt_id': torch.tensor([[wt_seq[0, 2].item()]], dtype=torch.long),
+        'mt_id': torch.tensor([[tok.encode('L')[1]]], dtype=torch.long),
+    }
+    with torch.no_grad():
+        ref1 = m.forward_batch(b1, skip_reverse=True, mask_strategy=None)['wt_lora_pred']
+        ref2 = m.forward_batch(b2, skip_reverse=True, mask_strategy=None)['wt_lora_pred']
+
+    calls = 0
+    orig_fwd = m._get_esm3_outputs
+
+    def counting_fwd(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return orig_fwd(*args, **kwargs)
+
+    m._get_esm3_outputs = counting_fwd
+    m._masked_logit_cache = {}
+    with torch.no_grad():
+        c1 = m.forward_batch(b1, skip_reverse=True, mask_strategy=None)['wt_lora_pred']
+        c2 = m.forward_batch(b2, skip_reverse=True, mask_strategy=None)['wt_lora_pred']
+    assert calls == 1, f"Expected 1 cached WT forward for 2 mutations on same PDB, got {calls}"
+    assert torch.allclose(c1, ref1, atol=1e-6)
+    assert torch.allclose(c2, ref2, atol=1e-6)
+

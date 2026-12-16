@@ -182,6 +182,21 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         # checkpoint is missing every frozen base weight. Lightning's default strict load would then refuse
         # to resume from our own checkpoints; the base comes from the pretrained weights either way.
         self.strict_loading = False
+        self.wt_only = (
+            float(hp.get('lambda_reg_mt', 1.0)) == 0.0
+            and float(hp.get('lambda_rank_mt', 1.0)) == 0.0
+            and float(hp.get('lambda_cond_mt', 0.0) or 0.0) == 0.0
+        )
+        if self.wt_only:
+            # Freeze MT adapter & MT calibration head cleanly so optimizer, validation, and auto-stop ignore them
+            for name, p in self.model.named_parameters():
+                ln = name.lower()
+                if 'mt_adapter' in ln or 'calibration_head_mt' in ln or 'peft_mt' in ln:
+                    p.requires_grad = False
+            if float(hp.get('block_mask_wt', 1.0)) == 0.0 and getattr(self.model, '_grad_checkpointing', False):
+                # Unmasked WT-only runs B=1 sequence per domain (<0.5 GB activations even on ESMC-6B).
+                self.model._grad_checkpointing = False
+            logging.info("WT-only mode active (all MT loss weights == 0): MT adapter/calibration frozen and skipped in validation.")
         # Which parameters arrived trainable (the pretrained base is frozen before this point); validation re-applies it, and configure_optimizers builds its groups from it.
         self._baseline_requires_grad = {name: p.requires_grad for name, p in self.model.named_parameters()}
         self._initially_trainable = {name for name, p in self.model.named_parameters() if p.requires_grad}
@@ -870,8 +885,12 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
         elif getattr(self.model, '_masked_logit_cache', None) is None:
             self.model._masked_logit_cache = {}
 
+        wt_only = bool(getattr(self, 'wt_only', False))
         with torch.inference_mode():
-            out_dict = self.model.forward_batch(batch, mask_strategy=self.val_mask_strategy)
+            out_dict = self.model.forward_batch(batch, mask_strategy=self.val_mask_strategy, skip_reverse=wt_only)
+            if wt_only:
+                out_dict['mt_lora_pred'] = out_dict['wt_lora_pred']
+                out_dict['combined_pred'] = out_dict['wt_lora_pred']
 
         B = int(out_dict['wt_lora_pred'].shape[0])
         ddG = utils._get_label(batch, 'ddG', device=batch['ddG'].device)
@@ -917,7 +936,10 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
             rec['regimes'] = {}
             for prefix, strategy in self.val_regimes[1:]:
                 with torch.inference_mode():
-                    r = self.model.forward_batch(batch, mask_strategy=strategy)
+                    r = self.model.forward_batch(batch, mask_strategy=strategy, skip_reverse=wt_only)
+                    if wt_only:
+                        r['mt_lora_pred'] = r['wt_lora_pred']
+                        r['combined_pred'] = r['wt_lora_pred']
                 e = {'wt_scores': r['wt_lora_pred'].detach().cpu().float().numpy(), 'mt_scores': r['mt_lora_pred'].detach().cpu().float().numpy(),
                      'comb_scores': r['combined_pred'].detach().cpu().float().numpy()}
                 ex_obs = observed_scale(r)
@@ -959,7 +981,8 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
 
         if not self.trainer.sanity_checking and self.global_step > 0:
             self._convergence_step('wt', avg_metrics)
-            self._convergence_step('mt', avg_metrics)
+            if not getattr(self, 'wt_only', False):
+                self._convergence_step('mt', avg_metrics)
             self._stop_if_nothing_is_training()
 
         self.validation_step_outputs.clear()

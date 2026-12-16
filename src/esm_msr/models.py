@@ -1229,7 +1229,7 @@ class MSRModel(ESM3PredictorBase):
                 else:
                     active_model = self.peft_fused
 
-                if pass_type == 'wt' and B > 1 and same_struct and not getattr(active_model, 'training', False) and bool((seq == seq[0:1]).all()):
+                if pass_type == 'wt' and B >= 1 and same_struct and not getattr(active_model, 'training', False) and bool((seq == seq[0:1]).all()):
                     lib_cache = getattr(self, '_masked_logit_cache', None)
                     has_pdb_id = isinstance(pdb_list, (list, tuple)) and len(pdb_list) == B and len(set(pdb_list)) == 1
                     cache_key = (pdb_list[0], 'wt_unmasked', seq[0].detach().cpu().numpy().tobytes()) if (has_pdb_id and lib_cache is not None and not torch.is_grad_enabled()) else None
