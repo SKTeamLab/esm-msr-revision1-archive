@@ -830,10 +830,10 @@ def dispatch_fir(
     fir_code = (code_dir or FIR_REPO).rstrip("/")
     skip_dms_flag = " --skip_dms" if skip_dms else ""
     job_name = f"de_{task.family.replace('FINAL_p0_', '')}_s{task.seed}_{task.benchmark[:4]}"[:22]
-    # Use 3g.40gb for pgym_wt (fits all 217/217!) & pgym_comb; 2g.20gb for gamut & rocklin/mgnify
+    # Use 3g.40gb for pgym_wt, pgym_comb, and full mgnify (40 GiB -> B=256, ~90m well inside 3h backfill); 2g.20gb for gamut & rocklin
     gpu_spec = (
         "nvidia_h100_80gb_hbm3_3g.40gb:1"
-        if task.benchmark in ("pgym_wt", "pgym_comb")
+        if task.benchmark in ("pgym_wt", "pgym_comb", "mgnify")
         else "nvidia_h100_80gb_hbm3_2g.20gb:1"
     )
     cpus = 4 if "3g.40gb" in gpu_spec else 3
