@@ -1,0 +1,9 @@
+% Auto-generated modular SI figure fragment (_epi_mcc.pdf)
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{_epi_mcc.pdf}
+\caption[Epistasis sign classification (Matthews correlation coefficient) across models]{\textbf{Epistasis sign classification (Matthews correlation coefficient) across models.} Evaluates pooled binary sign classification of double-mutant epistasis (Matthews Correlation Coefficient, MCC; threshold = 0 on both measured and predicted values) across all 12,455 usable Homology-Restricted MegaScale test double mutants with both constituent singles measured (13 held-out domains) for all 9 main-text epistasis models in canonical order --- Zero-shot (ProSST, ProteinMPNN, ESM3-small-open [independent-masked true zero-shot]), Retrained on Homology-Restricted MegaScale (ESM-MSR, Mutate Everything, ThermoMPNN, SPURS; 3-seed means), and Supervised, not trained on MegaScale (GeoDDG-3D, Rosetta [scaled by 1/2.94]). Error bars denote 95\% joint domain-cluster x seed bootstrap CIs (B = 1,000). ProSST epistasis uses Dual-view doubles minus sum of Dual-view singles (cancelling unmasked single-site self-bias). \textbf{a}, Raw epistasis sign classification (measured $\delta\Delta\Delta G$ $>$ 0 vs. predicted $\delta\Delta\Delta G$ $>$ 0). ESM-MSR achieves MCC = 0.20 (Berger IUT across all 8 clean comparators: $p_{\mathrm{IUT}}$ = 0.326). \textbf{b}, Saturation-corrected epistasis sign classification (measured residual r = $\delta\Delta\Delta G$ - E[$\delta\Delta\Delta G$ | $\Delta G_{\mathrm{add}}$] $>$ 0 vs. predicted residual r' = $\delta\Delta\Delta G$' - E[$\delta\Delta\Delta G$' | $\Delta G_{\mathrm{add}}$'] $>$ 0). ESM-MSR achieves MCC = 0.38, outperforming all 8 clean comparators simultaneously ($p_{\mathrm{IUT}}$ = 0.003996).}
+\label{fig:si_epi_mcc}
+\draftlabeltag{fig:si\_epi\_mcc}
+\end{figure}
+\clearpage

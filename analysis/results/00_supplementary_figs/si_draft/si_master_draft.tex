@@ -1,0 +1,203 @@
+\documentclass[10pt]{article}
+\usepackage[landscape,letterpaper,margin=0.45in]{geometry}
+\usepackage{booktabs,longtable,float,graphicx,adjustbox,amsmath,amssymb,xcolor,caption,tocloft}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\graphicspath{{../}}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.04}
+
+% Number figures and tables as S1, S2, ... (comment out for plain 1, 2, ...)
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\setlength{\cftfignumwidth}{3.2em}
+\setlength{\cfttabnumwidth}{3.2em}
+
+% Draft label tags: flip to \showdraftlabelsfalse before final submission
+\newif\ifshowdraftlabels
+\showdraftlabelstrue
+\newcommand{\draftlabeltag}[1]{%
+  \ifshowdraftlabels
+    \par\vspace{2pt}{\footnotesize\color{gray!75!black}\texttt{\textbackslash ref\{#1\}}}%
+  \fi
+}
+
+\begin{document}
+\begin{center}
+{\LARGE\bfseries ESM-MSR --- Master Supplementary Information Draft}\\[6pt]
+{\normalsize All candidate Supplementary Figures (labeled \& captioned) followed by all Supplementary Tables.}\\[4pt]
+{\small\color{gray!70!black}Draft labels (\texttt{\textbackslash ref\{fig:si\_...\}}) are printed beneath each figure for easy citation from \texttt{main.tex}.\\
+Use \texttt{analysis/scripts/assemble\_si.py main.tex --compile} to auto-order figures and tables by first appearance in \texttt{main.tex}.}
+\end{center}
+\vspace{6pt}
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+
+\section*{Part I: Supplementary Figures}
+\addcontentsline{toc}{section}{Part I: Supplementary Figures}
+
+\subsection*{1. Split Construction, Benchmark Composition, and Coverage}
+\addcontentsline{toc}{subsection}{1. Split Construction, Benchmark Composition, and Coverage}
+\input{figures/split_construction.tex}
+\input{figures/holdout_filter.tex}
+\input{figures/mega_splits_best_partner.tex}
+\input{figures/mega_clean_vs_homologous.tex}
+\input{figures/sequence_length_overview.tex}
+\input{figures/sequence_length_distributions.tex}
+\input{figures/msa_depth_distributions.tex}
+\input{figures/thermostability_composition_and_ddg.tex}
+\input{figures/thermostability_composition_physicochem.tex}
+
+\subsection*{2. Tobit Observation Link, Assay Floor, and Range-Tagged Calibration}
+\addcontentsline{toc}{subsection}{2. Tobit Observation Link, Assay Floor, and Range-Tagged Calibration}
+\input{figures/tobit_floor_calibration.tex}
+\input{figures/tobit_floor_link_test.tex}
+\input{figures/tobit_floor_link_train.tex}
+\input{figures/tobit_floor_link_val.tex}
+\input{figures/floor_compression_curves.tex}
+\input{figures/floor_compression_vs_survivorship.tex}
+\input{figures/range_tagged_distributions.tex}
+\input{figures/tobit_baselines_range_tagged.tex}
+\input{figures/tobit_baselines_thermostability.tex}
+
+\subsection*{3. MegaScale Performance, Scatter Diagnostics, and Epistasis Analysis}
+\addcontentsline{toc}{subsection}{3. MegaScale Performance, Scatter Diagnostics, and Epistasis Analysis}
+\input{figures/doubles_on_singles.tex}
+\input{figures/backbone_and_origin.tex}
+\input{figures/megascale_singles_scatters.tex}
+\input{figures/megascale_doubles_scatters.tex}
+\input{figures/megascale_dG_additive_vs_dddG.tex}
+\input{figures/megascale_epistasis_scatters.tex}
+\input{figures/megascale_epistasis_scatters_gt0.tex}
+\input{figures/masking_strategies.tex}
+\input{figures/epistasis_ablations.tex}
+\input{figures/epistasis_cross_vs_within.tex}
+\input{figures/epi_rmse_bars.tex}
+\input{figures/epi_mcc.tex}
+\input{figures/epi_pos_neg.tex}
+\input{figures/epi_stab_destab_pooled.tex}
+\input{figures/stab_double_grouped_rho.tex}
+\input{figures/epi_case_2l09.tex}
+\input{figures/epi_case_3dkm.tex}
+\input{figures/epi_case_3zgk.tex}
+
+\subsection*{4. External Thermostability, Antisymmetry, and Robustness}
+\addcontentsline{toc}{subsection}{4. External Thermostability, Antisymmetry, and Robustness}
+\input{figures/thermostability_rmse.tex}
+\input{figures/ssym_antisymmetry.tex}
+\input{figures/thermo_protein_clusters.tex}
+\input{figures/thermo_wrho.tex}
+\input{figures/thermo_msa_depth.tex}
+\input{figures/thermo_seq_length.tex}
+
+\subsection*{5. Held-Out OOD Generalization, Ensembling, and Pareto Frontiers}
+\addcontentsline{toc}{subsection}{5. Held-Out OOD Generalization, Ensembling, and Pareto Frontiers}
+\input{figures/ood_pooled_vs_per_domain.tex}
+\input{figures/mgnify_rocklin_tobit.tex}
+\input{figures/mgnify_rocklin_msa_depth.tex}
+\input{figures/mgnify_epistasis.tex}
+\input{figures/rocklin_epistasis.tex}
+\input{figures/rocklin_measured_epistasis.tex}
+\input{figures/pgym_ours_vs_published.tex}
+\input{figures/sigma_bw_decomposition.tex}
+\input{figures/pgym_pareto_biophys_vs_func.tex}
+\input{figures/pgym_all_2way_ensembles.tex}
+\input{figures/pareto_3obj.tex}
+\input{figures/pairwise_ensemble_heatmaps.tex}
+
+\subsection*{6. Practical Library Screening, Property Gain, and Ablation Overviews}
+\addcontentsline{toc}{subsection}{6. Practical Library Screening, Property Gain, and Ablation Overviews}
+\input{figures/megascale_ndcg96.tex}
+\input{figures/screening_log_scaling.tex}
+\input{figures/property_gain_k24.tex}
+\input{figures/ablation_pareto.tex}
+\input{figures/ablation_fig4.tex}
+
+\subsection*{7. Canonical MegaScale Split (mega\_splits) Main-Text Recreations}
+\addcontentsline{toc}{subsection}{7. Canonical MegaScale Split (mega\_splits) Main-Text Recreations}
+\input{figures/mega_splits_fig1.tex}
+\input{figures/mega_splits_fig2.tex}
+\input{figures/mega_splits_fig3.tex}
+\input{figures/mega_splits_fig4.tex}
+
+\clearpage
+\section*{Part II: Supplementary Tables}
+\addcontentsline{toc}{section}{Part II: Supplementary Tables}
+% ---- table_S0_dataset_summary.tex ----
+\input{tables_wrapped/table_S0_dataset_summary.tex}
+\clearpage
+% ---- table_S0b_model_parameter_counts.tex ----
+\input{tables_wrapped/table_S0b_model_parameter_counts.tex}
+\clearpage
+% ---- table_S1a_ablations_in_distribution.tex ----
+\input{tables_wrapped/table_S1a_ablations_in_distribution.tex}
+\clearpage
+% ---- table_S1b_ablations_ood.tex ----
+\input{tables_wrapped/table_S1b_ablations_ood.tex}
+\clearpage
+% ---- table_S2a_megascale_overall_stab_destab.tex ----
+\input{tables_wrapped/table_S2a_megascale_overall_stab_destab.tex}
+\clearpage
+% ---- table_S2b_megascale_doubles.tex ----
+\input{tables_wrapped/table_S2b_megascale_doubles.tex}
+\clearpage
+% ---- table_S2c_megascale_megasplits.tex ----
+\input{tables_wrapped/table_S2c_megascale_megasplits.tex}
+\clearpage
+% ---- table_S2d_megascale_backbone_origin.tex ----
+\input{tables_wrapped/table_S2d_megascale_backbone_origin.tex}
+\clearpage
+% ---- table_S3a_epistasis_hierarchy.tex ----
+\input{tables_wrapped/table_S3a_epistasis_hierarchy.tex}
+\clearpage
+% ---- table_S3b_epistasis_calibration_mcc.tex ----
+\input{tables_wrapped/table_S3b_epistasis_calibration_mcc.tex}
+\clearpage
+% ---- table_S4_thermostability_all.tex ----
+\input{tables_wrapped/table_S4_thermostability_all.tex}
+\clearpage
+% ---- table_S4c_thermostability_rmse_and_ssym_antisym.tex ----
+\input{tables_wrapped/table_S4c_thermostability_rmse_and_ssym_antisym.tex}
+\clearpage
+% ---- table_S4d_ptmul_additivity_counterfactual.tex ----
+\input{tables_wrapped/table_S4d_ptmul_additivity_counterfactual.tex}
+\clearpage
+% ---- table_S4e_ptmul_excluded_proteins.tex ----
+\input{tables_wrapped/table_S4e_ptmul_excluded_proteins.tex}
+\clearpage
+% ---- table_S4f_ptmulc_m1261c_curation_summary.tex ----
+\input{tables_wrapped/table_S4f_ptmulc_m1261c_curation_summary.tex}
+\clearpage
+% ---- table_S4g_ptmulc_m1261c_all_models.tex ----
+\input{tables_wrapped/table_S4g_ptmulc_m1261c_all_models.tex}
+\clearpage
+% ---- table_S4h_ptmulc_m1261c_canonical_megascale.tex ----
+\input{tables_wrapped/table_S4h_ptmulc_m1261c_canonical_megascale.tex}
+\clearpage
+% ---- table_S5a_heldout_ood_benchmarks.tex ----
+\input{tables_wrapped/table_S5a_heldout_ood_benchmarks.tex}
+\clearpage
+% ---- table_S5b_proteingym_sigma_categories.tex ----
+\input{tables_wrapped/table_S5b_proteingym_sigma_categories.tex}
+\clearpage
+% ---- table_S5c_proteingym_all_models_categories.tex ----
+\input{tables_wrapped/table_S5c_proteingym_all_models_categories.tex}
+\clearpage
+% ---- table_S5d_split_comparison_mutually_heldout.tex ----
+\input{tables_wrapped/table_S5d_split_comparison_mutually_heldout.tex}
+\clearpage
+% ---- table_S6a_ndcg96_and_property_gain.tex ----
+\input{tables_wrapped/table_S6a_ndcg96_and_property_gain.tex}
+\clearpage
+% ---- table_S6b_screening_enrichment.tex ----
+\input{tables_wrapped/table_S6b_screening_enrichment.tex}
+\clearpage
+% ---- table_S7_leakage_audit_summary.tex ----
+\input{tables_wrapped/table_S7_leakage_audit_summary.tex}
+\clearpage
+\end{document}

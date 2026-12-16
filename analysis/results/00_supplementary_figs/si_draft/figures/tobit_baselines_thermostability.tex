@@ -1,0 +1,9 @@
+% Auto-generated modular SI figure fragment (_tobit_baselines_thermostability.pdf)
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{_tobit_baselines_thermostability.pdf}
+\caption[Original/MSE versus Tobit NLL retrained transfer models on external thermostability benchmarks]{\textbf{Original/MSE versus Tobit NLL retrained transfer models on external thermostability benchmarks.} Evaluates whether retraining transfer-learning stability models with ESM-MSR's noisy-floor Tobit NLL (sigma\_y = 0.28, mu\_f = -0.14, sigma\_f = 0.50 kcal/mol, including the 13,573 lower-bounded [$<$ -1] and 259 upper-bounded [$>$ +5] range-tagged MegaScale training rows) improves physical calibration and tail accuracy on the Figure 3d pooled and mean-deduplicated 12-set experimental $\Delta\Delta G$ benchmark (9 single-mutant sets: Ssym, S461, S669, K2369, K3822, S783, S2648, Q3421, S8754; 3 multi-mutant sets: PTMUL, PTMUL-D, M1261; n = 10,123 unique (PDB\_chain, sorted-mutation) variants [8,652 singles + 1,471 multi-mutants] across 444 protein clusters; 3/3 complete seeds for every model and loss condition). Singles-trained views are applied to single-mutant sets and multi-mutant views to PTMUL, PTMUL-D, and M1261. For ESM-MSR, the MSE ablation (plain MSE excluding range-tagged cells) is compared against default Tobit NLL ESM-MSR. Error bars and paired comparisons use joint [444 protein clusters $\times$ independent 3-seed] bootstraps (B = 10,000; two-sided paired p-values shown above brackets; green bold = significant improvement with 95\% CI excluding 0). Panels: a. Overall RMSE on all 10,123 pooled variants (kcal/mol; lower is better).}
+\label{fig:si_tobit_baselines_thermostability}
+\draftlabeltag{fig:si\_tobit\_baselines\_thermostability}
+\end{figure}
+\clearpage
