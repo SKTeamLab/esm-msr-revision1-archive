@@ -3117,6 +3117,7 @@ class ESM_MSR_Tool(ToolInstance):
         mut_id = mut_model.id_string.split(".")[0]
         run(self.session, f"color #{mut_id} white")
         run(self.session, f"transparency #{mut_id} 100 target a")
+        run(self.session, f"hide #{mut_id} ribbons")
         run(self.session, f"hide #{mut_id} atoms")
         return mut_model
 
@@ -3157,7 +3158,10 @@ class ESM_MSR_Tool(ToolInstance):
             res_alpha = self.nearby_res_alpha_spinbox.value()
 
             if res_alpha < 100:
-                run(self.session, "show sel atoms")
+                if self.exclude_nearby_backbone_checkbox.isChecked():
+                    run(self.session, "show sel & ~@N,C,O,OXT & ~H atoms")
+                else:
+                    run(self.session, "show sel atoms")
                 run(self.session, f"style sel {res_style}")
                 if res_style == "stick":
                     run(self.session, "size sel stickRadius 0.25")
@@ -3232,7 +3236,7 @@ class ESM_MSR_Tool(ToolInstance):
                         except Exception:
                             run(self.session, f"color ({spec}) orange target a")
                     run(self.session, f"color ({spec}) & ~C byelement target a")
-                    run(self.session, f"show ({spec}) atoms")
+                    run(self.session, f"show ({spec}) & ~@N,C,O,OXT & ~H atoms")
                     run(self.session, f"style ({spec}) {mut_style}")
                     run(self.session, f"transparency ({spec}) {mut_alpha} target a")
 
@@ -3247,7 +3251,7 @@ class ESM_MSR_Tool(ToolInstance):
                 except Exception:
                     run(self.session, f"color ({spec}) white target a")
                 run(self.session, f"color ({spec}) & ~C byelement target a")
-                run(self.session, f"show ({spec}) atoms")
+                run(self.session, f"show ({spec}) & ~@N,C,O,OXT & ~H atoms")
                 run(self.session, f"style ({spec}) {wt_style}")
                 run(self.session, f"transparency ({spec}) {wt_alpha} target a")
 
