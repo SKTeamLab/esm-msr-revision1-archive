@@ -32,7 +32,7 @@ WT_SI = Path(__file__).resolve().parents[2]
 
 MAIN_PVAL = WT_SI / 'analysis/results/00_main_text_figs/pvalues'
 MAIN_SRC = WT_SI / 'analysis/results/00_main_text_figs/source_data'
-if not MAIN_SRC.is_dir():
+if not (MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv').exists():
     _fallback_src = ROOT / 'repo/analysis/results/00_main_text_figs/source_data'
     if _fallback_src.is_dir():
         MAIN_SRC = _fallback_src
@@ -2117,8 +2117,8 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
     dataset_specs = [
         ('K2369', 'k2369', False, True, r'$\subset$ K3822; 91\% in S8754'),
         ('K3822', 'k3822', False, False, r'$\supset$ K2369; 89\% in S8754'),
-        ('M1261', 'm1261', True, True, r'950/1,261 rows shared w/\ PTMUL'),
-        ('PTMUL', 'ptmul', True, False, r'$\supset$ PTMUL-D'),
+        ('M1261', 'm1261', True, False, r'950/1,261 rows shared w/\ PTMUL'),
+        ('PTMUL', 'ptmul', True, True, r'$\supset$ PTMUL-D'),
         ('PTMUL-D', 'ptmuld', True, False, r'doubles $\subset$ PTMUL'),
         ('Q3421', 'q3421', False, True, r'98\% in S8754'),
         ('S461', 's461', False, True, r'$\subset$ S669'),
@@ -2239,10 +2239,10 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             r"Columns report pooled Spearman's $\rho$, Pearson's $r$, raw (unrecalibrated) RMSE (kcal/mol, except S571 which measures $\Delta T_m$ in $^\circ$C), one-sided paired bootstrap $p$-values testing "
             r"$H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ under mutation $\times$ seed resampling "
             r"($B=10{,}000$; uncorrected), and per-(dataset, model) homology / training-set overlap notes. "
-            r"Partial variant coverage is flagged with orange superscripts: on S8754, both GeoDDG-3D$^*$ (8752/8754) and Rosetta (8751/8754) "
-            r"cannot score two C$\alpha$-only crystal residues (\texttt{1GSB} F56S, \texttt{1LZ2} V2A; plus \texttt{4HXJ} A40G absent for Rosetta); "
-            r"on M1261, GeoDDG-3D$^*$ (1253/1261) cannot score the C$\alpha$-only \texttt{1GSB} and \texttt{2TMA} structures, and Rosetta (1249/1261) additionally omits the incomplete-backbone \texttt{1YYJ} structure; "
-            r"all other model--dataset pairs have 100\% coverage. "
+            r"Partial variant coverage is flagged with orange superscripts: GeoDDG-3D$^*$ cannot score C$\alpha$-only crystal structures "
+            r"on S8754 (8752/8754; \texttt{1GSB} F56S and \texttt{1LZ2} V2A) or M1261 (1253/1261; \texttt{1GSB} and \texttt{2TMA}); "
+            r"Rosetta achieves 100\% coverage across all 13 benchmarks (with C$\alpha$-only \texttt{1GSB}, \texttt{1LZ2}, \texttt{2TMA} and incomplete-backbone \texttt{1YYJ} reconstructed prior to Cartesian FastRelax), "
+            r"and all other model--dataset pairs have 100\% coverage. "
             + HOMOLOGY_LEGEND
         ),
         label='tab:si_thermostability_all',
