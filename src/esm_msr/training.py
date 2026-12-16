@@ -30,7 +30,7 @@ torch.set_float32_matmul_precision('high')
 # The LoRA spec that is not a flag (config.LORA_TARGET_MODE and the rest). inference.parse_hparams_to_lora_config uses the same values.
 LORA_CONSTANTS = dict(target_mode=config.LORA_TARGET_MODE, last_n_layers=0, incl_structure_encoder=False, use_dora=False, unfreeze_layernorms=False)
 SHARED_SCALE_INIT, SHARED_BIAS_INIT = 0.3, 0.0       # the calibration heads' starting scale and bias
-SAVE_TOP_K = 3
+SAVE_TOP_K = int(os.environ.get('ESM_MSR_SAVE_TOP_K', '3'))
 # command-line values that say where things are, not what the run is: kept out of hparams.yaml (and so out of Comet)
 UNLOGGED_ARGS = ('log_dir', 'cache_path', 'comet', 'comet_project_name', 'comet_offline', 'comet_experiment_key', 'comet_tags')
 
