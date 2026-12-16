@@ -371,6 +371,46 @@ class BlockDataset(Dataset):
         return batch
 
 
+def mask_structure_span(b: Dict, frac: float) -> Dict:
+    """Mask a random contiguous span of ``round(frac * L_res)`` residues in a block's structure inputs.
+
+    Operates on cloned tensors in a shallow copy of ``b`` so cached library tensors are never mutated.
+    Indices ``0`` (BOS) and ``L - 1`` (EOS) are preserved; masked residues ``1 + start .. 1 + start + k``
+    receive ``C.STRUCTURE_MASK_TOKEN`` in ``structure_tokens``, ``NaN`` in ``coords``, and ``0.0`` in
+    ``plddt`` (if present), matching ESM3's native missing-structure convention.
+    """
+    frac = float(frac or 0.0)
+    if frac <= 0.0 or 'structure_tokens' not in b or b['structure_tokens'] is None:
+        return b
+    st_in = b['structure_tokens']
+    L = int(st_in.shape[-1])
+    L_res = L - 2
+    if L_res <= 0:
+        return b
+    k = min(L_res, max(1, int(round(frac * L_res))))
+    start = int(torch.randint(0, L_res - k + 1, ()).item())
+    span = slice(1 + start, 1 + start + k)
+
+    out = dict(b)
+    st = st_in.clone()
+    st[..., span] = int(C.STRUCTURE_MASK_TOKEN)
+    out['structure_tokens'] = st
+
+    coords_in = b.get('coords')
+    if coords_in is not None and torch.is_tensor(coords_in):
+        co = coords_in.clone()
+        co[..., span, :, :] = float('nan')
+        out['coords'] = co
+
+    plddt_in = b.get('plddt')
+    if plddt_in is not None and torch.is_tensor(plddt_in):
+        pl = plddt_in.clone()
+        pl[..., span] = 0.0
+        out['plddt'] = pl
+
+    return out
+
+
 def build_block_loader(datasets: Sequence, names: Sequence[str], positions_per_block: int, seed: int, num_workers: int = 0,
                        singles: bool = True, pairs: bool = True, domain_steps: bool = False):
     """The training DataLoader of the block paradigm, from the per-library ``MutationStabilityDataset`` objects."""
