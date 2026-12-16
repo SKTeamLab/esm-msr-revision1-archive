@@ -21,6 +21,13 @@ except ImportError:
 from esm.utils.constants import esm3 as C
 
 # Import structural data handling and prep logic from preprocess
+from esm_msr.config import (
+    BACKBONE_CHOICES,
+    BACKBONE_WEIGHT_RELPATH,
+    DEFAULT_BACKBONE,
+    is_esmc_backbone,
+    resolve_backbone,
+)
 from esm_msr.plddt import is_experimental_pdb, plddt_mode_from_hparams, resolve_plddt_mode
 from esm_msr.preprocess import (
     download_pdb,
@@ -134,7 +141,7 @@ def parse_hparams_to_lora_config(hparams_path: str, sigma: float = 1.0) -> dict:
     return {
         'wt_config': wt_config,
         'mt_config': mt_config,
-        'adapter_mode': hparams.get('adapter_mode', 'dual'),
+        'adapter_mode': 'fused' if (bool(hparams.get('shared_adapter', False)) or bool(hparams.get('freeze_backbone', False))) else hparams.get('adapter_mode', 'dual'),
         'lora_mode': hparams.get('lora_mode', 'ensemble'),
         'calibration': calibration_from_hparams(hparams),
         'mask_strategy': ckpt_mask_strategy,
@@ -145,6 +152,13 @@ def parse_hparams_to_lora_config(hparams_path: str, sigma: float = 1.0) -> dict:
         'default_plddt_one': plddt_mode_from_hparams(hparams) == 'one',
         'sequence_only': bool(hparams.get('sequence_only', False)),
         'disable_calibration': bool(hparams.get('disable_calibration', False)),
+        'backbone': resolve_backbone(hparams.get('backbone', DEFAULT_BACKBONE)),
+        'mlp_head': bool(hparams.get('mlp_head', False)),
+        'mlp_hidden_dim': int(hparams.get('mlp_hidden_dim', 512)),
+        'mlp_raw_output': bool(hparams.get('mlp_raw_output', False)),
+        'mlp_antisym_diff': bool(hparams.get('mlp_antisym_diff', False)),
+        'freeze_backbone': bool(hparams.get('freeze_backbone', False)),
+        'residual_mt_lora': bool(hparams.get('residual_mt_lora', False)),
     }
 
 
@@ -184,6 +198,7 @@ def warn_sigma_zero_settings(
     plddt_mode: str = 'zero',
     has_checkpoint: bool = True,
     sequence_only: bool = False,
+    backbone: str = DEFAULT_BACKBONE,
 ) -> list[str]:
     """Emit warnings when running zero-shot (sigma == 0) with non-standard calibration or pLDDT settings."""
     msgs: list[str] = []
@@ -194,11 +209,11 @@ def warn_sigma_zero_settings(
             "sigma=0 disables LoRA adapters, but trained calibration heads (calibration_head_wt / "
             "calibration_head_mt) remain active and rescale/shift zero-shot log-odds (including unequal "
             "WT vs MT scale weighting in Dual-view and kcal/mol RMSE). Pass --disable_calibration for "
-            "true zero-shot ESM3 log-odds."
+            "true zero-shot log-odds."
         )
         logging.warning(msg)
         msgs.append(msg)
-    if str(plddt_mode).strip().lower() == 'zero' and not sequence_only:
+    if str(plddt_mode).strip().lower() == 'zero' and not sequence_only and not is_esmc_backbone(backbone):
         msg = (
             "sigma=0 with plddt_mode='zero' passes per_res_plddt=None (all zeros), which does not match "
             "standard ESM3 zero-shot inference (per_res_plddt=1.0 on finite coordinates) and can decrease "
@@ -225,9 +240,9 @@ def _handle_mutated_backbone(sequence, coords, structure_tokens, backbone_mutati
                 if corrected_seq[mutated_backbone_pos-1] != mut:
                     raise AssertionError(f"Expected {mut} at pos {mutated_backbone_pos}, found {corrected_seq[mutated_backbone_pos-1]}. Note: Chain breaks ('|') may shift sequence indices.")
 
-            if (mask_ctx or mask_struct_only) and mutated_backbone_pos:
+            if (mask_ctx or mask_struct_only) and mutated_backbone_pos and structure_tokens is not None:
                 structure_tokens[:, mutated_backbone_pos] = C.STRUCTURE_MASK_TOKEN
-            if mask_ctx and mutated_backbone_pos:
+            if mask_ctx and mutated_backbone_pos and coords is not None:
                 coords[:, mutated_backbone_pos, :, :] = np.nan
         
     return corrected_seq, coords, structure_tokens
@@ -249,14 +264,17 @@ def preprocess_structure(model, pdb_path, chain, dev, backbone_mutation, assert_
         protein_chain = ProteinComplex.from_pdb(pdb_path).as_chain(force_conversion=True)
         coords, plddt, residue_index = protein_chain.to_structure_encoder_inputs()
         seq = protein_chain.sequence
-        
-    coords_enc = coords.to(dev, dtype=torch.float32)
-    _, structure_tokens = model.structure_encoder.encode(coords_enc, residue_index=residue_index.to(dev))
+
+    if getattr(model, 'structure_encoder', None) is not None:
+        coords_enc = coords.to(dev, dtype=torch.float32)
+        _, structure_tokens = model.structure_encoder.encode(coords_enc, residue_index=residue_index.to(dev))
+        structure_tokens = F.pad(structure_tokens, (1, 1), value=C.STRUCTURE_PAD_TOKEN)
+        if structure_tokens.shape[1] > 0:
+            structure_tokens[:, 0], structure_tokens[:, -1] = C.STRUCTURE_BOS_TOKEN, C.STRUCTURE_EOS_TOKEN
+    else:
+        structure_tokens = None
 
     coords = F.pad(coords.to(dev, dtype=model.dtype), (0, 0, 0, 0, 1, 1), value=torch.inf)
-    structure_tokens = F.pad(structure_tokens, (1, 1), value=C.STRUCTURE_PAD_TOKEN)
-    if structure_tokens.shape[1] > 0:
-        structure_tokens[:, 0], structure_tokens[:, -1] = C.STRUCTURE_BOS_TOKEN, C.STRUCTURE_EOS_TOKEN
 
     corrected_seq, masked_coords, masked_struct = _handle_mutated_backbone(
         seq, coords, structure_tokens, backbone_mutation, assert_wt, assert_mut, mask_ctx, mask_struct_only=mask_struct_only)
@@ -264,7 +282,13 @@ def preprocess_structure(model, pdb_path, chain, dev, backbone_mutation, assert_
     seq_tokens_list = model.sequence_tokenizer.encode(corrected_seq)
     seq_tokens = torch.tensor(seq_tokens_list, dtype=torch.long).unsqueeze(0).to(dev)
         
-    return seq_tokens, masked_coords.to(dev), F.pad(plddt.to(dev, dtype=torch.float32), (1, 1), value=0.0).to(dev), masked_struct.to(dev), corrected_seq
+    return (
+        seq_tokens,
+        masked_coords.to(dev),
+        F.pad(plddt.to(dev, dtype=torch.float32), (1, 1), value=0.0).to(dev),
+        masked_struct.to(dev) if masked_struct is not None else None,
+        corrected_seq,
+    )
 
 
 def _prepare_sparse_batch(model, muts_list, dev):
@@ -360,7 +384,7 @@ def infer_mutants(model, df: pd.DataFrame, batch_size: int = 16, device=None, ba
 
         cached_wt_esm3 = {
             'seq': seq_toks,
-            'logits': model._process_logits(out.sequence_logits.float()),
+            'logits': model._logits_from_esm3_output(out, 'wt'),
             'embeddings': getattr(out, 'embeddings', None)
         }
 
@@ -576,6 +600,8 @@ if __name__ == "__main__":
                         help="Bypass affine calibration heads (return raw LLR sums). Recommended with --sigma 0 for true zero-shot ESM3 scoring.")
     
     # Model configuration
+    parser.add_argument("--backbone", type=str, default=None, choices=list(BACKBONE_CHOICES),
+                        help="Pretrained ESM backbone ('esm3_sm_open_v0', 'esmc_600m', 'esmc_300m'). Default: checkpoint hparams ('esm3_sm_open_v0' when missing).")
     parser.add_argument("--log_likelihood", action="store_true", help="Process raw logits into log likelihoods")
     parser.add_argument("--plddt_mode", type=str, default=None, choices=["zero", "one", "infer"],
                         help="pLDDT conditioning passed to ESM3: 'zero' (zeros), 'one' (1.0 on finite coords), "
@@ -599,29 +625,35 @@ if __name__ == "__main__":
         os.environ['INFRA_PROVIDER'] = "1"
         base_loc = Path(args.base_model_loc).resolve()
         
-        target_rel = Path('data/weights/esm3_sm_open_v1.pth')
+        valid_rels = [Path(p) for p in BACKBONE_WEIGHT_RELPATH.values()]
+        valid_names = {p.name for p in valid_rels}
         valid_root = None
+        matched_rel = None
 
-        if base_loc.is_file() and base_loc.name == 'esm3_sm_open_v1.pth':
+        if base_loc.is_file() and base_loc.name in valid_names:
             potential_root = base_loc.parents[2]
-            if (potential_root / target_rel).is_file():
-                valid_root = potential_root
+            rel = Path('data/weights') / base_loc.name
+            if (potential_root / rel).is_file():
+                valid_root, matched_rel = potential_root, rel
         elif base_loc.is_dir():
             for level in range(3):
                 potential_root = base_loc.parents[level-1] if level > 0 else base_loc
-                if (potential_root / target_rel).is_file():
-                    valid_root = potential_root
+                for rel in valid_rels:
+                    if (potential_root / rel).is_file():
+                        valid_root, matched_rel = potential_root, rel
+                        break
+                if valid_root is not None:
                     break
 
-        if not valid_root:
+        if not valid_root or matched_rel is None:
             raise AssertionError(
-                f"Could not locate ESM3 weights using base_model_loc: '{args.base_model_loc}'. "
+                f"Could not locate ESM weights using base_model_loc: '{args.base_model_loc}'. "
                 f"Ensure the path points to the weights file itself, the 'weights' folder, the 'data' folder, or their parent directory."
             )
 
         saved_path = os.getcwd()
         os.chdir(valid_root)
-        assert os.path.exists(os.path.join(os.getcwd(), 'data', 'weights', 'esm3_sm_open_v1.pth')), "Model file verification failed after changing directory."
+        assert os.path.exists(os.path.join(os.getcwd(), str(matched_rel))), "Model file verification failed after changing directory."
 
     if args.screen_residues and args.screen_residues_except:
         raise AssertionError("Error: --screen_residues and --screen_residues_except cannot be used at the same time.")
@@ -714,6 +746,8 @@ if __name__ == "__main__":
     ckpt_plddt_mode = 'zero'
     ckpt_sequence_only = False
     ckpt_disable_calibration = False
+    ckpt_backbone = DEFAULT_BACKBONE
+    ckpt_residual_mt_lora = False
 
     if args.lora_config:
         try:
@@ -733,6 +767,8 @@ if __name__ == "__main__":
             ckpt_plddt_mode = plddt_mode_from_hparams(lora_config)
             ckpt_sequence_only = bool(lora_config.get('sequence_only', False))
             ckpt_disable_calibration = bool(lora_config.get('disable_calibration', False))
+            ckpt_backbone = resolve_backbone(lora_config.get('backbone', DEFAULT_BACKBONE))
+            ckpt_residual_mt_lora = bool(lora_config.get('residual_mt_lora', False))
 
             # Apply sigma
             if args.sigma < 0:
@@ -760,6 +796,8 @@ if __name__ == "__main__":
         ckpt_plddt_mode = plddt_mode_from_hparams(parsed_config)
         ckpt_sequence_only = bool(parsed_config.get('sequence_only', False))
         ckpt_disable_calibration = bool(parsed_config.get('disable_calibration', False))
+        ckpt_backbone = resolve_backbone(parsed_config.get('backbone', DEFAULT_BACKBONE))
+        ckpt_residual_mt_lora = bool(parsed_config.get('residual_mt_lora', False))
         lora_config = {
             'wt_config': parsed_config['wt_config'],
             'mt_config': parsed_config['mt_config']
@@ -773,7 +811,8 @@ if __name__ == "__main__":
         eff_plddt_mode = 'one' if args.default_plddt_one else 'zero'
     else:
         eff_plddt_mode = ckpt_plddt_mode
-    eff_sequence_only = ckpt_sequence_only if args.sequence_only is None else bool(args.sequence_only)
+    eff_backbone = resolve_backbone(args.backbone if args.backbone is not None else ckpt_backbone)
+    eff_sequence_only = (ckpt_sequence_only if args.sequence_only is None else bool(args.sequence_only)) or is_esmc_backbone(eff_backbone)
     eff_disable_calibration = bool(args.disable_calibration) or ckpt_disable_calibration
 
     if args.mask_strategy_wt is not None or args.mask_strategy_mt is not None:
@@ -796,8 +835,9 @@ if __name__ == "__main__":
         plddt_mode=eff_plddt_mode,
         has_checkpoint=(args.checkpoint_path is not None),
         sequence_only=eff_sequence_only,
+        backbone=eff_backbone,
     )
-    logging.info(f"Initializing MSRModel on {device} (dtype: {model_dtype}, adapter: {adapter_mode}, lora: {lora_mode}, "
+    logging.info(f"Initializing MSRModel ({eff_backbone}) on {device} (dtype: {model_dtype}, adapter: {adapter_mode}, lora: {lora_mode}, "
                  f"plddt_mode: {eff_plddt_mode}, disable_calibration: {eff_disable_calibration}, "
                  f"tie_mt_scale: {cal['tie_mt_scale']}, per_mutation_bias: {cal['per_mutation_bias']}, mask_strategy: {eff_mask_strategy})...")
 
@@ -820,6 +860,8 @@ if __name__ == "__main__":
         fused_antisymmetric=fused_antisymmetric,
         epistasis_weight=args.epistasis_weight,
         disable_calibration=eff_disable_calibration,
+        backbone=eff_backbone,
+        residual_mt_lora=ckpt_residual_mt_lora,
     )
 
     if args.base_model_loc:

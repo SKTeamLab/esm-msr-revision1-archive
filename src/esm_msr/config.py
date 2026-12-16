@@ -13,6 +13,49 @@ import os
 
 DEFAULT_CACHE_VERSION = 'c6'            # data.MutationStabilityDataset.CACHE_VERSION (a test pins them together)
 SUBSETS = ('single', 'double')          # what training reads. Mutant-background libraries are singles to both heads (--exclude_mutbg leaves them out)
+DEFAULT_BACKBONE = 'esm3_sm_open_v0'
+BACKBONE_CHOICES = ('esm3_sm_open_v0', 'esmc_600m', 'esmc_300m', 'esmc_6b')
+BACKBONE_NUM_BLOCKS = {
+    'esm3_sm_open_v0': 48,
+    'esmc_600m': 36,
+    'esmc_300m': 30,
+    'esmc_6b': 80,
+}
+BACKBONE_WEIGHT_RELPATH = {
+    'esm3_sm_open_v0': 'data/weights/esm3_sm_open_v1.pth',
+    'esmc_600m': 'data/weights/esmc_600m_2024_12_v0.pth',
+    'esmc_300m': 'data/weights/esmc_300m_2024_12_v0.pth',
+    'esmc_6b': 'biohub/esmc-6b-2024-12',
+}
+_BACKBONE_ALIASES = {
+    'esm3': 'esm3_sm_open_v0',
+    'esm3_sm_open_v1': 'esm3_sm_open_v0',
+    'esmc-600m': 'esmc_600m',
+    'esmc_600m_202412': 'esmc_600m',
+    'esmc-300m': 'esmc_300m',
+    'esmc_300m_202412': 'esmc_300m',
+    'esmc-6b': 'esmc_6b',
+    'esmc_6b_202412': 'esmc_6b',
+    'esmc-6b-2024-12': 'esmc_6b',
+    'biohub/esmc-6b-2024-12': 'esmc_6b',
+    'biohub/esmc-6b': 'esmc_6b',
+}
+
+
+def resolve_backbone(backbone=None) -> str:
+    """Resolve a backbone identifier (or None/empty) to its canonical name in BACKBONE_CHOICES."""
+    if backbone is None or str(backbone).strip() == '':
+        return DEFAULT_BACKBONE
+    name = str(backbone).strip().lower()
+    name = _BACKBONE_ALIASES.get(name, name)
+    if name not in BACKBONE_CHOICES:
+        raise ValueError(f"Unsupported backbone {backbone!r}. Expected one of {BACKBONE_CHOICES}.")
+    return name
+
+
+def is_esmc_backbone(backbone) -> bool:
+    """True when ``backbone`` is an ESMC sequence-only backbone ('esmc_600m', 'esmc_300m')."""
+    return resolve_backbone(backbone).startswith('esmc')
 
 # What every run used. Not flags.
 ASSAY_FLOOR = 0.0                       # kcal/mol of absolute dG: the unfolded state; the teacher-forcing cut when neither --tf_cut nor --rank_censor_threshold names one
@@ -35,7 +78,15 @@ def _hp_get(hp, key, default=None):
 
 def monitor_metric(hp) -> str:
     """The validation statistic that picks checkpoints and drives early stopping: rho_combined of the regime the MT head trained on (unmasked when it read its site visible more often than
-    masked, the main masked regime otherwise)."""
+    masked, the main masked regime otherwise). For WT-only runs (all MT loss weights 0), monitors rho_singles_wt of the WT head's regime."""
+    wt_only = (
+        float(_hp_get(hp, 'lambda_reg_mt', 1.0)) == 0.0
+        and float(_hp_get(hp, 'lambda_rank_mt', 1.0)) == 0.0
+        and float(_hp_get(hp, 'lambda_cond_mt', 0.0) or 0.0) == 0.0
+    )
+    if wt_only:
+        p_wt = float(_hp_get(hp, 'block_mask_wt', 1.0))
+        return 'val_unmasked_rho_singles_wt_avg' if p_wt <= 0.5 else 'val_rho_singles_wt_avg'
     p_mt = float(_hp_get(hp, 'block_mask_mt', 1.0))
     return 'val_unmasked_rho_combined_avg' if p_mt <= 0.5 else 'val_rho_combined_avg'
 
@@ -84,6 +135,8 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     run.add_argument('--log_dir', type=str, default='./logs')
     run.add_argument('--resume_from_checkpoint', type=str, default=None,
                      help="A last.ckpt to resume from: picks up the epoch, optimizer state and schedule counters. The run must be relaunched with the SAME flags - the checkpoint does not carry them.")
+    run.add_argument('--init_from_checkpoint', type=str, default=None,
+                     help="Warm-start LoRA and calibration weights from a .ckpt/.safetensors file while starting a fresh optimizer, epoch counter, and LR schedule (ignored when --resume_from_checkpoint is set).")
     run.add_argument('--comet', action=argparse.BooleanOptionalAction, default=True,
                      help="Log to Comet. The key is read from the environment (COMET_API_KEY) or ~/.comet.config, never from the command line, "
                           "so it cannot land in hparams.yaml or a process listing. No key available: a warning, and no Comet.")
@@ -113,9 +166,16 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     data.add_argument('--min_double_dg_add', type=_threshold, default=None,
                       help="Omit TRAINING double mutants whose additive stability expectation dG_add = dG_wt + ddG_A + ddG_B is at or below this threshold (kcal/mol; "
                            "e.g. 0.0 keeps only doubles with both singles measured and dG_add > 0). Singles are unaffected, and validation scores all doubles regardless.")
+    data.add_argument('--train_domain_frac', type=float, default=1.0,
+                      help="Fraction of training libraries (domains) to keep, sampled uniformly at random without replacement using --seed "
+                           "(1.0 = all training libraries; validation and test splits are untouched).")
     data.add_argument('--num_workers', type=int, default=4)
 
     arch = parser.add_argument_group("Architecture")
+    arch.add_argument('--backbone', type=str, default=DEFAULT_BACKBONE, choices=list(BACKBONE_CHOICES),
+                      help="Pretrained ESM backbone: 'esm3_sm_open_v0' (default: ESM3-small-open 1.4B, structure+sequence), "
+                           "'esmc_600m' (ESMC-600M, sequence-only), 'esmc_300m' (ESMC-300M, sequence-only), "
+                           "or 'esmc_6b' (ESMC-6B, sequence-only, Biohub open weights).")
     arch.add_argument('--lora_rank_mt', type=int, default=16)
     arch.add_argument('--lora_alpha_mt', type=int, default=16)
     arch.add_argument('--lora_dropout_mt', type=float, default=0.1)
@@ -129,7 +189,7 @@ def parse_arguments(argv=None) -> argparse.Namespace:
                       choices=['expanded', 'qkv_outproj', 'baseline', 'all', 'ffn', 'ffn_outproj'],
                       help="LoRA target modules for WT adapter: expanded (QKV+FFN, default), qkv_outproj (attention only: QKV+out_proj, skipping FFN), baseline (QKV only), all (QKV+out_proj+FFN), ffn, or ffn_outproj.")
     arch.add_argument('--last_n_layers_wt', type=int, default=0,
-                      help="LoRA only in the last N of ESM3's 48 transformer blocks for the WT adapter (0, the default: every block). The sequence head's LoRA (--incl_sequence_head_wt) is separate and unchanged.")
+                      help="LoRA only in the last N transformer blocks for the WT adapter (0, the default: every block; 48 for ESM3, 36 for ESMC-600M, 30 for ESMC-300M). The sequence head's LoRA (--incl_sequence_head_wt) is separate and unchanged.")
     arch.add_argument('--last_n_layers_mt', type=int, default=0,
                       help="The same for the MT adapter.")
     arch.add_argument('--incl_sequence_head_wt', action=argparse.BooleanOptionalAction, default=True,
@@ -145,9 +205,34 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     arch.add_argument('--sequence_only', action=argparse.BooleanOptionalAction, default=False,
                       help="Opt-in sequence-only ablation: omit structure_coords, structure_tokens, and per_res_plddt from every ESM3 forward pass, "
                            "letting the base ESM3 model handle missing structure inputs with its built-in defaults (default False).")
+    arch.add_argument('--struct_span_mask_frac', type=float, default=0.0,
+                      help="Opt-in training-only structure span-masking ablation: mask a random contiguous span of round(frac * L_res) residues "
+                           "per training block (structure_tokens -> STRUCTURE_MASK_TOKEN, coords -> NaN, plddt -> 0; BOS/EOS preserved). "
+                           "Validation and inference remain unmasked (default 0.0).")
     arch.add_argument('--disable_calibration', action=argparse.BooleanOptionalAction, default=False,
                       help="Opt-in no-calibration ablation: omit the affine calibration heads (scale & bias) during training and validation so raw logit "
                            "differences enter the regression and ranking losses directly, forcing the LoRA adapters alone to rescale logits (default False).")
+    arch.add_argument('--shared_adapter', action=argparse.BooleanOptionalAction, default=False,
+                      help="Opt-in shared single-adapter ablation: use one fused LoRA adapter (configured by --lora_*_mt / --target_mode_mt / --last_n_layers_mt) "
+                           "and one calibration head for BOTH WT forward passes and MT reverse passes instead of separate WT and MT adapters (default False).")
+    arch.add_argument('--mlp_head', action=argparse.BooleanOptionalAction, default=False,
+                      help="Opt-in MLP regression probe ablation: replace ESM3's pretrained sequence_head log-odds readout with a randomly initialized "
+                           "2-layer MLP head (LayerNorm -> Linear -> GELU -> LayerNorm -> Linear -> 64) on ESM3's final transformer embeddings (default False).")
+    arch.add_argument('--mlp_hidden_dim', type=int, default=512,
+                      help="Hidden layer width of the 2-layer MLP regression probe when --mlp_head is enabled (default 512).")
+    arch.add_argument('--mlp_raw_output', action=argparse.BooleanOptionalAction, default=False,
+                      help="When --mlp_head is enabled, bypass log_softmax and read raw MLP score differences (out[mut] - out[wt]) directly as ddG (default False).")
+    arch.add_argument('--freeze_backbone', action=argparse.BooleanOptionalAction, default=False,
+                      help="Opt-in frozen-backbone ablation: do not inject LoRA adapters and freeze the entire ESM3 transformer, training only a single "
+                           "shared MLP probe head over frozen per-residue WT embeddings (requires --mlp_head; additive sum on multi-mutants; default False).")
+    arch.add_argument('--residual_mt_lora', action=argparse.BooleanOptionalAction, default=False,
+                      help="Compose the MT LoRA as a residual adapter on top of the WT LoRA (W_base + dW_WT + dW_MT during MT forwards, "
+                           "W_base + dW_WT during WT forwards) on a single shared PeftModel, with gradients into WT strictly stopped during MT passes.")
+    arch.add_argument('--wt_init_checkpoint', type=str, default=None,
+                      help="Optional checkpoint path to warm-start wt_adapter and calibration_head_wt before training (e.g. converged ESM-MSR best.ckpt).")
+    arch.add_argument('--freeze_wt', action=argparse.BooleanOptionalAction, default=False,
+                      help="Freeze wt_adapter and calibration_head_wt (requires_grad=False, zero WT dropout, skip WT training/convergence) "
+                           "so training optimizes only the MT adapter and calibration_head_mt.")
 
     obj = parser.add_argument_group("Objective")
     obj.add_argument('--lambda_rank_wt', type=float, default=1.0)
@@ -180,6 +265,13 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     obj.add_argument('--tobit_sigma_y', type=float, default=0.28, help="The Tobit likelihood (and the posterior label): the assay's noise on a reading, kcal/mol (losses.TOBIT_SIGMA_Y).")
     obj.add_argument('--tobit_mu_f', type=float, default=0.05, help="The mean of the unfolded floor, kcal/mol (losses.TOBIT_MU_F).")
     obj.add_argument('--tobit_sigma_f', type=float, default=0.38, help="The spread of the unfolded floor, kcal/mol (losses.TOBIT_SIGMA_F).")
+    obj.add_argument('--sigmoid_head', action=argparse.BooleanOptionalAction, default=False,
+                     help="Route post-calibration, pre-Tobit absolute dG predictions (dG_wt + ddG_cal) through a learnable monotonic sigmoid head mapping into --sigmoid_range "
+                          "(default (-1, 5) kcal/mol). Removing the head at inference recovers the unbounded latent dynamic range.")
+    obj.add_argument('--sigmoid_range', type=float, nargs=2, default=[-1.0, 5.0],
+                     help="Target (lo, hi) data range in kcal/mol for --sigmoid_head (default: -1.0 5.0).")
+    obj.add_argument('--sigmoid_lr_mult', type=float, default=5.0,
+                     help="Learning-rate multiplier (relative to --learning_rate) for --sigmoid_head parameters (default: 5.0, matching calibration/tobit).")
     obj.add_argument('--lambda_cond_mt', type=float, default=0.0,
                      help="Weight on the MT head's conditional legs trained directly: with masked blocks the row and column passes are the legs; each is scored as the partner single's latent "
                           "plus the calibrated leg against the double's label, with ListMLE lists of the same legs (rank weight lambda_cond_mt * lambda_rank_mt / lambda_reg_mt). Only "
@@ -264,6 +356,10 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     args.default_plddt_one = (args.plddt_mode == 'one')
 
     # ---- validation
+    if not 0.0 < args.train_domain_frac <= 1.0:
+        parser.error(f"--train_domain_frac must be in (0, 1]; got {args.train_domain_frac}")
+    if args.mlp_hidden_dim < 16:
+        parser.error(f"--mlp_hidden_dim must be >= 16; got {args.mlp_hidden_dim}")
     if not 0.0 <= args.tf_mix <= 1.0:
         parser.error(f"--tf_mix must be in [0, 1] (0 = never teacher-force, 1 = always use the measured additive label where one is usable); got {args.tf_mix}")
     if args.rank_list_size < 1:
@@ -286,6 +382,8 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     for f in ('block_mask_wt', 'block_mask_mt'):
         if not 0.0 <= getattr(args, f) <= 1.0:
             parser.error(f"--{f} is a probability in [0, 1]")
+    if not 0.0 <= float(args.struct_span_mask_frac) <= 1.0:
+        parser.error(f"--struct_span_mask_frac must be in [0, 1]; got {args.struct_span_mask_frac}")
     if args.block_marginal_mt and args.block_mask_mt < 1.0:
         parser.error("--block_marginal_mt requires --block_mask_mt 1.0")
     if args.block_marginal_mt and args.lambda_cond_mt > 0:

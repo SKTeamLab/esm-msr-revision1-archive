@@ -634,6 +634,14 @@ def setup_dataloaders(args: argparse.Namespace, add_benchmarks_to_val: bool = Fa
     if args.exclude_mutbg:
         train_libraries = [n for n in train_libraries if not val_stats.is_mutbg_library(n)]
         logging.info(f"--exclude_mutbg: {len(manifest['train']) - len(train_libraries)} mutant-background training libraries left out")
+    train_frac = float(getattr(args, 'train_domain_frac', 1.0))
+    if train_frac < 1.0:
+        n_total = len(train_libraries)
+        n_keep = max(1, int(round(n_total * train_frac)))
+        rng = np.random.default_rng(int(args.seed))
+        keep_idx = sorted(rng.choice(n_total, size=n_keep, replace=False).tolist())
+        train_libraries = [train_libraries[i] for i in keep_idx]
+        logging.info(f"--train_domain_frac {train_frac}: kept {len(train_libraries)}/{n_total} training libraries (seed={args.seed})")
     train_datasets, train_loader_names = _library_datasets(
         train_libraries, args.cache_path, desc='train', subsets=set(config.SUBSETS),
         min_double_dg_add=getattr(args, 'min_double_dg_add', None), **common)

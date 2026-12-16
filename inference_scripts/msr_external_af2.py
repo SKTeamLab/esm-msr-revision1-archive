@@ -131,11 +131,12 @@ def main() -> None:
     native_cond_for_mt = bool(parsed_config.get('native_cond_for_mt', False))
     mask_native_cond_struct = bool(parsed_config.get('mask_native_cond_struct', False))
     fused_antisymmetric = bool(parsed_config.get('fused_antisymmetric', False))
+    backbone = models.resolve_backbone(parsed_config.get('backbone', models.DEFAULT_BACKBONE))
     lora_config = {'wt_config': parsed_config['wt_config'], 'mt_config': parsed_config['mt_config']}
 
     print(
         f'[CONFIG] ckpt={resolved_ckpt}\n'
-        f'         adapter_mode={adapter_mode} lora_mode={lora_mode} sigma={a.sigma} dtype={a.dtype}\n'
+        f'         backbone={backbone} adapter_mode={adapter_mode} lora_mode={lora_mode} sigma={a.sigma} dtype={a.dtype}\n'
         f'         calibration={cal} disable_calibration={bool(a.disable_calibration)} mask_strategy={mask_strategy} plddt_mode={a.plddt_mode} batch_mode={a.batch_mode}',
         flush=True,
     )
@@ -144,6 +145,7 @@ def main() -> None:
         disable_calibration=bool(a.disable_calibration),
         plddt_mode=a.plddt_mode,
         has_checkpoint=True,
+        backbone=backbone,
     ):
         print(f'[WARNING] {_wmsg}', flush=True)
 
@@ -217,6 +219,7 @@ def main() -> None:
             mask_native_cond_struct=mask_native_cond_struct,
             fused_antisymmetric=fused_antisymmetric,
             disable_calibration=bool(a.disable_calibration),
+            backbone=backbone,
         ).to('cuda:0')
         model.load_lora_weights(str(resolved_ckpt), load_wt_only=False)
         print(f'[MODEL] plddt_mode={a.plddt_mode} disable_calibration={bool(a.disable_calibration)}', flush=True)

@@ -586,7 +586,7 @@ def compute_epistasis_extras() -> list[dict]:
             items = dict(base_items, wt=wt_2d[s], mt=cb_2d[s], comb=cb_2d[s])
             tbl = E.Table(items, None, heads=('comb', 'add'))
             res = EPI_LIB.compute_epi_metrics(tbl, head='comb', extended=True)
-            for mk in ('naive_rho', 'beyond_rho', 'pair_rho', 'line_rho', 'cell_mag_pooled', 'cell_mag_gt0'):
+            for mk in ('naive_rho', 'beyond_rho', 'pair_rho', 'line_rho', 'cell_mag_pooled', 'cell_mag_pooled_sub0'):
                 metrics_acc.setdefault(mk, []).append(float(res.get(mk, np.nan)))
             d_pred = tbl.P['comb'] - (tbl.PA['add'] + tbl.PB['add'])
             d_true = tbl.dddG
@@ -621,7 +621,7 @@ def compute_epistasis_extras() -> list[dict]:
             ('pair_rho', 'pair_rho (all_doubles)'),
             ('line_rho', 'line_rho (all_doubles)'),
             ('cell_mag_pooled', 'cell_mag_pooled (all_doubles)'),
-            ('cell_mag_gt0', 'cell_mag_gt0 (dG_add_gt0)'),
+            ('cell_mag_pooled_sub0', 'cell_mag_pooled_sub0 (dG_add_gt0)'),
         ]:
             rows.append({
                 'section': 'epistasis_s3a',

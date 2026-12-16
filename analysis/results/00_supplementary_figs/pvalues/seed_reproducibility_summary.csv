@@ -110,13 +110,13 @@ figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,ce
 figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),domain_cluster_x_seed,13,SPURS-multi,-0.00231,0.01261,0.052553,0.239948
 figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),domain_cluster_x_seed,13,ProteinMPNN,0.11473,0.00272,0.0261867,0.10387
 figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled (all_doubles),domain_cluster_x_seed,13,Rosetta,0.0659,0.01072,0.0353591,0.303175
-figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),domain_cluster_x_seed,13,ESM-MSR,0.29088,0.01569,0.0233579,0.671721
-figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),domain_cluster_x_seed,13,ESM-MSR ctx ctrl,0.26673,0.00631,0.0233579,0.270144
-figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),domain_cluster_x_seed,13,Mutate Everything Stage 2,0.19167,0.01692,0.0672694,0.251526
-figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),domain_cluster_x_seed,13,ThermoMPNN-D,0.03868,0.03012,0.0744761,0.404425
-figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),domain_cluster_x_seed,13,SPURS-multi,0.02462,0.02633,0.0775489,0.339528
-figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),domain_cluster_x_seed,13,ProteinMPNN,0.1701,0.00594,0.0421315,0.140987
-figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_gt0 (dG_add_gt0),domain_cluster_x_seed,13,Rosetta,0.0975,0.01599,0.0549823,0.290821
+figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled_sub0 (dG_add_gt0),domain_cluster_x_seed,13,ESM-MSR,0.31125,0.00135,0.0201405,0.0670291
+figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled_sub0 (dG_add_gt0),domain_cluster_x_seed,13,ESM-MSR ctx ctrl,0.2498,0.0107,0.0201405,0.531268
+figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled_sub0 (dG_add_gt0),domain_cluster_x_seed,13,Mutate Everything Stage 2,0.14912,0.00777,0.0483577,0.160678
+figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled_sub0 (dG_add_gt0),domain_cluster_x_seed,13,ThermoMPNN-D,0.01132,0.01403,0.0591444,0.237216
+figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled_sub0 (dG_add_gt0),domain_cluster_x_seed,13,SPURS-multi,0.00897,0.01911,0.0530828,0.360004
+figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled_sub0 (dG_add_gt0),domain_cluster_x_seed,13,ProteinMPNN,0.18658,0.00577,0.0300464,0.192036
+figure2e_epistasis_hierarchy_pvalues.csv,MegaScale_epistasis_5level_hierarchy,cell_mag_pooled_sub0 (dG_add_gt0),domain_cluster_x_seed,13,Rosetta,0.10007,0.01133,0.0392847,0.288407
 figure3a_thermostability_pvalues.csv,Ssym,pooled_spearman_rho,mutation_x_seed,684,ESM-MSR,0.778199,0.0043988,0.0298619,0.147305
 figure3a_thermostability_pvalues.csv,Ssym,pooled_spearman_rho,mutation_x_seed,684,ProteinMPNN,0.695197,0.000922835,0.0211333,0.0436673
 figure3a_thermostability_pvalues.csv,Ssym,pooled_spearman_rho,mutation_x_seed,684,MutateEverything,0.673578,0.00763147,0.0202165,0.377487
@@ -195,26 +195,26 @@ figure3b_heldout_benchmarks_pvalues.csv,Rocklin_designs_heldout_per_wt,per_wt_me
 figure3b_heldout_benchmarks_pvalues.csv,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,618,SPURS,0.244827,0.0195832,0.0107524,1.82129
 figure3b_heldout_benchmarks_pvalues.csv,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,618,Rosetta,0.158778,0.000725646,0.00660999,0.10978
 figure3b_heldout_benchmarks_pvalues.csv,Rocklin_designs_heldout_per_wt,per_wt_mean_spearman_rho,scaffold_x_seed,618,ESM-MSR (σ=0.5),0.205823,0.00193944,0.00709055,0.273525
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Stability: mean_delta_rho,uniprot_x_seed,37,ESM-MSR (σ=0.25),0.725993,0.00268688,0.0056585,0.47484
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Stability: mean_delta_rho,uniprot_x_seed,37,ESM-MSR (σ=0.5),0.791243,0.00132913,0.0104883,0.126725
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Stability: mean_delta_rho,uniprot_x_seed,37,ESM-MSR (σ=0.75),0.819941,0.000374629,0.0128099,0.0292453
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Stability: mean_delta_rho,uniprot_x_seed,37,ESM-MSR (σ=1.0),0.82693,0.00132581,0.0142286,0.0931792
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Expression: mean_delta_rho,uniprot_x_seed,18,ESM-MSR (σ=0.25),0.462336,0.00135595,0.00494239,0.274351
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Expression: mean_delta_rho,uniprot_x_seed,18,ESM-MSR (σ=0.5),0.491906,0.00252844,0.00948128,0.266677
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Expression: mean_delta_rho,uniprot_x_seed,18,ESM-MSR (σ=0.75),0.513687,0.002762,0.0134197,0.205817
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Expression: mean_delta_rho,uniprot_x_seed,18,ESM-MSR (σ=1.0),0.519218,0.000689495,0.0170856,0.0403553
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Activity: mean_delta_rho,uniprot_x_seed,36,ESM-MSR (σ=0.25),0.431823,0.00104085,0.00380836,0.273307
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Activity: mean_delta_rho,uniprot_x_seed,36,ESM-MSR (σ=0.5),0.45031,0.00149279,0.00555433,0.268761
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Activity: mean_delta_rho,uniprot_x_seed,36,ESM-MSR (σ=0.75),0.45403,0.00193174,0.0079913,0.24173
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Activity: mean_delta_rho,uniprot_x_seed,36,ESM-MSR (σ=1.0),0.442113,0.00381922,0.0108746,0.351206
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Binding: mean_delta_rho,uniprot_x_seed,12,ESM-MSR (σ=0.25),0.388236,0.000660081,0.00425403,0.155166
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Binding: mean_delta_rho,uniprot_x_seed,12,ESM-MSR (σ=0.5),0.390122,0.00210154,0.0146598,0.143354
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Binding: mean_delta_rho,uniprot_x_seed,12,ESM-MSR (σ=0.75),0.372654,0.00369805,0.0268869,0.137541
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Binding: mean_delta_rho,uniprot_x_seed,12,ESM-MSR (σ=1.0),0.350365,0.00350243,0.0343537,0.101952
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,OrganismalFitness: mean_delta_rho,uniprot_x_seed,59,ESM-MSR (σ=0.25),0.395492,0.00106509,0.00232459,0.458184
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,OrganismalFitness: mean_delta_rho,uniprot_x_seed,59,ESM-MSR (σ=0.5),0.41213,0.00121725,0.00420256,0.289645
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,OrganismalFitness: mean_delta_rho,uniprot_x_seed,59,ESM-MSR (σ=0.75),0.412557,0.0020367,0.00777924,0.261812
-figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,OrganismalFitness: mean_delta_rho,uniprot_x_seed,59,ESM-MSR (σ=1.0),0.396694,0.00370262,0.0121239,0.305398
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Stability: mean_delta_rho,uniprot_x_seed,37,ESM-MSR (σ=0.25),0.725993,0.00268688,0.00617921,0.434826
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Stability: mean_delta_rho,uniprot_x_seed,37,ESM-MSR (σ=0.5),0.791243,0.00132913,0.0109319,0.121583
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Stability: mean_delta_rho,uniprot_x_seed,37,ESM-MSR (σ=0.75),0.819941,0.000374629,0.0132101,0.0283593
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Stability: mean_delta_rho,uniprot_x_seed,37,ESM-MSR (σ=1.0),0.82693,0.00132581,0.014679,0.0903202
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Expression: mean_delta_rho,uniprot_x_seed,18,ESM-MSR (σ=0.25),0.462336,0.00135595,0.00440331,0.307939
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Expression: mean_delta_rho,uniprot_x_seed,18,ESM-MSR (σ=0.5),0.491906,0.00252844,0.00773111,0.327047
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Expression: mean_delta_rho,uniprot_x_seed,18,ESM-MSR (σ=0.75),0.513687,0.002762,0.0114485,0.241254
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Expression: mean_delta_rho,uniprot_x_seed,18,ESM-MSR (σ=1.0),0.519218,0.000689495,0.0152324,0.045265
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Activity: mean_delta_rho,uniprot_x_seed,36,ESM-MSR (σ=0.25),0.431823,0.00104085,0.00457576,0.22747
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Activity: mean_delta_rho,uniprot_x_seed,36,ESM-MSR (σ=0.5),0.45031,0.00149279,0.00599243,0.249113
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Activity: mean_delta_rho,uniprot_x_seed,36,ESM-MSR (σ=0.75),0.45403,0.00193174,0.00831687,0.232268
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Activity: mean_delta_rho,uniprot_x_seed,36,ESM-MSR (σ=1.0),0.442113,0.00381922,0.0111184,0.343504
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Binding: mean_delta_rho,uniprot_x_seed,12,ESM-MSR (σ=0.25),0.388236,0.000660081,0.011463,0.0575836
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Binding: mean_delta_rho,uniprot_x_seed,12,ESM-MSR (σ=0.5),0.390122,0.00210154,0.0213477,0.0984434
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Binding: mean_delta_rho,uniprot_x_seed,12,ESM-MSR (σ=0.75),0.372654,0.00369805,0.0335716,0.110154
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,Binding: mean_delta_rho,uniprot_x_seed,12,ESM-MSR (σ=1.0),0.350365,0.00350243,0.0409991,0.085427
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,OrganismalFitness: mean_delta_rho,uniprot_x_seed,59,ESM-MSR (σ=0.25),0.395492,0.00106509,0.00358924,0.296745
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,OrganismalFitness: mean_delta_rho,uniprot_x_seed,59,ESM-MSR (σ=0.5),0.41213,0.00121725,0.00491448,0.247686
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,OrganismalFitness: mean_delta_rho,uniprot_x_seed,59,ESM-MSR (σ=0.75),0.412557,0.0020367,0.00824358,0.247065
+figure3c_proteingym_sigma_pvalues.csv,ProteinGym_heldout_by_category,OrganismalFitness: mean_delta_rho,uniprot_x_seed,59,ESM-MSR (σ=1.0),0.396694,0.00370262,0.0125443,0.295164
 figure3d_pareto_pvalues.csv,Figure3d_Thermo_EXT8_vs_NonStab_PGym,External_Thermo_EXT8_pooled,cluster_x_seed,444,ESM-MSR,0.636772,0.00104477,0.0277852,0.0376017
 figure3d_pareto_pvalues.csv,Figure3d_Thermo_EXT8_vs_NonStab_PGym,External_Thermo_EXT8_pooled,cluster_x_seed,444,ProteinMPNN,0.451353,0.00102197,0.0489946,0.0208588
 figure3d_pareto_pvalues.csv,Figure3d_Thermo_EXT8_vs_NonStab_PGym,External_Thermo_EXT8_pooled,cluster_x_seed,444,ESM-MSR σ=0.5,0.561104,0.00222524,0.00946159,0.235187

@@ -32,7 +32,7 @@ WT_SI = Path(__file__).resolve().parents[2]
 
 MAIN_PVAL = WT_SI / 'analysis/results/00_main_text_figs/pvalues'
 MAIN_SRC = WT_SI / 'analysis/results/00_main_text_figs/source_data'
-if not MAIN_SRC.is_dir():
+if not (MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv').exists():
     _fallback_src = ROOT / 'repo/analysis/results/00_main_text_figs/source_data'
     if _fallback_src.is_dir():
         MAIN_SRC = _fallback_src
@@ -1628,8 +1628,11 @@ def _extract_model_panel(
         'Mutate Everything Stage 1': 'MutateEverything Stage 1',
         'Mutate Everything': 'MutateEverything',
         'ProteinMPNN One-shot': 'ProteinMPNN',
+        'ProteinMPNN Two-shot': 'ProteinMPNN',
         'ESM3-small-open Masked singles': 'ESM3-small-open',
+        'ESM3-small-open (Indep. masking)': 'ESM3-small-open',
         'ProSST WT-view': 'ProSST',
+        'ProSST Dual-view': 'ProSST',
         'ESM-MSR σ = 0.5 WT-view': 'ESM-MSR σ=0.5',
     }
     for _, row in sub.iterrows():
@@ -2002,7 +2005,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         ('pair_rho (all_doubles)', r'Site-pair $\rho$'),
         ('line_rho (all_doubles)', r'Partner $\rho$'),
         ('cell_mag_pooled (all_doubles)', r'Mut. inter. (all)'),
-        ('cell_mag_gt0 (dG_add_gt0)', r'Mut. inter. ($\Delta G_{\mathrm{add}}>0$)'),
+        ('cell_mag_pooled_sub0 (dG_add_gt0)', r'Mut. inter. ($\Delta G_{\mathrm{add}}>0$)'),
     ]
     panels, all_models, msr_name = [], set(), None
     for met, title in specs:
@@ -2054,7 +2057,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         caption_body=(
             r"Evaluation of predicted epistasis ($\widehat{\delta\Delta\Delta G} = \hat{y}_{AB} - \hat{y}_A - \hat{y}_B$) on the 12,455 "
             r"MegaScale test doubles with both constituent singles measured across 13 domains (7,405 doubles with $\Delta G_{\mathrm{add}}>0$). "
-            r"Levels follow Fig.~2d--e: raw non-additivity $\rho$, floor-corrected epistasis $\rho$, site-pair $\rho$, partner $\rho$, and mutant interaction $\rho$ (all doubles and unsaturated $\Delta G_{\mathrm{add}}>0$). "
+            r"Levels follow Fig.~2d--h: raw non-additivity $\rho$, floor-corrected epistasis $\rho$, site-pair $\rho$, partner $\rho$, and mutant interaction $\rho$ (all doubles and unsaturated $\Delta G_{\mathrm{add}}>0$). "
             r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. "
             r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
             r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M (unlinked). "
@@ -2285,10 +2288,10 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             r"Columns report pooled Spearman's $\rho$, Pearson's $r$, raw (unrecalibrated) RMSE (kcal/mol, except S571 which measures $\Delta T_m$ in $^\circ$C), one-sided paired bootstrap $p$-values testing "
             r"$H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ under mutation $\times$ seed resampling "
             r"($B=10{,}000$; uncorrected), and per-(dataset, model) homology / training-set overlap notes. "
-            r"Partial variant coverage is flagged with orange superscripts: on S8754, both GeoDDG-3D$^*$ (8752/8754) and Rosetta (8751/8754) "
-            r"cannot score two C$\alpha$-only crystal residues (\texttt{1GSB} F56S, \texttt{1LZ2} V2A; plus \texttt{4HXJ} A40G absent for Rosetta); "
-            r"on M1261, GeoDDG-3D$^*$ (1253/1261) cannot score the C$\alpha$-only \texttt{1GSB} and \texttt{2TMA} structures, and Rosetta (1249/1261) additionally omits the incomplete-backbone \texttt{1YYJ} structure; "
-            r"all other model--dataset pairs have 100\% coverage. "
+            r"Partial variant coverage is flagged with orange superscripts: GeoDDG-3D$^*$ cannot score C$\alpha$-only crystal structures "
+            r"on S8754 (8752/8754; \texttt{1GSB} F56S and \texttt{1LZ2} V2A) or M1261 (1253/1261; \texttt{1GSB} and \texttt{2TMA}); "
+            r"Rosetta achieves 100\% coverage across all 13 benchmarks (with C$\alpha$-only \texttt{1GSB}, \texttt{1LZ2}, \texttt{2TMA} and incomplete-backbone \texttt{1YYJ} reconstructed prior to Cartesian FastRelax), "
+            r"and all other model--dataset pairs have 100\% coverage. "
             + HOMOLOGY_LEGEND
         ),
         label='tab:si_thermostability_all',
@@ -3653,6 +3656,8 @@ def _apply_b_caption(tex: str, B: int) -> str:
     b_tex = f'{B:,}'.replace(',', '{,}')
     tex = tex.replace(r'$B=10{,}000$ on ProteinGym and Domainome; $B=1{,}000$ on MGnify and Rocklin', f'$B={b_tex}$')
     tex = tex.replace(r'$B=10{,}000$', f'$B={b_tex}$')
+    tex = tex.replace(r'$B=10,000$', f'$B={b_tex}$')
+    tex = tex.replace(r'$B=10,000;', f'$B={b_tex};')
     return tex
 
 
@@ -3707,6 +3712,17 @@ def main() -> None:
     s4d_p = OUT_DIR / 'table_S4d_ptmul_additivity_counterfactual.tex'
     if s4d_p.exists():
         generated.append(s4d_p)
+    s4e_p = OUT_DIR / 'table_S4e_ptmul_excluded_proteins.tex'
+    if s4e_p.exists():
+        generated.append(s4e_p)
+    s4_curated_ps = [
+        OUT_DIR / 'table_S4f_ptmulc_m1261c_curation_summary.tex',
+        OUT_DIR / 'table_S4g_ptmulc_m1261c_all_models.tex',
+        OUT_DIR / 'table_S4h_ptmulc_m1261c_canonical_megascale.tex',
+    ]
+    for cp in s4_curated_ps:
+        if cp.exists():
+            generated.append(cp)
 
     print('[5/7] Building Tables S5a–S5d (Held-Out OOD All Models Longtable, ProteinGym Sigma, Category Breakdown & Split Comparison)...')
     generated.extend(build_table_s5_heldout_ood(extra_df, tobit_df))
@@ -3726,7 +3742,7 @@ def main() -> None:
         if old_p.exists():
             old_p.unlink()
 
-    standalone_tables = {s4d_p, s5d_p}
+    standalone_tables = {s4d_p, s4e_p, s5d_p, *s4_curated_ps}
     for gp in generated:
         if gp in standalone_tables:
             continue

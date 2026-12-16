@@ -331,7 +331,7 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
             ('beyond_rho_sub0 (dG_add_gt0)', 318.0, '#eff6ff', '#1d4ed8'),
             ('pair_rho_sub0 (dG_add_gt0)', 314.0, '#fff7ed', '#c2410c'),
             ('line_rho_sub0 (dG_add_gt0)', 186.0, '#ecfdf5', '#047857'),
-            ('cell_mag_gt0 (dG_add_gt0)', 468.0, '#f5f3ff', '#6d28d9'),
+            ('cell_mag_pooled_sub0 (dG_add_gt0)', 468.0, '#f5f3ff', '#6d28d9'),
         ]
         for (cy, _ch), (k_gt0, x_svg, hdr_bg, hdr_col) in zip(svg_cards_y, level_hdr_specs):
             p_gt0 = float(iut2.get(k_gt0, np.nan))

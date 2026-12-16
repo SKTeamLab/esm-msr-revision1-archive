@@ -1,0 +1,40 @@
+\begin{table}[H]
+\centering
+\caption{\textbf{Audit of Excluded PTMUL ProTherm Sign-Inversion Proteins (\texttt{1CEY}, \texttt{1CDC}; $n=15$ Variants)}. Top: per-protein summary of the two proteins excluded from the $n=676$ matched PTMUL variants to form the $n=661$ clean counterfactual cohort in Table~\ref{tab:si_ptmul_counterfactual}. Single-mutant constituent medians ($\sum\Delta\Delta G_i$) are drawn strictly from $\Delta\Delta G$ (kcal/mol) single-mutant thermostability datasets (excluding \texttt{s571}, which measures $\Delta T_m$ in $^\circ$C). Both excluded proteins exhibit complete sign inversion between PTMUL multi-mutant entries and curated single-mutant $\Delta\Delta G$ entries (\texttt{1CEY}: $r=-0.998$, $\rho=-0.993$, slope $=-0.99$; \texttt{1CDC}: $r=-0.928$, $\rho=-1.000$, all four cavity-creating doubles reported as strongly stabilizing in PTMUL vs.\ strongly destabilizing as singles). Bottom: variant-level listing of all 15 excluded variants and their constituent single-mutant medians (kcal/mol).}
+\label{tab:si_ptmul_excluded_prots}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc l}
+\toprule
+PDB & Protein & $n$ & Mean $\Delta\Delta G_{\mathrm{multi}}$ & Mean $\sum\Delta\Delta G_i$ & RMSE & $r$ & $\rho$ & Slope & Diagnosis \\
+\midrule
+\texttt{1CEY} & \textit{E.\ coli} CheY & 11 & +1.45 & $-$4.30 & 6.01 & $-$0.998 & $-$0.993 & $-$0.99 & ProTherm sign inversion + F13N offset ($r=-0.998$, slope $=-0.990$) \\
+\texttt{1CDC} & CD2 domain 1 & 4 & +2.96 & $-$2.90 & 6.45 & $-$0.928 & $-$1.000 & $-$1.55 & ProTherm sign inversion ($\Delta\Delta G_{\mathrm{multi}} > 0$ vs.\ $\sum\Delta\Delta G_i < 0$; $\rho=-1.000$) \\
+\bottomrule
+\end{tabular}
+}
+\par\medskip
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccl}
+\toprule
+PDB & Mutation & PTMUL $\Delta\Delta G_{\mathrm{multi}}$ (kcal/mol) & $\sum\Delta\Delta G_i$ (kcal/mol) & $\delta\Delta\Delta G$ (kcal/mol) & Constituent singles (kcal/mol) \\
+\midrule
+\texttt{1CEY} & \texttt{F13N:A102G} & +1.20 & $-$4.03 & +5.23 & \scriptsize F13N (+2.77) + A102G (-6.80) \\
+\texttt{1CEY} & \texttt{F13N:A35G} & $-$0.20 & $-$2.63 & +2.43 & \scriptsize F13N (+2.77) + A35G (-5.40) \\
+\texttt{1CEY} & \texttt{F13N:A41G} & +0.60 & $-$3.43 & +4.03 & \scriptsize F13N (+2.77) + A41G (-6.20) \\
+\texttt{1CEY} & \texttt{F13N:A96G} & +1.50 & $-$4.33 & +5.83 & \scriptsize F13N (+2.77) + A96G (-7.10) \\
+\texttt{1CEY} & \texttt{F13N:A97G} & +1.60 & $-$4.43 & +6.03 & \scriptsize F13N (+2.77) + A97G (-7.20) \\
+\texttt{1CEY} & \texttt{F13N:D37A} & +1.00 & $-$3.83 & +4.83 & \scriptsize F13N (+2.77) + D37A (-6.60) \\
+\texttt{1CEY} & \texttt{F13N:D37G} & +1.90 & $-$4.73 & +6.63 & \scriptsize F13N (+2.77) + D37G (-7.50) \\
+\texttt{1CEY} & \texttt{F13N:D63A} & +1.70 & $-$4.73 & +6.43 & \scriptsize F13N (+2.77) + D63A (-7.50) \\
+\texttt{1CEY} & \texttt{F13N:G75A} & +3.40 & $-$6.23 & +9.63 & \scriptsize F13N (+2.77) + G75A (-9.00) \\
+\texttt{1CEY} & \texttt{F13N:T111A} & +1.40 & $-$4.23 & +5.63 & \scriptsize F13N (+2.77) + T111A (-7.00) \\
+\texttt{1CEY} & \texttt{F13N:T111G} & +1.90 & $-$4.73 & +6.63 & \scriptsize F13N (+2.77) + T111G (-7.50) \\
+\midrule
+\texttt{1CDC} & \texttt{A40G:L50V} & +0.72 & $-$1.34 & +2.06 & \scriptsize A40G (-1.71) + L50V (+0.37) \\
+\texttt{1CDC} & \texttt{I18V:V78A} & +5.06 & $-$4.18 & +9.24 & \scriptsize I18V (-1.17) + V78A (-3.01) \\
+\texttt{1CDC} & \texttt{L16V:L95V} & +2.01 & $-$2.95 & +4.96 & \scriptsize L16V (-2.20) + L95V (-0.75) \\
+\texttt{1CDC} & \texttt{V78A:L89V} & +4.06 & $-$3.15 & +7.21 & \scriptsize V78A (-3.01) + L89V (-0.14) \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
