@@ -135,6 +135,8 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     run.add_argument('--log_dir', type=str, default='./logs')
     run.add_argument('--resume_from_checkpoint', type=str, default=None,
                      help="A last.ckpt to resume from: picks up the epoch, optimizer state and schedule counters. The run must be relaunched with the SAME flags - the checkpoint does not carry them.")
+    run.add_argument('--init_from_checkpoint', type=str, default=None,
+                     help="Warm-start LoRA and calibration weights from a .ckpt/.safetensors file while starting a fresh optimizer, epoch counter, and LR schedule (ignored when --resume_from_checkpoint is set).")
     run.add_argument('--comet', action=argparse.BooleanOptionalAction, default=True,
                      help="Log to Comet. The key is read from the environment (COMET_API_KEY) or ~/.comet.config, never from the command line, "
                           "so it cannot land in hparams.yaml or a process listing. No key available: a warning, and no Comet.")

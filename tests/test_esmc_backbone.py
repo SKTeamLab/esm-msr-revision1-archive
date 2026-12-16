@@ -410,3 +410,9 @@ def test_wt_only_monitor_metric_and_single_item_wt_logit_cache():
     assert torch.allclose(c1, ref1, atol=1e-6)
     assert torch.allclose(c2, ref2, atol=1e-6)
 
+
+def test_init_from_checkpoint_cli_flag():
+    args = config.parse_arguments(['--experiment_name', 'warm_s1', '--backbone', 'esmc_6b', '--init_from_checkpoint', '/tmp/best.ckpt'])
+    assert args.init_from_checkpoint == '/tmp/best.ckpt'
+    assert args.resume_from_checkpoint is None
+

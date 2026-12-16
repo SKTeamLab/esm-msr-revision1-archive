@@ -197,6 +197,10 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
                 # Unmasked WT-only runs B=1 sequence per domain (<0.5 GB activations even on ESMC-6B).
                 self.model._grad_checkpointing = False
             logging.info("WT-only mode active (all MT loss weights == 0): MT adapter/calibration frozen and skipped in validation.")
+        init_ckpt = hp.get('init_from_checkpoint')
+        if init_ckpt and not hp.get('resume_from_checkpoint'):
+            self.model.load_lora_weights(str(init_ckpt), load_wt_only=self.wt_only)
+            logging.info(f"Warm-started LoRA/calibration weights from {init_ckpt} (load_wt_only={self.wt_only}); fresh optimizer & LR schedule.")
         # Which parameters arrived trainable (the pretrained base is frozen before this point); validation re-applies it, and configure_optimizers builds its groups from it.
         self._baseline_requires_grad = {name: p.requires_grad for name, p in self.model.named_parameters()}
         self._initially_trainable = {name for name, p in self.model.named_parameters() if p.requires_grad}
