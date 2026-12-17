@@ -190,7 +190,7 @@ def _build_ordered_tex(
     lines: list[str] = [
         r'\documentclass[10pt]{article}',
         r'\usepackage[landscape,letterpaper,margin=0.45in]{geometry}',
-        r'\usepackage{booktabs,longtable,float,graphicx,adjustbox,amsmath,amssymb,xcolor,caption,tocloft}',
+        r'\usepackage{booktabs,longtable,float,graphicx,adjustbox,array,amsmath,amssymb,xcolor,caption,tocloft}',
         r'\usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black]{hyperref}',
         f'\\graphicspath{{{{{rel_graphics}}}}}',
         r'\captionsetup{font=small,labelfont=bf,skip=5pt}',

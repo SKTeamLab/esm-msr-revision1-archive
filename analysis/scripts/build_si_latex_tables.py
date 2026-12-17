@@ -3687,6 +3687,9 @@ def main() -> None:
     print('[0/7] Building Table S0 (Dataset Summary / tab:complexity_final) & Table S0b (Transfer Model Parameter Counts)...')
     generated.append(build_table_s0_dataset_summary())
     generated.append(build_table_s0b_model_parameter_counts())
+    s0c_p = OUT_DIR / 'table_S0c_inference_complexity.tex'
+    if s0c_p.exists():
+        generated.append(s0c_p)
 
     if args.skip_s1:
         print('[1/7] Skipping Tables S1a–S1b (--skip-s1); keeping existing files on disk...')
@@ -3742,7 +3745,7 @@ def main() -> None:
         if old_p.exists():
             old_p.unlink()
 
-    standalone_tables = {s4d_p, s4e_p, s5d_p, *s4_curated_ps}
+    standalone_tables = {s0c_p, s4d_p, s4e_p, s5d_p, *s4_curated_ps}
     for gp in generated:
         if gp in standalone_tables:
             continue

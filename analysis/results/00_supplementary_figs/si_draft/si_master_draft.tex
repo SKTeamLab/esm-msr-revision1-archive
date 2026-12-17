@@ -1,6 +1,6 @@
 \documentclass[10pt]{article}
 \usepackage[landscape,letterpaper,margin=0.45in]{geometry}
-\usepackage{booktabs,longtable,float,graphicx,adjustbox,amsmath,amssymb,xcolor,caption,tocloft}
+\usepackage{booktabs,longtable,float,graphicx,adjustbox,array,amsmath,amssymb,xcolor,caption,tocloft}
 \usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
 \graphicspath{{../}}
 \captionsetup{font=small,labelfont=bf,skip=5pt}
@@ -133,6 +133,9 @@ Use \texttt{analysis/scripts/assemble\_si.py main.tex --compile} to auto-order f
 \clearpage
 % ---- table_S0b_model_parameter_counts.tex ----
 \input{tables_wrapped/table_S0b_model_parameter_counts.tex}
+\clearpage
+% ---- table_S0c_inference_complexity.tex ----
+\input{tables_wrapped/table_S0c_inference_complexity.tex}
 \clearpage
 % ---- table_S1a_ablations_in_distribution.tex ----
 \input{tables_wrapped/table_S1a_ablations_in_distribution.tex}

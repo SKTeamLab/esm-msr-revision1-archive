@@ -142,6 +142,7 @@ def main() -> None:
     main_table_files = [
         'table_S0_dataset_summary.tex',
         'table_S0b_model_parameter_counts.tex',
+        'table_S0c_inference_complexity.tex',
         'table_S1a_ablations_in_distribution.tex',
         'table_S1b_ablations_ood.tex',
         'table_S2a_megascale_overall_stab_destab.tex',

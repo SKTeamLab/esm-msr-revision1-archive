@@ -82,36 +82,37 @@ python analysis/scripts/assemble_si.py path/to/main.tex --compile
 | S1 | `\ref{tab:complexity_final}` | Summary of Training, Validation, and Test Data | `tables/table_S0_dataset_summary.tex` |
 | S2 | `\ref{tab:si_megascale_origin_composition}` | Natural vs.\ \textit{De Novo | `tables/table_S0_dataset_summary.tex` |
 | S3 | `\ref{tab:si_model_parameter_counts}` | Architecture and parameter counts of all transfer-learned stability models. | `tables/table_S0b_model_parameter_counts.tex` |
-| S4 | `\ref{tab:si_ablations_in_distribution}` | Summary of ESM-MSR Ablations and Variations: In-Distribution Proteolysis Stability Benchmarks | `tables/table_S1a_ablations_in_distribution.tex` |
-| S5 | `\ref{tab:si_ablations_ood}` | Summary of ESM-MSR Ablations and Variations: Out-of-Distribution Benchmarks | `tables/table_S1b_ablations_ood.tex` |
-| S6 | `\ref{tab:si_megascale_overall}` | All-Model Comparison on Homology-Restricted MegaScale Test Set (Overall, Stabilizing, and Destabilizing Variants) | `tables/table_S2a_megascale_overall_stab_destab.tex` |
-| S7 | `\ref{tab:si_megascale_doubles}` | All-Model Comparison on Homology-Restricted MegaScale Test Double Mutants (Epistatic vs. Additive Readout) | `tables/table_S2b_megascale_doubles.tex` |
-| S8 | `\ref{tab:si_megasplits_overall}` | All-Model Comparison on Full MegaScale Split Test Set: Overall, Stabilizing, and Destabilizing Variants | `tables/table_S2c_megascale_megasplits.tex` |
-| S9 | `\ref{tab:si_megasplits_doubles}` | All-Model Comparison on Full MegaScale Split Test Set: Double Mutants (Epistatic vs. Additive Readout) | `tables/table_S2c_megascale_megasplits.tex` |
-| S10 | `\ref{tab:si_megascale_backbone_origin}` | All-Model Comparison on Homology-Restricted MegaScale Test Set Stratified by Backbone Stability and Domain Origin | `tables/table_S2d_megascale_backbone_origin.tex` |
-| S11 | `\ref{tab:si_epistasis_hierarchy}` | All-Model Comparison Across the 5-Level Epistasis Hierarchy on Homology-Restricted MegaScale Test Doubles | `tables/table_S3a_epistasis_hierarchy.tex` |
-| S12 | `\ref{tab:si_epistasis_calibration_mcc}` | Epistasis $\delta\Delta\Delta G$ Calibration (RMSE, Pearson $r$) and Sign Classification (MCC) on MegaScale Test Doubles | `tables/table_S3b_epistasis_calibration_mcc.tex` |
-| S13 | `\ref{tab:si_thermostability_all}` | Comprehensive All-Model Comparison Across All 13 External Thermostability Benchmarks | `tables/table_S4_thermostability_all.tex` |
-| S14 | `\ref{tab:si_thermo_rmse_raw}` | Raw Calibration RMSE Comparison Across MegaScale and 9 External Thermostability Benchmarks | `tables/table_S4c_thermostability_rmse_and_ssym_antisym.tex` |
-| S15 | `\ref{tab:si_ssym_antisymmetry}` | Ssym Direct--Reverse Antisymmetry and Bias Across Models (342 Mutation Pairs) | `tables/table_S4c_thermostability_rmse_and_ssym_antisym.tex` |
-| S16 | `\ref{tab:si_ptmul_counterfactual}` | Four-Part Additivity vs.\ Epistasis Counterfactual Decomposition on PTMUL | `tables/table_S4d_ptmul_additivity_counterfactual.tex` |
-| S17 | `\ref{tab:si_ptmul_excluded_prots}` | Audit of Excluded PTMUL ProTherm Sign-Inversion Proteins (\texttt{1CEY | `tables/table_S4e_ptmul_excluded_proteins.tex` |
-| S18 | `\ref{tab:si_ptmulc_m1261c_curation}` | Primary-Literature Curation Audit of Multi-Mutant Thermostability Benchmarks (PTMUL $\to$ PTMULC and M1261 $\to$ M1261C) | `tables/table_S4f_ptmulc_m1261c_curation_summary.tex` |
-| S19 | `\ref{tab:si_ptmulc_m1261c_all_models}` | Curated Multi-Mutant Thermostability Sensitivity Benchmarks (M1261C and PTMULC; All Models, Homology-Restricted MegaScale) | `tables/table_S4g_ptmulc_m1261c_all_models.tex` |
-| S20 | `\ref{tab:si_ptmulc_m1261c_canonical_megascale}` | Curated Multi-Mutant Thermostability Sensitivity Benchmarks (M1261C and PTMULC) for Canonical MegaScale Retrains | `tables/table_S4h_ptmulc_m1261c_canonical_megascale.tex` |
-| S21 | `\ref{tab:si_heldout_ood}` | Comprehensive All-Model Comparison on Large-Scale Held-Out Out-of-Distribution Benchmarks | `tables/table_S5a_heldout_ood_benchmarks.tex` |
-| S22 | `\ref{tab:si_proteingym_sigma}` | ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories | `tables/table_S5b_proteingym_sigma_categories.tex` |
-| S23 | `\ref{tab:si_proteingym_esm3_family}` | Zero-Shot ESM3 and ESMC-600M Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories | `tables/table_S5b_proteingym_sigma_categories.tex` |
-| S24 | `\ref{tab:si_proteingym_all_models_categories}` | All-Model Performance Breakdown Across the 5 Held-Out ProteinGym Functional Categories | `tables/table_S5c_proteingym_all_models_categories.tex` |
-| S25 | `\ref{tab:si_split_paired_esm_msr}` | Paired Comparison of Homology-Restricted vs.\ Canonical MegaScale Training Splits for ESM-MSR on Mutually Held-Out Benchmarks | `tables/table_S5d_split_comparison_mutually_heldout.tex` |
-| S26 | `\ref{tab:si_split_paired_all_models}` | Cross-Architecture Split Sensitivity Across All Transfer-Learned Models on Mutually Held-Out Benchmarks | `tables/table_S5d_split_comparison_mutually_heldout.tex` |
-| S27 | `\ref{tab:si_megascale_ndcg96}` | Main Model Comparison on MegaScale Test Rectified NDCG@96 | `tables/table_S6a_ndcg96_and_property_gain.tex` |
-| S28 | `\ref{tab:si_property_gain}` | Rectified Stabilizing Gain Across Hydrophobicity $\times$ Solvent-Accessibility Quadrants ($k=96$ Picks per Domain) | `tables/table_S6a_ndcg96_and_property_gain.tex` |
-| S29 | `\ref{tab:si_screening_figure4b_megascale_singles_nocys}` | Practical Library Screening Performance on MegaScale Singles (33 domains, no-Cys) | `tables/table_S6b_screening_enrichment.tex` |
-| S30 | `\ref{tab:si_screening_figure4c_domainome_heldout_singles}` | Practical Library Screening Performance on Domainome Held-Out (436 domains) | `tables/table_S6b_screening_enrichment.tex` |
-| S31 | `\ref{tab:si_screening_figure4d_pgym_activity_all_38}` | Practical Library Screening Performance on ProteinGym Activity (38 assays) | `tables/table_S6b_screening_enrichment.tex` |
-| S32 | `\ref{tab:si_screening_figure4d_pgym_activity_enzymes_16}` | Practical Library Screening Performance on ProteinGym Enzymes (16 assays) | `tables/table_S6b_screening_enrichment.tex` |
-| S33 | `\ref{tab:si_leakage_audit_main}` | Summary of Data-Leakage Audit: Main-Text Models | `tables/table_S7_leakage_audit_summary.tex` |
-| S34 | `\ref{tab:si_leakage_audit_supp}` | Summary of Data-Leakage Audit: Supplementary-Only Models | `tables/table_S7_leakage_audit_summary.tex` |
-| S35 | `\ref{tab:si_leakage_code_definitions}` | Leakage Audit Code Definitions and Bolding Rules | `tables/table_S7_leakage_audit_summary.tex` |
-| S36 | `\ref{tab:si_leakage_inventories}` | Audited Model Training Inventories and Evidence Tiers | `tables/table_S7_leakage_audit_summary.tex` |
+| S4 | `\ref{tab:si_inference_complexity}` | Computational Complexity of Mutant Inference Strategies | `tables/table_S0c_inference_complexity.tex` |
+| S5 | `\ref{tab:si_ablations_in_distribution}` | Summary of ESM-MSR Ablations and Variations: In-Distribution Proteolysis Stability Benchmarks | `tables/table_S1a_ablations_in_distribution.tex` |
+| S6 | `\ref{tab:si_ablations_ood}` | Summary of ESM-MSR Ablations and Variations: Out-of-Distribution Benchmarks | `tables/table_S1b_ablations_ood.tex` |
+| S7 | `\ref{tab:si_megascale_overall}` | All-Model Comparison on Homology-Restricted MegaScale Test Set (Overall, Stabilizing, and Destabilizing Variants) | `tables/table_S2a_megascale_overall_stab_destab.tex` |
+| S8 | `\ref{tab:si_megascale_doubles}` | All-Model Comparison on Homology-Restricted MegaScale Test Double Mutants (Epistatic vs. Additive Readout) | `tables/table_S2b_megascale_doubles.tex` |
+| S9 | `\ref{tab:si_megasplits_overall}` | All-Model Comparison on Full MegaScale Split Test Set: Overall, Stabilizing, and Destabilizing Variants | `tables/table_S2c_megascale_megasplits.tex` |
+| S10 | `\ref{tab:si_megasplits_doubles}` | All-Model Comparison on Full MegaScale Split Test Set: Double Mutants (Epistatic vs. Additive Readout) | `tables/table_S2c_megascale_megasplits.tex` |
+| S11 | `\ref{tab:si_megascale_backbone_origin}` | All-Model Comparison on Homology-Restricted MegaScale Test Set Stratified by Backbone Stability and Domain Origin | `tables/table_S2d_megascale_backbone_origin.tex` |
+| S12 | `\ref{tab:si_epistasis_hierarchy}` | All-Model Comparison Across the 5-Level Epistasis Hierarchy on Homology-Restricted MegaScale Test Doubles | `tables/table_S3a_epistasis_hierarchy.tex` |
+| S13 | `\ref{tab:si_epistasis_calibration_mcc}` | Epistasis $\delta\Delta\Delta G$ Calibration (RMSE, Pearson $r$) and Sign Classification (MCC) on MegaScale Test Doubles | `tables/table_S3b_epistasis_calibration_mcc.tex` |
+| S14 | `\ref{tab:si_thermostability_all}` | Comprehensive All-Model Comparison Across All 13 External Thermostability Benchmarks | `tables/table_S4_thermostability_all.tex` |
+| S15 | `\ref{tab:si_thermo_rmse_raw}` | Raw Calibration RMSE Comparison Across MegaScale and 9 External Thermostability Benchmarks | `tables/table_S4c_thermostability_rmse_and_ssym_antisym.tex` |
+| S16 | `\ref{tab:si_ssym_antisymmetry}` | Ssym Direct--Reverse Antisymmetry and Bias Across Models (342 Mutation Pairs) | `tables/table_S4c_thermostability_rmse_and_ssym_antisym.tex` |
+| S17 | `\ref{tab:si_ptmul_counterfactual}` | Four-Part Additivity vs.\ Epistasis Counterfactual Decomposition on PTMUL | `tables/table_S4d_ptmul_additivity_counterfactual.tex` |
+| S18 | `\ref{tab:si_ptmul_excluded_prots}` | Audit of Excluded PTMUL ProTherm Sign-Inversion Proteins (\texttt{1CEY | `tables/table_S4e_ptmul_excluded_proteins.tex` |
+| S19 | `\ref{tab:si_ptmulc_m1261c_curation}` | Primary-Literature Curation Audit of Multi-Mutant Thermostability Benchmarks (PTMUL $\to$ PTMULC and M1261 $\to$ M1261C) | `tables/table_S4f_ptmulc_m1261c_curation_summary.tex` |
+| S20 | `\ref{tab:si_ptmulc_m1261c_all_models}` | Curated Multi-Mutant Thermostability Sensitivity Benchmarks (M1261C and PTMULC; All Models, Homology-Restricted MegaScale) | `tables/table_S4g_ptmulc_m1261c_all_models.tex` |
+| S21 | `\ref{tab:si_ptmulc_m1261c_canonical_megascale}` | Curated Multi-Mutant Thermostability Sensitivity Benchmarks (M1261C and PTMULC) for Canonical MegaScale Retrains | `tables/table_S4h_ptmulc_m1261c_canonical_megascale.tex` |
+| S22 | `\ref{tab:si_heldout_ood}` | Comprehensive All-Model Comparison on Large-Scale Held-Out Out-of-Distribution Benchmarks | `tables/table_S5a_heldout_ood_benchmarks.tex` |
+| S23 | `\ref{tab:si_proteingym_sigma}` | ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories | `tables/table_S5b_proteingym_sigma_categories.tex` |
+| S24 | `\ref{tab:si_proteingym_esm3_family}` | Zero-Shot ESM3 and ESMC-600M Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories | `tables/table_S5b_proteingym_sigma_categories.tex` |
+| S25 | `\ref{tab:si_proteingym_all_models_categories}` | All-Model Performance Breakdown Across the 5 Held-Out ProteinGym Functional Categories | `tables/table_S5c_proteingym_all_models_categories.tex` |
+| S26 | `\ref{tab:si_split_paired_esm_msr}` | Paired Comparison of Homology-Restricted vs.\ Canonical MegaScale Training Splits for ESM-MSR on Mutually Held-Out Benchmarks | `tables/table_S5d_split_comparison_mutually_heldout.tex` |
+| S27 | `\ref{tab:si_split_paired_all_models}` | Cross-Architecture Split Sensitivity Across All Transfer-Learned Models on Mutually Held-Out Benchmarks | `tables/table_S5d_split_comparison_mutually_heldout.tex` |
+| S28 | `\ref{tab:si_megascale_ndcg96}` | Main Model Comparison on MegaScale Test Rectified NDCG@96 | `tables/table_S6a_ndcg96_and_property_gain.tex` |
+| S29 | `\ref{tab:si_property_gain}` | Rectified Stabilizing Gain Across Hydrophobicity $\times$ Solvent-Accessibility Quadrants ($k=96$ Picks per Domain) | `tables/table_S6a_ndcg96_and_property_gain.tex` |
+| S30 | `\ref{tab:si_screening_figure4b_megascale_singles_nocys}` | Practical Library Screening Performance on MegaScale Singles (33 domains, no-Cys) | `tables/table_S6b_screening_enrichment.tex` |
+| S31 | `\ref{tab:si_screening_figure4c_domainome_heldout_singles}` | Practical Library Screening Performance on Domainome Held-Out (436 domains) | `tables/table_S6b_screening_enrichment.tex` |
+| S32 | `\ref{tab:si_screening_figure4d_pgym_activity_all_38}` | Practical Library Screening Performance on ProteinGym Activity (38 assays) | `tables/table_S6b_screening_enrichment.tex` |
+| S33 | `\ref{tab:si_screening_figure4d_pgym_activity_enzymes_16}` | Practical Library Screening Performance on ProteinGym Enzymes (16 assays) | `tables/table_S6b_screening_enrichment.tex` |
+| S34 | `\ref{tab:si_leakage_audit_main}` | Summary of Data-Leakage Audit: Main-Text Models | `tables/table_S7_leakage_audit_summary.tex` |
+| S35 | `\ref{tab:si_leakage_audit_supp}` | Summary of Data-Leakage Audit: Supplementary-Only Models | `tables/table_S7_leakage_audit_summary.tex` |
+| S36 | `\ref{tab:si_leakage_code_definitions}` | Leakage Audit Code Definitions and Bolding Rules | `tables/table_S7_leakage_audit_summary.tex` |
+| S37 | `\ref{tab:si_leakage_inventories}` | Audited Model Training Inventories and Evidence Tiers | `tables/table_S7_leakage_audit_summary.tex` |

@@ -984,7 +984,7 @@ def _build_master_tex(written_figs: list[tuple[FigSpec, Path]], table_files: lis
     lines: list[str] = [
         r'\documentclass[10pt]{article}',
         r'\usepackage[landscape,letterpaper,margin=0.45in]{geometry}',
-        r'\usepackage{booktabs,longtable,float,graphicx,adjustbox,amsmath,amssymb,xcolor,caption,tocloft}',
+        r'\usepackage{booktabs,longtable,float,graphicx,adjustbox,array,amsmath,amssymb,xcolor,caption,tocloft}',
         r'\usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black]{hyperref}',
         r'\graphicspath{{../}}',
         r'\captionsetup{font=small,labelfont=bf,skip=5pt}',
