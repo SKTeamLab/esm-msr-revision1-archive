@@ -262,7 +262,8 @@ def parse_muts_list(mut_strs: list[str]) -> list[list[tuple[str, int, str]]]:
 # Model runners
 # ==============================================================================================
 def bench_esm_msr(panel: list[dict], mode: str, args) -> list[dict]:
-    """mode in ('esm_msr_wt', 'esm_msr_dual', 'esm_msr_indep', 'esm_msr_marg')."""
+    """mode in ('esm_msr_wt', 'esm_msr_dual', 'esm_msr_indep', 'esm_msr_marg',
+    'esmc600m_msr_wt', 'esmc600m_msr_dual', 'esmc6b_msr_wt', 'esmc6b_msr_dual')."""
     from esm_msr.models import MSRModel
     from esm_msr.inference import (
         parse_hparams_to_lora_config,
@@ -272,17 +273,29 @@ def bench_esm_msr(panel: list[dict], mode: str, args) -> list[dict]:
         _dtype_autocast,
     )
 
+    is_wt = mode.endswith('_wt')
     if mode == 'esm_msr_indep':
         ckpt = args.esm_msr_indep_ckpt
         mask_strategy = 'independent'
     elif mode == 'esm_msr_marg':
         ckpt = args.esm_msr_marg_ckpt
         mask_strategy = {'wt': 'independent', 'mt': 'marginal'}
+    elif mode.startswith('esmc600m_msr_'):
+        ckpt = args.esmc600m_ckpt
+        mask_strategy = None
+    elif mode.startswith('esmc6b_msr_'):
+        ckpt = args.esmc6b_ckpt
+        mask_strategy = None
     else:
         ckpt = args.esm_msr_ckpt
         mask_strategy = None
     hparams_path = str(Path(ckpt).parent / 'hparams.yaml')
     parsed_hp = parse_hparams_to_lora_config(hparams_path, sigma=1.0)
+    backbone = parsed_hp.get('backbone', 'esm3_sm_open_v0')
+    if mode.startswith('esmc600m_msr_') and backbone == 'esm3_sm_open_v0':
+        backbone = 'esmc_600m'
+    elif mode.startswith('esmc6b_msr_') and backbone == 'esm3_sm_open_v0':
+        backbone = 'esmc_6b'
     lora_cfg = {'wt_config': parsed_hp['wt_config'], 'mt_config': parsed_hp['mt_config']}
     cal = resolve_calibration(parsed_hp['calibration'])
     dev = torch.device('cuda')
@@ -296,6 +309,7 @@ def bench_esm_msr(panel: list[dict], mode: str, args) -> list[dict]:
         use_plddt=True,
         quaternary_mode=False,
         model_dtype=torch.bfloat16,
+        backbone=backbone,
         adapter_mode=parsed_hp['adapter_mode'],
         lora_mode=parsed_hp['lora_mode'],
         tie_mt_scale=cal['tie_mt_scale'],
@@ -304,7 +318,7 @@ def bench_esm_msr(panel: list[dict], mode: str, args) -> list[dict]:
         mask_native_cond_struct=parsed_hp['mask_native_cond_struct'],
         fused_antisymmetric=parsed_hp['fused_antisymmetric'],
     )
-    model.load_lora_weights(checkpoint_path=ckpt, load_wt_only=(mode == 'esm_msr_wt'))
+    model.load_lora_weights(checkpoint_path=ckpt, load_wt_only=is_wt)
     model.to(dev)
     model.eval()
     load_s = round(time.perf_counter() - t0, 3)
@@ -337,7 +351,7 @@ def bench_esm_msr(panel: list[dict], mode: str, args) -> list[dict]:
                         seq_toks, sp1['mut_pos'], sp1['wt_id'], sp1['mt_id'], sp1['mut_mask'],
                         coords=coords, structure_tokens=struct_toks, plddt=plddt,
                         mask_strategy=mask_strategy, batch_size=1,
-                        skip_reverse=(mode == 'esm_msr_wt'), cached_wt_esm3=cached_wt, quiet=True,
+                        skip_reverse=is_wt, cached_wt_esm3=cached_wt, quiet=True,
                     )
                 return seq_toks, coords, plddt, struct_toks, wt_seq, cached_wt
 
@@ -381,7 +395,7 @@ def bench_esm_msr(panel: list[dict], mode: str, args) -> list[dict]:
                         mask_strategy=None, batch_size=max(1, len(all_1)),
                         skip_reverse=True, cached_wt_esm3=cwt, quiet=True,
                     )
-            if mode == 'esm_msr_wt':
+            if is_wt:
                 _, m_wt_full = measure_stable(_wt_only_full, max_repeats=3, fast_thresh_s=0.5)
                 row.update(
                     single_capable=True,
@@ -1631,7 +1645,9 @@ def bench_geoddg(panel: list[dict], args) -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--model', required=True, choices=[
-        'esm_msr_wt', 'esm_msr_wt_cpu', 'esm_msr_dual', 'esm_msr_indep', 'esm_msr_marg', 'me_st1', 'me_st2',
+        'esm_msr_wt', 'esm_msr_wt_cpu', 'esm_msr_dual', 'esm_msr_indep', 'esm_msr_marg',
+        'esmc600m_msr_wt', 'esmc600m_msr_dual', 'esmc6b_msr_wt', 'esmc6b_msr_dual',
+        'me_st1', 'me_st2',
         'thermompnn_single', 'thermompnn_d', 'spurs_single', 'spurs_multi',
         'proteinmpnn', 'prosst', 'geoddg',
     ])
@@ -1646,6 +1662,8 @@ def main() -> None:
     ap.add_argument('--esm_msr_ckpt', default='/home/sreeves/esm-msr-devel/runs_final_ablations/FINAL_p0_s1/0/epoch=06-val_unmasked_rho_combined_avg=0.8558.ckpt')
     ap.add_argument('--esm_msr_indep_ckpt', default='/home/sreeves/esm-msr-devel/runs_final_ablations/FINAL_p1_s1/0/epoch=06-val_rho_combined_avg=0.8606.ckpt')
     ap.add_argument('--esm_msr_marg_ckpt', default='/home/sreeves/esm-msr-devel/runs_final_ablations/FINAL_p1_marg_s1/0/epoch=07-val_rho_combined_avg=0.8575.ckpt')
+    ap.add_argument('--esmc600m_ckpt', default='/home/sreeves/esm-msr-devel/final_checkpoints/FINAL_p0_esmc600m/s1/best.ckpt')
+    ap.add_argument('--esmc6b_ckpt', default='/home/sreeves/esm-msr-devel/final_checkpoints/FINAL_p0_esmc6b/s1/best.ckpt')
     ap.add_argument('--me_st1_ckpt', default='/home/sreeves/software/MutateEverything-oct06/logs/af_single_oct06_capped_seed1/checkpoint-19.pth')
     ap.add_argument('--me_st2_ckpt', default='/home/sreeves/software/MutateEverything-oct06/logs/af_double_oct06_capped_allbl_seed1/checkpoint-99.pth')
     ap.add_argument('--thermompnn_single_ckpt', default='/home/sreeves/esm-msr-devel/outputs/baselines_capped/thermompnn/single_seed1/single_oct06_seed1_epoch=92_val_ddG_spearman=0.76.ckpt')
@@ -1696,7 +1714,8 @@ def main() -> None:
 
     if args.model == 'esm_msr_wt_cpu':
         rows = bench_esm_msr_cpu(panel, args)
-    elif args.model in ('esm_msr_wt', 'esm_msr_dual', 'esm_msr_indep', 'esm_msr_marg'):
+    elif args.model in ('esm_msr_wt', 'esm_msr_dual', 'esm_msr_indep', 'esm_msr_marg',
+                        'esmc600m_msr_wt', 'esmc600m_msr_dual', 'esmc6b_msr_wt', 'esmc6b_msr_dual'):
         rows = bench_esm_msr(panel, args.model, args)
     elif args.model in ('me_st1', 'me_st2'):
         rows = bench_mutate_everything(panel, args.model, args)

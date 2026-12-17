@@ -64,8 +64,20 @@ else
   nvidia-smi || { echo "unhealthy GPU"; exit 1; }
 fi
 unset PYTHONPATH
+if [ -f /etc/profile.d/modules.sh ]; then
+  # shellcheck disable=SC1091
+  source /etc/profile.d/modules.sh 2>/dev/null || true
+fi
 module load cuda/12.1 2>/dev/null || true
+if module load compilers/gcc9.4.0 2>/dev/null; then
+  export CC="$(which gcc)"
+  export CXX="$(which g++)"
+fi
 export HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
+export TRANSFORMERS_OFFLINE=${TRANSFORMERS_OFFLINE:-1}
+if [ -d "$HOME/hf_cache/esmc-6b-2024-12" ]; then
+  export ESMC6B_DIR="${ESMC6B_DIR:-$HOME/hf_cache/esmc-6b-2024-12}"
+fi
 # expandable segments help large-variant-count models on native Linux; skip on WSL2 (dxgkrnl VMM bug) and legacy ME
 if [ "$MODEL" != mutate_everything ] && ! grep -qi microsoft /proc/version 2>/dev/null; then
   export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}
@@ -90,6 +102,7 @@ case $MODEL in
   esm_msr)
     CKPT=${CKPT:?set CKPT (a checkpoint under LoRA_models/)}
     activate "${MSR_ENV:-msr_venv}"
+    export PYTHONPATH="$REPO/src"
     cd "$REPO/inference_scripts"
     if [ -n "${MGNIFY_DIR:-}" ]; then
       # MGNIFY_DIR=<dir with mgnify_mapped.csv[.gz] and structures/>: the MGnify Stability scaffolds and the Rocklin designs instead of the
