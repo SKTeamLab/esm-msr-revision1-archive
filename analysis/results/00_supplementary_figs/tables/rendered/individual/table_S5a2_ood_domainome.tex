@@ -1,0 +1,54 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,landscape,margin=0.45in]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage{caption}
+\captionsetup{font=footnotesize,justification=raggedright,singlelinecheck=false}
+\pagestyle{plain}
+\setlength{\parindent}{0pt}
+\begin{document}
+\begin{table}[H]
+\centering
+\caption{\textbf{Comprehensive All-Model Comparison on Held-Out Domainome (436 Domains)}. Per-domain mean Spearman's $\rho$, Pearson's $r$, and raw RMSE across all 436 4-part homology-held-out Domainome abundance domains ($n=451{,}569$ single mutants). ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), zero-shot ESM3-small/medium/large, and sequence-only ESMC-600M / ESMC-MSR ($\sigma \in \{0.5, 1.0\}$, 3-seed). One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain $\times$ replicate bootstrap ($B=1{,}000$; uncorrected). Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$) and ESMC-MSR ($\sigma=0.5$) are excluded from clean bolding. Overlap codes reflect the held-out Domainome audit. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/M?/m/P/H training overlap at $\ge 0.5\%$ of rows, D, or \# (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\label{tab:si_ood_domainome}
+\adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
+\begin{tabular}{lccccl}
+\toprule
+Model & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
+\midrule
+ESM-MSR & 0.540 & \textbf{0.600} & 1.222 & --- & h.03 (held-out) \\
+ESM-MSR (Dual-view always) & 0.528 & 0.580 & 1.018 & $<10^{-3}$ & h.03 (held-out) \\
+ESM-MSR ($\sigma$=0.5) & 0.568 & 0.612 & 1.521 & 1.000 & h.03 (held-out) \\
+ESM-MSR ($\sigma$=0) & 0.550 & 0.576 & 1.500 & 0.997 & h.03 (held-out) \\
+ESMC-MSR & 0.522 & 0.583 & 1.076 & $<10^{-3}$ & h.03 (held-out) \\
+ESMC-MSR ($\sigma$=0.5) & 0.537 & 0.577 & 1.230 & 0.276 & h.03 (held-out) \\
+SPURS & 0.480 & 0.503 & 0.884 & $<10^{-3}$ & h.03 (held-out) \\
+Mutate Everything & 0.510 & 0.555 & 0.975 & $<10^{-3}$ & h.03 (held-out) \\
+ThermoMPNN & 0.435 & 0.460 & \textbf{0.810} & $<10^{-3}$ & h.03 (held-out) \\
+GeoDDG-3D$^*$ & 0.411 & 0.462 & 1.133 & $<10^{-3}$ & M.001 P.06 H.31 h.08 \\
+ESM3$\Delta G$$^*$ & 0.501 & 0.539 & 0.744 & $<10^{-3}$ & P.006 H.14 h.56 \\
+DDGemb$^*$ & 0.341 & 0.340 & 0.992 & $<10^{-3}$ & M$<$.001 P.03 H.19 h.08 \\
+ESMtherm$^*$ & 0.182 & 0.249 & 0.532 & $<10^{-3}$ & M.002 P.04 H.30 h.04 V$<$.001 \\
+IFUM (WT backbone)$^*$ & 0.457 & 0.514 & 0.602 & $<10^{-3}$ & M?.005 P.04 H.29 h.04 V?.002 \\
+IFUM (ESMFold)$^*$ & 0.465 & 0.520 & 0.671 & $<10^{-3}$ & M?.005 P.04 H.29 h.04 V?.002 \\
+ESM3-small-open & \textbf{0.564} & 0.592 & 6.770 & 1.000 & --- \\
+ESM3-small & 0.561 & 0.589 & 6.735 & 1.000 & --- \\
+ESM3-medium & 0.556 & 0.580 & 7.916 & 1.000 & --- \\
+ESM3-large & 0.517 & 0.533 & 10.550 & $<10^{-3}$ & --- \\
+ESMC-600M & 0.484 & 0.502 & 5.782 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.544 & 0.536 & 3.012 & 0.852 & --- \\
+ProSST & 0.527 & 0.574 & 7.259 & 0.001 & --- \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\end{document}

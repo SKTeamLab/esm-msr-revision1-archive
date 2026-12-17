@@ -2435,18 +2435,141 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
     return p4_all, p4c
 
 
-def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> tuple[Path, Path]:
-    """Vertical multi-section longtable for all 4 Held-Out OOD benchmarks with ALL models & per-dataset homology notes."""
-    df = pd.read_csv(MAIN_PVAL / 'figure3b_heldout_benchmarks_pvalues.csv')
-    specs = [
-        ('ProteinGym_heldout_176_assays', 'category_weighted_mean_spearman_rho', 'proteingym_heldout', r'ProteinGym (176 held-out DMS assays; $n=2{,}367{,}688$; category-weighted macro average)', False, 176),
-        ('Domainome_heldout_436_domains', 'per_domain_mean_spearman_rho', 'domainome_heldout', r'Domainome (436 held-out domains; $n=451{,}569$; per-domain mean)', True, 436),
-        ('MGnify_heldout_per_wt', 'per_wt_mean_spearman_rho', 'mgnify', r'MGnify Stability (5,505 held-out WTs with $\ge 10$ variants; per-WT mean)', True, 0),
-        ('Rocklin_designs_heldout_per_wt', 'per_wt_mean_spearman_rho', 'rocklin_denovo', r'Rocklin De Novo Designs (618 held-out WTs with $\ge 10$ variants; per-WT mean)', True, 0),
-    ]
+def _build_ood_all_heldout_table(
+    all_df: pd.DataFrame,
+    bm: str,
+    ds_key: str,
+    caption_title: str,
+    label: str,
+    extra_notes: str,
+) -> Path | None:
+    """Build a standalone all-held-out pooled (Raw vs. Tobit-Linked) table for MGnify or Rocklin."""
+    sub = all_df[all_df['benchmark'] == bm].copy()
+    if sub.empty:
+        return None
+    null_rows = sub[sub['model'] == '__floor_null__']
+    null_str = ''
+    if len(null_rows):
+        nr = null_rows.iloc[0]
+        null_str = (
+            f"The $\\Delta G_{{\\mathrm{{WT}}}}$-only Tobit floor null (constant $\\widehat{{\\Delta\\Delta G}} = \\overline{{y}}$ passed through the Tobit link; zero mutation information) "
+            f"achieves pooled $\\rho = {nr['linked_rho']:.3f}$, $r = {nr['linked_r']:.3f}$, RMSE $= {nr['linked_rmse']:.3f}$ kcal/mol. "
+        )
+    sub = sub[sub['model'] != '__floor_null__'].copy()
+    B_val = int(sub['B'].iloc[0])
+    b_tex = f'{B_val:,}'.replace(',', '{,}')
+    n_var = int(sub['n_variants'].iloc[0])
+    n_scaf = int(sub['n_scaffolds'].iloc[0])
 
-    body_rows: list[str] = []
-    for idx_s, (bm, met, ds_key, sec_title, has_rmse, full_units) in enumerate(specs):
+    pan_raw: dict[str, dict] = {}
+    pan_lnk: dict[str, dict] = {}
+    for _, r in sub.iterrows():
+        m = str(r['model'])
+        note, ov = HOM.note_and_overlap(m, ds_key)
+        if m == 'ESM3ΔG' and ds_key == 'mgnify':
+            note = 'M.54 P.98 (Trained on MGnify)'
+            ov = True
+        elif m == 'ESM3ΔG' and ds_key == 'rocklin_denovo':
+            note = 'H.01 (Trained on MGnify)'
+            ov = True
+        internal = _is_internal_model(m)
+        pan_raw[m] = {
+            'val': float(r['raw_rho']),
+            'pearson': float(r['raw_r']),
+            'rmse': float(r['raw_rmse']),
+            'p': float(r['raw_p']) if pd.notna(r['raw_p']) else np.nan,
+            'B': B_val,
+            'overlap': ov,
+            'internal': internal,
+            'hom_note': note,
+        }
+        if bool(r['kcal_linkable']) and pd.notna(r['linked_rho']):
+            pan_lnk[m] = {
+                'val': float(r['linked_rho']),
+                'pearson': float(r['linked_r']),
+                'rmse': float(r['linked_rmse']),
+                'p': float(r['linked_p']) if pd.notna(r['linked_p']) else np.nan,
+                'B': B_val,
+                'overlap': ov,
+                'internal': internal,
+                'hom_note': note,
+            }
+
+    models = sort_models(list(pan_raw.keys()), msr_first='ESM-MSR')
+    b_raw_rho = _best_clean_set(pan_raw, 'val', True)
+    b_raw_r = _best_clean_set(pan_raw, 'pearson', True)
+    b_raw_rm = _best_clean_set(pan_raw, 'rmse', False)
+    b_lnk_rho = _best_clean_set(pan_lnk, 'val', True)
+    b_lnk_r = _best_clean_set(pan_lnk, 'pearson', True)
+    b_lnk_rm = _best_clean_set(pan_lnk, 'rmse', False)
+
+    rows_out: list[str] = []
+    for m in models:
+        dr = pan_raw[m]
+        dl = pan_lnk.get(m)
+        disp_m = clean_model_display(m, overlap=dr['overlap'])
+        cells = [
+            disp_m,
+            fmt_num(dr['val'], 3, bold=(m in b_raw_rho)),
+            fmt_num(dr['pearson'], 3, bold=(m in b_raw_r)),
+            fmt_num(dr['rmse'], 3, bold=(m in b_raw_rm)),
+            '---' if m == 'ESM-MSR' else fmt_p(dr['p'], B_val),
+        ]
+        if dl is not None:
+            cells.extend([
+                fmt_num(dl['val'], 3, bold=(m in b_lnk_rho)),
+                fmt_num(dl['pearson'], 3, bold=(m in b_lnk_r)),
+                fmt_num(dl['rmse'], 3, bold=(m in b_lnk_rm)),
+                '---' if m == 'ESM-MSR' else fmt_p(dl['p'], B_val),
+            ])
+        else:
+            cells.extend(['---', '---', '---', '---'])
+        cells.append(dr['hom_note'])
+        rows_out.append(' & '.join(cells) + r' \\')
+
+    tex = render_table(
+        caption_title=caption_title,
+        caption_body=(
+            f"Comprehensive all-model pooled evaluation across 100\\% of 4-part homology-held-out variants "
+            f"($n={n_var:,}$ variants across {n_scaf:,} wild-type scaffolds; 100\\% coverage for every model). "
+            r"Left block (\textbf{Raw / Unlinked}): raw pooled Spearman's $\rho$, Pearson's $r$, and RMSE (kcal/mol for calibrated models; raw log-odds for uncalibrated zero-shot models) without any observation link, "
+            r"with one-sided $p$-values testing $H_1\colon \rho_{\text{ESM-MSR (raw)}} > \rho_{\text{model (raw)}}$. "
+            r"Right block (\textbf{Tobit-Linked}): pooled metrics after applying the fixed cDNA-display proteolysis Tobit observation link "
+            r"$h(\Delta G_{\mathrm{WT}} + \widehat{\Delta\Delta G}) - \Delta G_{\mathrm{WT}}$ ($\mu_f=-0.14$, $\sigma_f=0.50$, $\sigma_y=0.28$ kcal/mol) "
+            r"uniformly to every calibrated kcal/mol predictor (omitted for uncalibrated zero-shot log-odds models because adding kcal/mol $\Delta G_{\mathrm{WT}}$ to log-odds is unit-inconsistent), "
+            r"with one-sided $p$-values testing $H_1\colon \rho_{\text{ESM-MSR (linked)}} > \rho_{\text{model (linked)}}$. "
+            + null_str
+            + f"Paired one-sided $p$-values use joint WT-scaffold $\\times$ independent seed bootstraps ($B={b_tex}$; uncorrected). "
+            + extra_notes + ' '
+            + r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$) and ESMC-MSR ($\sigma=0.5$) are excluded from bolding of external comparators. "
+            + HOMOLOGY_LEGEND
+        ),
+        label=label,
+        col_spec='lcccccccc l'.replace(' ', ''),
+        header_lines=[
+            r'{} & \multicolumn{4}{c}{Raw (Unlinked) Pooled} & \multicolumn{4}{c}{Tobit-Linked Pooled} & {} \\',
+            r'\cmidrule(lr){2-5} \cmidrule(lr){6-9}',
+            r'Model & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\',
+        ],
+        body_rows=rows_out,
+    )
+    fname = 'table_S5a3_ood_mgnify_all.tex' if ds_key == 'mgnify' else 'table_S5a5_ood_rocklin_all.tex'
+    return write_tex(fname, tex)
+
+
+def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> tuple[Path, ...]:
+    """Six standalone per-dataset Held-Out OOD tables (ProteinGym, Domainome, MGnify all & >=10, Rocklin all & >=10) + S5b + S5c."""
+    df = pd.read_csv(MAIN_PVAL / 'figure3b_heldout_benchmarks_pvalues.csv')
+    all_ood_csv = OUT_DIR / '_ood_all_heldout_mgnify_rocklin.csv'
+    all_ood_df = pd.read_csv(all_ood_csv) if all_ood_csv.exists() else pd.DataFrame()
+
+    def _build_single_ood_panel(
+        bm: str,
+        met: str,
+        ds_key: str,
+        has_rmse: bool,
+        full_units: int,
+    ) -> tuple[list[str], int]:
         pan, msr, _, _, B = _extract_model_panel(
             df, bm, met, dataset_key=ds_key, extra_df=extra_df, extra_section='ood_s5a'
         )
@@ -2455,48 +2578,22 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             msr = 'ESM-MSR'
         if bm in ('MGnify_heldout_per_wt', 'Rocklin_designs_heldout_per_wt'):
             _apply_tobit_overrides(pan, msr, tobit_df, 'ood_s5a_per_wt', bm, met, dataset_key=ds_key)
-        # On ProteinGym, replace the single legacy ProSST row (mismatched dual-view rho / additive r)
-        # with the three explicit ProSST rows (additive published, additive reproduced, dual-view unmasked).
         if bm == 'ProteinGym_heldout_176_assays' and 'ProSST (dual-view, unmasked)' in pan:
             pan.pop('ProSST', None)
             pan.pop('ProSST published', None)
-        # Flag missing cross-benchmark model explicitly on MGnify
-        if bm == 'MGnify_heldout_per_wt' and 'MutateEverything' not in pan:
-            pan['MutateEverything'] = {
-                'val': np.nan, 'spearman': np.nan, 'pearson': np.nan, 'rmse': np.nan,
-                'p': np.nan, 'B': B, 'overlap': False, 'internal': False,
-                'hom_note': r'Not eval.\ (180k scaffolds)', 'missing_row': True,
-                'n_units': 0, 'n_variants': 0,
-            }
         models = sort_models(list(pan.keys()), msr_first=msr)
         b_rho = _best_clean_set(pan, 'val', True)
         b_r = _best_clean_set(pan, 'pearson', True)
         b_rm = _best_clean_set(pan, 'rmse', False) if has_rmse else set()
 
-        if idx_s > 0:
-            body_rows.append(r'\midrule')
-        body_rows.append(f'\\multicolumn{{6}}{{l}}{{\\textbf{{{sec_title}}}}} \\\\*')
-        body_rows.append(r'\midrule')
+        rows_out: list[str] = []
         for m in models:
             d = pan[m]
             disp_m = clean_model_display(m, overlap=d['overlap'])
-            if d.get('missing_row'):
-                cells = [
-                    disp_m,
-                    fmt_missing('not eval.'),
-                    fmt_missing('not eval.'),
-                    fmt_missing('not eval.') if has_rmse else '---',
-                    fmt_missing('not eval.'),
-                    d['hom_note'],
-                ]
-                body_rows.append(' & '.join(cells) + r' \\')
-                continue
             rho_s = fmt_num(d['val'], 3, bold=(m in b_rho))
             note_s = d['hom_note']
             nu = int(d.get('n_units', 0) or 0)
             if bm == 'ProteinGym_heldout_176_assays':
-                # figure3b_heldout_benchmarks_pvalues.csv stores n_units=162 (unique UniProt x Selection Type
-                # clusters across all 176 assays); only ESM3-small/medium/large actually miss 3 >1,800-aa assays.
                 if m in ('ESM3-small', 'ESM3-medium', 'ESM3-large') and 0 < nu < full_units:
                     rho_s = fmt_partial(rho_s, f'{nu}/{full_units}')
                     extra_n = f'{nu}/176 assays (missing 3 $>$1,800-aa Org.Fit.)'
@@ -2508,52 +2605,127 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
                 pr_s = fmt_missing('n.r.')
             else:
                 pr_s = fmt_num(pr_val, 3, bold=(m in b_r))
-            cells = [
-                disp_m,
-                rho_s,
-                pr_s,
-                fmt_num(d['rmse'], 3, bold=(m in b_rm)) if has_rmse else '---',
-                '---' if m == msr else fmt_p(d['p'], d.get('B', B)),
-                note_s,
-            ]
-            body_rows.append(' & '.join(cells) + r' \\')
+            cells = [disp_m, rho_s, pr_s]
+            if has_rmse:
+                cells.append(fmt_num(d['rmse'], 3, bold=(m in b_rm)))
+            cells.append('---' if m == msr else fmt_p(d['p'], d.get('B', B)))
+            cells.append(note_s)
+            rows_out.append(' & '.join(cells) + r' \\')
+        return rows_out, B
 
-    tex_5a = render_longtable(
-        caption_title='Comprehensive All-Model Comparison on Large-Scale Held-Out Out-of-Distribution Benchmarks',
+    # 1. ProteinGym (176 held-out DMS assays)
+    rows_pg, _ = _build_single_ood_panel('ProteinGym_heldout_176_assays', 'category_weighted_mean_spearman_rho', 'proteingym_heldout', False, 176)
+    tex_pg = render_table(
+        caption_title='Comprehensive All-Model Comparison on Held-Out ProteinGym (176 DMS Assays)',
         caption_body=(
-            r"Comparison of all models with available predictions across the four 4-part homology-held-out benchmarks "
-            r"(ProteinGym 176 assays, Domainome 436 domains, MGnify per-WT avg. across 5,505 WTs with $\ge 10$ variants, and Rocklin de novo designs per-WT avg. across 618 WTs with $\ge 10$ variants). "
-            r"RMSE is omitted on ProteinGym because assays span heterogeneous fitness scales. "
-            r"Because MGnify and Rocklin report mean per-WT Spearman's $\rho$, within-WT rankings are invariant to any monotonic observation link; "
-            r"for cross-scaffold pooled Pearson's $r$ and raw RMSE on MGnify and Rocklin, all Tobit-trained models (ESM-MSR, ESMC-MSR, and $\sigma \in \{0, 0.5\}$) apply the Tobit observation link, "
-            r"while ESM-MSR (unlinked) reports raw latent $r$ and RMSE without the link. "
+            r"Category-weighted macro-average Spearman's $\rho$ and Pearson's $r$ across all 176 4-part homology-held-out ProteinGym DMS assays ($n=2{,}367{,}688$ measurements). "
+            r"RMSE is omitted because ProteinGym assays span heterogeneous experimental fitness scales. "
             r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), "
             r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M; "
-            r"sequence-only ESMC-MSR ($\sigma \in \{0.5, 1.0\}$, 3-seed) is reported on ProteinGym (WT-view), Domainome, and Rocklin de novo (Tobit-linked $r$/RMSE; MGnify 180k-scaffold evaluation omitted). "
-            r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired per-protein / per-WT bootstrap "
-            r"(category-stratified (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate on ProteinGym, domain $\times$ replicate on Domainome, "
-            r"and WT scaffold $\times$ replicate on MGnify and Rocklin; $B=10{,}000$; uncorrected). "
-            r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) and ESMC-MSR ($\sigma=0.5$) are excluded from bolding of external comparators. "
-            r"Missing/partial coverage is explicitly flagged: ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} held-out ProteinGym assays "
+            r"sequence-only ESMC-MSR ($\sigma \in \{0.5, 1.0\}$, 3-seed) uses WT-view across all 176 assays. "
+            r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired category-stratified (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap ($B=10{,}000$; uncorrected). "
+            r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$) and ESMC-MSR ($\sigma=0.5$) are excluded from clean bolding. "
+            r"ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} held-out assays "
             r"(missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, \texttt{SCN5A\_HUMAN\_Glazer\_2019}; "
             r"direct independent-masked multi-mutant scoring covers all 47/47 held-out multi-mutant assays for all three models). "
-            r"On ProteinGym, ProSST is reported under three scoring modes: \textit{additive, published} (official ProteinGym ProSST-2048 scores across all 176 assays), "
+            r"ProSST is reported under three scoring modes: \textit{additive, published} (official ProteinGym ProSST-2048 across all 176 assays), "
             r"\textit{additive, reproduced} (local unmasked WT-pass ProSST-2048 on the 47 multi-containing assays, matching published within $-0.001$; published on the 129 single-mutant assays), "
             r"and \textit{dual-view, unmasked} ($0.5\times[\text{WT}+\text{MT}]$ on the 47 multi-containing assays, where unmasked MT-pass self-copying opposes mutational load across depth $k$). "
-            r"ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); "
-            r"Domainome overlap codes reflect the held-out Domainome audit. "
+            r"Overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays). "
             + HOMOLOGY_LEGEND
         ),
-        label='tab:si_heldout_ood',
-        col_spec='lccccl',
-        header_lines=[
-            r'Model & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\',
-        ],
-        body_rows=body_rows,
-        ncols=6,
-        fontsize=r'\scriptsize',
+        label='tab:si_ood_proteingym',
+        col_spec='lcccl',
+        header_lines=[r'Model & $\rho$ & $r$ & $p$ & Homology / Overlap \\'],
+        body_rows=rows_pg,
     )
-    p5a = write_tex('table_S5a_heldout_ood_benchmarks.tex', tex_5a)
+    p5a_pg = write_tex('table_S5a1_ood_proteingym.tex', tex_pg)
+
+    # 2. Domainome (436 held-out domains)
+    rows_dom, _ = _build_single_ood_panel('Domainome_heldout_436_domains', 'per_domain_mean_spearman_rho', 'domainome_heldout', True, 436)
+    tex_dom = render_table(
+        caption_title='Comprehensive All-Model Comparison on Held-Out Domainome (436 Domains)',
+        caption_body=(
+            r"Per-domain mean Spearman's $\rho$, Pearson's $r$, and raw RMSE across all 436 4-part homology-held-out Domainome abundance domains ($n=451{,}569$ single mutants). "
+            r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), zero-shot ESM3-small/medium/large, and sequence-only ESMC-600M / ESMC-MSR ($\sigma \in \{0.5, 1.0\}$, 3-seed). "
+            r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain $\times$ replicate bootstrap ($B=10{,}000$; uncorrected). "
+            r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$) and ESMC-MSR ($\sigma=0.5$) are excluded from clean bolding. "
+            r"Overlap codes reflect the held-out Domainome audit. "
+            + HOMOLOGY_LEGEND
+        ),
+        label='tab:si_ood_domainome',
+        col_spec='lccccl',
+        header_lines=[r'Model & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\'],
+        body_rows=rows_dom,
+    )
+    p5a_dom = write_tex('table_S5a2_ood_domainome.tex', tex_dom)
+
+    # 3. MGnify Stability — All Held-Out Data (140,694 WTs; n = 612,406)
+    p5a_mg_all = _build_ood_all_heldout_table(
+        all_ood_df,
+        bm='MGnify_heldout_all',
+        ds_key='mgnify',
+        caption_title=r'Comprehensive All-Model Comparison on MGnify Stability: All Held-Out Variants (140,694 WTs; $n=612{,}406$)',
+        label='tab:si_ood_mgnify_all',
+        extra_notes=(
+            r"ProSST uses uniform 100\%-coverage WT-view on all held-out MGnify (Dual-view covers only the 43.7\% multi-containing subset on a shifted log-odds scale). "
+            r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), distinct from zero-shot ESM3-small-open/small/medium/large and ESMC-600M."
+        ),
+    )
+
+    # 4. MGnify Stability — Per-WT Subset (>= 10 variants; 5,505 WTs; n = 268,161)
+    rows_mg10, _ = _build_single_ood_panel('MGnify_heldout_per_wt', 'per_wt_mean_spearman_rho', 'mgnify', True, 0)
+    tex_mg10 = render_table(
+        caption_title=r'Comprehensive All-Model Comparison on MGnify Stability: Per-WT Subset (5,505 WTs with $\ge 10$ Variants; $n=268{,}161$)',
+        caption_body=(
+            r"Per-WT mean Spearman's $\rho$ and pooled Pearson's $r$ / raw RMSE across the 5,505 4-part homology-held-out MGnify wild-type scaffolds with $\ge 10$ measured variants ($n=268{,}161$ variants; matching Main Figure 3b). "
+            r"Within-WT Spearman's $\rho$ is invariant to any monotonic observation link; for cross-scaffold pooled $r$ and RMSE, Tobit-trained models (ESM-MSR and $\sigma \in \{0, 0.5\}$) apply the Tobit observation link, "
+            r"while ESM-MSR (unlinked) reports raw latent $r$ and RMSE without the link (for full raw vs.\ uniformly Tobit-linked pooled comparisons across all 140,694 held-out WTs, see Table~\ref{tab:si_ood_mgnify_all}). "
+            r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired WT-scaffold $\times$ replicate bootstrap ($B=10{,}000$; uncorrected). "
+            r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) are excluded from clean bolding. "
+            + HOMOLOGY_LEGEND
+        ),
+        label='tab:si_ood_mgnify_ge10',
+        col_spec='lccccl',
+        header_lines=[r'Model & Per-WT $\rho$ & Pooled $r$ & Pooled RMSE & $p$ & Homology / Overlap \\'],
+        body_rows=rows_mg10,
+    )
+    p5a_mg10 = write_tex('table_S5a4_ood_mgnify_ge10.tex', tex_mg10)
+
+    # 5. Rocklin De Novo Designs — All Held-Out Data (623 WTs; n = 109,581)
+    p5a_rk_all = _build_ood_all_heldout_table(
+        all_ood_df,
+        bm='Rocklin_designs_heldout_all',
+        ds_key='rocklin_denovo',
+        caption_title=r'Comprehensive All-Model Comparison on Rocklin \textit{De Novo} Designs: All Held-Out Variants (623 WTs; $n=109{,}581$)',
+        label='tab:si_ood_rocklin_all',
+        extra_notes=(
+            r"ProSST uses 100\%-coverage Dual-view; Rosetta Cartesian $\Delta\Delta G$ (3 iterations) is scaled by $1/2.94$; "
+            r"sequence-only ESMC-MSR ($\sigma \in \{0.5, 1.0\}$, 3-seed) and ESMC-600M are included alongside zero-shot ESM3-small-open/small/medium/large."
+        ),
+    )
+
+    # 6. Rocklin De Novo Designs — Per-WT Subset (>= 10 variants; 618 WTs; n = 109,552)
+    rows_rk10, _ = _build_single_ood_panel('Rocklin_designs_heldout_per_wt', 'per_wt_mean_spearman_rho', 'rocklin_denovo', True, 0)
+    tex_rk10 = render_table(
+        caption_title=r'Comprehensive All-Model Comparison on Rocklin \textit{De Novo} Designs: Per-WT Subset (618 WTs with $\ge 10$ Variants; $n=109{,}552$)',
+        caption_body=(
+            r"Per-WT mean Spearman's $\rho$ and pooled Pearson's $r$ / raw RMSE across the 618 4-part homology-held-out Rocklin \textit{de novo} design scaffolds with $\ge 10$ measured variants ($n=109{,}552$ variants; matching Main Figure 3b). "
+            r"Within-WT Spearman's $\rho$ is invariant to any monotonic observation link; for cross-scaffold pooled $r$ and RMSE, Tobit-trained models (ESM-MSR, ESMC-MSR, and $\sigma \in \{0, 0.5\}$) apply the Tobit observation link, "
+            r"while ESM-MSR (unlinked) reports raw latent $r$ and RMSE without the link (for full raw vs.\ uniformly Tobit-linked pooled comparisons across all 623 held-out WTs, see Table~\ref{tab:si_ood_rocklin_all}). "
+            r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired WT-scaffold $\times$ replicate bootstrap ($B=10{,}000$; uncorrected). "
+            r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) and ESMC-MSR ($\sigma=0.5$) are excluded from clean bolding. "
+            + HOMOLOGY_LEGEND
+        ),
+        label='tab:si_ood_rocklin_ge10',
+        col_spec='lccccl',
+        header_lines=[r'Model & Per-WT $\rho$ & Pooled $r$ & Pooled RMSE & $p$ & Homology / Overlap \\'],
+        body_rows=rows_rk10,
+    )
+    p5a_rk10 = write_tex('table_S5a6_ood_rocklin_ge10.tex', tex_rk10)
+
+    s5a_paths = [p for p in (p5a_pg, p5a_dom, p5a_mg_all, p5a_mg10, p5a_rk_all, p5a_rk10) if p is not None]
 
     # Table S5b: ProteinGym Category Breakdown
     # Subtable 1: ESM-MSR LoRA scale sweep vs unmasked ESM3-small-open (matching Figure 3c; two-sided uncorrected p-values)
@@ -2716,7 +2888,7 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
     )
     p5b = write_tex('table_S5b_proteingym_sigma_categories.tex', tex_5b_lora + '\n' + tex_5b_zs)
     p5c = build_table_s5c_proteingym_all_models_categories()
-    return (p5a, p5b, p5c) if p5c is not None else (p5a, p5b)
+    return tuple(s5a_paths) + ((p5b, p5c) if p5c is not None else (p5b,))
 
 
 def build_table_s5c_proteingym_all_models_categories() -> Path | None:
@@ -2802,7 +2974,7 @@ def build_table_s5c_proteingym_all_models_categories() -> Path | None:
         caption_body=(
             r"Per-category UniProt-grouped mean Spearman's $\rho$ across all 176 4-part homology-held-out ProteinGym DMS assays "
             r"(Stability $n=37$, Expression $n=18$, Activity $n=38$, Binding $n=13$, Organismal Fitness $n=70$) and their unweighted 5-category macro average "
-            r"(matching Table~\ref{tab:si_heldout_ood}). "
+            r"(matching Table~\ref{tab:si_ood_proteingym}). "
             r"Within each functional category, assays sharing the same \texttt{UniProt\_ID} are averaged prior to taking the category mean, matching the official ProteinGym protocol. "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired category-stratified (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap "
             f"($B={b_tex}$; uncorrected). "
@@ -3746,13 +3918,22 @@ def main() -> None:
     print('[7/7] Building Table S7 (Full Leakage Audit Summary Matrix + Code & Inventory Key)...')
     generated.append(build_table_s7_leakage_audit_summary())
 
-    # Remove superseded horizontal thermostability files if present
-    for old_f in ('table_S4a_thermostability_part1.tex', 'table_S4b_thermostability_part2.tex', 'table_S1_ablations_summary.tex'):
+    # Remove superseded horizontal thermostability & monolithic S5a files if present
+    for old_f in (
+        'table_S4a_thermostability_part1.tex',
+        'table_S4b_thermostability_part2.tex',
+        'table_S1_ablations_summary.tex',
+        'table_S5a_heldout_ood_benchmarks.tex',
+    ):
         old_p = OUT_DIR / old_f
         if old_p.exists():
             old_p.unlink()
 
-    standalone_tables = {s0c_p, s4d_p, s4e_p, s5d_p, *s4_curated_ps}
+    standalone_tables = {
+        s0c_p, s4d_p, s4e_p, s5d_p, *s4_curated_ps,
+        OUT_DIR / 'table_S5a3_ood_mgnify_all.tex',
+        OUT_DIR / 'table_S5a5_ood_rocklin_all.tex',
+    }
     for gp in generated:
         if gp in standalone_tables:
             continue

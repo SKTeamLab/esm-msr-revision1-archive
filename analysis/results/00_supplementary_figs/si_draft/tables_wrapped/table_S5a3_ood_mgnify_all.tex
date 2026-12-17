@@ -1,0 +1,33 @@
+\begin{table}[H]
+\centering
+\caption[Comprehensive All-Model Comparison on MGnify Stability: All Held-Out Variants (140,694 WTs; $n=612{,}406$)]{\textbf{Comprehensive All-Model Comparison on MGnify Stability: All Held-Out Variants (140,694 WTs; $n=612{,}406$)}. Comprehensive all-model pooled evaluation across 100\% of 4-part homology-held-out variants ($n=612,406$ variants across 140,694 wild-type scaffolds; 100\% coverage for every model). Left block (\textbf{Raw / Unlinked}): raw pooled Spearman's $\rho$, Pearson's $r$, and RMSE (kcal/mol for calibrated models; raw log-odds for uncalibrated zero-shot models) without any observation link, with one-sided $p$-values testing $H_1\colon \rho_{\text{ESM-MSR (raw)}} > \rho_{\text{model (raw)}}$. Right block (\textbf{Tobit-Linked}): pooled metrics after applying the fixed cDNA-display proteolysis Tobit observation link $h(\Delta G_{\mathrm{WT}} + \widehat{\Delta\Delta G}) - \Delta G_{\mathrm{WT}}$ ($\mu_f=-0.14$, $\sigma_f=0.50$, $\sigma_y=0.28$ kcal/mol) uniformly to every calibrated kcal/mol predictor (omitted for uncalibrated zero-shot log-odds models because adding kcal/mol $\Delta G_{\mathrm{WT}}$ to log-odds is unit-inconsistent), with one-sided $p$-values testing $H_1\colon \rho_{\text{ESM-MSR (linked)}} > \rho_{\text{model (linked)}}$. The $\Delta G_{\mathrm{WT}}$-only Tobit floor null (constant $\widehat{\Delta\Delta G} = \overline{y}$ passed through the Tobit link; zero mutation information) achieves pooled $\rho = 0.294$, $r = 0.171$, RMSE $= 0.903$ kcal/mol. Paired one-sided $p$-values use joint WT-scaffold $\times$ independent seed bootstraps ($B=100$; uncorrected). ProSST uses uniform 100\%-coverage WT-view on all held-out MGnify (Dual-view covers only the 43.7\% multi-containing subset on a shifted log-odds scale). ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), distinct from zero-shot ESM3-small-open/small/medium/large and ESMC-600M. Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$) and ESMC-MSR ($\sigma=0.5$) are excluded from bolding of external comparators. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/M?/m/P/H training overlap at $\ge 0.5\%$ of rows, D, or \# (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\label{tab:si_ood_mgnify_all}
+\adjustbox{max width=\textwidth,max totalheight=0.50\textheight}{%
+\begin{tabular}{lccccccccl}
+\toprule
+{} & \multicolumn{4}{c}{Raw (Unlinked) Pooled} & \multicolumn{4}{c}{Tobit-Linked Pooled} & {} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9}
+Model & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
+\midrule
+ESM-MSR & \textbf{0.617} & \textbf{0.650} & 0.849 & --- & \textbf{0.644} & \textbf{0.692} & 0.722 & --- & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.540 & 0.589 & 0.999 & $<0.01$ & 0.576 & 0.640 & 0.821 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.376 & 0.427 & 1.738 & $<0.01$ & 0.426 & 0.479 & 1.207 & $<0.01$ & --- \\
+SPURS & 0.589 & 0.612 & \textbf{0.742} & $<0.01$ & 0.610 & 0.637 & \textbf{0.717} & $<0.01$ & --- \\
+Mutate Everything & 0.551 & 0.600 & 0.837 & $<0.01$ & 0.584 & 0.647 & 0.738 & $<0.01$ & --- \\
+ThermoMPNN & 0.550 & 0.584 & 0.815 & $<0.01$ & 0.580 & 0.627 & 0.742 & $<0.01$ & --- \\
+GeoDDG-3D & 0.436 & 0.473 & 1.036 & $<0.01$ & 0.462 & 0.511 & 0.913 & $<0.01$ & --- \\
+ESM3$\Delta G$$^*$ & 0.686 & 0.742 & 0.642 & 1.000 & 0.697 & 0.765 & 0.631 & 1.000 & M.54 P.98 (Trained on MGnify) \\
+ESMtherm$^*$ & 0.433 & 0.418 & 0.980 & $<0.01$ & 0.453 & 0.435 & 0.979 & $<0.01$ & Trained on MegaScale (unfiltered) \\
+IFUM$^*$ & 0.477 & 0.531 & 0.832 & $<0.01$ & 0.497 & 0.562 & 0.814 & $<0.01$ & Trained on MegaScale (unfiltered) \\
+ESM3-small-open & 0.394 & 0.458 & 7.278 & $<0.01$ & --- & --- & --- & --- & --- \\
+ESM3-small & 0.394 & 0.452 & 7.648 & $<0.01$ & --- & --- & --- & --- & --- \\
+ESM3-medium & 0.398 & 0.459 & 8.436 & $<0.01$ & --- & --- & --- & --- & --- \\
+ESM3-large & 0.370 & 0.415 & 10.113 & $<0.01$ & --- & --- & --- & --- & --- \\
+ESMC-600M & 0.270 & 0.320 & 5.415 & $<0.01$ & --- & --- & --- & --- & --- \\
+ProteinMPNN & 0.388 & 0.417 & 2.927 & $<0.01$ & --- & --- & --- & --- & --- \\
+ProSST & 0.403 & 0.458 & 7.080 & $<0.01$ & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+}
+\draftlabeltag{tab:si\_ood\_mgnify\_all}
+\end{table}

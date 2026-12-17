@@ -1,0 +1,54 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,landscape,margin=0.45in]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage{caption}
+\captionsetup{font=footnotesize,justification=raggedright,singlelinecheck=false}
+\pagestyle{plain}
+\setlength{\parindent}{0pt}
+\begin{document}
+\begin{table}[H]
+\centering
+\caption{\textbf{Comprehensive All-Model Comparison on Rocklin \textit{De Novo} Designs: All Held-Out Variants (623 WTs; $n=109{,}581$)}. Comprehensive all-model pooled evaluation across 100\% of 4-part homology-held-out variants ($n=109,581$ variants across 623 wild-type scaffolds; 100\% coverage for every model). Left block (\textbf{Raw / Unlinked}): raw pooled Spearman's $\rho$, Pearson's $r$, and RMSE (kcal/mol for calibrated models; raw log-odds for uncalibrated zero-shot models) without any observation link, with one-sided $p$-values testing $H_1\colon \rho_{\text{ESM-MSR (raw)}} > \rho_{\text{model (raw)}}$. Right block (\textbf{Tobit-Linked}): pooled metrics after applying the fixed cDNA-display proteolysis Tobit observation link $h(\Delta G_{\mathrm{WT}} + \widehat{\Delta\Delta G}) - \Delta G_{\mathrm{WT}}$ ($\mu_f=-0.14$, $\sigma_f=0.50$, $\sigma_y=0.28$ kcal/mol) uniformly to every calibrated kcal/mol predictor (omitted for uncalibrated zero-shot log-odds models because adding kcal/mol $\Delta G_{\mathrm{WT}}$ to log-odds is unit-inconsistent), with one-sided $p$-values testing $H_1\colon \rho_{\text{ESM-MSR (linked)}} > \rho_{\text{model (linked)}}$. The $\Delta G_{\mathrm{WT}}$-only Tobit floor null (constant $\widehat{\Delta\Delta G} = \overline{y}$ passed through the Tobit link; zero mutation information) achieves pooled $\rho = 0.382$, $r = 0.363$, RMSE $= 0.713$ kcal/mol. Paired one-sided $p$-values use joint WT-scaffold $\times$ independent seed bootstraps ($B=100$; uncorrected). ProSST uses 100\%-coverage Dual-view; Rosetta Cartesian $\Delta\Delta G$ (3 iterations) is scaled by $1/2.94$; sequence-only ESMC-MSR ($\sigma \in \{0.5, 1.0\}$, 3-seed) and ESMC-600M are included alongside zero-shot ESM3-small-open/small/medium/large. Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$) and ESMC-MSR ($\sigma=0.5$) are excluded from bolding of external comparators. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/M?/m/P/H training overlap at $\ge 0.5\%$ of rows, D, or \# (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\label{tab:si_ood_rocklin_all}
+\adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
+\begin{tabular}{lccccccccl}
+\toprule
+{} & \multicolumn{4}{c}{Raw (Unlinked) Pooled} & \multicolumn{4}{c}{Tobit-Linked Pooled} & {} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9}
+Model & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
+\midrule
+ESM-MSR & \textbf{0.292} & \textbf{0.259} & \textbf{1.248} & --- & \textbf{0.454} & 0.436 & \textbf{0.748} & --- & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.223 & 0.194 & 1.591 & $<0.01$ & 0.417 & 0.417 & 0.811 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.111 & 0.104 & 3.018 & $<0.01$ & 0.364 & 0.384 & 0.955 & $<0.01$ & --- \\
+ESMC-MSR & 0.264 & 0.227 & 1.658 & $<0.01$ & 0.444 & \textbf{0.455} & 0.803 & 0.069 & --- \\
+ESMC-MSR ($\sigma$=0.5) & 0.200 & 0.160 & 1.772 & $<0.01$ & 0.409 & 0.420 & 0.852 & $<0.01$ & --- \\
+SPURS & 0.252 & 0.228 & 1.279 & $<0.01$ & 0.440 & 0.444 & 0.776 & 0.109 & --- \\
+Mutate Everything & 0.228 & 0.211 & 1.337 & $<0.01$ & 0.433 & 0.436 & 0.759 & 0.030 & --- \\
+ThermoMPNN & 0.187 & 0.168 & 1.357 & $<0.01$ & 0.397 & 0.397 & 0.770 & $<0.01$ & --- \\
+GeoDDG-3D & 0.214 & 0.181 & 1.348 & $<0.01$ & 0.345 & 0.307 & 0.913 & $<0.01$ & --- \\
+ESM3$\Delta G$$^*$ & 0.384 & 0.343 & 0.748 & 1.000 & 0.510 & 0.475 & 0.674 & 1.000 & H.01 (Trained on MGnify) \\
+Rosetta & 0.157 & 0.145 & 2.953 & $<0.01$ & 0.345 & 0.323 & 0.966 & $<0.01$ & V (Rocklin cal.) \\
+ESMtherm$^*$ & 0.360 & 0.363 & 0.747 & 1.000 & 0.493 & 0.471 & 0.709 & 1.000 & Trained on MegaScale (unfiltered) \\
+IFUM$^*$ & 0.268 & 0.230 & 0.770 & 0.079 & 0.420 & 0.379 & 0.719 & $<0.01$ & Trained on MegaScale (unfiltered) \\
+ESM3-small-open & 0.116 & 0.106 & 10.120 & $<0.01$ & --- & --- & --- & --- & --- \\
+ESM3-small & 0.130 & 0.116 & 11.150 & $<0.01$ & --- & --- & --- & --- & --- \\
+ESM3-medium & 0.125 & 0.113 & 10.520 & $<0.01$ & --- & --- & --- & --- & --- \\
+ESM3-large & 0.086 & 0.076 & 12.683 & $<0.01$ & --- & --- & --- & --- & --- \\
+ESMC-600M & 0.133 & 0.097 & 5.759 & $<0.01$ & --- & --- & --- & --- & --- \\
+ProteinMPNN & 0.114 & 0.094 & 5.801 & $<0.01$ & --- & --- & --- & --- & --- \\
+ProSST & 0.129 & 0.106 & 7.163 & $<0.01$ & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\end{document}

@@ -1,0 +1,32 @@
+\begin{table}[H]
+\centering
+\caption[Comprehensive All-Model Comparison on MGnify Stability: Per-WT Subset (5,505 WTs with $\ge 10$ Variants; $n=268{,}161$)]{\textbf{Comprehensive All-Model Comparison on MGnify Stability: Per-WT Subset (5,505 WTs with $\ge 10$ Variants; $n=268{,}161$)}. Per-WT mean Spearman's $\rho$ and pooled Pearson's $r$ / raw RMSE across the 5,505 4-part homology-held-out MGnify wild-type scaffolds with $\ge 10$ measured variants ($n=268{,}161$ variants; matching Main Figure 3b). Within-WT Spearman's $\rho$ is invariant to any monotonic observation link; for cross-scaffold pooled $r$ and RMSE, Tobit-trained models (ESM-MSR and $\sigma \in \{0, 0.5\}$) apply the Tobit observation link, while ESM-MSR (unlinked) reports raw latent $r$ and RMSE without the link (for full raw vs.\ uniformly Tobit-linked pooled comparisons across all 140,694 held-out WTs, see Table~\ref{tab:si_ood_mgnify_all}). One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired WT-scaffold $\times$ replicate bootstrap ($B=1{,}000$; uncorrected). Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) are excluded from clean bolding. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/M?/m/P/H training overlap at $\ge 0.5\%$ of rows, D, or \# (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\label{tab:si_ood_mgnify_ge10}
+\adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
+\begin{tabular}{lccccl}
+\toprule
+Model & Per-WT $\rho$ & Pooled $r$ & Pooled RMSE & $p$ & Homology / Overlap \\
+\midrule
+ESM-MSR & \textbf{0.677} & \textbf{0.700} & \textbf{0.716} & --- & --- \\
+ESM-MSR (unlinked) & 0.677 & 0.681 & 0.813 & --- & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.589 & 0.634 & 0.824 & $<10^{-3}$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.380 & 0.437 & 1.269 & $<10^{-3}$ & --- \\
+SPURS & 0.615 & 0.603 & 0.757 & $<10^{-3}$ & --- \\
+Mutate Everything & 0.602 & 0.623 & 0.801 & $<10^{-3}$ & --- \\
+ThermoMPNN & 0.599 & 0.599 & 0.807 & $<10^{-3}$ & --- \\
+GeoDDG-3D & 0.483 & 0.487 & 1.053 & $<10^{-3}$ & --- \\
+ESM3$\Delta G$$^*$ & 0.731 & 0.753 & 0.686 & 1.000 & Trained on MGnify \\
+ESMtherm$^*$ & 0.491 & 0.435 & 1.049 & $<10^{-3}$ & Trained on MegaScale (unfiltered) \\
+IFUM$^*$ & 0.547 & 0.570 & 0.866 & $<10^{-3}$ & Trained on MegaScale (unfiltered) \\
+ESM3-small-open & 0.397 & 0.471 & 8.065 & $<10^{-3}$ & --- \\
+ESM3-small & 0.398 & 0.466 & 8.612 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.403 & 0.473 & 9.475 & $<10^{-3}$ & --- \\
+ESM3-large & 0.370 & 0.428 & 11.376 & $<10^{-3}$ & --- \\
+ESMC-600M & 0.285 & 0.321 & 6.395 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.390 & 0.445 & 3.135 & $<10^{-3}$ & --- \\
+ProSST & 0.416 & 0.449 & 4.359 & $<10^{-3}$ & --- \\
+\bottomrule
+\end{tabular}
+}
+\draftlabeltag{tab:si\_ood\_mgnify\_ge10}
+\end{table}

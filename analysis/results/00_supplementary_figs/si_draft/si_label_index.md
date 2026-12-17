@@ -100,19 +100,24 @@ python analysis/scripts/assemble_si.py path/to/main.tex --compile
 | S19 | `\ref{tab:si_ptmulc_m1261c_curation}` | Primary-Literature Curation Audit of Multi-Mutant Thermostability Benchmarks (PTMUL $\to$ PTMULC and M1261 $\to$ M1261C) | `tables/table_S4f_ptmulc_m1261c_curation_summary.tex` |
 | S20 | `\ref{tab:si_ptmulc_m1261c_all_models}` | Curated Multi-Mutant Thermostability Sensitivity Benchmarks (M1261C and PTMULC; All Models, Homology-Restricted MegaScale) | `tables/table_S4g_ptmulc_m1261c_all_models.tex` |
 | S21 | `\ref{tab:si_ptmulc_m1261c_canonical_megascale}` | Curated Multi-Mutant Thermostability Sensitivity Benchmarks (M1261C and PTMULC) for Canonical MegaScale Retrains | `tables/table_S4h_ptmulc_m1261c_canonical_megascale.tex` |
-| S22 | `\ref{tab:si_heldout_ood}` | Comprehensive All-Model Comparison on Large-Scale Held-Out Out-of-Distribution Benchmarks | `tables/table_S5a_heldout_ood_benchmarks.tex` |
-| S23 | `\ref{tab:si_proteingym_sigma}` | ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories | `tables/table_S5b_proteingym_sigma_categories.tex` |
-| S24 | `\ref{tab:si_proteingym_esm3_family}` | Zero-Shot ESM3 and ESMC-600M Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories | `tables/table_S5b_proteingym_sigma_categories.tex` |
-| S25 | `\ref{tab:si_proteingym_all_models_categories}` | All-Model Performance Breakdown Across the 5 Held-Out ProteinGym Functional Categories | `tables/table_S5c_proteingym_all_models_categories.tex` |
-| S26 | `\ref{tab:si_split_paired_esm_msr}` | Paired Comparison of Homology-Restricted vs.\ Canonical MegaScale Training Splits for ESM-MSR on Mutually Held-Out Benchmarks | `tables/table_S5d_split_comparison_mutually_heldout.tex` |
-| S27 | `\ref{tab:si_split_paired_all_models}` | Cross-Architecture Split Sensitivity Across All Transfer-Learned Models on Mutually Held-Out Benchmarks | `tables/table_S5d_split_comparison_mutually_heldout.tex` |
-| S28 | `\ref{tab:si_megascale_ndcg96}` | Main Model Comparison on MegaScale Test Rectified NDCG@96 | `tables/table_S6a_ndcg96_and_property_gain.tex` |
-| S29 | `\ref{tab:si_property_gain}` | Rectified Stabilizing Gain Across Hydrophobicity $\times$ Solvent-Accessibility Quadrants ($k=96$ Picks per Domain) | `tables/table_S6a_ndcg96_and_property_gain.tex` |
-| S30 | `\ref{tab:si_screening_figure4b_megascale_singles_nocys}` | Practical Library Screening Performance on MegaScale Singles (33 domains, no-Cys) | `tables/table_S6b_screening_enrichment.tex` |
-| S31 | `\ref{tab:si_screening_figure4c_domainome_heldout_singles}` | Practical Library Screening Performance on Domainome Held-Out (436 domains) | `tables/table_S6b_screening_enrichment.tex` |
-| S32 | `\ref{tab:si_screening_figure4d_pgym_activity_all_38}` | Practical Library Screening Performance on ProteinGym Activity (38 assays) | `tables/table_S6b_screening_enrichment.tex` |
-| S33 | `\ref{tab:si_screening_figure4d_pgym_activity_enzymes_16}` | Practical Library Screening Performance on ProteinGym Enzymes (16 assays) | `tables/table_S6b_screening_enrichment.tex` |
-| S34 | `\ref{tab:si_leakage_audit_main}` | Summary of Data-Leakage Audit: Main-Text Models | `tables/table_S7_leakage_audit_summary.tex` |
-| S35 | `\ref{tab:si_leakage_audit_supp}` | Summary of Data-Leakage Audit: Supplementary-Only Models | `tables/table_S7_leakage_audit_summary.tex` |
-| S36 | `\ref{tab:si_leakage_code_definitions}` | Leakage Audit Code Definitions and Bolding Rules | `tables/table_S7_leakage_audit_summary.tex` |
-| S37 | `\ref{tab:si_leakage_inventories}` | Audited Model Training Inventories and Evidence Tiers | `tables/table_S7_leakage_audit_summary.tex` |
+| S22 | `\ref{tab:si_ood_proteingym}` | Comprehensive All-Model Comparison on Held-Out ProteinGym (176 DMS Assays) | `tables/table_S5a1_ood_proteingym.tex` |
+| S23 | `\ref{tab:si_ood_domainome}` | Comprehensive All-Model Comparison on Held-Out Domainome (436 Domains) | `tables/table_S5a2_ood_domainome.tex` |
+| S24 | `\ref{tab:si_ood_mgnify_all}` | Comprehensive All-Model Comparison on MGnify Stability: All Held-Out Variants (140,694 WTs; $n=612{,}406$) | `tables/table_S5a3_ood_mgnify_all.tex` |
+| S25 | `\ref{tab:si_ood_mgnify_ge10}` | Comprehensive All-Model Comparison on MGnify Stability: Per-WT Subset (5,505 WTs with $\ge 10$ Variants; $n=268{,}161$) | `tables/table_S5a4_ood_mgnify_ge10.tex` |
+| S26 | `\ref{tab:si_ood_rocklin_all}` | Comprehensive All-Model Comparison on Rocklin \textit{De Novo} Designs: All Held-Out Variants (623 WTs; $n=109{,}581$) | `tables/table_S5a5_ood_rocklin_all.tex` |
+| S27 | `\ref{tab:si_ood_rocklin_ge10}` | Comprehensive All-Model Comparison on Rocklin \textit{De Novo} Designs: Per-WT Subset (618 WTs with $\ge 10$ Variants; $n=109{,}552$) | `tables/table_S5a6_ood_rocklin_ge10.tex` |
+| S28 | `\ref{tab:si_proteingym_sigma}` | ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories | `tables/table_S5b_proteingym_sigma_categories.tex` |
+| S29 | `\ref{tab:si_proteingym_esm3_family}` | Zero-Shot ESM3 and ESMC-600M Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories | `tables/table_S5b_proteingym_sigma_categories.tex` |
+| S30 | `\ref{tab:si_proteingym_all_models_categories}` | All-Model Performance Breakdown Across the 5 Held-Out ProteinGym Functional Categories | `tables/table_S5c_proteingym_all_models_categories.tex` |
+| S31 | `\ref{tab:si_split_paired_esm_msr}` | Paired Comparison of Homology-Restricted vs.\ Canonical MegaScale Training Splits for ESM-MSR on Mutually Held-Out Benchmarks | `tables/table_S5d_split_comparison_mutually_heldout.tex` |
+| S32 | `\ref{tab:si_split_paired_all_models}` | Cross-Architecture Split Sensitivity Across All Transfer-Learned Models on Mutually Held-Out Benchmarks | `tables/table_S5d_split_comparison_mutually_heldout.tex` |
+| S33 | `\ref{tab:si_megascale_ndcg96}` | Main Model Comparison on MegaScale Test Rectified NDCG@96 | `tables/table_S6a_ndcg96_and_property_gain.tex` |
+| S34 | `\ref{tab:si_property_gain}` | Rectified Stabilizing Gain Across Hydrophobicity $\times$ Solvent-Accessibility Quadrants ($k=96$ Picks per Domain) | `tables/table_S6a_ndcg96_and_property_gain.tex` |
+| S35 | `\ref{tab:si_screening_figure4b_megascale_singles_nocys}` | Practical Library Screening Performance on MegaScale Singles (33 domains, no-Cys) | `tables/table_S6b_screening_enrichment.tex` |
+| S36 | `\ref{tab:si_screening_figure4c_domainome_heldout_singles}` | Practical Library Screening Performance on Domainome Held-Out (436 domains) | `tables/table_S6b_screening_enrichment.tex` |
+| S37 | `\ref{tab:si_screening_figure4d_pgym_activity_all_38}` | Practical Library Screening Performance on ProteinGym Activity (38 assays) | `tables/table_S6b_screening_enrichment.tex` |
+| S38 | `\ref{tab:si_screening_figure4d_pgym_activity_enzymes_16}` | Practical Library Screening Performance on ProteinGym Enzymes (16 assays) | `tables/table_S6b_screening_enrichment.tex` |
+| S39 | `\ref{tab:si_leakage_audit_main}` | Summary of Data-Leakage Audit: Main-Text Models | `tables/table_S7_leakage_audit_summary.tex` |
+| S40 | `\ref{tab:si_leakage_audit_supp}` | Summary of Data-Leakage Audit: Supplementary-Only Models | `tables/table_S7_leakage_audit_summary.tex` |
+| S41 | `\ref{tab:si_leakage_code_definitions}` | Leakage Audit Code Definitions and Bolding Rules | `tables/table_S7_leakage_audit_summary.tex` |
+| S42 | `\ref{tab:si_leakage_inventories}` | Audited Model Training Inventories and Evidence Tiers | `tables/table_S7_leakage_audit_summary.tex` |
