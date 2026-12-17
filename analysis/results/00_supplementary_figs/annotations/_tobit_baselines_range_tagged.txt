@@ -7,23 +7,23 @@ lower-bounded unfolded MegaScale test variants (measured ΔG < -1 kcal/mol, excl
 evaluation; n = 3,211 [2,223 doubles + 988 singles] across 26 held-out domains; 100% coverage, 3/3 seeds per
 model) from collapsing into the falsely folded regime (ΔG_pred > 0 kcal/mol). All models use deployed readouts
 (singles-trained on singles, multi-trained on doubles; raw latent ESM-MSR with no inference-time Tobit link).
-For ESM-MSR, the MSE ablation (plain MSE excluding range-tagged cells) is compared against default Tobit NLL
-ESM-MSR.
+For ESM-MSR, the canonical naive MSE (no rank) ablation (plain MSE without ListMLE rank loss and excluding
+range-tagged cells) is compared against default Tobit NLL ESM-MSR.
 
 Panels:
   - a. Predicted absolute stability density ΔG_pred = ΔG_wt + ΔΔG_pred (3-seed mean prediction KDEs; dashed =
        Original / MSE loss, solid = Tobit NLL). Uncensored models pile above the ΔG = 0 folding threshold,
        whereas Tobit NLL shifts every family sharply leftward across ΔG = 0 toward and below ΔG = -1:
-    - ESM-MSR: mean ΔG_pred +0.23 -> -0.28 kcal/mol (below -1: 19.0% -> 32.9%; violation MAE 1.33 -> 1.00 kcal/mol, Δ = -0.32, p < 1e-4)
-    - Mutate Everything: mean ΔG_pred +0.17 -> -1.79 kcal/mol (below -1: 13.8% -> 59.0%; violation MAE 1.24 -> 0.47 kcal/mol, Δ = -0.77, p < 1e-4)
-    - ThermoMPNN / -D: mean ΔG_pred +0.24 -> -2.06 kcal/mol (below -1: 10.0% -> 63.4%; violation MAE 1.28 -> 0.35 kcal/mol, Δ = -0.92, p < 1e-4)
-    - SPURS: mean ΔG_pred +0.47 -> -0.97 kcal/mol (below -1: 10.7% -> 41.9%; violation MAE 1.51 -> 0.65 kcal/mol, Δ = -0.86, p < 1e-4)
+    - ESM-MSR: mean ΔG_pred +0.03 -> -0.28 kcal/mol (below -1: 22.3% -> 32.9%; violation MAE 1.16 -> 1.00 kcal/mol, Δ = -0.16, p < 1e-3)
+    - Mutate Everything: mean ΔG_pred +0.17 -> -1.79 kcal/mol (below -1: 13.8% -> 59.0%; violation MAE 1.24 -> 0.47 kcal/mol, Δ = -0.77, p < 1e-3)
+    - ThermoMPNN / -D: mean ΔG_pred +0.24 -> -2.06 kcal/mol (below -1: 10.0% -> 63.4%; violation MAE 1.28 -> 0.35 kcal/mol, Δ = -0.92, p < 1e-3)
+    - SPURS: mean ΔG_pred +0.47 -> -0.97 kcal/mol (below -1: 10.7% -> 41.9%; violation MAE 1.51 -> 0.65 kcal/mol, Δ = -0.86, p < 1e-3)
 
   - b. Falsely predicted folded fraction (ΔG_pred > 0 kcal/mol, %; lower is better; 3-seed mean of per-seed
-       fractions with individual seed dots and joint [26 domains × independent 3-seed] 95% CIs, B = 10,000;
+       fractions with individual seed dots and joint [26 domains × independent 3-seed] 95% CIs, B = 1,000;
        two-sided paired p-values shown above brackets). Tobit NLL significantly reduces false-folded
        predictions across all four families:
-    - ESM-MSR: 56.4% -> 38.7% (Δ = -17.6 pp, 95% CI [-29.4, -7.5] pp, p < 1e-4)
-    - Mutate Everything: 61.4% -> 21.6% (Δ = -39.8 pp, 95% CI [-53.4, -14.9] pp, p < 1e-4)
-    - ThermoMPNN / -D: 59.5% -> 16.0% (Δ = -43.5 pp, 95% CI [-58.3, -15.0] pp, p < 1e-4)
-    - SPURS: 70.8% -> 30.8% (Δ = -40.0 pp, 95% CI [-58.8, -12.6] pp, p < 1e-4)
+    - ESM-MSR: 49.8% -> 38.7% (Δ = -11.0 pp, 95% CI [-21.2, -6.3] pp, p < 1e-3)
+    - Mutate Everything: 61.4% -> 21.6% (Δ = -39.8 pp, 95% CI [-52.7, -15.3] pp, p < 1e-3)
+    - ThermoMPNN / -D: 59.5% -> 16.0% (Δ = -43.5 pp, 95% CI [-58.3, -14.5] pp, p < 1e-3)
+    - SPURS: 70.8% -> 30.8% (Δ = -40.0 pp, 95% CI [-59.1, -12.6] pp, p < 1e-3)

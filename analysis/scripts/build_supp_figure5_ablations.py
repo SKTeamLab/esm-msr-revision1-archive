@@ -47,7 +47,7 @@ ABLATION_SPECS: list[tuple[str, str, str, str]] = [
     ('Singles only', 'pw0', 'FINAL_p0_pw0', '#475569'),
     ('One-at-a-time mask', 'p1', 'FINAL_p1', '#2563eb'),
     ('Masked marginal', 'p1m', 'FINAL_p1_marg', '#60a5fa'),
-    ('Plain MSE', 'mse', 'FINAL_p0_mse', '#d97706'),
+    ('Naive MSE (no rank)', 'naive_norank', 'FINAL_p0_naive_norank', '#d97706'),
     ('No teacher forcing', 'notf', 'FINAL_p0_notf', '#ea580c'),
     ('Shared LoRA', 'shared', 'FINAL_p0_shared', '#0d9488'),
     ('MLP readout head', 'mlp', 'FINAL_p0_mlp_probe', '#16a34a'),
@@ -208,7 +208,7 @@ def build_supp_figure5_ablations(*, B: int = 100, jobs: int = 6, seed: int = 11,
         'black horizontal dashes: unsaturated subset ΔG_add > 0 kcal/mol; red dotted line in Panel a: −ΔG_add floor-saturation ceiling).\n\n'
         'Models compared across Panels a–e: ESM-MSR (reference unmasked dual-view), Dual-WT (context-only control running the WT LoRA in the MT seat), '
         'Singles only (block_pair_weight = 0, skipping all double-mutant training blocks), One-at-a-time masking (independent site masking during training and inference), '
-        'Masked marginal (additive masked-marginal MT pass, which collapses mutant-interaction epistasis to zero), Plain MSE (replacing Tobit NLL and excluding range-tagged cells), '
+        'Masked marginal (additive masked-marginal MT pass, which collapses mutant-interaction epistasis to zero), Naive MSE (no rank) (plain MSE without Tobit NLL or ListMLE rank loss, excluding range-tagged cells), '
         'No teacher forcing (tf_mix = 0), Shared LoRA (single fused LoRA adapter shared by WT and MT passes), MLP readout head (hidden = 512), and Sequence only (omitting 3D backbone coordinates and structure tokens).\n\n'
         'Panels:\n'
         '  a. Raw non-additivity ρ (pooled Spearman on raw δΔΔG).\n'

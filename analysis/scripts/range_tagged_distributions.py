@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Supplementary Figure — Predicted Stability Distributions on Range-Tagged MegaScale Variants.
 
-Compares raw latent ESM-MSR (no inference-time Tobit transform) and its fully uncensored naive
-ablation (FINAL_p0_naive: plain MSE, measured teacher forcing, no range-tagged cells, no rank floor
-censoring) against all main kcal/mol models at 100% coverage (3,331/3,331 range-tagged test
+Compares raw latent ESM-MSR (no inference-time Tobit transform) and its canonical fully uncensored naive
+ablation (FINAL_p0_naive_norank: plain MSE, no ListMLE rank loss, measured teacher forcing, no range-tagged
+cells) against all main kcal/mol models at 100% coverage (3,331/3,331 range-tagged test
 variants with finite WT dG across 31 domains):
   - Panel a: lower-bounded unfolded variants (measured dG < -1 kcal/mol, n = 3,211)
   - Panel b: upper-bounded ultra-stable variants (measured dG > +5 kcal/mol, n = 120)
@@ -44,32 +44,54 @@ from msr_analysis.final_runs import load_final_frame
 from msr_analysis.paths import BASE, results_dir
 
 
-ANNOTATION_TEXT = """Supplementary Figure — Predicted Stability on Range-Tagged MegaScale Test Variants
-==================================================================================
-
-Evaluates whether models trained with or without censoring collapse range-tagged MegaScale
-test variants (excluded from standard numeric-ddG evaluation) across assay boundaries.
-All curves show predicted absolute stability dG_pred = dG_wt + ddG_pred (3-seed mean where
-applicable; raw latent ESM-MSR with no inference-time Tobit link; Rosetta scaled by 1/2.94)
-at 100% coverage across all 3,331 range-tagged test items with finite dG_wt (31 domains).
-Solid curves denote models retrained on Homology-Restricted MegaScale; the dash-dot curve
-denotes the fully uncensored ESM-MSR naive ablation (plain MSE, measured teacher forcing,
-excluding range-tagged cells and rank floor censoring); dashed curves denote external non-MegaScale kcal/mol baselines (GeoDDG-3D, Rosetta).
-
-  - a. Lower-bounded unfolded variants (measured dG < -1 kcal/mol, n = 3,211: 2,223 doubles,
-       988 singles). Uncensored MegaScale-retrained models pile above the folding threshold
-       dG = 0 (SPURS: mean +0.47, 71% > 0; ThermoMPNN / -D: +0.24, 61% > 0; Mutate Everything:
-       +0.17, 61% > 0). Removing all censoring from ESM-MSR shifts predictions across zero
-       (ESM-MSR naive: mean +0.07, 51% > 0, 24% < -1, violation MAE 1.20), whereas raw latent
-       ESM-MSR stays shifted below zero (mean -0.28, 38% > 0, 33% < -1, violation MAE 1.00),
-       approaching non-MegaScale GeoDDG-3D (-0.92, 35% > 0).
-  - b. Upper-bounded ultra-stable variants (measured dG > +5 kcal/mol, n = 120).
-       Mutate Everything (mean +4.50, 9% >= +5) and ThermoMPNN / -D (+4.51, 8% >= +5) are
-       compressed below the +5 kcal/mol ceiling; ESM-MSR naive shifts slightly down (+4.71,
-       27% >= +5, violation MAE 0.37), whereas raw latent ESM-MSR shifts furthest rightward
-       among MegaScale-retrained models (mean +4.75, 32% >= +5, violation MAE 0.35), exceeding
-       SPURS (20%) and GeoDDG-3D (26%).
-"""
+def _build_annotation(rows: list[dict]) -> str:
+    by_km = {(r['subset'], r['model']): r for r in rows}
+    def g(sub: str, m: str) -> dict:
+        return by_km[(sub, m)]
+    lo_lat = g('lower_dG_lt_-1', 'ESM-MSR (latent)')
+    lo_nai = g('lower_dG_lt_-1', 'ESM-MSR (naive MSE, no rank)')
+    lo_me = g('lower_dG_lt_-1', 'Mutate Everything (retrained)')
+    lo_tm = g('lower_dG_lt_-1', 'ThermoMPNN / -D (retrained)')
+    lo_sp = g('lower_dG_lt_-1', 'SPURS (retrained)')
+    lo_gd = g('lower_dG_lt_-1', 'GeoDDG-3D')
+    hi_lat = g('upper_dG_gt_+5', 'ESM-MSR (latent)')
+    hi_nai = g('upper_dG_gt_+5', 'ESM-MSR (naive MSE, no rank)')
+    hi_me = g('upper_dG_gt_+5', 'Mutate Everything (retrained)')
+    hi_tm = g('upper_dG_gt_+5', 'ThermoMPNN / -D (retrained)')
+    hi_sp = g('upper_dG_gt_+5', 'SPURS (retrained)')
+    hi_gd = g('upper_dG_gt_+5', 'GeoDDG-3D')
+    return (
+        "Supplementary Figure — Predicted Stability on Range-Tagged MegaScale Test Variants\n"
+        "==================================================================================\n\n"
+        "Evaluates whether models trained with or without censoring collapse range-tagged MegaScale\n"
+        "test variants (excluded from standard numeric-ddG evaluation) across assay boundaries.\n"
+        "All curves show predicted absolute stability dG_pred = dG_wt + ddG_pred (3-seed mean where\n"
+        "applicable; raw latent ESM-MSR with no inference-time Tobit link; Rosetta scaled by 1/2.94)\n"
+        "at 100% coverage across all 3,331 range-tagged test items with finite dG_wt (31 domains).\n"
+        "Solid curves denote models retrained on Homology-Restricted MegaScale; the dash-dot curve\n"
+        "denotes the canonical uncensored ESM-MSR naive MSE (no rank) ablation (plain MSE without\n"
+        "ListMLE rank loss, measured teacher forcing, excluding range-tagged cells); dashed curves\n"
+        "denote external non-MegaScale kcal/mol baselines (GeoDDG-3D, Rosetta).\n\n"
+        "  - a. Lower-bounded unfolded variants (measured dG < -1 kcal/mol, n = 3,211: 2,223 doubles,\n"
+        "       988 singles). Uncensored MegaScale-retrained models pile above the folding threshold\n"
+        f"       dG = 0 (SPURS: mean {lo_sp['mean_dG_pred']:+.2f}, {lo_sp['pct_gt_0_folded']:.0f}% > 0; "
+        f"ThermoMPNN / -D: {lo_tm['mean_dG_pred']:+.2f}, {lo_tm['pct_gt_0_folded']:.0f}% > 0; "
+        f"Mutate Everything: {lo_me['mean_dG_pred']:+.2f}, {lo_me['pct_gt_0_folded']:.0f}% > 0). "
+        "Removing Tobit censoring and rank loss from ESM-MSR shifts predictions across zero\n"
+        f"       (ESM-MSR naive MSE, no rank: mean {lo_nai['mean_dG_pred']:+.2f}, {lo_nai['pct_gt_0_folded']:.0f}% > 0, "
+        f"{lo_nai['pct_below_m1']:.0f}% < -1, violation MAE {lo_nai['viol_MAE']:.2f}), whereas raw latent\n"
+        f"       ESM-MSR stays shifted below zero (mean {lo_lat['mean_dG_pred']:+.2f}, {lo_lat['pct_gt_0_folded']:.0f}% > 0, "
+        f"{lo_lat['pct_below_m1']:.0f}% < -1, violation MAE {lo_lat['viol_MAE']:.2f}),\n"
+        f"       approaching non-MegaScale GeoDDG-3D ({lo_gd['mean_dG_pred']:+.2f}, {lo_gd['pct_gt_0_folded']:.0f}% > 0).\n"
+        "  - b. Upper-bounded ultra-stable variants (measured dG > +5 kcal/mol, n = 120).\n"
+        f"       Mutate Everything (mean {hi_me['mean_dG_pred']:+.2f}, {hi_me['pct_ge_5']:.0f}% >= +5) and "
+        f"ThermoMPNN / -D ({hi_tm['mean_dG_pred']:+.2f}, {hi_tm['pct_ge_5']:.0f}% >= +5) are\n"
+        f"       compressed below the +5 kcal/mol ceiling; ESM-MSR naive MSE (no rank) reaches "
+        f"{hi_nai['mean_dG_pred']:+.2f} ({hi_nai['pct_ge_5']:.0f}% >= +5, violation MAE {hi_nai['viol_MAE']:.2f}),\n"
+        "       whereas raw latent ESM-MSR shifts furthest rightward among MegaScale-retrained models\n"
+        f"       (mean {hi_lat['mean_dG_pred']:+.2f}, {hi_lat['pct_ge_5']:.0f}% >= +5, violation MAE {hi_lat['viol_MAE']:.2f}), "
+        f"exceeding SPURS ({hi_sp['pct_ge_5']:.0f}%) and GeoDDG-3D ({hi_gd['pct_ge_5']:.0f}%).\n"
+    )
 
 
 def main() -> int:
@@ -80,7 +102,7 @@ def main() -> int:
     nmut = sp['n_mut'].to_numpy(int)
     dg_wt = sp['dG_wt'].to_numpy(float)
 
-    ff = load_final_frame('tsuboyama_capped_test', families=['FINAL_p0', 'FINAL_p0_naive'])
+    ff = load_final_frame('tsuboyama_capped_test', families=['FINAL_p0', 'FINAL_p0_naive_norank'])
 
     # Load SPURS unfrozen deployed (3 seeds: single on singles, multi on doubles)
     unf_dir = BASE / 'retrained' / 'spurs_unfrozen' / 'predictions'
@@ -118,12 +140,12 @@ def main() -> int:
     me_dep = np.where((nmut == 1)[None, :], me1, me2)
 
     msr_latent = np.where((nmut == 1)[None, :], ff.preds['FINAL_p0:wt'], ff.preds['FINAL_p0:comb'])
-    msr_naive = np.where((nmut == 1)[None, :], ff.preds['FINAL_p0_naive:wt'], ff.preds['FINAL_p0_naive:comb'])
+    msr_naive = np.where((nmut == 1)[None, :], ff.preds['FINAL_p0_naive_norank:wt'], ff.preds['FINAL_p0_naive_norank:comb'])
 
     models = [
         # (name, color, ls, lw, pred_array (ns, N))
         ('ESM-MSR (latent)', M.color('ESM-MSR'), '-', 2.6, msr_latent),
-        ('ESM-MSR (naive, uncensored)', '#555555', '-.', 2.2, msr_naive),
+        ('ESM-MSR (naive MSE, no rank)', '#555555', '-.', 2.2, msr_naive),
         ('Mutate Everything (retrained)', M.color('MutateEverything'), '-', 2.1, me_dep),
         ('ThermoMPNN / -D (retrained)', M.color('ThermoMPNN'), '-', 2.1, tmpnn_dep),
         ('SPURS (retrained)', M.color('SPURS'), '-', 2.1, spurs_u),
@@ -263,7 +285,7 @@ def main() -> int:
 
     supp_stem = supp_dir / '_range_tagged_distributions'
     style.save(fig, supp_stem)
-    (ann_dir / '_range_tagged_distributions.txt').write_text(ANNOTATION_TEXT)
+    (ann_dir / '_range_tagged_distributions.txt').write_text(_build_annotation(rows))
     print(f'\nSaved supplementary figure to: {supp_stem}.png / .pdf')
     print(f'Saved annotation to: {ann_dir / "_range_tagged_distributions.txt"}')
     return 0

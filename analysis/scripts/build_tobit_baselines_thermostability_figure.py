@@ -10,8 +10,8 @@ variants) using joint [444 protein clusters x 3-seed] paired bootstraps (default
 
   - Panel a: Overall RMSE on all 10,123 pooled & deduplicated variants (kcal/mol; lower is better)
   - Panel b: Strongly destabilizing RMSE (experimental ddG < -2 kcal/mol, n = 2,436; lower is better)
-  - Panel c: Strongly destabilizing Spearman's rho (experimental ddG < -2 kcal/mol, n = 2,436)
-  - Panel d: Linear calibration slope (predicted vs. experimental ddG on all 10,123 variants)
+  - Panel c: Overall Spearman's rho on all 10,123 pooled & deduplicated variants
+  - Panel d: Strongly destabilizing Spearman's rho (experimental ddG < -2 kcal/mol, n = 2,436)
 
 Outputs (analysis/results/00_supplementary_figs/):
   - _tobit_baselines_thermostability.{png,pdf}
@@ -276,6 +276,11 @@ def _build_annotation(B: int, summary_map: dict, paired_map: dict) -> str:
             f"(Δ = {dfmt.format(pr['delta'])}, 95% CI [{dfmt.format(pr['lo'])}, {dfmt.format(pr['hi'])}], {_fmt_p(pr['p_two'], B)})"
         )
 
+    s_rmse_parts = ', '.join(
+        f"{f} {summary_map[('singles', 'rmse', f, 'orig')]:.3f} -> {summary_map[('singles', 'rmse', f, 'tobit')]:.3f}"
+        for f in ('ESM-MSR', 'Mutate Everything', 'ThermoMPNN', 'SPURS')
+    )
+
     return (
         "Supplementary Figure — Original/MSE vs. Tobit NLL Retrained Transfer Models on Pooled External Thermostability (n = 10,123)\n"
         "===========================================================================================================================\n\n"
@@ -286,29 +291,29 @@ def _build_annotation(B: int, summary_map: dict, paired_map: dict) -> str:
         "Ssym, S461, S669, K2369, K3822, S783, S2648, Q3421, S8754; 3 multi-mutant sets: PTMUL, PTMUL-D, M1261;\n"
         "n = 10,123 unique (PDB_chain, sorted-mutation) variants [8,652 singles + 1,471 multi-mutants] across 444\n"
         "protein clusters; 3/3 complete seeds for every model and loss condition). Singles-trained views are applied\n"
-        "to single-mutant sets and multi-mutant views to PTMUL, PTMUL-D, and M1261. For ESM-MSR, the MSE ablation\n"
-        "(plain MSE excluding range-tagged cells) is compared against default Tobit NLL ESM-MSR. Error bars and\n"
-        f"paired comparisons use joint [444 protein clusters × independent 3-seed] bootstraps (B = {B:,}; two-sided\n"
-        "paired p-values shown above brackets; green bold = significant improvement with 95% CI excluding 0).\n\n"
+        "to single-mutant sets and multi-mutant views to PTMUL, PTMUL-D, and M1261. For ESM-MSR, the canonical naive\n"
+        "MSE (no rank) ablation (plain MSE without ListMLE rank loss and excluding range-tagged cells) is compared\n"
+        "against default Tobit NLL ESM-MSR. Error bars and paired comparisons use joint [444 protein clusters ×\n"
+        f"independent 3-seed] bootstraps (B = {B:,}; two-sided paired p-values shown above brackets; green bold =\n"
+        "significant improvement with 95% CI excluding 0).\n\n"
         "Panels:\n"
-        "  - a. Overall RMSE on all 10,123 pooled variants (kcal/mol; lower is better). Overall RMSE is flat across\n"
-        "       all four families because large bias reductions in the strongly destabilizing tail (panel b) and on\n"
-        "       single mutants (ESM-MSR 1.489 -> 1.475, Mutate Everything 1.543 -> 1.510, ThermoMPNN 1.601 -> 1.546,\n"
-        "       SPURS 1.574 -> 1.525 kcal/mol) trade off against wider prediction dispersion (lower shrinkage toward\n"
-        "       the mean) on moderately destabilizing (-2 <= ΔΔG <= 0), stabilizing (ΔΔG > 0), and multi-mutant sets:\n"
+        "  - a. Full pooled RMSE on all 10,123 variants (kcal/mol; lower is better). Overall RMSE is flat or modestly\n"
+        "       improved across families because large bias reductions in the strongly destabilizing tail (panel b) and\n"
+        f"       on single mutants ({s_rmse_parts} kcal/mol) trade off against wider prediction dispersion (lower shrinkage\n"
+        "       toward the mean) on moderately destabilizing (-2 <= ΔΔG <= 0), stabilizing (ΔΔG > 0), and multi-mutant sets:\n"
         + '\n'.join(_line('all_10123', 'rmse', f, '{:.3f}', '{:+.3f}') for f in ('ESM-MSR', 'Mutate Everything', 'ThermoMPNN', 'SPURS')) + '\n\n'
         "  - b. Strongly destabilizing RMSE (experimental ΔΔG < -2 kcal/mol, n = 2,436; lower is better). In the\n"
         "       regime below MegaScale's ~0 kcal/mol unfolding floor, Tobit NLL significantly lowers RMSE across all\n"
         "       four families while ESM-MSR retains the lowest error:\n"
         + '\n'.join(_line('destab_lt_m2', 'rmse', f, '{:.2f}', '{:+.2f}') for f in ('ESM-MSR', 'Mutate Everything', 'ThermoMPNN', 'SPURS')) + '\n\n'
-        "  - c. Strongly destabilizing Spearman's ρ (experimental ΔΔG < -2 kcal/mol, n = 2,436). Ranking within\n"
-        "       strongly destabilizing variants improves significantly for all three retrained baselines while\n"
+        "  - c. Full pooled Spearman's ρ on all 10,123 variants (higher is better). Overall rank correlation is\n"
+        "       preserved or improved under Tobit NLL across all four transfer-learning families, with ESM-MSR\n"
+        "       achieving the highest overall ranking:\n"
+        + '\n'.join(_line('all_10123', 'spearman_rho', f) for f in ('ESM-MSR', 'Mutate Everything', 'ThermoMPNN', 'SPURS')) + '\n\n'
+        "  - d. Strongly destabilizing Spearman's ρ (experimental ΔΔG < -2 kcal/mol, n = 2,436; higher is better).\n"
+        "       Ranking within strongly destabilizing variants improves across models under Tobit NLL while\n"
         "       ESM-MSR remains highest overall:\n"
-        + '\n'.join(_line('destab_lt_m2', 'spearman_rho', f) for f in ('ESM-MSR', 'Mutate Everything', 'ThermoMPNN', 'SPURS')) + '\n\n'
-        "  - d. Linear calibration slope (predicted vs. experimental ΔΔG on all 10,123 variants; 1.0 = uncompressed).\n"
-        "       Tobit NLL significantly relieves floor compression across every transfer-learning family (+18.5% to\n"
-        "       +57.3% slope gain), shifting overall mean bias toward zero across all four models:\n"
-        + '\n'.join(_line('all_10123', 'slope_p_on_y', f) for f in ('ESM-MSR', 'Mutate Everything', 'ThermoMPNN', 'SPURS')) + '\n'
+        + '\n'.join(_line('destab_lt_m2', 'spearman_rho', f) for f in ('ESM-MSR', 'Mutate Everything', 'ThermoMPNN', 'SPURS')) + '\n'
     )
 
 
@@ -321,7 +326,7 @@ def main() -> int:
 
     B = int(args.B)
     FAM_SPECS = [
-        ('ESM-MSR', 'MSE vs. Tobit', M.color('ESM-MSR')),
+        ('ESM-MSR', 'Naive MSE vs. Tobit', M.color('ESM-MSR')),
         ('Mutate Everything', 'Huber vs. Tobit', M.color('MutateEverything')),
         ('ThermoMPNN', 'MSE vs. Tobit', M.color('ThermoMPNN')),
         ('SPURS', 'MSE vs. Tobit', M.color('SPURS')),
@@ -344,7 +349,7 @@ def main() -> int:
             'y': sp['y'].to_numpy(np.float64)[use],
         }))
         arr_map = {
-            ('ESM-MSR', 'orig'):            _load_msr(ds, sp, 'FINAL_p0_mse', is_multi)[:, use],
+            ('ESM-MSR', 'orig'):            _load_msr(ds, sp, 'FINAL_p0_naive_norank', is_multi)[:, use],
             ('ESM-MSR', 'tobit'):           _extract_model_seeds(fr, 'ESM-MSR', singles_only=not is_multi, tobit_msr=False)[:, use],
             ('Mutate Everything', 'orig'):  _extract_model_seeds(fr, 'MutateEverything', singles_only=not is_multi, tobit_msr=False)[:, use],
             ('Mutate Everything', 'tobit'): _load_me_tobit(ds, sp, is_multi)[:, use],
@@ -501,17 +506,17 @@ def main() -> int:
 
     panel_specs = [
         (axes[0, 0], 'a', 'all_10123', 'rmse',
-         'Pooled external thermostability\nOverall RMSE (kcal/mol, n = 10,123; lower is better)',
-         (1.25, 2.28), False, True),
+         'Full pooled external thermostability\nRMSE (kcal/mol, n = 10,123; lower is better)',
+         (1.25, 2.30), False, True),
         (axes[0, 1], 'b', 'destab_lt_m2', 'rmse',
          'Strongly destabilizing variants (ΔΔG < −2)\nRMSE (kcal/mol, n = 2,436; lower is better)',
          (1.60, 3.45), False, True),
-        (axes[1, 0], 'c', 'destab_lt_m2', 'spearman_rho',
+        (axes[1, 0], 'c', 'all_10123', 'spearman_rho',
+         "Full pooled external thermostability\nSpearman's ρ (n = 10,123)",
+         (0.45, 0.80), True, False),
+        (axes[1, 1], 'd', 'destab_lt_m2', 'spearman_rho',
          "Strongly destabilizing variants (ΔΔG < −2)\nSpearman's ρ (n = 2,436)",
-         (0.15, 0.54), True, False),
-        (axes[1, 1], 'd', 'all_10123', 'slope_p_on_y',
-         'Linear calibration slope (pred vs. exp)\non all 10,123 variants (1.0 = uncompressed)',
-         (0.0, 0.555), True, False),
+         (0.15, 0.56), True, False),
     ]
 
     x = np.arange(len(FAM_SPECS))

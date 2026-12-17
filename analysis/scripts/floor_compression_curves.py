@@ -248,7 +248,7 @@ def load_megascale_data():
     sp, p = fr.spine, fr.preds
     ids = sp['id'].to_numpy(dtype=object)
     dg_wt = sp['dG_wt'].to_numpy(float)
-    f_fin = load_final_frame('tsuboyama_capped_test', families=['FINAL_p0', 'FINAL_p0_mse', 'FINAL_p0_rcthr0'])
+    f_fin = load_final_frame('tsuboyama_capped_test', families=['FINAL_p0', 'FINAL_p0_naive_norank', 'FINAL_p0_rcthr0'])
 
     unf_dir = BASE / 'retrained' / 'spurs_unfrozen' / 'predictions'
     spurs_wt, spurs_mt = [], []
@@ -275,7 +275,7 @@ def load_megascale_data():
     data['Measured δΔΔG'] = mk_xyg([y_true], [y_true])
     data['ESM-MSR (latent)'] = mk_xyg(w_p0, c_p0)
     data['ESM-MSR (+ Tobit)'] = mk_xyg([linked(w, dg_wt, **TOBIT) for w in w_p0], [linked(c, dg_wt, **TOBIT) for c in c_p0])
-    data['ESM-MSR (MSE ablation)'] = mk_xyg([f_fin.preds['FINAL_p0_mse:wt'][s] for s in range(3)], [f_fin.preds['FINAL_p0_mse:comb'][s] for s in range(3)])
+    data['ESM-MSR (naive MSE, no rank)'] = mk_xyg([f_fin.preds['FINAL_p0_naive_norank:wt'][s] for s in range(3)], [f_fin.preds['FINAL_p0_naive_norank:comb'][s] for s in range(3)])
     data['ESM-MSR (rank censor 0)'] = mk_xyg([f_fin.preds['FINAL_p0_rcthr0:wt'][s] for s in range(3)], [f_fin.preds['FINAL_p0_rcthr0:comb'][s] for s in range(3)])
     data['Mutate Everything'] = mk_xyg([p['me1'][s] for s in range(3)], [p['me2'][s] for s in range(3)])
     data['ThermoMPNN-D'] = mk_xyg([p['tmpnn'][s] for s in range(3)], [p['tmpnnd'][s] for s in range(3)])
@@ -344,7 +344,7 @@ def load_rocklin_data():
     data['ESM-MSR (+ Tobit, AB linked − WT_add)'] = (tob_ab_x, tob_ab_y, scaf2)
     data[f'ESM-MSR (+ Tobit, exact A,B,AB; n={len(scaf261)})'] = (tob_ex_x, tob_ex_y, scaf261)
 
-    for fam, lbl in (('FINAL_p0_mse', 'ESM-MSR (MSE ablation)'), ('FINAL_p0_rcthr0', 'ESM-MSR (rank censor 0)')):
+    for fam, lbl in (('FINAL_p0_naive_norank', 'ESM-MSR (naive MSE, no rank)'), ('FINAL_p0_rcthr0', 'ESM-MSR (rank censor 0)')):
         fx, fy = [], []
         for s in (1, 2, 3):
             p_f = RUNS / fam / f's{s}' / 'rdenovo' / 'predictions.csv.gz'
@@ -415,7 +415,7 @@ def main(argv: list[str] | None = None) -> int:
         'ESM-MSR (+ Tobit)': ('#636e72', '-.', 2.3, '^'),
         'ESM-MSR (+ Tobit, AB linked − WT_add)': ('#636e72', '-.', 2.2, '^'),
         'ESM-MSR (+ Tobit, exact A,B,AB; n=261)': ('#2d3436', ':', 2.1, '^'),
-        'ESM-MSR (MSE ablation)': ('#d63031', ':', 2.2, 'D'),
+        'ESM-MSR (naive MSE, no rank)': ('#d63031', ':', 2.2, 'D'),
         'ESM-MSR (rank censor 0)': ('#8e44ad', '--', 2.3, 'h'),
         'Mutate Everything': (M.color('MutateEverything'), '-', 2.0, 'o'),
         'ThermoMPNN-D': (M.color('ThermoMPNN'), '-', 2.0, 'v'),

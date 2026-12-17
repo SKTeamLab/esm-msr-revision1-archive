@@ -218,7 +218,18 @@ SI_FIGURES: list[FigSpec] = [
         slug='tobit_baselines_thermostability',
         rel_pdf='_tobit_baselines_thermostability.pdf',
         title='Original/MSE versus Tobit NLL retrained transfer models on external thermostability benchmarks',
-        ann_stem='_tobit_baselines_thermostability',
+        manual_caption=(
+            r"Retraining all four transfer-learning stability families (ESM-MSR, Mutate Everything, ThermoMPNN/-D, SPURS) with ESM-MSR's "
+            r'noisy-floor Tobit NLL ($\sigma_y=0.28$, $\mu_f=-0.14$, $\sigma_f=0.50$ kcal/mol, including range-tagged MegaScale training rows) '
+            r'versus each model\textquotesingle s non-Tobit loss (canonical naive MSE without ListMLE rank loss for ESM-MSR; Huber for Mutate Everything; '
+            r'MSE for ThermoMPNN and SPURS), evaluated on the pooled, mean-deduplicated 12-set external thermostability benchmark '
+            r'($n=10{,}123$ unique variants [8,652 singles + 1,471 multi-mutants] across 444 protein clusters; 3/3 seeds per model; '
+            r'deployed singles/multi views; joint cluster $\times$ seed paired bootstrap; green bold brackets denote significant improvement with 95\% CI excluding 0). '
+            r'\textbf{a}, Full pooled RMSE across all $n=10{,}123$ variants (kcal/mol; lower is better). '
+            r'\textbf{b}, Strongly destabilizing RMSE ($\Delta\Delta G < -2$ kcal/mol, $n=2{,}436$; lower is better), where Tobit NLL significantly reduces tail error across all four families while ESM-MSR achieves the lowest error. '
+            r"\textbf{c}, Full pooled Spearman's $\rho$ across all $n=10{,}123$ variants. "
+            r"\textbf{d}, Strongly destabilizing Spearman's $\rho$ ($\Delta\Delta G < -2$ kcal/mol, $n=2{,}436$), showing improved tail ranking across retrained baselines while ESM-MSR remains highest overall."
+        ),
     ),
 
     # 3. MegaScale Performance, Scatters & Epistasis Analysis
@@ -637,46 +648,57 @@ def _strip_title_header(raw: str) -> str:
     return '\n'.join(lines)
 
 
-def _clean_annotation_paragraphs(raw: str, max_chars: int = 1650) -> str:
+def _clean_annotation_paragraphs(raw: str, max_chars: int = 1800) -> str:
     """Extract clean prose paragraphs + panel descriptions from an annotation .txt file."""
     body = _strip_title_header(raw)
     if not body:
         return ''
 
-    kept_blocks: list[str] = []
-    cur_lines: list[str] = []
+    def _parse_lines(lines_in: list[str], drop_subbullets: bool = False) -> str:
+        kept_blocks: list[str] = []
+        cur_lines: list[str] = []
 
-    def flush() -> None:
-        if cur_lines:
-            joined = ' '.join(l.strip() for l in cur_lines if l.strip())
-            if joined:
-                kept_blocks.append(joined)
-            cur_lines.clear()
+        def flush() -> None:
+            if cur_lines:
+                joined = ' '.join(l.strip() for l in cur_lines if l.strip())
+                if joined:
+                    kept_blocks.append(joined)
+                cur_lines.clear()
 
-    for line in body.splitlines():
-        s = line.strip()
-        if not s:
-            flush()
-            continue
-        if set(s) <= {'=', '-', '~'}:
-            flush()
-            continue
-        # Stop before verbose developer/numeric appendix blocks
-        if _STOP_SECTION_RE.match(s):
-            flush()
-            break
-        # Stop if we hit a pipe-delimited markdown table or ASCII column dump
-        if s.startswith('|') or re.match(r'^[-+]{5,}$', s):
-            flush()
-            break
-        # Start a new paragraph on panel headers or bullet items
-        if re.match(r'^(?:Panel\s+[a-zA-Z]|[-*•]\s*(?:Panel|[a-g]\.)|[a-g](?:,\s*[a-g])?\.\s+|[-*•]\s+[A-Z])', s):
-            flush()
-            s = re.sub(r'^[-*•]\s*', '', s)
-        cur_lines.append(s)
-    flush()
+        for line in lines_in:
+            if drop_subbullets and re.match(r'^ {4,}[-*•]\s+', line):
+                if cur_lines and cur_lines[-1].rstrip().endswith(':'):
+                    cur_lines[-1] = cur_lines[-1].rstrip()[:-1] + '.'
+                continue
+            s = line.strip()
+            if not s:
+                flush()
+                continue
+            if set(s) <= {'=', '-', '~'}:
+                flush()
+                continue
+            # Stop before verbose developer/numeric appendix blocks
+            if _STOP_SECTION_RE.match(s):
+                flush()
+                break
+            # Stop if we hit a pipe-delimited markdown table or ASCII column dump
+            if s.startswith('|') or re.match(r'^[-+]{5,}$', s):
+                flush()
+                break
+            # Start a new paragraph on panel headers or bullet items
+            if re.match(r'^(?:Panel\s+[a-zA-Z]|[-*•]\s*(?:Panel|[a-g]\.)|[a-g](?:,\s*[a-g])?\.\s+|[-*•]\s+[A-Z])', s):
+                flush()
+                s = re.sub(r'^[-*•]\s*', '', s)
+            cur_lines.append(s)
+        flush()
+        return ' '.join(kept_blocks)
 
-    text = ' '.join(kept_blocks)
+    raw_lines = body.splitlines()
+    text = _parse_lines(raw_lines, drop_subbullets=False)
+    if len(text) > max_chars:
+        compact = _parse_lines(raw_lines, drop_subbullets=True)
+        if compact and len(compact) < len(text):
+            text = compact
     # Remove backticks around identifiers while preserving text
     text = text.replace('`', '')
     # Never emit backend checkpoint name FINAL_p0 in captions
@@ -687,9 +709,9 @@ def _clean_annotation_paragraphs(raw: str, max_chars: int = 1650) -> str:
     # Cap length cleanly at a sentence boundary so figure + caption always fits on 1 page
     if len(text) > max_chars:
         cut = text[:max_chars]
-        # Find last sentence-ending period (not inside e.g., i.e., Fig., vs., et al., or decimals)
+        # Find last sentence-ending period (not inside e.g., i.e., Fig., vs., et al., single-letter panel markers a.-g., or decimals)
         m_last = None
-        for m in re.finditer(r'(?<!\be\.g)(?<!\bi\.e)(?<!\bFig)(?<!\bEq)(?<!\bvs)(?<!\bno)(?<!\d)\.(?:\s|$)', cut):
+        for m in re.finditer(r'(?<!\be\.g)(?<!\bi\.e)(?<!\bFig)(?<!\bEq)(?<!\bvs)(?<!\bno)(?<!\b[a-g])(?<!\d)\.(?:\s|$)', cut):
             if m.end() >= max_chars // 2:
                 m_last = m
         if m_last is not None:

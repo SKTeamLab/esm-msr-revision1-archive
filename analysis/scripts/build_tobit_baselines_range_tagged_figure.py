@@ -148,8 +148,8 @@ def _build_annotation(B: int, boot_lo: dict, paired_map: dict, fam_names: list[s
         "evaluation; n = 3,211 [2,223 doubles + 988 singles] across 26 held-out domains; 100% coverage, 3/3 seeds per\n"
         "model) from collapsing into the falsely folded regime (ΔG_pred > 0 kcal/mol). All models use deployed readouts\n"
         "(singles-trained on singles, multi-trained on doubles; raw latent ESM-MSR with no inference-time Tobit link).\n"
-        "For ESM-MSR, the MSE ablation (plain MSE excluding range-tagged cells) is compared against default Tobit NLL\n"
-        "ESM-MSR.\n\n"
+        "For ESM-MSR, the canonical naive MSE (no rank) ablation (plain MSE without ListMLE rank loss and excluding\n"
+        "range-tagged cells) is compared against default Tobit NLL ESM-MSR.\n\n"
         "Panels:\n"
         "  - a. Predicted absolute stability density ΔG_pred = ΔG_wt + ΔΔG_pred (3-seed mean prediction KDEs; dashed =\n"
         "       Original / MSE loss, solid = Tobit NLL). Uncensored models pile above the ΔG = 0 folding threshold,\n"
@@ -184,9 +184,9 @@ def main() -> int:
     print(f'[tobit_range] Lower (< -1): n={mlo.sum():,} ({len(np.unique(doms[mlo]))} domains); '
           f'Upper (> +5): n={mhi.sum():,} ({len(np.unique(doms[mhi]))} domains); B={B:,}', flush=True)
 
-    ff = load_final_frame('tsuboyama_capped_test', families=['FINAL_p0', 'FINAL_p0_mse'])
+    ff = load_final_frame('tsuboyama_capped_test', families=['FINAL_p0', 'FINAL_p0_naive_norank'])
     msr_tobit = np.where((nmut == 1)[None, :], ff.preds['FINAL_p0:wt'], ff.preds['FINAL_p0:comb'])
-    msr_mse   = np.where((nmut == 1)[None, :], ff.preds['FINAL_p0_mse:wt'], ff.preds['FINAL_p0_mse:comb'])
+    msr_mse   = np.where((nmut == 1)[None, :], ff.preds['FINAL_p0_naive_norank:wt'], ff.preds['FINAL_p0_naive_norank:comb'])
 
     out_local = results_dir('megascale', split='capped') / 'epistasis' / 'floor_compression'
     orig_pdir = out_local / 'range_tagged_preds'
@@ -201,7 +201,7 @@ def main() -> int:
     spurs_tobit = _load_spurs_ms(lambda sd: TDIR / f'spurs_tobit_s{sd}' / 'tsuboyama_test.csv', ids, nmut)
 
     FAM_SPECS = [
-        ('ESM-MSR', 'MSE vs. Tobit', M.color('ESM-MSR'), msr_mse, msr_tobit),
+        ('ESM-MSR', 'Naive MSE vs. Tobit', M.color('ESM-MSR'), msr_mse, msr_tobit),
         ('Mutate Everything', 'Huber vs. Tobit', M.color('MutateEverything'), me_orig, me_tobit),
         ('ThermoMPNN / -D', 'MSE vs. Tobit', M.color('ThermoMPNN'), tmpnn_orig, tmpnn_tobit),
         ('SPURS', 'MSE vs. Tobit', M.color('SPURS'), spurs_orig, spurs_tobit),
@@ -328,7 +328,7 @@ def main() -> int:
             kde = gaussian_kde(np.clip(d, -10.0, 4.0), bw_method=0.22)
             yk = kde(gx_lo)
             ymax_a = max(ymax_a, float(yk.max()))
-            tag = 'MSE' if (kind == 'orig' and fam != 'Mutate Everything') else ('Huber' if kind == 'orig' else 'Tobit')
+            tag = 'Naive MSE' if (kind == 'orig' and fam == 'ESM-MSR') else ('MSE' if (kind == 'orig' and fam != 'Mutate Everything') else ('Huber' if kind == 'orig' else 'Tobit'))
             lbl = f'{fam} ({tag}: μ={d.mean():+.2f}, >0: {100*(d>0).mean():.0f}%)'
             z = 6 if (fam == 'ESM-MSR' and kind == 'tobit') else (5 if kind == 'tobit' else 3)
             ax_a.plot(gx_lo, yk, color=col, ls=ls, lw=lw, alpha=alpha, label=lbl, zorder=z)
