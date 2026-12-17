@@ -836,6 +836,22 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
         if mname not in boot_models:
             continue
         reps_c = reps_pg[mname]['PG avg']
+        # Compute exact per-assay Pearson r from local per-variant ESMtherm ProteinGym CSVs
+        esm_prs: dict[str, float] = {}
+        for dms_a in assays_pg:
+            p_pred = _PG_PUBLIC / 'esmtherm' / 'proteingym' / f'{dms_a}.csv'
+            p_task = _PG_PUBLIC / '_tasks' / f'pg_{dms_a}.csv.gz'
+            if not p_task.exists():
+                p_task = _PG_PUBLIC / '_tasks' / f'{dms_a}.csv.gz'
+            if p_pred.exists() and p_task.exists():
+                dp_e = pd.read_csv(p_pred, usecols=['row_id', 'pred'])
+                dt_e = pd.read_csv(p_task, usecols=['row_id', 'truth'])
+                me = dt_e.merge(dp_e, on='row_id', how='inner').dropna()
+                esm_prs[dms_a] = safe_pearson(me['pred'].to_numpy(float), me['truth'].to_numpy(float))
+            else:
+                esm_prs[dms_a] = np.nan
+        esm_pr_ser = pd.Series(esm_prs, index=assays_pg, dtype=float)
+        esm_pr_avg = float(pgym_category_means(esm_pr_ser, cats_ser, uniprots=ups_ser)['PG avg']) if esm_pr_ser.notna().any() else np.nan
         rows.append({
             'section': 'ood_s5a',
             'benchmark': 'ProteinGym_heldout_176_assays',
@@ -847,7 +863,7 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             'pearson_r_msr': np.nan,
             'rmse_msr': np.nan,
             'value': float(sum_avg.loc[mname, 'value']),
-            'pearson_r': np.nan,
+            'pearson_r': esm_pr_avg,
             'rmse': np.nan,
             'p_one_sided': one_sided_p(reps_msr - reps_c),
             'n_units': int(sum_avg.loc[mname, 'n_dms']),

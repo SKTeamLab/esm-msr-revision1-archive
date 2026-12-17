@@ -500,7 +500,7 @@ def compute_s2_megascale() -> list[dict]:
 
 
 # ---- Epistasis S3a & S3b ----
-def compute_s3_epistasis() -> list[dict]:
+def compute_s3_epistasis(skip_s3a_boot: bool = False) -> list[dict]:
     print('[2/5] Computing Tobit-linked S3a (Epistasis Hierarchy) & S3b (Epistasis RMSE & Sign MCC)...')
     fr = load_frame('tsuboyama_capped_test')
     sp = fr.spine
@@ -545,6 +545,10 @@ def compute_s3_epistasis() -> list[dict]:
         ('ThermoMPNN-D', np.atleast_2d(fr.preds['tmpnn'])[:, idx], np.atleast_2d(fr.preds['tmpnnd'])[:, idx]),
         ('GeoDDG-3D', np.atleast_2d(fr.preds['geoddg+'])[:, idx], np.atleast_2d(fr.preds['geoddg'])[:, idx]),
         ('Rosetta', np.atleast_2d(fr.preds['rosetta+'])[:, idx], np.atleast_2d(fr.preds['rosetta'])[:, idx]),
+        ('DDGemb', np.atleast_2d(fr.preds['ddgemb+'])[:, idx], np.atleast_2d(fr.preds['ddgemb'])[:, idx]),
+        ('ESMtherm', np.atleast_2d(fr.preds['esmtherm+'])[:, idx], np.atleast_2d(fr.preds['esmtherm'])[:, idx]),
+        ('IFUM (WT backbone)', np.atleast_2d(fr.preds['ifum_wt+'])[:, idx], np.atleast_2d(fr.preds['ifum_wt'])[:, idx]),
+        ('IFUM (ESMFold)', np.atleast_2d(fr.preds['ifum_esmfold+'])[:, idx], np.atleast_2d(fr.preds['ifum_esmfold'])[:, idx]),
         (ESM3_SO_NAME, esm3_cap[ESM3_SO_NAME]['wt'][:, idx], esm3_cap[ESM3_SO_NAME]['comb'][:, idx]),
         (ESM3_S_NAME, esm3_cap[ESM3_S_NAME]['wt'][:, idx], esm3_cap[ESM3_S_NAME]['comb'][:, idx]),
         (ESM3_M_NAME, esm3_cap[ESM3_M_NAME]['wt'][:, idx], esm3_cap[ESM3_M_NAME]['comb'][:, idx]),
@@ -563,6 +567,7 @@ def compute_s3_epistasis() -> list[dict]:
 
     emit_full_set = {
         'ESM-MSR', 'ESM-MSR (unlinked)', 'ESM-MSR σ=0.5', 'ESM-MSR ctx ctrl',
+        'DDGemb', 'ESMtherm', 'IFUM (WT backbone)', 'IFUM (ESMFold)',
         MSR_S0_NAME, ESM3_SO_NAME, ESM3_S_NAME, ESM3_M_NAME, ESM3_L_NAME,
         ESMC_ZS_NAME, ESMC_MSR_NAME, ESMC_MSR_S05_NAME,
     }
@@ -637,29 +642,30 @@ def compute_s3_epistasis() -> list[dict]:
     n_dg = int(dg_id.max()) + 1
 
     # Domain-cloning paired bootstrap for S3a using exact (<1e-13) fast precomputed bootstrapper
-    from pipelines import p06_epistasis_hierarchy as p06
-    tbl_by_ms = {(mname, s_i): t for mname, _, _ in model_defs for s_i, t in enumerate(tbls_by_model[mname])}
-    boot_m_specs = [(mname, mname, 'comb') for mname, _, _ in model_defs]
-    _, s3a_reps_arr, s3a_mnames = p06._fast_boot_epistasis_models(
-        tbl_by_ms, boot_m_specs, B=B_EPI_HIER, seed=77, jobs=6,
-    )
-    m_to_idx = {mname: i for i, (mname, _, _) in enumerate(model_defs)}
-    k_to_idx = {k: i for i, k in enumerate(s3a_mnames)}
-    msr_i = m_to_idx['ESM-MSR']
-    for mname, _, _ in model_defs:
-        if mname == 'ESM-MSR':
-            continue
-        ci = m_to_idx[mname]
-        for _, ek, sub_lbl in s3a_metric_map:
-            ki = k_to_idx[ek]
-            p_s3a = one_sided_p(s3a_reps_arr[:, msr_i, ki] - s3a_reps_arr[:, ci, ki])
-            if mname in emit_full_set:
-                for rr in rows:
-                    if rr['section'] == 'epistasis_s3a' and rr['subset'] == sub_lbl and rr['model'] == mname:
-                        rr['p_one_sided'] = p_s3a
-                        rr['B'] = B_EPI_HIER
-            else:
-                rows.append(_row('epistasis_s3a', 'MegaScale_epistasis_5level_hierarchy', sub_lbl, mname, p=p_s3a, B=B_EPI_HIER))
+    if not skip_s3a_boot:
+        from pipelines import p06_epistasis_hierarchy as p06
+        tbl_by_ms = {(mname, s_i): t for mname, _, _ in model_defs for s_i, t in enumerate(tbls_by_model[mname])}
+        boot_m_specs = [(mname, mname, 'comb') for mname, _, _ in model_defs]
+        _, s3a_reps_arr, s3a_mnames = p06._fast_boot_epistasis_models(
+            tbl_by_ms, boot_m_specs, B=B_EPI_HIER, seed=77, jobs=6,
+        )
+        m_to_idx = {mname: i for i, (mname, _, _) in enumerate(model_defs)}
+        k_to_idx = {k: i for i, k in enumerate(s3a_mnames)}
+        msr_i = m_to_idx['ESM-MSR']
+        for mname, _, _ in model_defs:
+            if mname == 'ESM-MSR':
+                continue
+            ci = m_to_idx[mname]
+            for _, ek, sub_lbl in s3a_metric_map:
+                ki = k_to_idx[ek]
+                p_s3a = one_sided_p(s3a_reps_arr[:, msr_i, ki] - s3a_reps_arr[:, ci, ki])
+                if mname in emit_full_set:
+                    for rr in rows:
+                        if rr['section'] == 'epistasis_s3a' and rr['subset'] == sub_lbl and rr['model'] == mname:
+                            rr['p_one_sided'] = p_s3a
+                            rr['B'] = B_EPI_HIER
+                else:
+                    rows.append(_row('epistasis_s3a', 'MegaScale_epistasis_5level_hierarchy', sub_lbl, mname, p=p_s3a, B=B_EPI_HIER))
 
     rng = np.random.default_rng(77)
     gw = rng.multinomial(n_dg, np.full(n_dg, 1.0 / n_dg), size=B_BOOT).astype(float)
@@ -992,10 +998,18 @@ def main() -> None:
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (use 10000 for final publication)')
-    ap.add_argument('--only', type=str, default='', choices=('', 's5a', 's6b'), help='Recompute only one section and patch _tobit_linked_si_overrides.csv')
+    ap.add_argument('--only', type=str, default='', choices=('', 's5a', 's6b', 's3b'), help='Recompute only one section and patch _tobit_linked_si_overrides.csv')
     args = ap.parse_args()
     B_BOOT = int(args.B)
     B_EPI_HIER = int(args.B)
+    if args.only == 's3b':
+        all_s3 = compute_s3_epistasis(skip_s3a_boot=True)
+        new_rows = [r for r in all_s3 if r['section'] in ('epistasis_s3b_rmse', 'epistasis_s3b_mcc')]
+        df_old = pd.read_csv(OUT_CSV)
+        df_new = pd.concat([df_old[~df_old['section'].isin(['epistasis_s3b_rmse', 'epistasis_s3b_mcc'])], pd.DataFrame(new_rows)], ignore_index=True)
+        df_new.to_csv(OUT_CSV, index=False)
+        print(f'\nUpdated {len(new_rows)} epistasis_s3b rows in {OUT_CSV} (total={len(df_new)})')
+        return
     if args.only == 's5a':
         new_rows = compute_s5a_unlinked_mgnify_rocklin()
         df_old = pd.read_csv(OUT_CSV)

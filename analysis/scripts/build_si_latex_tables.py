@@ -1552,7 +1552,7 @@ def _apply_tobit_overrides(
 
         target_key = msr_name if m == 'ESM-MSR' else m
         if target_key not in panel:
-            if target_key in _SI_OVERRIDE_MODELS:
+            if target_key in _SI_OVERRIDE_MODELS or (section == 'epistasis_s3b_mcc' and math.isfinite(v_val)):
                 if dataset_key is not None:
                     note, ov_h = HOM.note_and_overlap(target_key, dataset_key, multi=multi)
                 else:
@@ -2149,8 +2149,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
             r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. "
             r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
             r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M (unlinked). "
-            f"One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\\times$ seed bootstrap ($B={B_rm:,}$; uncorrected; "
-            r"\textcolor{orange!80!black}{\textit{n.b.}} denotes point-only external models without paired bootstrap; \textcolor{red!70!black}{\textit{[n.r.]}} denotes sign MCC not evaluated for supplementary external comparators). "
+            f"One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\\times$ seed bootstrap ($B={B_rm:,}$; uncorrected). "
             + HOMOLOGY_LEGEND
         ),
         label='tab:si_epistasis_calibration_mcc',
@@ -2537,8 +2536,7 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) and ESMC-MSR ($\sigma=0.5$) are excluded from bolding of external comparators. "
             r"Missing/partial coverage is explicitly flagged: ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} held-out ProteinGym assays "
             r"(missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, \texttt{SCN5A\_HUMAN\_Glazer\_2019}; "
-            r"direct independent-masked multi-mutant scoring covers all 47/47 held-out multi-mutant assays for all three models); "
-            r"\textcolor{red!70!black}{\textit{[n.r.]}} marks Pearson $r$ absent from published summary-only ProteinGym baselines (ESMtherm). "
+            r"direct independent-masked multi-mutant scoring covers all 47/47 held-out multi-mutant assays for all three models). "
             r"On ProteinGym, ProSST is reported under three scoring modes: \textit{additive, published} (official ProteinGym ProSST-2048 scores across all 176 assays), "
             r"\textit{additive, reproduced} (local unmasked WT-pass ProSST-2048 on the 47 multi-containing assays, matching published within $-0.001$; published on the 129 single-mutant assays), "
             r"and \textit{dual-view, unmasked} ($0.5\times[\text{WT}+\text{MT}]$ on the 47 multi-containing assays, where unmasked MT-pass self-copying opposes mutational load across depth $k$). "
