@@ -3020,7 +3020,7 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
 
 
 def build_table_s0_dataset_summary() -> Path:
-    """Table S0 / tab:complexity_final: Verified summary of all training, validation, and test datasets."""
+    """Table S0 / tab:si_dataset_summary: Verified summary of all training, validation, and test datasets."""
     # Each tuple: (superset_label, unique_structures, excluded_structures, unique_mutations, excluded_mutations, mut_per_prot_suffix, footnote_mark)
     # Every count is verified directly from raw Tsuboyama2023 + MegaScaleDatasetPreprocessor,
     # splits_oct06_capped_library_assignment.csv, mega_splits.pkl, external task spines,
@@ -3113,7 +3113,7 @@ def build_table_s0_dataset_summary() -> Path:
         r'\begin{table}[H]',
         r'    \centering',
         f'    \\caption{{{caption}}}',
-        r'    \label{tab:complexity_final}',
+        r'    \label{tab:si_dataset_summary}',
         r'    \renewcommand{\arraystretch}{1.3}',
         r'    \resizebox{\textwidth}{!}{%',
         r'    \begin{tabular}{@{}lrrrrr}\toprule',
@@ -3163,7 +3163,7 @@ def build_table_s0_dataset_summary() -> Path:
     ]
     fs_un = (r'Full Split -- Unassigned$^\ddagger$', 35, 37, 74859, 32811)
 
-    # Exact consistency assertions against tab:complexity_final above
+    # Exact consistency assertions against tab:si_dataset_summary above
     assert sum(r[1] + r[2] for r in hr_rows) + (hr_ex[1] + hr_ex[2]) == 370
     assert sum(r[1] + r[2] for r in fs_rows) + (fs_un[1] + fs_un[2]) == 370
     assert sum(r[1] for r in hr_rows) + hr_ex[1] == sum(r[1] for r in fs_rows) + fs_un[1] == 224
@@ -3211,7 +3211,7 @@ def build_table_s0_dataset_summary() -> Path:
         r'$^\dagger$Train retains all range-censored variants for Tobit likelihood training '
         r'(uncensored Homology-Restricted Train: 117,129 natural [56.4\%] vs.\ 90,417 \textit{de novo} [43.6\%]; '
         r'uncensored Full Split Train: 254,633 natural [77.5\%] vs.\ 73,916 \textit{de novo} [22.5\%]), '
-        r'whereas Validation and Test report uncensored evaluation variants (matching Table~\ref{tab:complexity_final}). '
+        r'whereas Validation and Test report uncensored evaluation variants (matching Table~\ref{tab:si_dataset_summary}). '
         r'$^\ddagger$Excluded (Homology-Restricted) and Unassigned (Full Split) report all unique mutations prior to censoring '
         r'(uncensored: 214,147 natural [93.7\%] vs.\ 14,424 \textit{de novo} [6.3\%] for Excluded; '
         r'71,877 natural [68.7\%] vs.\ 32,730 \textit{de novo} [31.3\%] for Unassigned).'
@@ -3691,7 +3691,7 @@ def main() -> None:
     print(f'Loaded {len(extra_df)} extra-model rows from {EXTRA_CSV.name} and {len(tobit_df)} Tobit-linked override rows from {TOBIT_CSV.name}')
     generated: list[Path] = []
 
-    print('[0/7] Building Table S0 (Dataset Summary / tab:complexity_final) & Table S0b (Transfer Model Parameter Counts)...')
+    print('[0/7] Building Table S0 (Dataset Summary / tab:si_dataset_summary) & Table S0b (Transfer Model Parameter Counts)...')
     generated.append(build_table_s0_dataset_summary())
     generated.append(build_table_s0b_model_parameter_counts())
     s0c_p = OUT_DIR / 'table_S0c_inference_complexity.tex'

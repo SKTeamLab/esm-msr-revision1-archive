@@ -79,8 +79,8 @@ python analysis/scripts/assemble_si.py path/to/main.tex --compile
 
 | Draft # | Copy-Paste Ref | Title | Source File |
 |---|---|---|---|
-| S1 | `\ref{tab:complexity_final}` | Summary of Training, Validation, and Test Data | `tables/table_S0_dataset_summary.tex` |
-| S2 | `\ref{tab:si_megascale_origin_composition}` | Natural vs.\ \textit{De Novo | `tables/table_S0_dataset_summary.tex` |
+| S1 | `\ref{tab:si_dataset_summary}` | Summary of Training, Validation, and Test Data | `tables/table_S0_dataset_summary.tex` |
+| S2 | `\ref{tab:si_megascale_origin_composition}` | Natural vs.\ \textit{De Novo} Composition of MegaScale Training, Validation, and Test Splits | `tables/table_S0_dataset_summary.tex` |
 | S3 | `\ref{tab:si_model_parameter_counts}` | Architecture and parameter counts of all transfer-learned stability models. | `tables/table_S0b_model_parameter_counts.tex` |
 | S4 | `\ref{tab:si_inference_complexity}` | Computational Complexity of Mutant Inference Strategies | `tables/table_S0c_inference_complexity.tex` |
 | S5 | `\ref{tab:si_ablations_in_distribution}` | Summary of ESM-MSR Ablations and Variations: In-Distribution Proteolysis Stability Benchmarks | `tables/table_S1a_ablations_in_distribution.tex` |
@@ -96,7 +96,7 @@ python analysis/scripts/assemble_si.py path/to/main.tex --compile
 | S15 | `\ref{tab:si_thermo_rmse_raw}` | Raw Calibration RMSE Comparison Across MegaScale and 9 External Thermostability Benchmarks | `tables/table_S4c_thermostability_rmse_and_ssym_antisym.tex` |
 | S16 | `\ref{tab:si_ssym_antisymmetry}` | Ssym Direct--Reverse Antisymmetry and Bias Across Models (342 Mutation Pairs) | `tables/table_S4c_thermostability_rmse_and_ssym_antisym.tex` |
 | S17 | `\ref{tab:si_ptmul_counterfactual}` | Four-Part Additivity vs.\ Epistasis Counterfactual Decomposition on PTMUL | `tables/table_S4d_ptmul_additivity_counterfactual.tex` |
-| S18 | `\ref{tab:si_ptmul_excluded_prots}` | Audit of Excluded PTMUL ProTherm Sign-Inversion Proteins (\texttt{1CEY | `tables/table_S4e_ptmul_excluded_proteins.tex` |
+| S18 | `\ref{tab:si_ptmul_excluded_prots}` | Audit of Excluded PTMUL ProTherm Sign-Inversion Proteins (\texttt{1CEY}, \texttt{1CDC}; $n=15$ Variants) | `tables/table_S4e_ptmul_excluded_proteins.tex` |
 | S19 | `\ref{tab:si_ptmulc_m1261c_curation}` | Primary-Literature Curation Audit of Multi-Mutant Thermostability Benchmarks (PTMUL $\to$ PTMULC and M1261 $\to$ M1261C) | `tables/table_S4f_ptmulc_m1261c_curation_summary.tex` |
 | S20 | `\ref{tab:si_ptmulc_m1261c_all_models}` | Curated Multi-Mutant Thermostability Sensitivity Benchmarks (M1261C and PTMULC; All Models, Homology-Restricted MegaScale) | `tables/table_S4g_ptmulc_m1261c_all_models.tex` |
 | S21 | `\ref{tab:si_ptmulc_m1261c_canonical_megascale}` | Curated Multi-Mutant Thermostability Sensitivity Benchmarks (M1261C and PTMULC) for Canonical MegaScale Retrains | `tables/table_S4h_ptmulc_m1261c_canonical_megascale.tex` |

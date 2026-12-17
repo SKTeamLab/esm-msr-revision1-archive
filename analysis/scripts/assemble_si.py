@@ -140,7 +140,7 @@ def _split_table_blocks(tex_path: Path) -> list[tuple[str, str, Path]]:
         if m_lbl:
             lbl = m_lbl.group(1).strip()
             blk_fmt = _inject_short_captions(blk)
-            max_h = r'0.56\textheight' if blk_fmt.count(r'\\') >= 30 else r'0.68\textheight'
+            max_h = r'0.50\textheight' if len(blk_fmt) > 4500 else (r'0.56\textheight' if blk_fmt.count(r'\\') >= 30 else r'0.68\textheight')
             blk_fmt = blk_fmt.replace(
                 r'\resizebox{\textwidth}{!}{%',
                 f'\\adjustbox{{max width=\\textwidth,max totalheight={max_h}}}{{%',
@@ -148,6 +148,7 @@ def _split_table_blocks(tex_path: Path) -> list[tuple[str, str, Path]]:
                 r'\resizebox{\textwidth}{!}{',
                 f'\\adjustbox{{max width=\\textwidth,max totalheight={max_h}}}{{',
             )
+            blk_fmt = re.sub(r'\s*\\par\\bigskip\s*(?=\\end\{table\})', '\n', blk_fmt)
             lbl_disp = lbl.replace('_', r'\_')
             if blk_fmt.endswith(r'\end{table}'):
                 blk_fmt = blk_fmt[:-len(r'\end{table}')] + f'\\draftlabeltag{{{lbl_disp}}}\n\\end{{table}}'

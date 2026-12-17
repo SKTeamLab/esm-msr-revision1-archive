@@ -855,6 +855,19 @@ def _discover_table_files() -> list[Path]:
     return out
 
 
+def _extract_balanced_brace(txt: str, start_after_open: int) -> str | None:
+    """Return substring inside balanced {...} starting right after the opening '{'."""
+    j = start_after_open
+    depth = 1
+    while j < len(txt) and depth > 0:
+        if txt[j] == '{' and (j == 0 or txt[j - 1] != '\\'):
+            depth += 1
+        elif txt[j] == '}' and (j == 0 or txt[j - 1] != '\\'):
+            depth -= 1
+        j += 1
+    return txt[start_after_open:j - 1] if depth == 0 else None
+
+
 def _extract_table_labels_and_titles(tex_path: Path) -> list[tuple[str, str]]:
     """Return list of (label, short_title) for every table environment inside tex_path."""
     txt = tex_path.read_text(encoding='utf-8')
@@ -864,9 +877,10 @@ def _extract_table_labels_and_titles(tex_path: Path) -> list[tuple[str, str]]:
     for blk in blocks:
         m_lbl = re.search(r'\\label\{([^}]+)\}', blk)
         lbl = m_lbl.group(1).strip() if m_lbl else '(unlabeled)'
-        m_cap = re.search(r'\\caption(?:\[[^\]]*\])?\{\\textbf\{([^}]+)\}', blk)
+        m_cap = re.search(r'\\caption(?:\[[^\]]*\])?\{\\textbf\{', blk)
         if m_cap:
-            title = re.sub(r'\s+', ' ', m_cap.group(1)).strip()
+            raw_t = _extract_balanced_brace(blk, m_cap.end())
+            title = re.sub(r'\s+', ' ', raw_t).strip() if raw_t is not None else tex_path.stem
         else:
             m_cap2 = re.search(r'\\caption(?:\[[^\]]*\])?\{([^\n]{10,120})', blk)
             title = re.sub(r'\s+', ' ', m_cap2.group(1)).strip() if m_cap2 else tex_path.stem
@@ -942,25 +956,40 @@ def _inject_short_captions(txt: str) -> str:
     return ''.join(out)
 
 
-def _prepare_table_tex_for_draft(tp: Path, out_tables_dir: Path) -> Path:
+def _prepare_table_tex_for_draft(tp: Path, out_tables_dir: Path, has_section_header: bool = False) -> Path:
     """Write a thin draft-wrapped copy of a table .tex with [Short Title] for LOT + draft label tags."""
     out_tables_dir.mkdir(parents=True, exist_ok=True)
     txt = _inject_short_captions(tp.read_text(encoding='utf-8'))
-    # Replace \resizebox{\textwidth}{!}{ with \adjustbox{max width=\textwidth,max totalheight=...}{
-    # so tall tables (e.g., 55-row S1a/S1b with long captions) never clip vertically off a landscape page.
-    n_rows = txt.count(r'\\')
-    max_h = r'0.56\textheight' if n_rows >= 30 else r'0.68\textheight'
-    txt = txt.replace(
-        r'\resizebox{\textwidth}{!}{%',
-        f'\\adjustbox{{max width=\\textwidth,max totalheight={max_h}}}{{%',
-    )
-    txt = txt.replace(
-        r'\resizebox{\textwidth}{!}{',
-        f'\\adjustbox{{max width=\\textwidth,max totalheight={max_h}}}{{',
-    )
-    # Append muted \draftlabeltag right before \end{table} or after \end{longtable}
-    def _tag_table(m: re.Match[str]) -> str:
+
+    def _format_table_block(m: re.Match[str], is_first_in_file: list[bool]) -> str:
         blk = m.group(0)
+        # Estimate vertical budget per table so tall tables + long captions + draft label tags never clip
+        n_rows = blk.count(r'\\')
+        m_cap_start = re.search(r'\\caption(?:\[[^\]]*\])?\{', blk)
+        cap_len = 0
+        if m_cap_start:
+            cap_inner = _extract_balanced_brace(blk, m_cap_start.end())
+            cap_len = len(cap_inner) if cap_inner else 0
+        if (has_section_header and is_first_in_file[0]) and (cap_len > 1400 or n_rows >= 20):
+            max_h = r'0.44\textheight'
+        elif cap_len > 1800:
+            max_h = r'0.50\textheight'
+        elif n_rows >= 30:
+            max_h = r'0.56\textheight'
+        else:
+            max_h = r'0.68\textheight'
+        is_first_in_file[0] = False
+
+        blk = blk.replace(
+            r'\resizebox{\textwidth}{!}{%',
+            f'\\adjustbox{{max width=\\textwidth,max totalheight={max_h}}}{{%',
+        ).replace(
+            r'\resizebox{\textwidth}{!}{',
+            f'\\adjustbox{{max width=\\textwidth,max totalheight={max_h}}}{{',
+        )
+        # Strip trailing \par\bigskip inside \begin{table}...\end{table} so \draftlabeltag sits cleanly inside margins
+        blk = re.sub(r'\s*\\par\\bigskip\s*(?=\\end\{table\})', '\n', blk)
+
         ml = re.search(r'\\label\{([^}]+)\}', blk)
         if not ml:
             return blk
@@ -969,9 +998,10 @@ def _prepare_table_tex_for_draft(tp: Path, out_tables_dir: Path) -> Path:
             return blk[:-len(r'\end{table}')] + f'\\draftlabeltag{{{lbl_disp}}}\n\\end{{table}}'
         return blk + f'\n\\begin{{center}}\\draftlabeltag{{{lbl_disp}}}\\end{{center}}'
 
+    first_flag = [True]
     txt = re.sub(
         r'\\begin\{(?:table|longtable)\}.*?\\end\{(?:table|longtable)\}',
-        _tag_table,
+        lambda m: _format_table_block(m, first_flag),
         txt,
         flags=re.DOTALL,
     )
@@ -1042,8 +1072,8 @@ def _build_master_tex(written_figs: list[tuple[FigSpec, Path]], table_files: lis
         r'\addcontentsline{toc}{section}{Part II: Supplementary Tables}',
     ])
     wrapped_tables_dir = OUT_DIR / 'tables_wrapped'
-    for tp in table_files:
-        wtp = _prepare_table_tex_for_draft(tp, wrapped_tables_dir)
+    for idx_t, tp in enumerate(table_files):
+        wtp = _prepare_table_tex_for_draft(tp, wrapped_tables_dir, has_section_header=(idx_t == 0))
         lines.append(f'% ---- {tp.name} ----')
         lines.append(f'\\input{{tables_wrapped/{wtp.name}}}')
         lines.append(r'\clearpage')

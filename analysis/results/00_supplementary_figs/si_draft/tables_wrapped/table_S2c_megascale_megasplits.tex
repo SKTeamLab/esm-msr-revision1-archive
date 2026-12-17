@@ -2,7 +2,7 @@
 \centering
 \caption[All-Model Comparison on Full MegaScale Split Test Set: Overall, Stabilizing, and Destabilizing Variants]{\textbf{All-Model Comparison on Full MegaScale Split Test Set: Overall, Stabilizing, and Destabilizing Variants}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 28 test domains of the full MegaScale split (\texttt{mega\_splits}; 16/28 test domains have sequence/structural homology to train/val). ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M (unlinked). One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts.}
 \label{tab:si_megasplits_overall}
-\adjustbox{max width=\textwidth,max totalheight=0.56\textheight}{%
+\adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
 \begin{tabular}{lcccccccccccc}
 \toprule
 {} & \multicolumn{4}{c}{Overall ($n$=49,048)} & \multicolumn{4}{c}{Stabilizing ($n$=8,791)} & \multicolumn{4}{c}{Destabilizing ($n$=40,257)} \\
@@ -38,7 +38,7 @@ ProSST & 0.642 & 0.674 & 7.835 & $<10^{-3}$ & 0.041 & 0.031 & 5.070 & $<10^{-3}$
 \centering
 \caption[All-Model Comparison on Full MegaScale Split Test Set: Double Mutants (Epistatic vs. Additive Readout)]{\textbf{All-Model Comparison on Full MegaScale Split Test Set: Double Mutants (Epistatic vs. Additive Readout)}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 20 double-mutant test domains of \texttt{mega\_splits} ($n=18{,}574$ doubles). ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M (unlinked). One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts.}
 \label{tab:si_megasplits_doubles}
-\adjustbox{max width=\textwidth,max totalheight=0.56\textheight}{%
+\adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
 \begin{tabular}{lcccccccc}
 \toprule
 {} & \multicolumn{4}{c}{Epistatic Readout ($n$=18,574)} & \multicolumn{4}{c}{Additive Readout ($n$=18,574)} \\
