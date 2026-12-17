@@ -26,10 +26,21 @@ else
   nvidia-smi
 fi
 unset PYTHONPATH
+if [ -f /etc/profile.d/modules.sh ]; then
+  # shellcheck disable=SC1091
+  source /etc/profile.d/modules.sh 2>/dev/null || true
+fi
 module load cuda/12.1 2>/dev/null || true
+if module load compilers/gcc9.4.0 2>/dev/null; then
+  export CC="$(which gcc)"
+  export CXX="$(which g++)"
+fi
 export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
 export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
+if [ -d "$HOME/hf_cache/esmc-6b-2024-12" ]; then
+  export ESMC6B_DIR="${ESMC6B_DIR:-$HOME/hf_cache/esmc-6b-2024-12}"
+fi
 
 if [[ "$MODEL" != me_* && "$MODEL" != geoddg ]]; then
   export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}
@@ -48,9 +59,10 @@ activate() {
 }
 
 case "$MODEL" in
-  esm_msr_wt|esm_msr_dual|esm_msr_indep|esm_msr_marg|proteinmpnn)
+  esm_msr_wt|esm_msr_dual|esm_msr_indep|esm_msr_marg|esmc600m_msr_wt|esmc600m_msr_dual|esmc6b_msr_wt|esmc6b_msr_dual|proteinmpnn)
     activate msr_venv
     PY=$(which python)
+    export PYTHONPATH="$REPO/src"
     ;;
   prosst)
     PY="$HOME/prosst_env/bin/python"
@@ -81,5 +93,8 @@ case "$MODEL" in
     ;;
 esac
 
+EXTRA_ARGS=()
+[ -z "${ESMC600M_CKPT:-}" ] || EXTRA_ARGS+=(--esmc600m_ckpt "$ESMC600M_CKPT")
+[ -z "${ESMC6B_CKPT:-}" ] || EXTRA_ARGS+=(--esmc6b_ckpt "$ESMC6B_CKPT")
 echo "Running size-scaling benchmark: model=$MODEL py=$PY panel=$PANEL out=$OUT max_len=$MAX_LEN"
-"$PY" -u "$SCRIPT" --model "$MODEL" --panel "$PANEL" --out "$OUT" --max_len "$MAX_LEN"
+"$PY" -u "$SCRIPT" --model "$MODEL" --panel "$PANEL" --out "$OUT" --max_len "$MAX_LEN" "${EXTRA_ARGS[@]}"
