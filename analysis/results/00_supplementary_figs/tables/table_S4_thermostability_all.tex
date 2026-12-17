@@ -2,7 +2,7 @@
 \scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{longtable}{lccccl}
-\caption{\textbf{Comprehensive All-Model Comparison Across All 13 External Thermostability Benchmarks}. Vertical breakdown stacking all 13 external thermostability benchmarks in alphabetical order (K2369, K3822, M1261, PTMUL, PTMUL-D, Q3421, S461, S571, S669, S783, S2648, S8754, Ssym; 8 main-text and 5 additional sets), with section headers indicating exact subset/superset relationships ($\subset$/$\supset$) and major compilation overlaps (strict curated pairs: K2369 $\subset$ K3822, PTMUL-D $\subset$ PTMUL, S461 $\subset$ S669, S2648 $\subset$ S8754, and Ssym direct $\subset$ S8754). Every model with available predictions is shown (singles-only heads on single-mutant datasets; multi-mutant heads on M1261, PTMUL, and PTMUL-D; 3-seed mean for retrained models), including literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), sequence-only ESMC-MSR ($\sigma \in \{0.5, 1.0\}$), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M. Columns report pooled Spearman's $\rho$, Pearson's $r$, raw (unrecalibrated) RMSE (kcal/mol, except S571 which measures $\Delta T_m$ in $^\circ$C), one-sided paired bootstrap $p$-values testing $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ under mutation $\times$ seed resampling ($B=1{,}000$; uncorrected), and per-(dataset, model) homology / training-set overlap notes. Partial variant coverage is flagged with orange superscripts: GeoDDG-3D$^*$ cannot score C$\alpha$-only crystal structures on S8754 (8752/8754; \texttt{1GSB} F56S and \texttt{1LZ2} V2A) or M1261 (1253/1261; \texttt{1GSB} and \texttt{2TMA}); Rosetta achieves 100\% coverage across all 13 benchmarks (with C$\alpha$-only \texttt{1GSB}, \texttt{1LZ2}, \texttt{2TMA} and incomplete-backbone \texttt{1YYJ} reconstructed prior to Cartesian FastRelax), and all other model--dataset pairs have 100\% coverage. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}\label{tab:si_thermostability_all} \\
+\caption{\textbf{Comprehensive All-Model Comparison Across All 13 External Thermostability Benchmarks}. Vertical breakdown stacking all 13 external thermostability benchmarks in alphabetical order (K2369, K3822, M1261, PTMUL, PTMUL-D, Q3421, S461, S571, S669, S783, S2648, S8754, Ssym; 8 main-text and 5 additional sets), with section headers indicating exact subset/superset relationships ($\subset$/$\supset$) and major compilation overlaps (strict curated pairs: K2369 $\subset$ K3822, PTMUL-D $\subset$ PTMUL, S461 $\subset$ S669, S2648 $\subset$ S8754, and Ssym direct $\subset$ S8754). Every model with available predictions is shown (singles-only heads on single-mutant datasets; multi-mutant heads on M1261, PTMUL, and PTMUL-D; 3-seed mean for retrained models), including literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), sequence-only ESMC-MSR ($\sigma \in \{0.5, 1.0\}$), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), zero-shot ESM3-small/medium/large, and sequence-only zero-shot ESMC-600M. Columns report pooled Spearman's $\rho$, Pearson's $r$, raw (unrecalibrated) RMSE (kcal/mol, except S571 which measures $\Delta T_m$ in $^\circ$C), one-sided paired bootstrap $p$-values testing $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ under mutation $\times$ seed resampling ($B=1{,}000$; uncorrected), and per-(dataset, model) homology / training-set overlap notes. Partial variant coverage is flagged with orange superscripts: GeoDDG-3D$^*$ cannot score C$\alpha$-only crystal structures on S8754 (8752/8754; \texttt{1GSB} F56S and \texttt{1LZ2} V2A) or M1261 (1253/1261; \texttt{1GSB} and \texttt{2TMA}); Rosetta achieves 100\% coverage across all 13 benchmarks (with C$\alpha$-only \texttt{1GSB}, \texttt{1LZ2}, \texttt{2TMA} and incomplete-backbone \texttt{1YYJ} reconstructed prior to Cartesian FastRelax), and all other model--dataset pairs have 100\% coverage. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/M?/m/P/H training overlap at $\ge 0.5\%$ of rows, D, or \# (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}\label{tab:si_thermostability_all} \\
 \toprule
 Model & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
 \midrule
@@ -73,19 +73,19 @@ ProSST & 0.476 & 0.522 & 4.929 & $<10^{-3}$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{M1261} (Additional, multi-mutant; 950/1,261 rows shared w/\ PTMUL; $n=1,261$ variants, 133 protein clusters)} \\*
 \midrule
-ESM-MSR (Dual-view default)$^*$ & 0.611 & 0.487 & 2.501 & --- & H$<$.001 h.01 \\
-ESM-MSR (WT only)$^*$ & 0.590 & 0.431 & 2.821 & 0.015 & H$<$.001 h.01 \\
-ESM-MSR ($\sigma$=0.5)$^*$ & 0.520 & 0.436 & 2.663 & $<10^{-3}$ & H$<$.001 h.01 \\
-ESM-MSR ($\sigma$=0)$^*$ & 0.270 & 0.256 & 3.133 & $<10^{-3}$ & H$<$.001 h.01 \\
-ESM-MSR (context control)$^*$ & 0.613 & 0.476 & 2.519 & 0.675 & H$<$.001 h.01 \\
-ESMC-MSR$^*$ & 0.482 & 0.441 & 2.552 & $<10^{-3}$ & H$<$.001 h.01 \\
-ESMC-MSR ($\sigma$=0.5)$^*$ & 0.261 & 0.251 & 2.986 & $<10^{-3}$ & H$<$.001 h.01 \\
-SPURS$^*$ & 0.426 & 0.347 & 2.663 & $<10^{-3}$ & H$<$.001 h.01 \\
-Mutate Everything$^*$ & 0.535 & 0.399 & 2.602 & 0.003 & H$<$.001 h.01 \\
-ThermoMPNN$^*$ & 0.396 & 0.354 & 2.650 & $<10^{-3}$ & H$<$.001 h.01 \\
+ESM-MSR (Dual-view default) & \textbf{0.611} & \textbf{0.487} & \textbf{2.501} & --- & H$<$.001 h.01 \\
+ESM-MSR (WT only) & 0.590 & 0.431 & 2.821 & 0.015 & H$<$.001 h.01 \\
+ESM-MSR ($\sigma$=0.5) & 0.520 & 0.436 & 2.663 & $<10^{-3}$ & H$<$.001 h.01 \\
+ESM-MSR ($\sigma$=0) & 0.270 & 0.256 & 3.133 & $<10^{-3}$ & H$<$.001 h.01 \\
+ESM-MSR (context control) & 0.613 & 0.476 & 2.519 & 0.675 & H$<$.001 h.01 \\
+ESMC-MSR & 0.482 & 0.441 & 2.552 & $<10^{-3}$ & H$<$.001 h.01 \\
+ESMC-MSR ($\sigma$=0.5) & 0.261 & 0.251 & 2.986 & $<10^{-3}$ & H$<$.001 h.01 \\
+SPURS & 0.426 & 0.347 & 2.663 & $<10^{-3}$ & H$<$.001 h.01 \\
+Mutate Everything & 0.535 & 0.399 & 2.602 & 0.003 & H$<$.001 h.01 \\
+ThermoMPNN & 0.396 & 0.354 & 2.650 & $<10^{-3}$ & H$<$.001 h.01 \\
 GeoDDG-3D$^*$ & 0.693\textsuperscript{\textcolor{orange!80!black}{\textbf{1253/1261}}} & 0.608 & 2.479 & 1.000 & m.67 P.28 H.02 \\
 ESM3$\Delta G$$^*$ & 0.507 & 0.424 & 2.672 & $<10^{-3}$ & H.01 h.44 \\
-Rosetta & \textbf{0.449} & \textbf{0.384} & \textbf{2.934} & $<10^{-3}$ & V.04 \\
+Rosetta & 0.449 & 0.384 & 2.934 & $<10^{-3}$ & V.04 \\
 DDGemb$^*$ & 0.625 & 0.550 & 2.387 & 0.761 & m.39 P.42 H.03 h.004 \\
 DDMut$^*$ & 0.674 & 0.623 & 2.240 & 0.999 & M.38 m.30 P.23 H.02 \\
 ESMtherm$^*$ & 0.317 & 0.252 & 2.802 & $<10^{-3}$ & M.002 P.09 H.04 h.02 \\
@@ -166,7 +166,7 @@ SPURS & 0.593 & 0.541 & 1.719 & 0.011 & --- \\
 Mutate Everything & \textbf{0.638} & \textbf{0.560} & 1.691 & 0.969 & --- \\
 ThermoMPNN & 0.591 & 0.541 & 1.752 & 0.010 & --- \\
 GeoDDG-3D$^*$ & 0.822 & 0.719 & 1.380 & 1.000 & M.98 P.002 \\
-ESM3$\Delta G$$^*$ & 0.572 & 0.483 & 2.003 & $<10^{-3}$ & H.004 h.37 \\
+ESM3$\Delta G$ & 0.572 & 0.483 & 2.003 & $<10^{-3}$ & H.004 h.37 \\
 Rosetta & 0.554 & 0.482 & 1.917 & $<10^{-3}$ & --- \\
 DDGemb$^*$ & 0.752 & 0.649 & 1.506 & 1.000 & M.63 P.21 H.02 \\
 DDMut$^*$ & 0.652 & 0.549 & 1.671 & 0.995 & M.84 P.11 H.01 \\

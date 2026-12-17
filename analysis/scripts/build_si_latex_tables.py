@@ -358,8 +358,17 @@ class HomologyLookup:
         if not code:
             return ('---', False)
 
-        # Clean up LaTeX rendering of overlap codes
-        has_ov = bool(re.search(r'(^|\s)(M\??|m|P|H|#)', code))
+        # Clean up LaTeX rendering of overlap codes.
+        # Enforce the documented Table S7 bolding rule: M/M?/m/P/H at >= 0.5% of rows (sum >= 0.005),
+        # or documented derivation (D), or test=train (#). Sub-threshold flags (e.g., 1SAN H<.001 = 0.08%
+        # on M1261, or ESM3dG H.004 = 0.4% on Q3421) remain transparently reported without disqualifying bolding.
+        has_ov = bool(re.search(r'(^|\s)(#|D(?:\s|$))', code))
+        if not has_ov:
+            ov_frac = 0.0
+            for m_tok in re.finditer(r'(?:^|\s)(?:M\??|m|P|H)(<\.\d+|\.\d+|1\b)', code):
+                v = m_tok.group(1)
+                ov_frac += (0.5 * float(v[1:])) if v.startswith('<') else float(v)
+            has_ov = ov_frac >= 0.005
         note = tex_escape(code)
         if ds_l == 's8754' and inv == 'geoddg_s8754':
             note = r'M1 \# (train set)'
@@ -377,7 +386,7 @@ HOMOLOGY_LEGEND = (
     r"P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); "
     r"h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; "
     r"D = training set includes reverse mutations; --- = no detected overlap. "
-    r"Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding."
+    r"Models with M/M?/m/P/H training overlap at $\ge 0.5\%$ of rows, D, or \# (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding."
 )
 
 

@@ -450,14 +450,14 @@ HOMOLOGY_PTMUL = {
 }
 
 HOMOLOGY_M1261 = {
-    "ESM-MSR (Dual-view default)": ("H$<$.001 h.01", True),
-    "ESM-MSR (WT only)": ("H$<$.001 h.01", True),
-    "ESM-MSR ($\\sigma$=0.5)": ("H$<$.001 h.01", True),
-    "ESM-MSR ($\\sigma$=0)": ("H$<$.001 h.01", True),
-    "ESM-MSR (context control)": ("H$<$.001 h.01", True),
-    "SPURS": ("H$<$.001 h.01", True),
-    "Mutate Everything": ("H$<$.001 h.01", True),
-    "ThermoMPNN": ("H$<$.001 h.01", True),
+    "ESM-MSR (Dual-view default)": ("H$<$.001 h.01", False),
+    "ESM-MSR (WT only)": ("H$<$.001 h.01", False),
+    "ESM-MSR ($\\sigma$=0.5)": ("H$<$.001 h.01", False),
+    "ESM-MSR ($\\sigma$=0)": ("H$<$.001 h.01", False),
+    "ESM-MSR (context control)": ("H$<$.001 h.01", False),
+    "SPURS": ("H$<$.001 h.01", False),
+    "Mutate Everything": ("H$<$.001 h.01", False),
+    "ThermoMPNN": ("H$<$.001 h.01", False),
     "GeoDDG-3D": ("m.67 P.28 H.02", True),
     "ESM3$\\Delta G$": ("H.01 h.44", True),
     "Rosetta": ("V.04", False),
@@ -963,8 +963,8 @@ def main():
     tex_s4f = build_table_s4f_curation_summary(sh_orig_stats, sh_clean_stats)
     atomic_write_text(SI_TABLES_DIR / "table_S4f_ptmulc_m1261c_curation_summary.tex", tex_s4f)
 
-    # For M1261C bolding in Table S4g: match Table S4 exact convention (1SAN H<.001 marked * on HR MegaScale models,
-    # AND explain in caption that excluding the single 1SAN row changes every model's rho by <= 0.0005).
+    # For M1261C bolding in Table S4g: match Table S4 and Table S7 >= 0.5% rule (1SAN H<.001 = 0.10% < 0.5%
+    # remains eligible for clean bolding, and excluding 1SAN changes every model's rho by <= 0.0021).
     b_fmt = f"{B:,}"
     cap_s4g = (
         r"\textbf{Curated Multi-Mutant Thermostability Sensitivity Benchmarks (M1261C and PTMULC; All Models, Homology-Restricted MegaScale)}. "
